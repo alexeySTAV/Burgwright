@@ -1,0 +1,24 @@
+# Design docs — milestone index
+
+Source: `docs/roadmap.md`, "Brainstormer Notes". One design doc per milestone, one owning agent each.
+Step 17 (open-source release: CI, packaging, docs) is not its own milestone; each milestone's doc
+includes the release work its packages need.
+
+| Id | Doc | Roadmap steps | Checkpoint | Depends on | Owns contracts | Status |
+|----|-----|---------------|------------|------------|----------------|--------|
+| M1 | `M1-headless-core.md` | 1–4 (+17: monorepo, CI skeleton) | CP1 | — | `PROVENANCE.md`; settlement data model & schema v1; PRNG & stream derivation; operation registry API; invariant-suite API | planned |
+| M2 | `M2-water-organic-village.md` | 5, 6, 7, 9 | — | M1 | water/terrain layer output; layer-strategy interface (first users); bridge rules | planned |
+| M3 | `M3-industrial-era-layers.md` | 8, 10 (+W1), 11 | CP2 | M1, M2 | rail layer interface `{entries, stationHint?, constraints}`; preset catalogue | planned |
+| M4 | `M4-render-app-io.md` | 12, 13, 14 | CP3 | M1 (M2/M3 for content) | SVG renderer API & styles; save-file format; CityParams v1 *consumer* side | planned |
+| M5 | `M5-claude-integration.md` | 15, 16 | CP4 | M1, M4 | artifact command protocol (Burgwright docs); `settlement-map` skill | planned |
+
+## External contracts
+
+| Contract | File | Owner |
+|----------|------|-------|
+| CityParams v1 (FMG "Open city" fragment) | `docs/external/fmg-city-params-v1.md` | FMG artifact project (copied 2026-11-13) |
+
+## Notes
+
+- M4's renderer can start against M1 fixtures once M1 is `done`; it does not have to wait for M3.
+  The orchestrator decides whether to run it in parallel with M2/M3.
