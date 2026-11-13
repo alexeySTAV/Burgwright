@@ -224,6 +224,7 @@ class SessionImpl implements Session {
     }
 
     const summary = summarize(changes, draft.layers, this.m.layers);
+    summary.settlement = settlementFields(this.m, draft);
     const flagged: Flag[] = [...draft.flags];
     for (const c of changes) {
       const ent = { kind: c.kind, id: c.id };
@@ -336,6 +337,7 @@ class SessionImpl implements Session {
           demolished: [],
           restored: [],
           layers: [...s.layers],
+          settlement: [...s.settlement],
         }
       : structuredClone(s);
     if (inverse) {
@@ -362,8 +364,19 @@ function attribute(planned: PlannedOp[], entities: readonly { kind: EntityKind; 
   return planned.length > 0 ? planned[planned.length - 1]!.index : 0;
 }
 
+/**
+ * Top-level settlement fields a draft changed. ASSUMPTION: "name" and "terrain" are reported; layers
+ * have their own list, and edits / nextEditSeq / revision are bookkeeping, not content.
+ */
+function settlementFields(base: Settlement, draft: DraftImpl): string[] {
+  const out: string[] = [];
+  if (draft.name !== base.name) out.push("name");
+  if (draft.terrainChanged && !sameJson(draft.terrain, base.terrain)) out.push("terrain");
+  return out.sort();
+}
+
 function summarize(changes: EntityChange[], layersAfter: readonly Layer[], layersBefore: readonly Layer[]): ChangeSummary {
-  const s: ChangeSummary = { created: [], updated: [], deleted: [], demolished: [], restored: [], layers: [] };
+  const s: ChangeSummary = { created: [], updated: [], deleted: [], demolished: [], restored: [], layers: [], settlement: [] };
   for (const c of changes) {
     const ent = { kind: c.kind, id: c.id };
     if (c.before === undefined) {
@@ -402,6 +415,7 @@ function invalidation(changes: EntityChange[], s: ChangeSummary, layers: readonl
   return {
     kinds: [...kinds].sort(),
     layers: [...ls].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)),
+    settlement: [...s.settlement],
     bbox,
   };
 }

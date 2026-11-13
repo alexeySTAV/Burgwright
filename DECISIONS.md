@@ -208,3 +208,9 @@ built-ins (tests use it; it is not part of the public API). StrategyError.entity
 property, absent when no entity is named. C3: FRONTAGE_TOLERANCE_M = 1.0 is the named constant, measured
 from the carriageway edge, as implemented before. ALTERNATIVE: keep the copying createRegistries.
 REASON: the amended §7.3 says "empty, for isolated tests".`
+
+`[2026-11-14] [M1] DECISION: Amendment 1 C4: ChangeSummary.settlement and Invalidation.settlement list
+the changed top-level fields among "name" and "terrain" (sorted); layers keep their own list, and
+edits / nextEditSeq / revision are bookkeeping and never listed. Undo/redo results carry the same
+list. ALTERNATIVE: list every top-level key that differs. REASON: renderers redraw content, not
+bookkeeping.`

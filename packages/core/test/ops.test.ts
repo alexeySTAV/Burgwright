@@ -40,6 +40,8 @@ test("propose never mutates; apply is atomic; undo/redo are byte-exact", () => {
   assert.deepEqual(p.changes.updated, [{ kind: "landmarks", id: chapel, fields: ["name"] }]);
   assert.deepEqual(p.flagged, []);
   assert.deepEqual(p.invalidates.kinds, ["landmarks"]);
+  assert.deepEqual(p.changes.settlement, ["name"]);
+  assert.deepEqual(p.invalidates.settlement, ["name"]);
   const r = s.apply(p);
   assert.ok(r.ok);
   assert.equal(s.model.revision, 1);
@@ -54,6 +56,8 @@ test("propose never mutates; apply is atomic; undo/redo are byte-exact", () => {
   assert.ok(!stale.ok && stale.refusals[0]!.code === "stale-proposal");
   const u = s.undo();
   assert.ok(u.ok);
+  if (u.ok) assert.deepEqual([u.proposal.changes.settlement, u.proposal.invalidates.settlement], [["name"], ["name"]]);
+  assert.equal(s.model.name, m.name, "undo restores the settlement name");
   assert.equal(s.model.revision, 2, "undo increments revision");
   assert.equal(bytes(s.model), bytes(JSON.parse(before)));
   assert.equal(s.canRedo, true);
@@ -149,6 +153,7 @@ test("property: 20 seeds × 50 random batches keep invariants, undo is byte-exac
   const applied = new Map<string, number>();
   const codes = new Map<string, number>();
   let undos = 0;
+  let renamesSeen = 0;
   for (let si = 0; si < 20; si++) {
     const s = openSession(hamlet(`ops${si}`, si % 2 === 0));
     const original = bytes(s.model);
@@ -186,6 +191,7 @@ test("property: 20 seeds × 50 random batches keep invariants, undo is byte-exac
       assert.deepEqual(checkInvariants(s.model), [], `seed ${si} batch ${b}`);
       assert.deepEqual(validate(s.model), []);
       history.push(bytes(s.model));
+      if (batch.some((c) => c.op === "settlement.rename") && res.proposal.changes.settlement.length > 0) renamesSeen++;
       if (rnd() < 0.3) {
         const after = bytes(s.model);
         assert.ok(s.undo().ok);
@@ -211,4 +217,5 @@ test("property: 20 seeds × 50 random batches keep invariants, undo is byte-exac
     assert.ok((codes.get(c) ?? 0) >= 1, `refusal ${c} seen ${codes.get(c) ?? 0}× (${JSON.stringify([...codes])})`);
   }
   assert.ok(undos >= 50);
+  assert.ok(renamesSeen >= 5, `settlement renames applied and reported: ${renamesSeen}`);
 });

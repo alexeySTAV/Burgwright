@@ -116,6 +116,8 @@ export interface ChangeSummary {
   restored: { kind: EntityKind; id: Id }[];
   /** Layers whose metadata changed. */
   layers: LayerId[];
+  /** Changed top-level settlement fields, e.g. ["name"]; sorted (amendment 1 C4). */
+  settlement: string[];
 }
 
 export interface Flag {
@@ -129,5 +131,7 @@ export interface Flag {
 export interface Invalidation {
   kinds: EntityKind[];
   layers: LayerId[];
+  /** Changed top-level settlement fields (amendment 1 C4). */
+  settlement: string[];
   bbox: Rect | null;
 }
