@@ -6,6 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generate, serialize } from "@burgwright/core";
 
@@ -18,8 +21,16 @@ process.stdout.write(serialize(r.model));
 `;
 const CWD = fileURLToPath(new URL("..", import.meta.url));
 
+/** Under test:compiled the TS source cannot be imported by a child; use the bundled CLI instead. */
+const CLI = process.env["BURGWRIGHT_CLI_ENTRY"];
+
 function inChild(preset: string, seed: string, params?: object): string {
-  const args = ["--input-type=module", "--disable-warning=ExperimentalWarning", "-e", SCRIPT, preset, seed, ...(params ? [JSON.stringify(params)] : [])];
+  let args = ["--input-type=module", "--disable-warning=ExperimentalWarning", "-e", SCRIPT, preset, seed, ...(params ? [JSON.stringify(params)] : [])];
+  if (CLI !== undefined) {
+    const file = join(mkdtempSync(join(tmpdir(), "bw-det-")), "params.json");
+    writeFileSync(file, JSON.stringify(params ?? {}));
+    args = [CLI, "generate", "--preset", preset, "--seed", seed, "--params", file, "--log-level", "error"];
+  }
   const r = spawnSync(process.execPath, args, { cwd: CWD, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
