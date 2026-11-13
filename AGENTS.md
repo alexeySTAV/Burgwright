@@ -31,9 +31,12 @@ before doing anything else.
 
 ## If you are a milestone agent
 
-1. Read, in order: this file, `docs/roadmap.md`, `docs/design/README.md`, your design doc and its
-   amendments, then every design doc your milestone depends on (listed in the index). Upstream docs
-   are **contracts**, not suggestions.
+1. Read this file and **your own design doc** — nothing else up front. Design docs are
+   self-sufficient: the doc's "Consumed contracts" section restates every upstream signature and rule
+   you depend on, so do not read other milestones' docs or any amendment files (amendments are
+   folded into their doc). Read code only when you edit it or call into it, and only the files
+   involved. If the consumed contracts turn out incomplete or wrong, report it rather than reading
+   upstream docs to fill the gap.
 2. Implement your design doc; change only the code it governs. If the doc is wrong or silent, take
    the Fallback Policy route it defines and log it in `DECISIONS.md`; if that is not enough, or an
    upstream contract must change, **stop and report** to the orchestrator with the reason; do not

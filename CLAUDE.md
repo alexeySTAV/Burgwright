@@ -9,6 +9,11 @@ not this section.
 ## The orchestrator's job
 
 - Own `docs/roadmap.md` and `docs/design/README.md` (milestone index, status, contract ownership).
+- **Design docs are self-sufficient.** Every doc has a "Consumed contracts" section restating, verbatim
+  from the owning doc, exactly the upstream signatures, shapes and rules the milestone uses (not the
+  whole upstream doc). When an upstream amendment changes a consumed contract, update that section in
+  every downstream doc. Fold every amendment into its doc. Dispatch prompts name only the agent's own
+  doc and AGENTS.md, never upstream docs, amendments, or "read the code".
 - **Write every design doc yourself**, with the `spec-to-design-doc-v3` skill in interactive mode,
   interviewing Alexey directly. Save it as `docs/design/<Mx>-<slug>.md`, set the index to `drafting`,
   and to `approved` only when Alexey says so.
