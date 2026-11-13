@@ -1,0 +1,23 @@
+{
+  "name": "@burgwright/layers",
+  "version": "0.1.0",
+  "description": "Burgwright era layers: water and terrain, organic towns, villages, crossings (M2).",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "gallery": "node scripts/gallery.ts"
+  },
+  "dependencies": {
+    "@burgwright/core": "0.1.0",
+    "polygon-clipping": "0.15.7"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

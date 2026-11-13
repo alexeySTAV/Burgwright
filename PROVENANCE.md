@@ -38,6 +38,14 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | sfc | Chris Doty-Humphrey, PractRand — the "sfc" (Small Fast Counting) generator family, sfc32 variant | seeded PRNG (`packages/core/src/rng/`) |
 | watabou-posts | Watabou, FAQ (https://watabou.github.io/faq.html) and public posts on the Medieval Fantasy City Generator | organic layer ideas (M2) |
 | fmg-assistant | Azgaar's Fantasy Map Generator 1.157.0 workbench assistant layer (Alexey's FMG artifact project): typed operations, draft → diff → apply, refusals with reasons, flagged side effects, redraw table | operation registry (`packages/core/src/ops/`) |
+| parish2001 | Y. I. H. Parish, P. Müller, "Procedural Modeling of Cities", ACM SIGGRAPH 2001 | streets-first growth with snapping (`organic.streets`, M2) |
+| bowyer-watson | A. Bowyer, "Computing Dirichlet tessellations" (1981); D. F. Watson, "Computing the n-dimensional Delaunay tessellation" (1981) | Delaunay triangulation / Voronoi cells (M2 `geom2/`) |
+| lloyd | S. P. Lloyd, "Least squares quantization in PCM" (1982) | Voronoi relaxation (M2 `geom2/`) |
+| rdp | U. Ramer (1972); D. Douglas, T. Peucker (1973), polyline simplification | path simplification (M2 `geom2/`) |
+| chaikin | G. Chaikin, "An algorithm for high-speed curve generation" (1974), corner cutting | path smoothing (M2 `geom2/`) |
+| value-noise | Lattice value noise with fractional Brownian motion octaves (standard procedural-texturing technique, e.g. Ebert et al., "Texturing & Modeling: A Procedural Approach") | terrain relief and meanders (M2 `geom2/`) |
+| astar | P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths" (1968) | approach routing on the terrain grid (M2 `geom2/`) |
+| midpoint-displacement | Recursive midpoint displacement for fractal curves (Fournier, Fussell, Carpenter, "Computer rendering of stochastic models", 1982) | coastlines (M2 `water/`) |
 
 ## Modules implementing an upstream idea
 

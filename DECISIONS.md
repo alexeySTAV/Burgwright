@@ -250,3 +250,20 @@ op replay per kind is not possible). C4: plugin registration failures in the CLI
 errors (CRITICAL, exit 1). C5: a refusal message must be a non-empty string of at most 1000 chars,
 else StrategyError "bad-output"; generate() refusals carry no param, regenerate refusals carry the
 op's opIndex. ALTERNATIVE: export geom/index.ts directly. REASON: a stable public surface.`
+
+`[2026-11-14] [M2] DECISION: polygon-clipping@0.15.7 is the one runtime dependency of
+@burgwright/layers, pinned exactly (its transitive robust-predicates@3.0.3 is Unlicense and
+splaytree@3.2.3 MIT, both locked by package-lock.json), and is imported only by
+packages/layers/src/geom2/boolean.ts. It ships CommonJS with an ambient d.ts, so it is imported as
+the default export (`import pc from "polygon-clipping"`); named ESM imports fail at runtime.
+ALTERNATIVE: polyclip-ts (pulls in bignumber.js), martinez-polygon-clipping (less robust on degenerate
+input), clipper2-js (Boost licence, integer-scaled coordinates), hand-written clipping. REASON: M2
+§5/§12: Martinez–Rueda on floats, MIT, widely used; robust boolean operations are not worth hand-writing.`
+
+`[2026-11-14] [M2] DECISION: Wiring the plugin (FR-02) also changes packages/cli/package.json (adds the
+@burgwright/layers workspace dependency), packages/cli/test/plugins.test.ts (it asserted the M1
+list was empty; it now asserts the layers plugin registers its strategies) and one assertion in
+packages/cli/test/cli.test.ts (the `presets` listing was compared to exactly the two M1 ids; it now
+requires them plus sorted order and a param spec for every layer). ALTERNATIVE: leave the
+dependency undeclared (npm workspaces link it anyway) and the M1 test failing. REASON: both are direct
+consequences of the authorized plugins.ts edit; an undeclared import breaks outside the monorepo.`

@@ -39,8 +39,10 @@ test("exit 0: help, generate (stdout and --out), validate, ops, presets", () => 
   const presets = runCli(["presets"]);
   assert.equal(presets.status, 0);
   const ps = JSON.parse(presets.stdout) as { id: string; layers: { strategyParams: unknown }[] }[];
-  assert.deepEqual(ps.map((p) => p.id), ["empty", "test-hamlet"]);
-  assert.ok(ps[1]!.layers.every((l) => l.strategyParams !== null));
+  // M1 presets plus whatever the plugins (packages/cli/src/plugins.ts) add, sorted by id.
+  assert.ok(["empty", "test-hamlet"].every((id) => ps.some((p) => p.id === id)));
+  assert.deepEqual(ps.map((p) => p.id), [...ps.map((p) => p.id)].sort());
+  assert.ok(ps.every((p) => p.layers.every((l) => l.strategyParams !== null)));
   const river = join(dir, "params.json");
   writeFileSync(river, JSON.stringify({ base: { river: true } }));
   const g2 = runCli(["generate", "--preset", "test-hamlet", "--seed", "s1", "--params", river, "--name", "Riverton"]);
