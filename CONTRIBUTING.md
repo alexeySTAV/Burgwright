@@ -48,9 +48,10 @@ Same preset + seed + params + core version → byte-identical JSON, in any proce
 - Every random number comes from `streamFor(seed, ...path)` (strategies: `ctx.rng(...)`, ops:
   `ctx.rng(...)`). Key sub-streams by layer and stable ids, never by draw order.
 - `bwtool detlint` forbids `Math.random`, `Date.now`, `new Date`, `Date()`, `performance.now`,
-  `crypto.getRandomValues`/`randomUUID` in `packages/core/src`, and transcendental `Math.*` (`sin`,
-  `cos`, `atan2`, `pow`, `hypot`, …) anywhere in core except `src/math/det.ts`. Import them from
-  `math/det.ts`. `Math.sqrt/floor/round/abs/min/max` are exact and allowed.
+  `crypto.getRandomValues`/`randomUUID` in `packages/*/src` (every package except `packages/cli/src`),
+  and transcendental `Math.*` (`sin`, `cos`, `atan2`, `pow`, `hypot`, …) there too, except in
+  `packages/core/src/math/det.ts`. Import them from `math/det.ts` (core) or `@burgwright/core/math`
+  (plugins). `Math.sqrt/floor/round/abs/min/max` are exact and allowed.
 - Never iterate an object, `Map` or `Set` in an order that depends on history. Sort keys first.
   (`ctx.below` already enumerates keys sorted; `draft.all(kind)` is sorted by id.)
 - Coordinates are metres on a 0.1 m grid. The core quantizes strategy output and draft writes.
@@ -66,13 +67,37 @@ Same preset + seed + params + core version → byte-identical JSON, in any proce
    `{ entities: { lots: [...], ... }, demolish: [{ kind, id, reason }], terrain? }`. Only the bottom
    layer may set terrain; protected entities can never be demolished.
 3. Check `ctx.signal?.aborted` between phases.
-4. Register it with `registerStrategy` (built-ins: `src/builtin.ts`) and use it from a preset
-   (`registerPreset`, built-ins: `src/presets.ts`).
-5. Tests: property tests over several seeds that assert zero invariant violations **and** that the
+4. Register it with `registerStrategy(s, reg?)` and use it from a preset (`registerPreset(p, reg?)`);
+   outside core, do this from a plugin package (below).
+5. If the strategy cannot satisfy its parameters, return `{ refuse: { message } }` instead of throwing.
+6. Tests: property tests over several seeds that assert zero invariant violations **and** that the
    entity kinds you meant to produce were produced.
 
 The runtime rejects output that breaks the contract (foreign ids, dangling references, invalid fields,
 protected demolition) with a `StrategyError`.
+
+## How to write a plugin package
+
+Era layers and other extensions live in their own packages (M2: `@burgwright/layers`), never inside
+`packages/core`. A plugin package:
+
+1. Lives in `packages/<name>/` with `src/` and `test/`, `"type": "module"`, and depends on
+   `@burgwright/core`. Every file carries the SPDX and Provenance headers.
+2. Imports **only** the public API: `@burgwright/core` (types, `streamFor`, registries, `generate`, …),
+   `@burgwright/core/geom` (geometry kernel: types, quantize, measures, predicates, `SpatialGrid`, clip)
+   and `@burgwright/core/math` (`sin`, `cos`, `atan2`, `pow`, `hypot`, …). No deep imports into
+   `@burgwright/core/src/...`.
+3. Exports one register function, `(reg: Registries) => void`, that adds its strategies, presets,
+   operations, invariants and migrations to the registries it is given, passing `reg` explicitly:
+   `registerStrategy(myStrategy, reg)`, `registerPreset(myPreset, reg)`, and so on.
+4. Is wired into the CLI by appending that function to `PLUGINS` in `packages/cli/src/plugins.ts`; the
+   CLI applies every entry to `defaultRegistries` at startup. Tests use
+   `createRegistries()` (empty) plus their own register calls instead of touching the defaults.
+5. Follows the determinism rules: `bwtool detlint` covers `packages/*/src` (all packages except
+   `packages/cli/src`), so `Math.random`, clocks and direct transcendental `Math.*` calls are refused
+   there too; take trig from `@burgwright/core/math`.
+6. Reports expected failures from a strategy as `{ refuse: { message } }` (the caller gets a
+   `strategy-failed` refusal); throwing means a bug and surfaces as `StrategyError`.
 
 ## How to add an operation
 

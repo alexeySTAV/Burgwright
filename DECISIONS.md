@@ -239,3 +239,14 @@ node is not a landing, and a live landing node that no live ford/ferry street ed
 mode landing nodes are found among changed ids, the scope bbox and referrers, so deleting a ferry or
 retyping a node is caught. Rail edges are unaffected (bridge-only). ALTERNATIVE: none. REASON:
 amendment 2.`
+
+`[2026-11-14] [M1] DECISION: Amendment 3 implementation details. C1: the subpaths are served by entry
+files packages/core/src/public/geom.ts and public/math.ts (package.json "exports" ./geom, ./math), so
+the internal geom/index.ts can change without breaking plugins. C2: registerMigration(from, migrate,
+reg?) writes to reg.migrations; parse() still reads the default migrations only (it takes no
+registries). C3: the per-kind table is frozen; it is tested by rebinding each kind's fixture entity
+drifted 0.5 m inside / outside its tolerance (only landmark and street-edge ops exist in M1, so a full
+op replay per kind is not possible). C4: plugin registration failures in the CLI are unexpected
+errors (CRITICAL, exit 1). C5: a refusal message must be a non-empty string of at most 1000 chars,
+else StrategyError "bad-output"; generate() refusals carry no param, regenerate refusals carry the
+op's opIndex. ALTERNATIVE: export geom/index.ts directly. REASON: a stable public surface.`
