@@ -173,3 +173,16 @@ strategy, params, strategyParams, era? }] }; input files are capped at 512 MiB [
 every command logs INFO "command start"/"command end" with duration_ms. ALTERNATIVE: exit 2 for
 invalid settlements. REASON: §7.7 classes an invalid model as a domain failure (3) and only unreadable
 input as 2.`
+
+`[2026-11-14] [M1] DECISION: canonicalJson builds a key-sorted null-prototype copy and hands it to the
+native JSON.stringify (same number/string formatting as the hand writer), falling back to the exact
+hand writer whenever an integer-like key occurs (JS objects enumerate those first). Output is
+byte-identical (tested, including "__proto__" and integer-like keys). ALTERNATIVE: the hand writer
+only (≈ 4.0 s on the scale model, missing §13's 3 s). REASON: ≈ 2.0–2.9 s on the scale model.`
+
+`[2026-11-14] [M1] DECISION: §13 is measured by packages/core/test/scale.test.ts on every `npm test`;
+timing targets are logged (and written to $BURGWRIGHT_SCALE_REPORT) but asserted only with
+BURGWRIGHT_SCALE_STRICT=1, since CI runners vary. "parse + validate" is parse() (which already runs
+validate()); "peak RSS" is the process peak through generate → serialize → parse → validate with one
+live model copy at a time. ALTERNATIVE: hard-fail CI on timings. REASON: flaky CI hides real
+regressions; the numbers are in every log and in the M1 report.`

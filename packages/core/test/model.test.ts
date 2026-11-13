@@ -28,6 +28,21 @@ test("canonical serialization: sorted keys, compact, trailing newline, -0 as 0",
   assert.throws(() => serialize(bad), TypeError);
 });
 
+test("canonical order holds for integer-like keys and __proto__ keys", () => {
+  const m = minimalModel();
+  m.landmarks["town.2.m1"]!.tags = JSON.parse('{"10":"a","9":"b","b":"c","__proto__":"d","A":"e"}');
+  m.layers[0]!.params = { "2": 1, "10": [2, { "1": true, x: -0 }] };
+  const s = serialize(m);
+  assert.ok(s.includes('"tags":{"10":"a","9":"b","A":"e","__proto__":"d","b":"c"}'), s);
+  assert.ok(s.includes('"params":{"10":[2,{"1":true,"x":0}],"2":1}'));
+  const r = parse(s);
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(serialize(r.model), s);
+  const plain = minimalModel();
+  plain.landmarks["town.2.m1"]!.tags = JSON.parse('{"__proto__":"d"}');
+  assert.ok(serialize(plain).includes('"tags":{"__proto__":"d"}'));
+});
+
 test("round trip: parse(serialize(m)) deep-equals m and serialize(parse(s)) === s", () => {
   const m = minimalModel();
   const s = serialize(m);
