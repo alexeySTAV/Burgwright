@@ -2,7 +2,7 @@
 
 **Produced by:** spec-to-design-doc-v3 (human + precursor path)
 **Date:** 2026-11-13
-**Status:** Draft
+**Status:** Approved by Alexey 2026-11-14
 **Intended consumer:** AI agent (the M1 milestone agent)
 **Precursor:** `docs/roadmap.md`, Steps 1–4 and the M1 share of Step 17; checkpoint CP1
 **Amendments:** none
@@ -84,7 +84,7 @@ settlements; real generators arrive in M2/M3.
   truth; a hand-written validator checks every field of an untrusted model.
 - FR-06 [REQUIRED] — All coordinates are metres in the settlement-local frame (§8.1); the frame is at
   most 24 000 m on a side (20 km + margin). Geometry outside the frame is invalid.
-- FR-07 [REQUIRED] — All stored coordinates are quantized to 0.01 m at the moment they enter the
+- FR-07 [REQUIRED] — All stored coordinates are quantized to 0.1 m (10 cm grid) at the moment they enter the
   model (strategy output and change-set commit), not at serialization.
 - FR-08 [REQUIRED] — Ids are unique within a settlement, opaque to consumers, and never reused for a
   different logical entity (§8.3).
@@ -547,7 +547,7 @@ owned by `@burgwright/core`.
 - The frame is a rectangle `{ minX, minY, maxX, maxY }` in metres. x points east and y points north,
   so the frame's own y axis runs up; renderers flip it. The default frame for presets is centred on
   the origin. Each side must be > 0 and ≤ 24 000.
-- `Vec = [number, number]`, quantized to 0.01 m. `Ring = Vec[]` is implicitly closed, with no
+- `Vec = [number, number]`, quantized to 0.1 m (10 cm grid; see DECISIONS.md). `Ring = Vec[]` is implicitly closed, with no
   repeated last point. `Polygon = { outer: Ring; holes?: Ring[] }`. `Polyline = Vec[]`.
 - `Rect = { minX, minY, maxX, maxY }`.
 

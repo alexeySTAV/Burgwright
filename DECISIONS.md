@@ -20,3 +20,9 @@ agent mode with questions relayed. REASON: chosen by Alexey — fewer hand-offs,
 
 `[2026-11-13] [orchestrator] DECISION: Maximum settlement size ~20 km across (roadmap Step 2 said
 ~5 km, OQ-4 said ~20 km). REASON: confirmed by Alexey — a capital can be that large.`
+
+`[2026-11-14] [M1] DECISION: Quantize stored coordinates to a 0.1 m grid. ALTERNATIVE: 0.01 m (first
+draft) or 0.2 m. REASON: quantization exists for determinism and exact round-trips, not accuracy;
+0.1 m is far below map-visible precision while keeping thin shapes valid. 0.2 m saves no bytes over
+0.1 m in decimal JSON (both need one decimal digit) and coarsens geometry. Real size savings belong
+to a later encoding (integer units + delta + gzip), M4/M5. Agreed with Alexey.`
