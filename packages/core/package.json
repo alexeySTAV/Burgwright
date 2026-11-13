@@ -5,7 +5,9 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./geom": "./src/public/geom.ts",
+    "./math": "./src/public/math.ts"
   },
   "files": [
     "src"
