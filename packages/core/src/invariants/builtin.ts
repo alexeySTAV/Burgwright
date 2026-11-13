@@ -183,11 +183,20 @@ export const INV04: Invariant = {
   },
 };
 
-const WET_KINDS: EntityKind[] = ["water", "lots", "buildings", "landmarks", "streetEdges"];
+const WET_KINDS: EntityKind[] = ["water", "lots", "buildings", "landmarks", "streetEdges", "railEdges"];
+const EDGE_KINDS = new Set<EntityKind>(["streetEdges", "railEdges"]);
+
+/** Crossing types each water type allows (§8.4, amendment 1 C7): fords only over rivers. */
+export function crossingAllowed(type: string, water: WaterBody["type"]): boolean {
+  return type === "ford" ? water === "river" : type === "bridge" || type === "ferry";
+}
+
+type EdgeLike = { id: Id; path: Vec[]; crossing?: { type: string; over: Id } };
 
 export const INV05: Invariant = {
   id: "INV-05",
-  summary: "No lot, building, landmark point or non-bridge street edge intersects water; bridge edges cross exactly bridge.over.",
+  summary:
+    "No lot, building, landmark point, street or rail edge enters a water body's interior (boundary contact allowed); an edge with a crossing may enter exactly crossing.over, with a type that water allows.",
   kinds: WET_KINDS,
   check(model, scope) {
     const idx = indexFor(model);
@@ -203,6 +212,7 @@ export const INV05: Invariant = {
     const testPair = (kind: EntityKind, e: AnyEntity, w: WaterBody): void => {
       const ents = sortEnts([{ kind, id: e.id }, { kind: "water", id: w.id }]);
       const any = (pred: (p: Polygon) => boolean): boolean => w.area.some((p) => pred(p as Polygon));
+      const label = kind === "streetEdges" ? "street edge" : kind === "railEdges" ? "rail edge" : kind.slice(0, -1);
       switch (kind) {
         case "lots":
           if (any((p) => polygonsOverlap((e as { area: Polygon }).area, p))) out.push({ invariant: "INV-05", message: `lot ${e.id} overlaps water ${w.id}`, entities: ents });
@@ -213,11 +223,12 @@ export const INV05: Invariant = {
         case "landmarks":
           if (any((p) => pointStrictlyInPolygon((e as { at: Vec }).at, p))) out.push({ invariant: "INV-05", message: `landmark ${e.id} stands in water ${w.id}`, entities: ents });
           return;
-        case "streetEdges": {
-          const se = e as StreetEdge;
-          const crosses = any((p) => polylineIntersectsPolygonInterior(se.path, p));
-          if (se.bridge === undefined && crosses) out.push({ invariant: "INV-05", message: `street edge ${e.id} crosses water ${w.id} without being a bridge`, entities: ents });
-          if (se.bridge !== undefined && se.bridge.over !== w.id && crosses) out.push({ invariant: "INV-05", message: `bridge edge ${e.id} crosses water ${w.id}, not its bridge.over ${se.bridge.over}`, entities: ents });
+        case "streetEdges":
+        case "railEdges": {
+          const ed = e as unknown as EdgeLike;
+          if (!any((p) => polylineIntersectsPolygonInterior(ed.path, p))) return;
+          if (ed.crossing === undefined) out.push({ invariant: "INV-05", message: `${label} ${e.id} enters water ${w.id} without a crossing`, entities: ents });
+          else if (ed.crossing.over !== w.id) out.push({ invariant: "INV-05", message: `${label} ${e.id} enters water ${w.id}, not its crossing.over ${ed.crossing.over}`, entities: ents });
           return;
         }
         default:
@@ -228,24 +239,23 @@ export const INV05: Invariant = {
       if (s.kind === "water") {
         const w = s.e as WaterBody;
         const bb = entityBBox(w);
-        for (const k of ["lots", "buildings", "landmarks", "streetEdges"] as const) {
-          if (bb === null) continue;
-          for (const id of idx.query(k, bb)) {
-            const e = entity(model, k, id);
-            if (isLive(e)) testPair(k, e, w);
+        if (bb !== null) {
+          for (const k of ["lots", "buildings", "landmarks", "streetEdges", "railEdges"] as const) {
+            for (const id of idx.query(k, bb)) {
+              const e = entity(model, k, id);
+              if (isLive(e)) testPair(k, e, w);
+            }
           }
         }
         continue;
       }
       for (const w of waterNear(entityBBox(s.e))) testPair(s.kind, s.e, w);
-      if (s.kind === "streetEdges") {
-        const se = s.e as StreetEdge;
-        if (se.bridge !== undefined) {
-          const w = entity(model, "water", se.bridge.over) as WaterBody | undefined;
-          if (isLive(w)) {
-            const bb = entityBBox(se);
-            const crosses = bb !== null && rectsIntersect(bb, entityBBox(w) ?? bb) && w.area.some((p) => polylineIntersectsPolygonInterior(se.path, p as Polygon));
-            if (!crosses) out.push({ invariant: "INV-05", message: `bridge edge ${se.id} does not cross its water ${w.id}`, entities: sortEnts([{ kind: "streetEdges", id: se.id }, { kind: "water", id: w.id }]) });
+      if (EDGE_KINDS.has(s.kind)) {
+        const ed = s.e as unknown as EdgeLike;
+        if (ed.crossing !== undefined) {
+          const w = entity(model, "water", ed.crossing.over) as WaterBody | undefined;
+          if (isLive(w) && !crossingAllowed(ed.crossing.type, w.type)) {
+            out.push({ invariant: "INV-05", message: `${s.kind === "railEdges" ? "rail" : "street"} edge ${ed.id}: a ${ed.crossing.type} cannot cross ${w.type} ${w.id}`, entities: sortEnts([{ kind: s.kind, id: ed.id }, { kind: "water", id: w.id }]) });
           }
         }
       }
@@ -275,7 +285,7 @@ export const INV06: Invariant = {
 
 export const INV07: Invariant = {
   id: "INV-07",
-  summary: "The live street graph is connected, except components that touch the frame edge.",
+  summary: "The live street graph is connected (edges of every crossing type, ferries included, connect), except components that touch the frame edge.",
   kinds: ["streetNodes", "streetEdges"],
   check(model, scope) {
     if (scope !== "all" && !scope.ids.some((id) => {

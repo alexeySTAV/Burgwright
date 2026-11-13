@@ -26,11 +26,14 @@ const CASES: [string, string, (m: Settlement) => void][] = [
   ["INV-03", "degenerate polyline", (m) => (m.walls["town.2.wl1"]!.path = [[0, 50], [0, 50]])],
   ["INV-04", "protected landmark demolished", (m) => (m.landmarks["town.2.m1"]!.demolishedBy = "town")],
   ["INV-05", "landmark in the river", (m) => (m.landmarks["town.2.m1"]!.at = [160, 0])],
-  ["INV-05", "street crossing water without a bridge", (m) => {
+  ["INV-05", "street crossing water without a crossing", (m) => {
     m.streetNodes["town.2.sn2"]!.at = [190, 0];
     m.streetEdges["town.2.se1"]!.path = [[-100, 0], [190, 0]];
   }],
-  ["INV-05", "bridge that misses its water", (m) => (m.streetEdges["town.2.se1"]!.bridge = { over: "base.0.wa1" })],
+  ["INV-05", "rail edge entering water without a crossing", (m) => {
+    m.railNodes["town.2.rn2"]!.at = [190, -150];
+    m.railEdges["town.2.re1"]!.path = [[-200, -150], [190, -150]];
+  }],
   ["INV-06", "lot far from its frontage", (m) => (m.lots["town.2.l1"]!.area = { outer: [[-50, 20], [-30, 20], [-30, 30], [-50, 30]] })],
   ["INV-07", "disconnected street component", (m) => {
     m.streetNodes["town.2.sn3"] = { id: "town.2.sn3", layer: "town", origin: "generated", at: [0, 100] };

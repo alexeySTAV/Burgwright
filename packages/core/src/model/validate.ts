@@ -31,6 +31,9 @@ export const LIMITS = {
 } as const;
 
 const KIND_SET = new Set<string>(ENTITY_KINDS);
+
+/** A ford must be passable by a cart (amendment 1 ledger). 2 m [VERIFY] in M2. */
+export const FORD_MIN_WIDTH_M = 2;
 const OPEN_STRING_RE = /^[a-zA-Z][a-zA-Z0-9_.-]*$/;
 
 class Ctx {
@@ -114,6 +117,13 @@ const kindName: Check = (x, p, c) => {
   if (typeof x !== "string" || !KIND_SET.has(x)) c.add("enum", p, "expected an entity kind");
 };
 
+/** Runs several checks on the same value. */
+function all(...checks: Check[]): Check {
+  return (x, p, c) => {
+    for (const ch of checks) ch(x, p, c);
+  };
+}
+
 function obj(req: Record<string, Check>, opt: Record<string, Check> = {}): Check {
   return (x, p, c) => {
     if (!isObj(x)) return c.add("type", p, `expected object, got ${typeName(x)}`);
@@ -183,13 +193,23 @@ const ENTITY: Record<EntityKind, Check> = {
     { ...baseOpt, centreline: polyline, widthM: num({ gt: 0, max: 50_000 }) },
   ),
   districts: obj({ ...base, area: polygon, use: openStr }, { ...baseOpt, wealth: num({ min: 0, max: 1 }) }),
-  streetNodes: obj({ ...base, at: vec }, { ...baseOpt, type: oneOf(["junction", "end", "gate", "bridgeHead", "frameEdge"]) }),
-  streetEdges: obj(
-    {
-      ...base, from: idOf("streetNodes"), to: idOf("streetNodes"),
-      class: oneOf(["path", "lane", "street", "avenue", "boulevard", "highway"]), path: polyline, widthM: num({ gt: 0, max: 1000 }),
+  streetNodes: obj({ ...base, at: vec }, { ...baseOpt, type: oneOf(["junction", "end", "gate", "bridgeHead", "landing", "frameEdge"]) }),
+  streetEdges: all(
+    obj(
+      {
+        ...base, from: idOf("streetNodes"), to: idOf("streetNodes"),
+        class: oneOf(["path", "lane", "street", "avenue", "boulevard", "highway", "quay"]), path: polyline, widthM: num({ gt: 0, max: 1000 }),
+      },
+      { ...baseOpt, crossing: obj({ type: oneOf(["bridge", "ford", "ferry"]), over: idOf("water") }) },
+    ),
+    (x, p, c) => {
+      // Cross-field crossing rules (§8.4, amendment 1 C7/C8).
+      if (!isObj(x) || !isObj(x["crossing"])) return;
+      if (x["class"] === "quay") c.add("crossing", ptr(p, "crossing"), "a quay never carries a crossing");
+      if (x["crossing"]["type"] === "ford" && typeof x["widthM"] === "number" && x["widthM"] < FORD_MIN_WIDTH_M) {
+        c.add("crossing", ptr(p, "widthM"), `a ford needs widthM ≥ ${FORD_MIN_WIDTH_M}`);
+      }
     },
-    { ...baseOpt, bridge: obj({ over: idOf("water") }) },
   ),
   blocks: obj({ ...base, area: polygon }, { ...baseOpt, district: idOf("districts") }),
   lots: obj(
@@ -212,7 +232,8 @@ const ENTITY: Record<EntityKind, Check> = {
   railNodes: obj({ ...base, at: vec, type: oneOf(["end", "junction", "buffer", "frameEdge"]) }, baseOpt),
   railEdges: obj(
     { ...base, from: idOf("railNodes"), to: idOf("railNodes"), class: oneOf(["main", "branch", "siding", "yard", "tram"]), path: polyline },
-    { ...baseOpt, bridge: obj({ over: idOf("water") }) },
+    // v1: rail edges accept only bridges (M3 may widen, e.g. train ferries).
+    { ...baseOpt, crossing: obj({ type: oneOf(["bridge"]), over: idOf("water") }) },
   ),
   stations: obj(
     { ...base, type: oneOf(["halt", "through", "terminus", "goods"]), at: vec, railNodes: arr(idOf("railNodes"), 0, 1000) },

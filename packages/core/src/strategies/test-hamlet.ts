@@ -139,7 +139,7 @@ export const testHamlet: LayerStrategy = {
         from: nodeEnts[pc.from]!.id, to: nodeEnts[pc.to]!.id, class: arm.cls,
         path: [nodes[pc.from]!.at, nodes[pc.to]!.at], widthM: arm.width, name: arm.name,
       };
-      if (pc.bridgeOver !== undefined) e.bridge = { over: pc.bridgeOver };
+      if (pc.bridgeOver !== undefined) e.crossing = { type: "bridge", over: pc.bridgeOver };
       return e;
     });
 

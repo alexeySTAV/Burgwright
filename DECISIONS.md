@@ -220,3 +220,13 @@ the logger to the placeholder; console.warn is gone. The once-per-process warnin
 a call that passes a real logger (calls with the default no-op logger do not consume it), so the first
 caller that can show it does. ALTERNATIVE: consume it on the first call whatever the logger. REASON: a
 library caller without a logger would otherwise hide the stub from the CLI/app forever.`
+
+`[2026-11-14] [M1] DECISION: Amendment 1 C7/C8 implementation details: the ford minimum width
+(FORD_MIN_WIDTH_M = 2) and "a quay never carries a crossing" are validator rules (cross-field, code
+"crossing"), rail edges accept only crossing.type "bridge" (enum); the water-type rule (ford only over
+a river) is INV-05, checked on the edge against its crossing.over. INV-05 now also covers rail edges
+and no longer requires a crossing edge to actually enter crossing.over (the amended text says "may");
+the old "bridge does not cross its water" violation is gone. INV-07 already counted every live edge,
+so fords and ferries connect. crossing.over is an INV-01 reference. ALTERNATIVE: keep "must enter"
+for crossings. REASON: the amended INV-05 text is permissive; an unused crossing is harmless and M2
+can tighten it.`

@@ -73,19 +73,32 @@ export interface District extends EntityBase {
   use: string;
   wealth?: number;
 }
-export type StreetNodeType = "junction" | "end" | "gate" | "bridgeHead" | "frameEdge";
+/** `landing`: the bank end of a ford or ferry. */
+export type StreetNodeType = "junction" | "end" | "gate" | "bridgeHead" | "landing" | "frameEdge";
 export interface StreetNode extends EntityBase {
   at: Vec;
   type?: StreetNodeType;
 }
-export type StreetClass = "path" | "lane" | "street" | "avenue" | "boulevard" | "highway";
+/** `quay`: a waterside street along a bank; lots may front it; it never carries a crossing. */
+export type StreetClass = "path" | "lane" | "street" | "avenue" | "boulevard" | "highway" | "quay";
+
+export type CrossingType = "bridge" | "ford" | "ferry";
+/**
+ * How an edge crosses a water body (§8.4, amendment 1 C7). A ford crosses only a river and needs
+ * widthM ≥ 2; a ferry (its path is the route) and a bridge may cross any water type. An edge without a
+ * crossing never enters water. Rail edges accept only "bridge" in v1.
+ */
+export interface Crossing {
+  type: CrossingType;
+  over: Id;
+}
 export interface StreetEdge extends EntityBase {
   from: Id;
   to: Id;
   class: StreetClass;
   path: Polyline;
   widthM: number;
-  bridge?: { over: Id };
+  crossing?: Crossing;
 }
 export interface Block extends EntityBase {
   area: Polygon;
@@ -134,7 +147,7 @@ export interface RailEdge extends EntityBase {
   to: Id;
   class: RailClass;
   path: Polyline;
-  bridge?: { over: Id };
+  crossing?: Crossing;
 }
 export type StationType = "halt" | "through" | "terminus" | "goods";
 export interface Station extends EntityBase {

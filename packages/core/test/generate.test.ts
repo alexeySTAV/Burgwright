@@ -36,7 +36,7 @@ test("test-hamlet for s0…s49, with and without river: valid, zero violations, 
       assert.ok(Object.keys(m.blocks).length >= 1);
       if (river) assert.ok(Object.keys(m.water).length >= 1, `${seed}: river`);
       else assert.equal(Object.keys(m.water).length, 0);
-      bridges += edges.filter((e) => e.bridge !== undefined).length;
+      bridges += edges.filter((e) => e.crossing?.type === "bridge").length;
       lotTotal += lots.length;
       // Every lot fronts a street edge that exists; the chapel's lot is religious.
       for (const l of lots) assert.ok(m.streetEdges[l.frontage] !== undefined);

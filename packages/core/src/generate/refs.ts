@@ -7,8 +7,8 @@ import type { EntityKind, Id } from "../model/types.ts";
 export interface RefField {
   field: string;
   kind: EntityKind;
-  /** "one": a string id; "nullable": id or null; "many": array of ids; "nested": e.bridge.over. */
-  shape: "one" | "nullable" | "many" | "bridge";
+  /** "one": a string id; "nullable": id or null; "many": array of ids; "crossing": e.crossing.over. */
+  shape: "one" | "nullable" | "many" | "crossing";
 }
 
 export const REFS: Readonly<Record<EntityKind, readonly RefField[]>> = {
@@ -18,7 +18,7 @@ export const REFS: Readonly<Record<EntityKind, readonly RefField[]>> = {
   streetEdges: [
     { field: "from", kind: "streetNodes", shape: "one" },
     { field: "to", kind: "streetNodes", shape: "one" },
-    { field: "bridge", kind: "water", shape: "bridge" },
+    { field: "crossing", kind: "water", shape: "crossing" },
   ],
   blocks: [{ field: "district", kind: "districts", shape: "one" }],
   lots: [
@@ -36,7 +36,7 @@ export const REFS: Readonly<Record<EntityKind, readonly RefField[]>> = {
   railEdges: [
     { field: "from", kind: "railNodes", shape: "one" },
     { field: "to", kind: "railNodes", shape: "one" },
-    { field: "bridge", kind: "water", shape: "bridge" },
+    { field: "crossing", kind: "water", shape: "crossing" },
   ],
   stations: [{ field: "railNodes", kind: "railNodes", shape: "many" }],
 };
@@ -50,9 +50,9 @@ export function referencesOf(kind: EntityKind, e: unknown): { field: string; kin
     if (v === undefined || v === null) continue;
     if (r.shape === "many" && Array.isArray(v)) {
       for (const id of v) if (typeof id === "string") out.push({ field: r.field, kind: r.kind, id });
-    } else if (r.shape === "bridge") {
+    } else if (r.shape === "crossing") {
       const over = (v as Record<string, unknown>)["over"];
-      if (typeof over === "string") out.push({ field: "bridge.over", kind: r.kind, id: over });
+      if (typeof over === "string") out.push({ field: "crossing.over", kind: r.kind, id: over });
     } else if (typeof v === "string") out.push({ field: r.field, kind: r.kind, id: v });
   }
   return out;
