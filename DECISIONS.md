@@ -151,3 +151,15 @@ violations also appear as "preexisting-violation" flags. Edit record `layer` for
 targets nor created entities (settlement.rename) is the bottom layer. DeepReadonly preserves tuples
 and maps Json to ReadonlyJson. ALTERNATIVE: extend OpContext. REASON: §7 OpContext stays as written;
 all additions are additive.`
+
+`[2026-11-14] [M1] DECISION: layer.regenerate details §7.1.4 leaves open: `params` replaces layer N's
+params (validated against its strategy spec; no merge); regenerating layer 0 resets terrain to null
+before the base strategy runs; a replayed edit's target that still exists live (an edit-created entity
+already re-created, or an entity of a layer that was not regenerated) is used directly, otherwise it
+is rebound by locator; replay re-validates params against the working model; an edit is lost if its op
+is unregistered, its opVersion differs from the registry's, a target does not rebind, params/check/
+plan refuse, or the replay creates different ids than the edit recorded (identity); rebound records
+get target ids, params and locators rewritten, replayed records stay byte-identical; entities of layer
+N are the op's direct product, entities of cascaded layers are flagged as side effects; invariants run
+on the whole model. ALTERNATIVE: merge params as generate() does. REASON: "store them on layer N"
+reads as replacement; everything else follows §7.1.4 literally.`

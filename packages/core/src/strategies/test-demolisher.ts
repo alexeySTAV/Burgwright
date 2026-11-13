@@ -22,12 +22,13 @@ export const testDemolisher: LayerStrategy = {
     const kind = p.kind ?? "landmarks";
     const map = ctx.below[kind] as Readonly<Record<string, Readonly<EntityBase>>>;
     const picked: string[] = [];
+    const count = p.count ?? 1;
     for (const id of Object.keys(map)) {
+      if (picked.length >= count) break;
       const e = map[id]!;
       if (e.demolishedBy !== undefined) continue;
       if ((p.protectedOnly === true) !== (e.protected === true)) continue;
       picked.push(id);
-      if (picked.length >= (p.count ?? 1)) break;
     }
     return { entities: {}, demolish: picked.map((id) => ({ kind, id, reason: "test demolition" })) };
   },

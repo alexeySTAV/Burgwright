@@ -160,6 +160,8 @@ export const streetRename: OperationDef<{ id: Id; name: string }> = {
   },
 };
 
+import { layerRegenerate, layerSetLocked } from "./regenerate.ts";
+
 export const BUILTIN_OPERATIONS: readonly OperationDef<any>[] = [
-  settlementRename, landmarkAdd, landmarkRename, landmarkMove, landmarkRemove, landmarkSetProtected, streetRename,
+  layerRegenerate, layerSetLocked, settlementRename, landmarkAdd, landmarkRename, landmarkMove, landmarkRemove, landmarkSetProtected, streetRename,
 ];

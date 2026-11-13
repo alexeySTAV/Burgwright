@@ -156,6 +156,21 @@ export class DraftImpl implements Draft {
     this.view = null;
   }
 
+  /** Replaces the draft state with `work`: entity maps (by object identity), layers and terrain. */
+  syncFrom(work: Settlement): void {
+    const cur = this.model as unknown as Settlement;
+    for (const kind of ENTITY_KINDS) {
+      const a = cur[kind] as Record<Id, AnyEntity>;
+      const b = work[kind] as Record<Id, AnyEntity>;
+      if (a === b) continue;
+      for (const id of Object.keys(a)) if (!Object.hasOwn(b, id)) this.put(kind, id, null);
+      for (const id of Object.keys(b)) if (!Object.hasOwn(a, id) || a[id] !== b[id]) this.put(kind, id, b[id]!);
+    }
+    this.layersOv = work.layers.map((l) => structuredClone(l));
+    if (work.terrain !== this.terrain) this.terrainOv = { v: work.terrain };
+    this.view = null;
+  }
+
   flag(f: Flag): void {
     this.flags.push(f);
   }
