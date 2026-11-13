@@ -6,6 +6,7 @@
 // is registered only in tests (never a preset of the library).
 import { createRegistries, generate } from "@burgwright/core";
 import type { Landmark, LayerStrategy, Lot, Registries, Settlement, StreetEdge, StreetNode, Block } from "@burgwright/core";
+import { registerBuiltins } from "../../src/builtin.ts";
 import { addPreset, addStrategy } from "../../src/registry.ts";
 
 export const SCALE = { nodesPerSide: 174, frameHalf: 10_000, landmarks: 1_000 } as const;
@@ -97,7 +98,7 @@ export const scaleGrid: LayerStrategy = {
 };
 
 export function scaleRegistries(): Registries {
-  const reg = createRegistries();
+  const reg = registerBuiltins(createRegistries());
   addStrategy(reg, scaleGrid);
   addPreset(reg, {
     id: "scale-grid",

@@ -201,3 +201,10 @@ rebound target's current locator is canonically equal to the recorded one (kind,
 class), otherwise "rebound"; every surviving record gets params and target ids rewritten, only rebound
 records get new locators. Generated settlement bytes change once (generate's streams were rooted at
 generation 0). ALTERNATIVE: none. REASON: amendment 1.`
+
+`[2026-11-14] [M1] DECISION: Amendment 1 C6 alignment: createRegistries() now returns an EMPTY set (it
+used to copy the defaults); the internal registerBuiltins(reg) in src/builtin.ts fills a set with the
+built-ins (tests use it; it is not part of the public API). StrategyError.entity is an optional
+property, absent when no entity is named. C3: FRONTAGE_TOLERANCE_M = 1.0 is the named constant, measured
+from the carriageway edge, as implemented before. ALTERNATIVE: keep the copying createRegistries.
+REASON: the amended §7.3 says "empty, for isolated tests".`

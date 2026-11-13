@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkInvariants, createRegistries, generate, openSession, serialize, validate } from "@burgwright/core";
 import type { Flag, Settlement } from "@burgwright/core";
+import { registerBuiltins } from "../src/builtin.ts";
 import { addPreset, addStrategy } from "../src/registry.ts";
 import { testDemolisher } from "../src/strategies/test-demolisher.ts";
 import { canonicalJson } from "../src/model/canonical.ts";
@@ -112,7 +113,7 @@ test("(f) undo of a regenerate restores the byte-identical model and edit log; r
 });
 
 test("regenerating restores entities a cascaded layer had demolished, and params/strategy errors refuse", () => {
-  const reg = createRegistries();
+  const reg = registerBuiltins(createRegistries());
   addStrategy(reg, testDemolisher);
   addPreset(reg, { id: "dem", summary: "", frame: { minX: -400, minY: -400, maxX: 400, maxY: 400 }, layers: [
     { id: "base", kind: "base", strategy: "base.empty", params: {} },

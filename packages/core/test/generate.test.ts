@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRegistries, deriveBuildings, generate, serialize, StrategyError, validate } from "@burgwright/core";
 import type { LayerStrategy, Settlement } from "@burgwright/core";
+import { registerBuiltins } from "../src/builtin.ts";
 import { addPreset, addStrategy } from "../src/registry.ts";
 import { testDemolisher } from "../src/strategies/test-demolisher.ts";
 import { pointStrictlyInPolygon } from "../src/geom/predicates.ts";
@@ -95,7 +96,7 @@ test("abort signal: no partial model", () => {
 });
 
 test("test.demolisher: protected demolition raises StrategyError; ordinary demolition hides", () => {
-  const reg = createRegistries();
+  const reg = registerBuiltins(createRegistries());
   addStrategy(reg, testDemolisher);
   addPreset(reg, {
     id: "demolish-chapel", summary: "", frame: { minX: -400, minY: -400, maxX: 400, maxY: 400 },
@@ -139,7 +140,7 @@ test("strategy output contract: foreign ids, dangling refs, wrong layer, terrain
     }, "threw"],
   ];
   for (const [name, gen, code] of cases) {
-    const reg = createRegistries();
+    const reg = registerBuiltins(createRegistries());
     addStrategy(reg, { id: "test.bad", version: 1, kind: "test", params: {}, generate: gen });
     addPreset(reg, { id: "bad", summary: "", frame: { minX: -10, minY: -10, maxX: 10, maxY: 10 }, layers: [
       { id: "base", kind: "base", strategy: "base.empty", params: {} },
@@ -150,7 +151,7 @@ test("strategy output contract: foreign ids, dangling refs, wrong layer, terrain
 });
 
 test("below enumerates entity maps in sorted id order", () => {
-  const reg = createRegistries();
+  const reg = registerBuiltins(createRegistries());
   let seen: string[] = [];
   addStrategy(reg, { id: "test.peek", version: 1, kind: "test", params: {}, generate: (ctx) => {
     seen = Object.keys(ctx.below.lots);
@@ -187,4 +188,13 @@ test("deriveBuildings: deterministic, inside the lot, stored lots return stored 
   m.lots[lotId]!.buildings = "stored";
   m.buildings["e1.h1"] = { id: "e1.h1", layer: "hamlet", origin: "edit", lot: lotId, footprint: { outer: [[0, 0], [1, 0], [1, 1]] } };
   assert.deepEqual(deriveBuildings(m, lotId), [{ lot: lotId, footprint: { outer: [[0, 0], [1, 0], [1, 1]] }, id: "e1.h1" }]);
+});
+
+test("createRegistries() is empty and isolated (amendment 1 C6)", () => {
+  const reg = createRegistries();
+  assert.deepEqual([reg.strategies.size, reg.presets.size, reg.operations.size, reg.invariants.size], [0, 0, 0, 0]);
+  const r = generate({ preset: "test-hamlet", seed: "s1" }, { registries: reg });
+  assert.ok(!r.ok && r.refusals[0]!.param === "preset");
+  const e = new StrategyError("x.y", "code", "msg");
+  assert.equal("entity" in e, false);
 });

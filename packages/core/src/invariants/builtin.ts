@@ -17,7 +17,11 @@ import type { ModelIndex } from "./spatial.ts";
 import { indexFor } from "./spatial.ts";
 import type { Invariant, Scope, Violation } from "./types.ts";
 
-/** INV-06: how far beyond the carriageway edge (widthM / 2) a lot boundary may lie. [OVERRIDE IF NEEDED] */
+/**
+ * INV-06 (amendment 1 C3): how far a lot boundary may lie from the carriageway edge of its frontage
+ * street, i.e. from the edge's path offset by widthM / 2. 1.0 m [VERIFY] in M2 against real lot
+ * layouts: larger than quantization error plus a pavement gap, smaller than the narrowest lot depth.
+ */
 export const FRONTAGE_TOLERANCE_M = 1.0;
 
 type Subject = { kind: EntityKind; id: Id; e: AnyEntity };
@@ -252,7 +256,7 @@ export const INV05: Invariant = {
 
 export const INV06: Invariant = {
   id: "INV-06",
-  summary: "Every lot's frontage edge runs within widthM/2 + 1.0 m of the lot's boundary.",
+  summary: "Every lot's boundary comes within FRONTAGE_TOLERANCE_M (1.0 m) of the carriageway edge of its frontage street (path offset by widthM / 2).",
   kinds: ["lots", "streetEdges"],
   check(model, scope) {
     const out: Violation[] = [];

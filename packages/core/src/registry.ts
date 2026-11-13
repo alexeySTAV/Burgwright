@@ -3,7 +3,7 @@
 //
 // The registries are the extension points (§6.2, §11): strategies, presets, operations, invariants,
 // migrations. register* functions add to the process-wide defaults; createRegistries() gives an
-// isolated copy (tests, embedders).
+// empty isolated set (tests, embedders).
 import type { LayerStrategy, Preset } from "./generate/types.ts";
 import type { Invariant } from "./invariants/types.ts";
 import { defaultMigrations, MigrationRegistry } from "./model/io.ts";
@@ -28,15 +28,9 @@ export const defaultRegistries: Registries = {
   migrations: defaultMigrations,
 };
 
-/** A new registry set, pre-filled with copies of everything registered in `from` (default: the defaults). */
-export function createRegistries(from: Registries = defaultRegistries): Registries {
-  return {
-    strategies: new Map(from.strategies),
-    presets: new Map(from.presets),
-    operations: new Map(from.operations),
-    invariants: new Map(from.invariants),
-    migrations: from.migrations,
-  };
+/** A new, empty registry set, for isolated tests and embedders (§7.3, amendment 1 C6). */
+export function createRegistries(): Registries {
+  return { strategies: new Map(), presets: new Map(), operations: new Map(), invariants: new Map(), migrations: new MigrationRegistry() };
 }
 
 const STRATEGY_ID_RE = /^[a-z][a-z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;

@@ -67,11 +67,11 @@ export class StrategyError extends Error {
   override readonly name = "StrategyError";
   readonly code: string;
   readonly strategy: string;
-  readonly entity: { kind: EntityKind; id: Id } | undefined;
+  declare readonly entity?: { kind: EntityKind; id: Id };
   constructor(strategy: string, code: string, message: string, entity?: { kind: EntityKind; id: Id }) {
     super(`${strategy}: ${code}: ${message}${entity ? ` (${entity.kind} ${entity.id})` : ""}`);
     this.strategy = strategy;
     this.code = code;
-    this.entity = entity;
+    if (entity !== undefined) this.entity = entity;
   }
 }
