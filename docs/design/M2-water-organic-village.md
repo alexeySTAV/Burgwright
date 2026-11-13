@@ -1,0 +1,722 @@
+# Burgwright M2 — Water, Organic Towns, Villages, Crossings — Design Document
+
+**Produced by:** spec-to-design-doc-v3 (human + precursor path; interview 2026-11-14)
+**Date:** 2026-11-14
+**Status:** Approved by Alexey 2026-11-14 ("go ahead with M2 — once it's done, spawn an agent")
+**Intended consumer:** AI agent (the M2 milestone agent)
+**Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
+**Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
+**Amendments:** none
+
+Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
+adds to them, through the M1 registries.
+
+---
+
+## Section 1 — Project Identity
+
+M2 gives Burgwright its first real settlements: pre-industrial places, from a farmstead hamlet to a
+walled medieval city of up to ~150 000 people, with water treated as a first-class feature. It
+delivers:
+- a water and terrain base layer, built from a short description of the wanted water;
+- two medieval town strategies: a streets-first growth strategy and a Watabou-style ward/cell
+  strategy;
+- one village strategy with five forms;
+- the shared crossing, wall, quay, landmark and lot machinery;
+- the real building derivation that replaces M1's placeholder;
+- a population-driven planner that also maps FMG's CityParams v1 onto settlement requests.
+
+Everything ships as a plugin package, `@burgwright/layers`, on top of the M1 core. M3 later adds the
+19th-century layers to the same package. M2 has no renderer: M4 builds that. M2 ships a throwaway
+debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
+
+---
+
+## Section 2 — Behavioral Specification
+
+1. Given a settlement request (seed, population, optional water description and options), the
+   planner produces a `GenerateInput` (preset, frame, per-layer parameters). Generating from it gives
+   a settlement that is valid under every M1 and M2 invariant, and byte-identical for identical
+   input.
+2. The water description states what water exists: coast side and shape, rivers with entry and exit
+   and joins, river islands, lakes, a harbour basin. Every requested feature is present in the output,
+   or generation is refused with a message naming the feature. Nothing requested is silently
+   dropped.
+3. The base layer also produces a coarse height map consistent with the water: rivers flow downhill
+   and the sea is below the land. Later layers, M3's rail included, read slopes from it.
+4. Settlement size follows from population. The planned number of lots tracks households, and the
+   built area follows from lot sizes. A size class such as "village" is only a shortcut to a typical
+   population.
+5. Places below about 800 people become villages in one of five forms (hamlet, street, cluster,
+   green, scattered). Larger places become organic towns, built either streets-first or
+   ward-first.
+6. Roads arrive from the frame edges and meet at a market. They cross water only at chosen crossings:
+   bridges where the place is large enough and the river narrow enough, fords or ferries otherwise.
+   Every bank that holds part of the settlement is connected to the rest.
+7. Walls are optional (none, wall, auto). A walled town has gates wherever its streets cross the
+   wall, is open at the waterfront, and may have a citadel inside or at the edge. Suburbs grow along
+   the approach roads outside the gates. A shantytown, if requested, sits beyond them.
+8. A waterfront town that is a port has quays along the bank near its market, lots that face them,
+   and optionally a harbour basin.
+9. Every lot faces a street or quay. Buildings derived from a lot fit inside it, and terraced rows
+   form along town streets while farmsteads cluster on village lots.
+10. Every FMG CityParams v1 flag either changes the result or is reported as not yet supported.
+    (`farms` is recorded for the later fields milestone.)
+
+---
+
+## Section 3 — Functional Requirements
+
+### Package and wiring
+- FR-01 [REQUIRED] — New workspace package `packages/layers` (`@burgwright/layers`) depends on
+  `@burgwright/core` and on exactly one runtime dependency, `polygon-clipping@0.15.7` (pinned
+  exactly; MIT, with transitive `robust-predicates` and `splaytree`). It exports
+  `registerLayers(reg?: Registries)`, `planSettlement`, `planFromCityParams` and the public types in §7.
+- FR-02 [REQUIRED] — `packages/cli/src/plugins.ts` lists `registerLayers` (amendment 3 C4), so CLI
+  `presets` shows the M2 presets.
+- FR-03 [REQUIRED] — The M2 agent is authorized to edit, outside `packages/layers`:
+  `packages/core/src/derive/` (the real derivation, FR-40); the values in the
+  `REBIND_TOLERANCE_M` table (`packages/core/src/ops/rebind.ts`); `packages/cli/src/plugins.ts`;
+  `PROVENANCE.md`, `STUBS.md`, `DECISIONS.md`, `CONTRIBUTING.md`. Any other change to core is reported,
+  not made (Fallback §14).
+- FR-04 [REQUIRED] — All geometry used by M2 that core lacks (boolean ops via an adapter, buffer,
+  Voronoi/Delaunay, planar faces, RDP simplification, Chaikin smoothing, A* routing, value noise) is
+  written fresh in `packages/layers/src/geom2/`. polygon-clipping is called only through
+  `geom2/boolean.ts`, which re-quantizes its output to the 0.1 m grid and drops slivers under 1 m².
+
+### Water and terrain (Step 5)
+- FR-10 [REQUIRED] — Strategy `base.water` (kind `base`) takes `WaterSpec` (§7.2) and produces
+  `Terrain`, water bodies (`sea`, `river`, `lake`, `basin`) and no other entities.
+- FR-11 [REQUIRED] — Rivers: any number, each entering at a frame edge. A river exits at another
+  edge, at the coast, into a lake, or by joining another river (a confluence). Rivers may have
+  islands (holes in the river polygon). Width tapers: a tributary is narrower than the river it joins.
+- FR-12 [REQUIRED] — Coast: one sea body on the side given by `dir`, with shape `straight`, `bay` or
+  `headland`. Lakes are basins of given radius. A harbour basin is cut into land next to its parent
+  water.
+- FR-13 [REQUIRED] — Terrain is a height map whose cell size is clamped to between 4 and 60 m, with
+  noise relief (`flat`/`rolling`/`hilly`). Carved valleys make every river centreline
+  non-increasing in height downstream. Sea cells are below 0 and land is above it.
+- FR-14 [REQUIRED] — If a requested feature cannot be placed after 8 deterministic attempts
+  (attempt index in the stream path), the strategy refuses (amendment 3 C5) and names the feature.
+
+### Size model
+- FR-20 [REQUIRED] — `size/` turns population, form and era into a target lot count by type
+  (residential, farm, non-residential), the lot dimension ranges, storeys and the built-area estimate
+  (§8.2).
+- FR-21 [REQUIRED] — Generated residential plus farm lot counts fall within ±10% of the target. A
+  test asserts this for every preset and seed.
+
+### Shared settlement machinery
+- FR-30 [REQUIRED] — Approach routing: entry points on non-sea frame edges, spaced at least 60°
+  apart, routed by A* over the terrain grid (§6.3).
+- FR-31 [REQUIRED] — Crossings (Step 9): site selection and type choice per §6.4. Bridge count is
+  capped by population. Fords need river width ≤ `FORD_MAX_RIVER_WIDTH_M`. Ford and ferry ends are
+  `landing` nodes. After street growth, extra bridges link major streets that meet opposite banks,
+  up to the cap.
+- FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
+  frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
+  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
+  its lot depth gets a lane inserted before it is subdivided.
+- FR-33 [REQUIRED] — Walls: the `none | wall | auto` param (auto: population ≥
+  `WALLS_AUTO_POPULATION`). The wall line is a smoothed outline of the core's blocks. It is open at
+  water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
+  crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
+- FR-34 [REQUIRED] — Citadel (optional; inside or at the edge): a `castle` landmark with a footprint
+  and its own closed `Wall` tagged `role=citadel`, on high ground near the edge, or inside the walls
+  if `citadelInside`.
+- FR-35 [REQUIRED] — Market (plaza) as an `open` lot with a `market` landmark. Temple: a
+  `church` landmark at the market; a `cathedral` at population ≥ `CATHEDRAL_POPULATION`; parish
+  churches at about one per `PARISH_POPULATION`.
+- FR-36 [REQUIRED] — Quays: for ports, `quay` street edges along the bank near the market, with
+  length scaled by population and lots fronting them. If a harbour basin exists, quays line its
+  landward sides.
+- FR-37 [REQUIRED] — Shantytown (optional): small irregular lots along approach roads beyond the
+  suburbs, as district `shanty`, lots with tag `informal=1`, at `SHANTY_SHARE` of population.
+- FR-38 [REQUIRED] — Districts for every settlement: polygons that are unions of blocks, with `use`
+  from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
+  `religious`. Each connected component of a union is its own district.
+- FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
+  `{from: 1100, to: 1800}`, overridable.
+
+### Building derivation
+- FR-40 [REQUIRED] — Replace `derive/placeholder.ts` with real derivation (§6.6): row houses with
+  optional rear wings on narrow town lots, detached houses on wide lots, and farmsteads (house, barn,
+  sheds in L, U, parallel or courtyard layouts) on `agricultural` lots. There are none on `open` and
+  `yard` lots or on lots covered by a landmark footprint. Remove the placeholder and its §4/STUBS row.
+
+### Town strategies (Step 6)
+- FR-50 [REQUIRED] — `organic.streets` (kind `organic`) implements §6.5.1. **It is built and
+  polished first.** It has its own seed-gallery review checkpoint (CP-M2a), and `organic.wards` does
+  not start until that checkpoint passes.
+- FR-51 [REQUIRED] — `organic.wards` (kind `organic`) implements §6.5.2, reusing FR-30…FR-40.
+
+### Village strategy (Step 7)
+- FR-60 [REQUIRED] — `village.forms` (kind `village`) implements the forms `hamlet`, `street`,
+  `cluster`, `green`, `scattered` and `auto` (§6.5.3). The green form creates a `green` district and a
+  `pond` water body in the village layer.
+- FR-61 [REQUIRED] — Fields and farmland are **not** generated (deferred by Alexey). A request with
+  `farms: true` is accepted and recorded as tag `farms=requested` on the village/organic layer's
+  params echo, with one INFO log line. Nothing is drawn.
+
+### Planner and FMG mapping
+- FR-70 [REQUIRED] — `planSettlement(req)` → `GenerateInput` per §7.1: it chooses the preset and
+  strategy, sizes the frame from the built-area estimate, and fills the layer params.
+- FR-71 [REQUIRED] — `planFromCityParams(p: CityParamsV1)` → `SettlementRequest` per the §6.7
+  table. It takes the already decoded fields; M4 owns the fragment decoder and the UI.
+
+### Invariants, tools, presets
+- FR-80 [REQUIRED] — Register the M2 invariants (§7.4) through `registerInvariant(…, reg)`.
+- FR-81 [REQUIRED] — Presets (§7.3) with default frames, so that CLI users can run
+  `generate --preset town --seed x --params '{"town":{"population":4000}}'`.
+- FR-82 [REQUIRED] — Debug tooling (dev only, not public API): `packages/layers/scripts/debug-svg.ts`
+  renders a model as flat-colour SVG. `npm run gallery -w @burgwright/layers` renders every preset ×
+  6 seeds into `spikes/M2/gallery/` with an `index.html`. The gallery output is git-ignored except for
+  `index.html`, which is regenerated.
+- FR-83 [REQUIRED] — Tune the `REBIND_TOLERANCE_M` values (amendment 3 C3) and the M1 [VERIFY] values
+  `FRONTAGE_TOLERANCE_M` and `FORD_MIN_WIDTH_M` on real M2 output. Report measured spacing and drift
+  per kind.
+
+---
+
+## Section 4 — Uncertainty Map
+
+| Area | What's unknown | Stub approach | Who resolves | When needed |
+|------|----------------|---------------|--------------|-------------|
+| Visual quality | Whether the output reads as a believable medieval town or village to a human eye (the #1 project risk) | Not a code stub. The seed gallery (FR-82) is reviewed at CP-M2a, after `organic.streets` plus villages, and again at CP-M2b, after wards. The agent reports Alexey's review as an open question and does not judge it itself. Tunables live in `layers/src/tuning.ts` with comments. | Alexey | CP-M2a, CP-M2b |
+| Historical size constants | Household size, households per lot, the walls/cathedral/parish thresholds, bridge caps, quay lengths, shanty share | A named constant for each in `layers/src/tuning.ts`, carrying its invariant (§Invariant notes in §8.2/§6.4) and `[VERIFY]` | Alexey (setting knowledge), M2 agent (plausibility) | Before M2 done |
+| Fields / farmland | The whole fields milestone | `farms` flag recorded (FR-61). A `fields` layer kind is reserved in the presets as a comment. | Alexey | A later milestone |
+| Non-European morphologies (roadmap OQ-2) | — | No stub. Strategies are pluggable per `culture`. | Alexey | Can ship without |
+| CityParams `size` field | MFCG's own `size` (6–100) is redundant with population here | Ignored, with a DEBUG log; documented in §6.7 | — | Can ship without |
+| Scale ceiling | Whether `organic.*` at 150k population stays within §13 time and memory | The planner refuses population > `ORGANIC_MAX_POPULATION` with a message pointing to M3 presets. The limit is measured and reported. | M2 agent | Before M2 done |
+
+---
+
+## Section 5 — Constraints
+
+- **Performance:** targets are in §13. Generation code must use `SpatialGrid` (core/geom) for every
+  proximity query. No quadratic loops over lots or edges.
+- **Platform:** `packages/layers/src` follows the same rules as core: browser-safe, no DOM, no Node
+  APIs, ESM, erasable TS, detlint-clean (amendment 3 C4). Trigonometry comes from
+  `@burgwright/core/math`.
+- **Dependencies:** polygon-clipping only (FR-01), logged in DECISIONS.md with the alternatives:
+  polyclip-ts, which pulls in bignumber.js; martinez, which is less robust on degenerate input;
+  clipper2-js, which is Boost-licensed and uses integer-scaled coordinates.
+- **Legal:** algorithms only. Idea sources go in PROVENANCE.md and headers: TownGeneratorOS (wards,
+  spiral patches, ward cutting), MapGenerator (lot subdivision, LGPL-3.0-only; ideas only), Parish &
+  Müller 2001 (street growth), mapwright (size presets), plus standard computational geometry
+  (Bowyer–Watson, RDP, Chaikin, Lloyd).
+- **Determinism:** every stream path names its phase and, where relevant, its attempt and entity, for
+  example `["streets", "growth", attempt]`. Iteration order is by id or by spatial cell index, never
+  by insertion into a hash structure built from geometry.
+- **Era scope:** pre-industrial only. No rail, factories, planned grids or ring boulevards (M3).
+
+---
+
+## Section 6 — Domain-Specific Requirements
+
+Domain: procedural geometry library (plugin layers).
+
+### 6.1 Checkpoints
+- **CP-M2a** — after `base.water`, crossings, `organic.streets`, `village.forms` and the derivation:
+  - every preset except `ward-*` passes the seed sweep (§13);
+  - the gallery has been generated;
+  - Alexey has reviewed it (relayed by the orchestrator).
+  The agent stops here and reports. `organic.wards` starts only after the orchestrator relays the
+  review. It may come with tuning feedback, which the agent applies first.
+- **CP-M2b** — `organic.wards` is done; everything passes the sweep; the gallery has been reviewed
+  again; `planFromCityParams` has been round-tripped over the fixture set (§13).
+
+### 6.2 Water synthesis (`base.water`)
+Order of operations, each with its own stream:
+1. **Frame grid.** `cellM = clamp(side / 200, 4, 60)`. The grid covers the frame.
+2. **Coastline**, if a coast is requested. A polyline crosses the frame perpendicular to `dir`, at
+   `coverage` of the frame from the sea-side edge. It is built by recursive midpoint displacement:
+   amplitude 8% of its length, decaying by 0.55 per level, at least 6 levels. `bay` bends it landward
+   at the centre and `headland` seaward. The sea polygon is the part of the frame beyond it.
+3. **Lakes.** A noisy circle of `radiusM`, using a radial value-noise perturbation of ±15%.
+4. **River centrelines**, in dependency order (a river that joins another is placed after it):
+   - Entry is at the frame edge in direction `enter`, ± jitter. The target is the exit edge, coast,
+     lake, or a join point on the parent's centreline within the central 60% of the frame.
+   - The centreline is a straight line plus perpendicular offsets from 1-D value noise (meander
+     amplitude about 2.5 × width, wavelength about 12 × width), then 3 Chaikin passes.
+   - It is rejected and re-drawn (next attempt) if it self-intersects, crosses another river except
+     at its own join, or leaves the frame.
+5. **River polygons.** Each centreline is buffered by `width/2`, with width tapering linearly from
+   0.6× at entry to 1× at the mouth, or 0.8× at the join. Islands are lens polygons placed where width
+   is ≥ 30 m and spaced at least 8 widths apart; each is subtracted from the river polygon as a hole.
+   At a confluence the tributary polygon overlaps the parent; both bodies carry tag `joins=<other id>`.
+6. **Harbour basin.** A rectangle of default `sizeM` 120×60 [VERIFY] (scaled by √(population/5000)
+   when known through the planner), placed on the land side of the parent water, nearest the frame
+   centre. Its long side lies along the bank, and it extends inland by its short side. It is a
+   `basin` body tagged `joins=<parent>`.
+7. **Terrain.**
+   - Relief is fBm value noise (3 octaves, amplitude 3/15/50 m for flat/rolling/hilly).
+   - Plus a coastal ramp (−4 m at the coastline falling to −10 m at the sea-side edge, rising inland
+     to the noise).
+   - Then valleys: within 4 river widths of a centreline, heights blend down to a river profile that
+     is strictly decreasing from entry to mouth (total fall about 0.5–3 m per km).
+   - Lakes and basins are flattened to their water level.
+   - Water cells end up below the surrounding land.
+8. **Emit.** Water bodies with `centreline` (rivers) and `widthM`, then `Terrain` with heights
+   quantized to 0.1 m.
+
+### 6.3 Approach routing
+- The number of approaches is the `approaches` param (default 2 + (hub ? 2 : 0) + 1 per river not
+  already crossed; at most 6).
+- Entry points lie on frame edges that are not sea, spread at least 60° apart as seen from the frame
+  centre. A road may follow a river valley.
+- A* runs on the terrain grid with 8-neighbour moves. Cost = length × (1 + 40·slope²) [VERIFY]. Water
+  cells are impassable except through crossing corridors chosen by §6.4.
+- Ties are broken by cell index. The resulting path is simplified (RDP, 2 m), smoothed (2 Chaikin
+  passes) and re-checked against water.
+- Approach edges are class `highway` outside the built area and `street` inside it.
+
+### 6.4 Crossings (Step 9)
+- **Where.** When the straight line from an entry to the centre crosses a water body, search the bank
+  within ±`CROSSING_SEARCH_M` (default 3 × width, at least 150 m) of the crossing point. Pick the site
+  with the minimum water width, measured perpendicular to the centreline. Ties go to the site nearer
+  the centre.
+- **Which type**, using the river width W at the site and population P:
+  - **bridge** if P ≥ `BRIDGE_MIN_POPULATION` (default 300) and W ≤ `MEDIEVAL_MAX_SPAN_M` (400
+    [VERIFY]);
+  - else **ford** if W ≤ `FORD_MAX_RIVER_WIDTH_M` (25 [VERIFY]) and the water is a river;
+  - else **ferry**.
+  Sea crossings inside a settlement are always ferries, and only if requested.
+- **Cap.** The number of bridges is at most `bridgeCap(P)`: 1 below 1 000, 2 below 5 000, 3 below
+  20 000, 5 below 60 000, otherwise 7 [VERIFY]. Invariant: the cap must allow every bank holding at
+  least 5% of the lots to get a bridge.
+- **Extra bridges.** After street growth, consider pairs of `street`-class or higher dead ends on
+  opposite banks within 1.5 × W of each other, in descending street-class order, until the cap is
+  reached.
+- **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
+  width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
+
+### 6.5 Strategies
+
+#### 6.5.1 `organic.streets` — streets-first growth
+1. **Plan.** The size model gives the target lot count N and the growth radius R (from the built-area
+   estimate).
+2. **Market site.** Choose the point that minimizes the sum of distances to the approach routes,
+   subject to slope < 5%, dry land, at least 30 m from water, and (for ports) at most 150 m from a
+   quayable bank. Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
+   citadel footprint.
+3. **Main streets.** The approach routes inside R, joined at the plaza.
+4. **Growth** (Parish & Müller-style branching, with ideas only):
+   - From each street, spawn side streets at intervals of 60–120 m, alternating sides, roughly
+     perpendicular (±15°), 80–200 m long.
+   - A spawned street snaps to a node or edge within 15 m, which forms loops.
+   - It stops at water, at slope > 12%, at the wall line, at the frame, or at radius R.
+   - New streets become parents, up to depth 3.
+   - Classes: `street` for depth 1, `lane` for depth 2, `path` for depth 3.
+   - Growth runs in rings of increasing radius until the lots estimated from the street frontage
+     reach 1.15 N.
+5. **Walls, gates, citadel, quays, crossings** (FR-31…36). The wall line is computed from the core
+   blocks after one provisional subdivision pass.
+6. **Blocks and lots** (FR-32). Lot width is 6–10 m and depth 25–60 m in the core, wider and
+   shallower in suburbs.
+7. **Prune.** Remove lots from the outside in, by graph distance to the market, until the count is
+   within ±10% of N. Then remove streets left with no lots and no through role (approach routes are
+   kept).
+8. **Landmarks, districts, shantytown** (FR-35, FR-37, FR-38).
+
+#### 6.5.2 `organic.wards` — Watabou-style cells (ideas from TownGeneratorOS)
+1. **Patches.**
+   - Seed points on a golden-angle spiral around the centre, with spacing growing outward.
+   - Build their Voronoi diagram (Bowyer–Watson Delaunay, written fresh). Apply 3 Lloyd relaxation
+     passes to the inner cells.
+   - Clip the cells by water. Drop cells that are at least 70% water.
+2. **City patches.** The inner cells whose total area reaches the built-area estimate. Assign the
+   plaza cell (the centre), the citadel cell (if any) and the temple cell (next to the plaza).
+3. **Wall.** The outline of the city patches, open at water. Gates go on wall vertices where outer
+   roads arrive.
+4. **Streets.** Main streets are shortest paths on the patch-edge graph from each gate to the plaza.
+   Outer roads run from the gates to approach entries via §6.3.
+5. **Ward interiors.** Recursively split each patch polygon by a line near its longest axis (±20°)
+   until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
+6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
+   district `use`.
+
+#### 6.5.3 `village.forms`
+All village lots are `agricultural`, except the church lot (`religious`), the green (`open`) and
+cottages (`residential`).
+- **hamlet.** 2–5 farmstead lots at a crossroads or along a road. No church.
+- **street.**
+  - One through road, routed along the river valley at +2 m above the river profile and 60–150 m
+    from the bank if a river exists, otherwise along a contour.
+  - Contiguous farm lots on both sides, with frontage 20–40 m and depth 60–120 m.
+  - A church midway if P ≥ `VILLAGE_CHURCH_POPULATION` (150 [VERIFY]).
+- **cluster.**
+  - 2–4 roads converge on an irregular core.
+  - Lanes branch off it (depth 2), with irregular lot sizes.
+  - The church sits at the junction.
+- **green.**
+  - The road splits around an elongated lens-shaped green, 200–600 m by 50–150 m, scaled by P
+    [VERIFY].
+  - Lots face the ring road around it.
+  - A pond of 20–60 m (a `pond` water body) sits on the green.
+  - The church stands on the green or at one end of it.
+- **scattered.**
+  - Farmsteads spaced 150–400 m apart along `path` tracks, branching from 1–2 roads.
+  - An optional hamlet core.
+- **auto.**
+  - Population < 40 → hamlet.
+  - Otherwise, a river or a valley (mean slope across the frame > 6%) → street.
+  - Otherwise choose by the `form` stream:
+    - P < 120: scattered 30%, cluster 40%, green 30%;
+    - P ≥ 120: cluster 50%, green 30%, street 20%.
+
+### 6.6 Building derivation (core `derive/`)
+The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
+that stream.
+- **Narrow town lot** (`residential`/`commercial`, width < 14 m):
+  - A front building takes the full lot width, with depth `min(0.5 × lotDepth, U[10, 16])` m, so
+    neighbours share party walls and form terraces.
+  - It has a rear wing with probability 0.4, 40–60% of the width.
+- **Wide lot:** a detached house set back 2–6 m from the frontage, with an optional outbuilding.
+- **Farmstead** (`agricultural`):
+  - The house sits at the frontage.
+  - A barn is perpendicular or parallel to it, plus 0–2 sheds.
+  - Layout `L | U | parallel | courtyard` comes from the stream; `courtyard` only on lots ≥ 1 500 m².
+- **No buildings** on `open` or `yard` lots, or under landmark footprints.
+- **Storeys** come from `lot.storeys`, else 1 in villages and 2–3 in town cores.
+- **Properties:** every footprint lies inside the lot (touching the boundary is allowed), footprints
+  do not overlap, each has area ≥ 12 m², and the output is quantized.
+
+### 6.7 CityParams v1 → SettlementRequest
+| CityParams | SettlementRequest |
+|---|---|
+| `seed`, `name` | `seed`, `name` |
+| `population` | `population` (the planner chooses village/organic) |
+| `size` | ignored, logged at DEBUG |
+| `coast` + `sea` | `water.coast = { dir: sea, shape: by the stream }`; no coast if `coast` is false |
+| `river` | `water.rivers = [one river]`. Entry is perpendicular to the coast if there is one, otherwise by the stream. Exit is the coast if there is one, otherwise the opposite edge. |
+| `farms` | `farms: true` (FR-61, recorded only) |
+| `citadel` / `urbanCastle` | `citadel: true` / `citadelInside: true` |
+| `hub` | `approaches: 4` |
+| `plaza` / `temple` | `plaza` / `temple` |
+| `walls` | `walls: "wall"`, else `"none"` (never `auto` from FMG) |
+| `shantytown` | `shanty: true` |
+| `port` | `port: true`. With `coast` and population ≥ `HARBOUR_BASIN_POPULATION` (5 000 [VERIFY]), also `water.harbour = { on: "coast" }`. |
+
+---
+
+## Section 7 — Interface Contracts
+
+### 7.1 Planner
+```ts
+interface SettlementRequest {
+  seed: string; name?: string; population: number;            // 1..ORGANIC_MAX_POPULATION
+  strategy?: "auto" | "streets" | "wards" | "village";         // default auto
+  villageForm?: "auto" | "hamlet" | "street" | "cluster" | "green" | "scattered";
+  water?: WaterSpec;
+  walls?: "none" | "wall" | "auto"; citadel?: boolean; citadelInside?: boolean;
+  plaza?: boolean; temple?: boolean; shanty?: boolean; port?: boolean; farms?: boolean;
+  approaches?: number;                                          // 1..6
+  era?: { from: number; to?: number };
+}
+type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
+function planSettlement(req: SettlementRequest): PlanResult;
+function planFromCityParams(p: CityParamsV1): SettlementRequest;    // pure, total
+```
+- `auto`: population < `VILLAGE_MAX_POPULATION` (800 [VERIFY]) → village, otherwise streets.
+- Frame side = clamp(round100(2.5 × builtDiameter + 400), 600, 24 000).
+- `notes` lists every flag that was ignored or recorded only (e.g. `farms`).
+- Refusals: population out of range, `wards` with population < 800, a port without water.
+- `CityParamsV1` is the decoded field set of `docs/external/fmg-city-params-v1.md` §2, as a plain
+  object.
+
+### 7.2 WaterSpec (`base.water` params)
+```ts
+interface WaterSpec {
+  relief?: "flat" | "rolling" | "hilly";                                   // default "rolling"
+  coast?: { dir: number; coverage?: number; shape?: "straight" | "bay" | "headland" };
+    // dir in CityParams units: 0 east, 0.5 north, 1 west, 1.5 south (×π rad); coverage 0.1..0.6, default 0.3
+  rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string };
+             widthM?: number /* 3..400, default 30 */; islands?: number /* 0..5 */ }[];
+  lakes?: { id: string; at?: [number, number] /* frame fractions −1..1 */; radiusM: number }[];
+  harbour?: { on: "coast" | string /* river or lake id */; sizeM?: [number, number] };
+}
+```
+Validation errors are `invalid-params` refusals that name the JSON path. Examples: an unknown join
+target, a join cycle, `exit: "coast"` without a coast, more than 6 rivers or 4 lakes.
+
+### 7.3 Presets (strategy ids in parentheses)
+| id | layers | default frame | notes |
+|---|---|---|---|
+| `hamlet` | base (`base.water`), village (`village.forms`, form hamlet, P 25) | 800 m | |
+| `village` | base, village (form auto, P 300) | 1 600 m | |
+| `river-village` | base (one river), village (auto, P 300) | 1 600 m | exercises fords and ferries |
+| `town` | base, town (`organic.streets`, P 4 000) | 3 000 m | |
+| `walled-town` | base, town (P 6 000, walls wall, citadel) | 3 000 m | |
+| `river-town` | base (one river with 1 island), town (P 8 000, walls auto) | 3 500 m | |
+| `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
+| `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
+| `city` | base (river + coast), town (P 40 000, walls auto, citadel, shanty) | 8 000 m | |
+| `ward-town` | base, town (`organic.wards`, P 6 000) | 3 000 m | after CP-M2a |
+| `ward-city` | base (river), town (`organic.wards`, P 40 000) | 8 000 m | after CP-M2a |
+
+The village/town layer's `population` param must fit inside the frame. If it doesn't, the
+strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` presets from M1 remain.
+
+### 7.4 M2 invariants (registered by `registerLayers`)
+| id | rule |
+|---|---|
+| INV-W1 | Sampled every `cellM` along a river centreline, terrain height is non-increasing downstream (tolerance 0.1 m). |
+| INV-W2 | Each end of a river centreline lies on the frame edge, on the boundary of a sea or lake body, or inside the area of the body named in its `joins` tag. |
+| INV-W3 | Water bodies overlap only where a `joins` tag links them. |
+| INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
+| INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
+| INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
+
+All of them support scoped mode, following the M1 §7.5 contract.
+
+### 7.5 Strategy params
+Each strategy's ParamSpec is JSON-typed for structured values (WaterSpec), and its validator lives
+in the layers package. Unknown keys are refused. The full key list per strategy is the union of the
+`SettlementRequest` fields that the planner routes to that layer. `planSettlement` is the
+documented way to build them, and the CLI `presets` command lists them.
+
+---
+
+## Section 8 — Data Model
+
+M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventions on top of it:
+
+### 8.1 Conventions
+- Layer ids in presets: `base`, `village` or `town`.
+- Tags in use:
+  - water: `joins=<id>`;
+  - walls: `role=town|citadel`;
+  - lots: `informal=1`;
+  - landmarks: `rank=cathedral|parish`;
+  - layer params echo: `farms=requested`.
+- Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`.
+  District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
+  `agricultural`, `religious`, `civic`, `open`, `yard`.
+
+### 8.2 Size model (`layers/src/size/`)
+Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
+| Quantity | Rule | Invariant |
+|---|---|---|
+| households | P / `HOUSEHOLD_SIZE` (village 5.0, town 4.5) | a pre-industrial household is 4–6 people |
+| residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
+| farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
+| non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space) | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
+| `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
+| `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
+| `ORGANIC_MAX_POPULATION` | 150 000 | the largest pre-industrial cities; measured against §13 |
+
+---
+
+## Section 9 — Robustness Specification
+
+### 9a — Logging
+The library logs only through `ctx.log` (M1 §9a format via the CLI). Required events:
+- INFO: one line per strategy on completion, with `strategy`, `layer`, `duration_ms`, entity counts,
+  attempts used, and `lots_target` vs `lots_actual`.
+- INFO: features requested but only recorded (e.g. `farms`).
+- WARNING: a retry attempt (the feature, attempt n/8, the reason).
+- DEBUG: the result of every phase.
+No secrets exist. Seeds and names may be logged.
+
+### 9b — Retries
+There is no I/O. The only retries are **deterministic** generation attempts (FR-14): at most 8 per
+feature [OVERRIDE IF NEEDED], with the attempt index in the stream path and a WARNING per attempt.
+After the last attempt the strategy refuses with the feature name and the last reason. A retried
+attempt never depends on wall-clock time or on the result of a previous attempt beyond its index.
+
+### 9c — Polite Pauses
+Not applicable. There is no network.
+
+### 9d — Web Safety
+Not applicable to a library. The input rules apply instead: `WaterSpec` and `SettlementRequest` are
+untrusted. They are validated with bounded sizes (≤ 6 rivers, ≤ 4 lakes, ids ≤ 32 characters, numbers
+finite and in range) and never evaluated.
+
+### 9e — Graceful Shutdown
+Strategies check `ctx.signal` between phases and inside every growth or ring loop iteration. Once it
+is aborted, they return as soon as possible (M1 maps an abort to a `strategy-failed: aborted`
+refusal), so a Ctrl+C on a 40k-city generate ends within 1 s [OVERRIDE IF NEEDED]. The debug and
+gallery scripts follow M1 §9e: SIGINT stops after the current file, writes atomically, and exits 130.
+
+---
+
+## Section 10 — Build Instructions
+
+Each step ends with a commit `M2: <step>` (stage explicit paths only, never `git add -A`; the
+orchestrator works in the same repo). M1 amendment 3 must be implemented first; check that
+`@burgwright/core/geom` resolves before starting.
+
+**Step 1 — Package scaffold and plugin wiring.**
+Create `packages/layers` (package.json, tsconfig, `src/index.ts`, `registerLayers`), add
+polygon-clipping pinned exactly (log it in DECISIONS.md with the §5 alternatives), wire it in
+`packages/cli/src/plugins.ts`, and add PROVENANCE rows.
+Deliverable: CLI `presets` lists an `m2-smoke` preset (base.water flat, no water), `npm run check`
+passes, and detlint covers the new package.
+
+**Step 2 — Robustness.** Add the logging events per §9a, the deterministic attempt helper
+(`withAttempts(feature, n, fn)`), abort checks, and the `tuning.ts` skeleton.
+Deliverable: a unit test where a feature that always fails produces 8 WARNINGs and a refusal that
+names it.
+
+**Step 3 — Stubs and placeholders.** Add the §4 rows to STUBS.md (the visual-review row is "not a
+code path") and reserve the commented `fields` layer kind.
+Deliverable: STUBS.md is updated.
+
+**Step 4 — geom2.** Write the boolean adapter, buffer, Bowyer–Watson/Voronoi, Lloyd, planar
+faces, RDP, Chaikin, value noise and A*.
+Deliverable: unit tests and property tests against brute-force oracles. Boolean output is always
+valid under M1 INV-03.
+
+**Step 5 — base.water.** Implement §6.2 and INV-W1–W3.
+Deliverable: a sweep of 20 seeds over these specs: none, coast ×3 shapes, 1 river, river with
+islands, confluence, lake + river, harbour on coast, harbour on river. All valid, with every
+requested feature present (asserted by kind and tag), and refusal tests for impossible specs.
+
+**Step 6 — Size model and planner skeleton.** Implement §8.2 and `planSettlement` for village and
+streets.
+Deliverable: tests of frame sizing and targets for P ∈ {10, 100, 800, 5 000, 40 000, 150 000}.
+
+**Step 7 — Shared machinery.** Approach routing (§6.3), crossings (§6.4), blocks and lots
+(FR-32), INV-L1/L2.
+Deliverable: synthetic-input tests show that bridges, fords and ferries are chosen by the rule
+table, the cap holds, and every lot has a valid frontage.
+
+**Step 8 — Building derivation.** Implement §6.6 in core `derive/` and remove the placeholder.
+Deliverable: property tests over 5 000 random lots for containment, non-overlap and minimum area,
+and the M1 determinism suite still passes. The hamlet hash changes once; record it.
+
+**Step 9 — village.forms.** Implement all five forms and auto (§6.5.3).
+Deliverable: a sweep per form × 20 seeds, asserting form-specific kinds (green → `green` district +
+`pond` body; street → a single through road holding ≥ 70% of the lots' frontage; scattered → mean
+nearest-farm spacing ≥ 150 m).
+
+**Step 10 — organic.streets.** Implement §6.5.1 with walls, gates, citadel, market, temple, quays,
+shantytown and districts, plus INV-C1.
+Deliverable: the sweep for town, walled-town, river-town, confluence-town, port-town and city ×
+20 seeds is all valid. Kinds are asserted per preset: walled → wall + ≥ 2 gates; river → ≥ 1 bridge;
+port → ≥ 1 quay edge with fronting lots; confluence → 2 rivers + ≥ 2 crossings; city → cathedral +
+shanty district.
+
+**Step 11 — Debug SVG and gallery** (FR-82).
+Deliverable: `npm run gallery -w @burgwright/layers` writes 6 seeds × every preset except `ward-*`.
+
+**Checkpoint CP-M2a.** Report to the orchestrator with: sweep results, §13 timings, measured
+REBIND/FRONTAGE/FORD values, gallery path, decisions and questions. **Stop and wait** for the relayed
+review, then apply any tuning feedback it contains.
+
+**Step 12 — organic.wards** (§6.5.2), with the `ward-town` and `ward-city` presets.
+Deliverable: sweep ×20 all valid, gallery regenerated.
+
+**Step 13 — planFromCityParams** (§6.7), plus the rest of the planner.
+Deliverable: a fixture set of 40 decoded CityParams objects covering every flag combination class
+(generated in the test, with the Brightwater example from the contract §3.3 included). Each one plans
+and generates valid output, and `notes` lists `farms` when it is set.
+
+**Step 14 — Tuning pass and replay check.** Set the REBIND table and verify the FRONTAGE and FORD
+values (FR-83). Run regenerate-replay on real presets: edits on landmarks, lots and streets; a
+regenerate with no new seed shows everything replayed, and a new seed gives sensible rebinding.
+Deliverable: the numbers are in the report and DECISIONS.md.
+
+**Checkpoint CP-M2b.** Report again, then wait for the review.
+
+**Step 15 — Docs.** Write the `packages/layers/README.md` (presets, planner, WaterSpec) and update
+CONTRIBUTING.md ("adding a layer strategy" with a real example). Set M2 to `done` in the index only
+after CP-M2b is accepted.
+
+---
+
+## Section 11 — Extensibility Notes
+
+- M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
+  The shared machinery (routing, crossings, lots, walls) is written for reuse. M3's ring boulevards
+  follow the M2 wall path, and its rail reads M2 terrain.
+- New water types (canals in M3) extend `crossingAllowed()` (M1) and `WaterSpec`.
+- Fields become their own layer kind `fields` between base and village. Villages already leave the
+  land outside their lots free.
+- A culture-specific strategy (OQ-2) is a new strategy id with the same layer kind. Presets choose it.
+- The building derivation dispatches on lot `use`. New uses (factories in M3) add a deriver in core
+  `derive/` through an amendment.
+- Design tension carried from the roadmap: the debug SVG must not grow into the renderer. M4
+  starts clean from the model.
+
+---
+
+## Section 12 — Stack
+
+Tier: low-bloat. Alexey confirmed the same stack as M1, plus one polygon-clipping library chosen by
+the orchestrator.
+- TypeScript (strict, erasable syntax, ESM) in `packages/layers`, on Node ≥ 22.18, tested with
+  `node:test`. Everything is the same as M1 [OVERRIDE IF NEEDED].
+- `polygon-clipping@0.15.7`. Martinez–Rueda sweep-line boolean operations on floats, widely used,
+  MIT. Pinned exactly, and called only from `geom2/boolean.ts`.
+- No other runtime dependency. Voronoi, noise, A* and smoothing are written fresh.
+
+---
+
+## Section 13 — Success Criteria
+
+**Concrete**
+- `npm ci && npm run check` passes on Node 22.23.5 and 26 (all M1 tests plus the M2 tests).
+- Seed sweep: every preset × seeds `s0…s19` generates with zero violations, and every per-preset
+  kind assertion (Steps 9–10, 12) holds.
+- For the same input, the output hash is identical on Node 22 and 26 (asserted for one seed of every
+  preset).
+- Lot-count accuracy: within ±10% of the size-model target for every sweep run.
+- Every requested water feature is present, or generation is refused with a message naming it. Both
+  are asserted.
+- `planFromCityParams` + `planSettlement` + `generate` succeed for all 40 fixtures.
+
+**Performance** (median of 5 on the dev machine, Node 26; all [OVERRIDE IF NEEDED])
+- hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 20 s;
+  ward-city (P 40 000) < 20 s.
+- P 150 000 (streets) < 90 s and peak RSS < 2 GB, otherwise `ORGANIC_MAX_POPULATION` is lowered to
+  the largest size that meets it, with the number reported.
+- Ctrl+C during a city generate exits within 1 s.
+
+**Behavioural**
+- Alexey accepts the CP-M2a and CP-M2b galleries as recognisably a medieval town, a walled town, a
+  river town, a port and the five village forms. This is his call, relayed by the orchestrator.
+- An edit made on an M2 town survives a no-new-seed regenerate as `replayed`, and a reseed gives
+  rebinding that looks sensible: renamed landmarks stay with the nearest comparable landmark.
+- No test passes vacuously. Every sweep asserts the entity kinds it exercises.
+
+---
+
+## Section 14 — Fallback Policy
+
+When this document does not address a situation, the building agent must:
+1. Choose the most conservative behaviour consistent with the stated goals.
+2. Add a `// ASSUMPTION:` comment explaining the decision.
+3. Log it in `DECISIONS.md`: `` `[DATE] [M2] DECISION: … ALTERNATIVE: … REASON: …` ``
+4. Not halt for reversible decisions. Tuning constants, algorithm details within a §6 step and
+   internal module layout are reversible.
+5. Halt and report to the orchestrator if:
+   - any M1 contract or schema field would have to change (that is an M1 amendment);
+   - a §7 signature here would have to change;
+   - a new runtime dependency is needed;
+   - a requested feature cannot be guaranteed by the §6 approach.
+6. For robustness decisions (retry counts, abort latency, input bounds), apply the more defensive
+   choice and flag it [OVERRIDE IF NEEDED].
+
+---
+
+## Section 15 — Web Access Policy
+
+**Search when:**
+- Verifying polygon-clipping 0.15.7's API, its known degenerate-input issues, or its transitive
+  licences.
+- Looking up an algorithm's published description: Bowyer–Watson, Chaikin, Parish & Müller, or the
+  ideas in TownGeneratorOS, which you read from `.upstream/` first.
+- Checking a historical-plausibility value marked [VERIFY], such as household size, medieval bridge
+  spans or village green dimensions. Cite the source in the tuning.ts comment.
+
+**Do not search when:**
+- Implementing behaviour that this document or M1 specifies.
+- Looking for code to copy. Algorithms only; never paste or translate upstream code.
+- Choosing architecture.
+
+**Decision test:** "Is there something specific I need that isn't in this document and that my
+training probably doesn't have accurately?" If yes, search once. If no, don't.
