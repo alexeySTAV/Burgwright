@@ -9,11 +9,18 @@ not this section.
 ## The orchestrator's job
 
 - Own `docs/roadmap.md` and `docs/design/README.md` (milestone index, status, contract ownership).
-- Dispatch **one agent per milestone design doc**. Keep it the same agent (continue it with
-  SendMessage) for drafting, implementing and amending that milestone, so context is not re-derived.
+- **Write every design doc yourself**, with the `spec-to-design-doc-v3` skill in interactive mode,
+  interviewing Alexey directly. Save it as `docs/design/<Mx>-<slug>.md`, set the index to `drafting`,
+  and to `approved` only when Alexey says so.
+- After approval, dispatch **one agent per milestone** to implement it. Keep it the same agent
+  (continue it with SendMessage) for implementing and amending that milestone, so context is not
+  re-derived.
 - Relay questions: collect a milestone agent's open questions, put them to Alexey (batched, each with
   the agent's recommendation), and send the answers back. Never invent an answer on Alexey's behalf
   for anything marked as his decision.
+- FMG material (`~/probe/FMG`) is private beyond upstream FMG 1.157.0. Read it as needed, restate only
+  what a Burgwright doc needs; never copy those files into this repo (CityParams v1 is the exception,
+  already in `docs/external/`).
 - Guard contracts: when a milestone agent reports that an upstream contract must change, run the
   change through `design-doc-amender` on the **owning** doc, then notify every downstream milestone
   listed in the index.
@@ -23,8 +30,8 @@ not this section.
 
 ## Dispatch prompt checklist
 
-Every milestone dispatch states: the milestone id and roadmap steps; the target doc path; the docs it
-depends on; the phase (draft / implement / amend); that the agent is in **agent mode** for the skills
+Every milestone dispatch states: the milestone id and roadmap steps; the approved doc path; the docs
+it depends on; the phase (implement / amend); that the agent is in **agent mode** for the skills
 (no direct questions to the human — return them); the report format from `AGENTS.md`; and any answers
 Alexey has already given that bear on it.
 
