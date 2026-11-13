@@ -5,7 +5,7 @@
 **Status:** Approved by Alexey 2026-11-14
 **Intended consumer:** AI agent (the M1 milestone agent)
 **Precursor:** `docs/roadmap.md`, Steps 1–4 and the M1 share of Step 17; checkpoint CP1
-**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below)
+**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below), [2](M1-headless-core-amendment-2.md) (2026-11-14, approved, folded in)
 
 Read `AGENTS.md` first. Its engineering rules are binding here and are not repeated in full.
 
@@ -516,10 +516,10 @@ function checkInvariants(model: ReadonlyModel, scope?: Scope): Violation[];
 | INV-02 | All geometry lies inside the frame. |
 | INV-03 | Polygons are simple, with ≥ 3 distinct vertices, area > 1 m², and the outer ring counter-clockwise with holes clockwise. Polylines have ≥ 2 distinct points. |
 | INV-04 | No protected entity is demolished. |
-| INV-05 | No lot, building, landmark point, street edge or rail edge enters the **interior** of a water body's area (touching the boundary is allowed — quays, banks). Exception: an edge with a `crossing` may enter exactly the water body named in `crossing.over`, and no other, and its crossing type must be allowed for that water type (§8.4). |
+| INV-05 | No lot, building, landmark point, street edge or rail edge enters the **interior** of a water body's area (touching the boundary is allowed — quays, banks). Exception: an edge with a `crossing` must enter the interior of the water body named in `crossing.over`, and no other water body; both its end nodes lie outside every water interior; and its crossing type must be allowed for that water type (§8.4). |
 | INV-06 | Every lot's boundary comes within `FRONTAGE_TOLERANCE_M` (1.0 m [VERIFY]) of the carriageway edge of its `frontage` street edge — the edge's `path` offset by `widthM / 2`; i.e. some lot-boundary point lies within `widthM / 2 + FRONTAGE_TOLERANCE_M` of the path. |
 | INV-07 | The non-demolished street graph is connected; edges of every crossing type, ferries included, count as connections. Isolated components are allowed only when they touch the frame edge (they represent roads leaving the map). |
-| INV-08 | Each street edge's `path` starts at its `from` node and ends at its `to` node (exact after quantization). The same holds for rail edges. |
+| INV-08 | Each street edge's `path` starts at its `from` node and ends at its `to` node (exact after quantization). The same holds for rail edges. Both end nodes of a street edge with `crossing.type` `ford` or `ferry` have `type: "landing"`, and every `landing` node is an end of at least one ford or ferry edge (bridge ends may, but need not, be `bridgeHead`). [Amendment 2] |
 
 ### 7.6 Source headers (checked by `bwtool provenance`)
 
