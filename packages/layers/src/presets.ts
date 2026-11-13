@@ -14,4 +14,8 @@ export const PRESET_M2_SMOKE: Preset = {
   layers: [{ id: "base", kind: "base", strategy: "base.water", params: { relief: "flat" } }],
 };
 
+// Reserved layer kind "fields" (M2 FR-61, §11): farmland becomes its own layer between base and
+// village/town, e.g. { id: "fields", kind: "fields", strategy: "fields.<name>", params: {} }.
+// Not generated in M2; villages already leave the land outside their lots free.
+
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE];
