@@ -23,9 +23,9 @@ export function addOperation(r: Registries, def: OperationDef<any>): void {
   r.operations.set(def.type, def);
 }
 
-/** Registers an operation in the default registry (§7.1.1). Throws TypeError on duplicate type. */
-export function registerOperation(def: OperationDef<any>): void {
-  addOperation(defaultRegistries, def);
+/** Registers an operation (§7.1.1) in `reg` (default: the process-wide registries). Throws TypeError on duplicate type. */
+export function registerOperation(def: OperationDef<any>, reg: Registries = defaultRegistries): void {
+  addOperation(reg, def);
 }
 
 export function listOperationsOf(r: Registries): OperationInfo[] {

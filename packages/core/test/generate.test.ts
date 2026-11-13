@@ -216,3 +216,19 @@ test("deriveBuildings logs the placeholder WARNING once, through the caller's lo
   assert.equal(warnings.length, 1, "once per process");
   assert.match(warnings[0]!, /placeholder derivation \(M1 stub/);
 });
+
+test("register* functions take an optional registries argument (amendment 3 C2)", async () => {
+  const { registerStrategy, registerPreset, registerInvariant, registerOperation, registerMigration, defaultRegistries } = await import("@burgwright/core");
+  const reg = createRegistries();
+  registerStrategy({ id: "test.nothing", version: 1, kind: "test", params: {}, generate: () => ({ entities: {}, demolish: [] }) }, reg);
+  registerPreset({ id: "nothing", summary: "", frame: { minX: -1, minY: -1, maxX: 1, maxY: 1 }, layers: [{ id: "only", kind: "test", strategy: "test.nothing", params: {} }] }, reg);
+  registerInvariant({ id: "INV-99", summary: "never", kinds: [], check: () => [] }, reg);
+  registerOperation({ type: "noop.op", version: 1, summary: "", params: {}, targets: [], dependents: [], edit: "none", plan() {} }, reg);
+  registerMigration(0, (j) => j, reg);
+  assert.deepEqual([reg.strategies.size, reg.presets.size, reg.invariants.size, reg.operations.size], [1, 1, 1, 1]);
+  assert.equal(reg.migrations.get(0) !== undefined, true);
+  assert.equal(defaultRegistries.strategies.has("test.nothing"), false, "defaults untouched");
+  assert.equal(defaultRegistries.operations.has("noop.op"), false);
+  const r = generate({ preset: "nothing", seed: "x" }, { registries: reg });
+  assert.ok(r.ok);
+});

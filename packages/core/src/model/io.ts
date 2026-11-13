@@ -84,9 +84,12 @@ function fail(code: string, path: string, message: string): ParseResult {
 /** The process-wide migration registry used by parse(). */
 export const defaultMigrations = new MigrationRegistry();
 
-/** Registers a migration from schema version `from` to `from + 1` (§7.4). Throws TypeError on duplicates. */
-export function registerMigration(from: number, migrate: Migration): void {
-  defaultMigrations.register(from, migrate);
+/**
+ * Registers a migration from schema version `from` to `from + 1` (§7.4) in `reg` (default: the
+ * process-wide registries, whose migrations parse() uses). Throws TypeError on duplicates.
+ */
+export function registerMigration(from: number, migrate: Migration, reg?: { migrations: MigrationRegistry }): void {
+  (reg?.migrations ?? defaultMigrations).register(from, migrate);
 }
 
 /** Parses untrusted text (§7.4). Never throws. */

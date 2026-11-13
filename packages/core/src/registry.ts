@@ -67,12 +67,15 @@ export function addInvariant(r: Registries, inv: Invariant): void {
   r.invariants.set(inv.id, inv);
 }
 
-export function registerStrategy(s: LayerStrategy): void {
-  addStrategy(defaultRegistries, s);
+/** Registers a layer strategy (§7.3) in `reg` (default: the process-wide registries). Throws TypeError on duplicates. */
+export function registerStrategy(s: LayerStrategy, reg: Registries = defaultRegistries): void {
+  addStrategy(reg, s);
 }
-export function registerPreset(p: Preset): void {
-  addPreset(defaultRegistries, p);
+/** Registers a preset (§7.3) in `reg` (default: the process-wide registries). */
+export function registerPreset(p: Preset, reg: Registries = defaultRegistries): void {
+  addPreset(reg, p);
 }
-export function registerInvariant(inv: Invariant): void {
-  addInvariant(defaultRegistries, inv);
+/** Registers an invariant (§7.5) in `reg` (default: the process-wide registries). */
+export function registerInvariant(inv: Invariant, reg: Registries = defaultRegistries): void {
+  addInvariant(reg, inv);
 }
