@@ -35,7 +35,7 @@ const Usage = `Usage: bwtool <command> [--root <dir>]
 
 Commands:
   provenance       check SPDX and Provenance headers of every .ts/.go file under packages/ and tools/
-  detlint          forbid non-deterministic and non-det.ts transcendental APIs in packages/core/src
+  detlint          forbid non-deterministic and non-det.ts transcendental APIs in packages/*/src (not cli)
   upstream fetch   clone each non-excluded upstream into .upstream/<name> at its pinned commit
 
 Exit codes: 0 clean, 1 unexpected error, 2 bad arguments, 3 findings.

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 
-// Package detlint implements `bwtool detlint` (FR-13): no non-deterministic APIs in
-// packages/core/src, and transcendental Math only inside packages/core/src/math/det.ts.
+// Package detlint implements `bwtool detlint` (FR-13, amendment 3 C4): no non-deterministic APIs in
+// packages/*/src except packages/cli/src, and transcendental Math only inside
+// packages/core/src/math/det.ts (plugins import it from @burgwright/core/math).
 package detlint
 
 import (
@@ -37,14 +38,24 @@ var rules = []rule{
 	{regexp.MustCompile(`\bMath\s*\.\s*(sin|cos|tan|asin|acos|atan|atan2|exp|log|pow|hypot|cbrt|sinh|cosh|tanh)\b`), "transcendental Math.%s outside math/det.ts; import it from math/det.ts", false, false},
 }
 
-// Check returns every finding under root/packages/core/src.
+// inScope reports whether a file is generation code: under packages/<pkg>/src for every package
+// except the CLI (FR-13 as amended by M1 amendment 3 C4).
+func inScope(path string) bool {
+	parts := strings.SplitN(path, "/", 4)
+	return len(parts) == 4 && parts[0] == "packages" && parts[2] == "src" && parts[1] != "cli"
+}
+
+// Check returns every finding under root/packages/*/src, except packages/cli/src.
 func Check(root string) ([]repo.Finding, error) {
-	files, err := repo.SourceFiles(root, []string{"packages/core/src"}, []string{".ts"})
+	files, err := repo.SourceFiles(root, []string{"packages"}, []string{".ts"})
 	if err != nil {
 		return nil, err
 	}
 	var findings []repo.Finding
 	for _, f := range files {
+		if !inScope(f) {
+			continue
+		}
 		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(f)))
 		if err != nil {
 			return nil, err

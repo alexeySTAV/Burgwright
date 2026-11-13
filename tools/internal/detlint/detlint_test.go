@@ -59,9 +59,10 @@ func TestClockAndCrypto(t *testing.T) {
 func TestCommentsStringsAndOtherDirsIgnored(t *testing.T) {
 	src := "// Math.random is banned\n/* Math.sin(\n Date.now() */\nconst s = \"Math.random()\";\nconst t = `x ${a} Math.cos(1)`;\nconst ok = Math.sqrt(2) + Math.floor(1);\nconst o = { getUpdate: 1 }.getUpdate;\n"
 	got := lint(t, map[string]string{
-		"packages/core/src/a.ts":  src,
-		"packages/core/test/b.ts": "Math.random();\n",
-		"packages/cli/src/c.ts":   "Date.now();\n",
+		"packages/core/src/a.ts":    src,
+		"packages/core/test/b.ts":   "Math.random();\n",
+		"packages/cli/src/c.ts":     "Date.now();\n",
+		"packages/layers/test/d.ts": "Math.sin(1);\n",
 	})
 	if len(got) != 0 {
 		t.Fatalf("got %v", got)
@@ -72,5 +73,24 @@ func TestTemplateExpressionsAreCode(t *testing.T) {
 	got := lint(t, map[string]string{"packages/core/src/a.ts": "const t = `a ${Math.random()} b ${ {x:1}.x } c`;\nconst u = Math.exp(1);\n"})
 	if len(got) != 2 || got[0].Line != 1 || got[1].Line != 2 {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestPluginPackageIsLinted(t *testing.T) {
+	got := lint(t, map[string]string{
+		"packages/layers/src/organic/wards.ts": "import { sin } from \"@burgwright/core/math\";\nconst a = sin(1);\nconst b = Math.cos(1);\nconst r = Math.random();\n",
+		"packages/layers/src/det.ts":           "export const s = Math.sin(1);\n",
+		"packages/cli/src/plugins.ts":          "const t = Date.now();\n",
+	})
+	if len(got) != 3 {
+		t.Fatalf("want 3 findings (cos, random, sin in a non-core det.ts), got %v", got)
+	}
+	for _, f := range got {
+		if !strings.HasPrefix(f.Path, "packages/layers/src/") {
+			t.Fatalf("unexpected path %s", f.Path)
+		}
+	}
+	if got[0].Line != 1 || !strings.Contains(got[0].Message, "Math.sin") {
+		t.Fatalf("only packages/core/src/math/det.ts may call Math.sin: %v", got[0])
 	}
 }

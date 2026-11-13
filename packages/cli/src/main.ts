@@ -8,6 +8,8 @@ import { parseConfig, USAGE } from "./config.ts";
 import { runApp } from "./app.ts";
 import { createJsonLogger } from "./logger.ts";
 import { removeInFlightTempFiles } from "./fsatomic.ts";
+import { defaultRegistries } from "@burgwright/core";
+import { PLUGINS } from "./plugins.ts";
 
 /** §9e step 3: how long to wait for the core to return after an abort. [OVERRIDE IF NEEDED] */
 const SHUTDOWN_TIMEOUT_MS = 30_000;
@@ -61,6 +63,8 @@ async function main(): Promise<void> {
 
   let code: number;
   try {
+    // Register plugins into the default registries before any command runs (§7.7).
+    for (const plugin of PLUGINS) plugin(defaultRegistries);
     code = await runApp(config, {
       stdout: (t) => process.stdout.write(t),
       log,
