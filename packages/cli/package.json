@@ -1,0 +1,16 @@
+{
+  "name": "@burgwright/cli",
+  "version": "0.1.0",
+  "description": "Burgwright command-line driver for the headless core.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "bin": {
+    "burgwright": "./src/main.ts"
+  },
+  "dependencies": {
+    "@burgwright/core": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

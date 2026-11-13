@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+
+// Public API of @burgwright/core. Everything not exported here is internal (§6.2).
+export { CORE_VERSION } from "./version.ts";

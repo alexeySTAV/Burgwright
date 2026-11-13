@@ -26,3 +26,21 @@ draft) or 0.2 m. REASON: quantization exists for determinism and exact round-tri
 0.1 m is far below map-visible precision while keeping thin shapes valid. 0.2 m saves no bytes over
 0.1 m in decimal JSON (both need one decimal digit) and coarsens geometry. Real size savings belong
 to a later encoding (integer units + delta + gzip), M4/M5. Agreed with Alexey.`
+
+`[2026-11-14] [M1] DECISION: Dev dependencies pinned exactly: typescript 7.0.2 (the native tsc, used
+only for --noEmit type checking), esbuild 0.28.2, @types/node 22.20.5. ALTERNATIVE: typescript 6.0.3
+(last JS-based compiler); @types/node latest. REASON: 7.0.2 is the current stable release and supports
+every option §12 needs (erasableSyntaxOnly, nodenext, allowImportingTsExtensions); falling back to 6.x
+is a one-line change. @types/node is held at 22.x so the type checker rejects APIs newer than the
+Node 22 floor.`
+
+`[2026-11-14] [M1] DECISION: The CLI bin is the TypeScript entry itself (packages/cli/src/main.ts,
+shebang "node --disable-warning=ExperimentalWarning") and runs through Node's built-in type
+stripping. ALTERNATIVE: a compiled JS bin. REASON: §12 says no compile step; the warning flag keeps
+stderr pure JSON lines on Node 22, where type stripping still prints an ExperimentalWarning. A
+publishable compiled bin is release work (M4).`
+
+`[2026-11-14] [M1] DECISION: test:compiled (the §4 fallback) bundles each test file and the CLI entry
+with esbuild into .test-build/ and runs node:test there; CLI tests read BURGWRIGHT_CLI_ENTRY to find
+the bundled CLI. ALTERNATIVE: tsc emit. REASON: tsc is type-check only per §12; esbuild is already a
+dev dependency.`
