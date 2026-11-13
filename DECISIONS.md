@@ -67,3 +67,24 @@ cryptographic hash (SHA-256 via WebCrypto is async, node:crypto is Node-only). R
 pure TS, runs in browsers, avalanche verified by test (~64 of 128 bits flip per one-char change).
 Rng.next() has 32-bit resolution; Rng.int rejects the biased tail (unbiased) and requires span ≤ 2^32;
 Rng.normal uses the Marsaglia polar method (needs only det.log and Math.sqrt).`
+
+`[2026-11-14] [M1] DECISION: Id prefixes "w" (water) and "wl" (wall) collide when a water counter's
+base-36 text starts with "l" (water #759 = "w"+"l3" = wall #3 "wl"+"3"). The allocator skips water
+counter values whose base-36 text starts with "l"; the validator rejects such water ids. Counters start
+at 1. ALTERNATIVE: change the prefix or the counter radix (an §8.3 id-format change, §14.5).
+REASON: keeps the §8.3 format byte-for-byte and makes ids unique across kinds (FR-08). Reported as a
+spec defect for an amendment.`
+
+`[2026-11-14] [M1] DECISION: validate() is strict: unknown fields, null for optional fields, ids
+that do not match their kind's prefix, generated ids whose layer/generation differ from the entity's
+layer and that layer's current generation, off-grid coordinates, and edits not sorted by seq are all
+structural issues. Bounds [OVERRIDE IF NEEDED]: names ≤ 120, tag keys/values ≤ 256 and ≤ 64 tags,
+seeds ≤ 256, open strings (kind/use/type) ≤ 64 matching ^[a-zA-Z][a-zA-Z0-9_.-]*$, JSON params depth
+≤ 32 and ≤ 100 000 nodes, rings ≤ 100 000 vertices, ≤ 64 layers, ≤ 1000 issues reported, coordinates
+|x| ≤ 1 000 000 structurally (INV-02 checks the frame). ALTERNATIVE: lenient validation that ignores
+unknown fields. REASON: §14.6 says take the defensive choice; strictness keeps serialize(parse(s))
+canonical and migrations explicit.`
+
+`[2026-11-14] [M1] DECISION: Settlement.name must be 1..120 characters (settlement.rename's bound);
+generate() defaults it to "Unnamed settlement" when GenerateInput.name is absent. ALTERNATIVE: allow
+the empty string. REASON: matches the only op that sets it.`
