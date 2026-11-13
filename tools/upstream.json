@@ -1,0 +1,36 @@
+{
+  "upstreams": [
+    {
+      "name": "TownGeneratorOS",
+      "url": "https://github.com/watabou/TownGeneratorOS",
+      "commit": "7fbc87a9398cc508af24de93f79cf2ad027f352b",
+      "license": "GPL-3.0",
+      "policy": "ideas-only",
+      "note": "Watabou's 2017 Haxe source of the Medieval Fantasy City Generator (no water). Read for the ward model only."
+    },
+    {
+      "name": "MapGenerator",
+      "url": "https://github.com/ProbableTrain/MapGenerator",
+      "commit": "f487e4cee321d105d5b0e14258363fa8b4d004ef",
+      "license": "LGPL-3.0-only",
+      "policy": "ideas-only",
+      "note": "Tensor-field street generation after Chen et al. 2008. package.json and README declare LGPL-3.0-only (COPYING + COPYING.LESSER), not GPL-3.0 as the roadmap assumed."
+    },
+    {
+      "name": "mapwright",
+      "url": "https://github.com/sligara7/mapwright",
+      "commit": "07d2476349681ecd693b276951944eb000b004bf",
+      "license": "MIT",
+      "policy": "ideas-only",
+      "note": "Python; seeded sub-streams, neutral data model, settlement presets."
+    },
+    {
+      "name": "maphub",
+      "url": "https://github.com/voluminor/maphub",
+      "commit": "57ed4dabde259f4ad3f85b77f142c655ca74b601",
+      "license": "MPL-2.0 (claimed)",
+      "policy": "excluded",
+      "note": "Excluded entirely: bundles Watabou's published generators under an MPL-2.0 claim that cannot cover Watabou's code. Never fetched, never read."
+    }
+  ]
+}

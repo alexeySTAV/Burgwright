@@ -1,0 +1,44 @@
+# Provenance
+
+Burgwright is licensed **GPL-3.0-or-later**. It reuses **algorithms, never code**.
+
+## Policy
+
+- Upstream sources are read to understand an idea. Code is written fresh in this repository: no
+  pasting, no line-by-line translation, no mechanical port (Haxe → TS, JS → TS, Python → TS).
+- Upstream checkouts live in `.upstream/<name>` (git-ignored), fetched by `bwtool upstream fetch` at
+  the commits pinned in `tools/upstream.json`. They are for reading only and are never imported,
+  bundled or copied.
+- Every `.ts` and `.go` file under `packages/` and `tools/` starts with
+  `// SPDX-License-Identifier: GPL-3.0-or-later` and a `// Provenance:` line:
+  `original`, `idea — <upstream-name>@<short-commit> <path-or-section>` or `idea — ref:<key>`.
+  `bwtool provenance` enforces this and checks that every named source appears below.
+- Every module that implements an upstream idea gets a row in the module table.
+- `voluminor/maphub` is excluded entirely.
+
+## Upstreams
+
+Pinned commits are the single source of truth in `tools/upstream.json`; this table mirrors it.
+
+| Name | URL | Pinned commit | License | Policy |
+|------|-----|---------------|---------|--------|
+| TownGeneratorOS | https://github.com/watabou/TownGeneratorOS | `7fbc87a9398cc508af24de93f79cf2ad027f352b` | GPL-3.0 | ideas-only |
+| MapGenerator | https://github.com/ProbableTrain/MapGenerator | `f487e4cee321d105d5b0e14258363fa8b4d004ef` | LGPL-3.0-only | ideas-only |
+| mapwright | https://github.com/sligara7/mapwright | `07d2476349681ecd693b276951944eb000b004bf` | MIT | ideas-only |
+| maphub | https://github.com/voluminor/maphub | `57ed4dabde259f4ad3f85b77f142c655ca74b601` | MPL-2.0 (claimed) | excluded |
+
+## References
+
+Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
+
+| Key | Source | Used for |
+|-----|--------|----------|
+| chen2008 | G. Chen, G. Esch, P. Wonka, P. Müller, E. Zhang, "Interactive Procedural Street Modeling", ACM SIGGRAPH 2008 | tensor-field street layout (M3) |
+| sfc | Chris Doty-Humphrey, PractRand — the "sfc" (Small Fast Counting) generator family, sfc32 variant | seeded PRNG (`packages/core/src/rng/`) |
+| watabou-posts | Watabou, FAQ (https://watabou.github.io/faq.html) and public posts on the Medieval Fantasy City Generator | organic layer ideas (M2) |
+| fmg-assistant | Azgaar's Fantasy Map Generator 1.157.0 workbench assistant layer (Alexey's FMG artifact project): typed operations, draft → diff → apply, refusals with reasons, flagged side effects, redraw table | operation registry (`packages/core/src/ops/`) |
+
+## Modules implementing an upstream idea
+
+| Module | Idea source | Notes |
+|--------|-------------|-------|
