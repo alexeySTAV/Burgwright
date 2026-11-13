@@ -13,8 +13,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test --test-reporter=dot \"packages/*/test/**/*.test.ts\"",
     "test:compiled": "node scripts/test-compiled.mjs",
-    "detlint": "go -C tools run ./cmd/bwtool detlint --root ..",
-    "provenance": "go -C tools run ./cmd/bwtool provenance --root ..",
+    "bwtool": "go -C tools build -o bin/bwtool ./cmd/bwtool",
+    "detlint": "npm run -s bwtool && tools/bin/bwtool detlint",
+    "provenance": "npm run -s bwtool && tools/bin/bwtool provenance",
     "check": "npm run typecheck && npm test && npm run detlint && npm run provenance"
   },
   "devDependencies": {
