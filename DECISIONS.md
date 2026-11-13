@@ -57,3 +57,13 @@ strategy phases only. The CLI's signal handler therefore runs once the synchrono
 and then discards the result instead of writing it. ALTERNATIVE: make generate async and yield
 between phases. REASON: §7.3 fixes a synchronous signature (GenerateResult, not a Promise); changing
 it is a §7 signature change (§14.5). Generation in M1 takes milliseconds. Reported as an M2/M3 ripple.`
+
+`[2026-11-14] [M1] DECISION: Seed hash design (§7.2 left it open): input bytes = 's' + UTF-8(seed),
+then per path element 0x00 + ('s' | 'n') + UTF-8(string, or the number's shortest round-trip text
+with -0 as "0"); four 32-bit lanes take byte i in lane i mod 4 via rotl5-xor-multiply (xxHash32 primes),
+length folded in, then 4 cross-lane rounds of the lowbias32 avalanche. Golden vectors in
+packages/core/test/rng.test.ts. ALTERNATIVE: cyrb128-style per-byte update of all lanes; a
+cryptographic hash (SHA-256 via WebCrypto is async, node:crypto is Node-only). REASON: synchronous,
+pure TS, runs in browsers, avalanche verified by test (~64 of 128 bits flip per one-char change).
+Rng.next() has 32-bit resolution; Rng.int rejects the biased tail (unbiased) and requires span ≤ 2^32;
+Rng.normal uses the Marsaglia polar method (needs only det.log and Math.sqrt).`

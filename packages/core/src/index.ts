@@ -5,3 +5,5 @@
 export { CORE_VERSION } from "./version.ts";
 export type { Logger } from "./log.ts";
 export { noopLogger } from "./log.ts";
+export type { Rng } from "./rng/rng.ts";
+export { streamFor, hashSeed } from "./rng/rng.ts";

@@ -34,6 +34,7 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | Key | Source | Used for |
 |-----|--------|----------|
 | chen2008 | G. Chen, G. Esch, P. Wonka, P. Müller, E. Zhang, "Interactive Procedural Street Modeling", ACM SIGGRAPH 2008 | tensor-field street layout (M3) |
+| hashmix | Multiply-xorshift hash mixing as published: the MurmurHash3 finalizer structure (Austin Appleby, public domain), the "lowbias32" constants from Chris Wellons' hash-prospector (public domain), and the xxHash32 primes (Yann Collet) as lane multipliers | seed hash (`packages/core/src/rng/hash.ts`) |
 | sfc | Chris Doty-Humphrey, PractRand — the "sfc" (Small Fast Counting) generator family, sfc32 variant | seeded PRNG (`packages/core/src/rng/`) |
 | watabou-posts | Watabou, FAQ (https://watabou.github.io/faq.html) and public posts on the Medieval Fantasy City Generator | organic layer ideas (M2) |
 | fmg-assistant | Azgaar's Fantasy Map Generator 1.157.0 workbench assistant layer (Alexey's FMG artifact project): typed operations, draft → diff → apply, refusals with reasons, flagged side effects, redraw table | operation registry (`packages/core/src/ops/`) |
@@ -42,3 +43,4 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 
 | Module | Idea source | Notes |
 |--------|-------------|-------|
+| `packages/core/src/rng/` | ref:sfc (generator), ref:hashmix (seed hash) | Fresh implementations from the published algorithm descriptions; the lane layout and round structure of the seed hash are Burgwright's own, its constants are the published ones named in References. |
