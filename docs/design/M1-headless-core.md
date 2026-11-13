@@ -5,7 +5,7 @@
 **Status:** Approved by Alexey 2026-11-14
 **Intended consumer:** AI agent (the M1 milestone agent)
 **Precursor:** `docs/roadmap.md`, Steps 1–4 and the M1 share of Step 17; checkpoint CP1
-**Amendments:** none
+**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below)
 
 Read `AGENTS.md` first. Its engineering rules are binding here and are not repeated in full.
 
@@ -50,7 +50,8 @@ settlements; real generators arrive in M2/M3.
 7. Every user edit is recorded in the settlement's edit log. Regenerating layer N regenerates N and
    every layer above it, then replays the logged edits that belong to those layers, in order. Each
    replayed edit is reported as replayed, rebound to a different entity, or lost with a reason. No
-   edit disappears without being named in the report.
+   edit disappears without being named in the report. Regenerating without a new seed, over
+   unchanged lower layers, reproduces the same layout, so every edit comes back as replayed.
 8. Locked layers cannot be regenerated, and a regeneration that would cascade into a locked layer is
    refused.
 9. After every generation and before every apply, the invariant suite checks the model. A proposal
@@ -97,7 +98,9 @@ settlements; real generators arrive in M2/M3.
 - FR-11 [REQUIRED] — One PRNG implementation; every random draw in generation and operation code
   comes from a stream obtained by `streamFor(seed, ...path)` (§7.2).
 - FR-12 [REQUIRED] — A stream depends only on the seed and its path, never on how many numbers other
-  streams drew. Layer strategies receive streams rooted at `[layerId, generation]`.
+  streams drew. Layer strategies receive streams rooted at `[settlementSeed, layer.seedKey]` (§7.1.4); the
+  generation counter is deliberately **not** part of the root, so regenerating a layer without a new
+  seed over unchanged lower layers reproduces the same layout (under new ids). [Amendment 1 C1]
 - FR-13 [REQUIRED] — `bwtool detlint` fails on `Math.random`, `Date.now`, `new Date`,
   `performance.now`, `crypto.getRandomValues`/`randomUUID` in `packages/core/src`, and on
   `Math.sin|cos|tan|asin|acos|atan|atan2|exp|log|pow|hypot|cbrt|sinh|cosh|tanh` anywhere in
@@ -144,7 +147,7 @@ settlements; real generators arrive in M2/M3.
 - FR-27 [REQUIRED] — M1 ships the operations in §7.1.3.
 - FR-28 [REQUIRED] — `layer.regenerate` cascades upward and replays edits per §7.1.4, preserving the
   identity of edit-created entities.
-- FR-29 [REQUIRED] — Each proposal carries an `invalidates` summary (kinds, layers, bbox) that a
+- FR-29 [REQUIRED] — Each proposal carries an `invalidates` summary (kinds, layers, settlement fields, bbox) that a
   renderer uses to redraw only what changed.
 
 ### CLI and repository (Step 17 share)
@@ -163,7 +166,7 @@ settlements; real generators arrive in M2/M3.
 | Area | What's unknown | Stub approach | Who resolves | When needed |
 |------|----------------|---------------|--------------|-------------|
 | Cross-engine float determinism | Whether V8 (Node, Chrome) and other engines (Firefox's SpiderMonkey, Safari's JavaScriptCore) give bit-identical transcendental results. This matters because M5 regenerates unedited cities from a link instead of storing them. | All transcendental math goes through `packages/core/src/math/det.ts`, which currently forwards to `Math.*`. detlint (FR-13) forbids direct calls. The module header names this row. Replacing it with a pure-TS implementation is a single-file change. | M5 agent, using a cross-browser determinism test | Before M5 relies on regenerate-from-link. M1 guarantees Node only. |
-| Building derivation | The real building-footprint algorithm (street-front rows, courtyards, density by era and wealth) | `derive/placeholder.ts`: one rectangle inset 2 m from the lot's frontage side, sized by `density`. Deterministic, satisfies invariants, logs one WARNING per process: `deriveBuildings: placeholder derivation (M1 stub, see Uncertainty Map "Building derivation")`. | M2 agent | Before CP2 |
+| Building derivation | The real building-footprint algorithm (street-front rows, courtyards, density by era and wealth) | `derive/placeholder.ts`: one rectangle inset 2 m from the lot's frontage side, sized by `density`. Deterministic, satisfies invariants, logs one WARNING per process through `opts.logger` (default: the library no-op logger, §9a; the CLI and app pass theirs): `deriveBuildings: placeholder derivation (M1 stub, see Uncertainty Map "Building derivation")`. | M2 agent | Before CP2 |
 | Edit rebinding tolerance | How far a regenerated entity may drift and still count as "the same" for edit replay | Constant `REBIND_TOLERANCE_M = 25` [OVERRIDE IF NEEDED] in `ops/rebind.ts`. Matching uses kind and layer, then nearest representative point, then same name as tie-breaker, then lowest id. | M2 agent, tuned on real organic and village layers | Before M2 is done |
 | Cultural range (roadmap OQ-2) | Whether non-European morphologies become schema concepts | Open `culture?: string` on the settlement and on layers, with no behaviour attached. Layer `kind` and district/lot `use` are open strings checked against registries, not closed enums. | Alexey | Can ship without |
 | TS execution on Node 22 | Whether built-in type stripping covers everything the test runner needs on the CI's Node 22.x (Node ≥ 22.18 strips types by default) | Code is written as erasable-only TS (`erasableSyntaxOnly`). If a CI Node lacks type stripping, `npm test` falls back to an esbuild pre-compile into `.test-build/` (script `test:compiled`). | M1 agent, in build step 2 | Before CI is green |
@@ -266,7 +269,9 @@ interface OpContext {
 `Draft` is a copy-on-write view over the model. Its methods are `get(kind, id)`, `all(kind)` (sorted
 by id), `create(kind, entity)`, `update(kind, id, patch)`, `delete(kind, id)`, `demolish(kind, id,
 byLayer)`, `restore(kind, id)`, `setLayer(layer)` and `queryBox(kind, rect)`. Every call records into
-the draft's `ChangeSet`. Coordinates are quantized on `create` and `update`.
+the draft's `ChangeSet`. Coordinates are quantized on `create` and `update`. `Draft` also has `flag(f: Flag)` (an op reports a side effect)
+and `setName(name: string)` (changes the settlement name; recorded in `ChangeSummary.settlement`).
+`openSession` clones its input; a batch holds 1–1000 ops.
 
 ```ts
 registerOperation(def: OperationDef): void;   // throws TypeError on duplicate type
@@ -279,7 +284,7 @@ listOperations(): OperationInfo[];            // type, version, summary, params,
 type OpCall = { op: string; params: Json };
 
 function openSession(model: Settlement, opts?: SessionOptions): Session;
-interface SessionOptions { logger?: Logger; registries?: Registries }
+interface SessionOptions { logger?: Logger; registries?: Registries; signal?: AbortSignal }
 
 interface Session {
   readonly model: DeepReadonly<Settlement>;
@@ -308,6 +313,7 @@ interface ChangeSummary {
   demolished: { kind: EntityKind; id: Id; by: LayerId }[];
   restored: { kind: EntityKind; id: Id }[];
   layers: LayerId[];                     // layers whose metadata changed
+  settlement: string[];                  // changed top-level fields, e.g. ["name"]; sorted
 }
 
 interface Refusal {
@@ -318,6 +324,8 @@ type RefusalCode =
   | "unknown-op" | "invalid-params" | "not-found" | "demolished" | "protected" | "locked"
   | "out-of-frame" | "invariant-violation" | "stale-proposal" | "nothing-to-undo"
   | "nothing-to-redo" | "strategy-failed" | "op-specific";
+// opIndex is present on every refusal caused by a specific op; batch-level refusals (stale-proposal,
+// nothing-to-undo, nothing-to-redo, empty or oversized batch as invalid-params) have none.
 
 interface Flag {
   kind: "side-effect" | "demolished" | "restored" | "edit-replayed" | "edit-rebound" | "edit-lost"
@@ -328,7 +336,7 @@ interface Flag {
   change?: "created" | "updated" | "deleted";
 }
 
-interface Invalidation { kinds: EntityKind[]; layers: LayerId[]; bbox: Rect | null }
+interface Invalidation { kinds: EntityKind[]; layers: LayerId[]; settlement: string[]; bbox: Rect | null }
 ```
 
 Contract details:
@@ -368,17 +376,20 @@ Contract details:
    entity demolished by it; set `generation += 1`. Then, if `seed`/`params` were given, store them on
    layer N only.
 3. Re-run the strategies of layers i…top in order, each with streams rooted at
-   `[settlementSeed, layer.seedKey, layer.generation]`. `layer.seedKey` is the layer's own `seed` if
-   set, otherwise its id.
+   `[settlementSeed, layer.seedKey]`. `layer.seedKey` is the layer's own `seed` if set, otherwise its
+   id. The generation counter is part of the layer's **ids** (§8.3) but **not** of its random streams.
 4. Replay the edit records whose `layer` is at index ≥ i, in `seq` order. For each one:
    - Resolve each target by rebinding (§8.6). If the target is an edit-created id that the replay has
      already re-created, use it directly.
    - If any target fails to resolve, the edit is **lost**, with reason `target-not-found`.
    - Otherwise re-run its op (`check` + `plan`) with the rewritten params. A refusal means it is
-     **lost**, with reason = the refusal code and message. Success means it is **replayed**, or
-     **rebound** if any target id changed.
+     **lost**, with reason = the refusal code and message. Success means the edit is **replayed** if, for every
+     target, either the original id still exists (edit-created entities) or the resolved entity's
+     current locator equals the recorded locator exactly (same kind, layer, `at`, `name`, `class`).
+     Otherwise it is **rebound**.
    - Edit-created entities are re-created with their **original ids**, which preserves identity.
-5. Remove lost edits from the edit log. Rebound edits get their targets and locators rewritten.
+5. Remove lost edits from the edit log. Every surviving edit's target ids are rewritten to the resolved ids; rebound edits also get
+   their locators rewritten.
    Every edit produces exactly one `edit-replayed` / `edit-rebound` / `edit-lost` flag.
 6. Invariants run on the whole model (not scoped). New violations are refused, like any other op.
 
@@ -423,7 +434,7 @@ interface LayerContext {
   layer: Layer;                  // includes params, seed, generation
   below: ReadonlyModel;          // frozen view of all lower layers (with demolitions applied so far)
   frame: Rect;
-  rng(...path: (string | number)[]): Rng;   // rooted at [settlementSeed, layer.seedKey, generation]
+  rng(...path: (string | number)[]): Rng;   // rooted at [settlementSeed, layer.seedKey]
   ids: IdAllocator;
   signal?: AbortSignal;          // strategies check it between phases
   log: Logger;
@@ -442,6 +453,14 @@ interface Preset {
 
 function registerStrategy(s: LayerStrategy): void;
 function registerPreset(p: Preset): void;
+interface Registries {
+  strategies: Map<string, LayerStrategy>; presets: Map<string, Preset>;
+  operations: Map<string, OperationDef>; invariants: Map<string, Invariant>;
+  migrations: MigrationRegistry;
+}
+function createRegistries(): Registries;     // empty, for isolated tests
+const defaultRegistries: Registries;         // what the register* functions write to
+class StrategyError extends Error { code: string; strategy: string; entity?: { kind: EntityKind; id: Id } }
 function generate(input: GenerateInput, opts?: GenerateOptions): GenerateResult;
 interface GenerateInput { preset: string; seed: string; params?: { [layerId: string]: Json };
                           name?: string; frame?: Rect }
@@ -467,7 +486,8 @@ type ParseResult = { ok: true; model: Settlement; migratedFrom?: number; issues:
 function validate(model: unknown): Issue[];             // structural (§8); empty = valid
 interface Issue { code: string; path: string; message: string }   // path is a JSON pointer
 function registerMigration(from: number, migrate: (json: Json) => Json): void;
-function deriveBuildings(model: ReadonlyModel, lotId: Id): BuildingShape[];
+interface BuildingShape { lot: Id; footprint: Polygon; storeys?: number; use?: string; id?: Id /* set for stored buildings */ }
+function deriveBuildings(model: ReadonlyModel, lotId: Id, opts?: { logger?: Logger }): BuildingShape[];  // [] for unknown/demolished lots
 ```
 
 The canonical form uses compact JSON with no whitespace. Object keys are sorted by UTF-16 code unit
@@ -496,9 +516,9 @@ function checkInvariants(model: ReadonlyModel, scope?: Scope): Violation[];
 | INV-02 | All geometry lies inside the frame. |
 | INV-03 | Polygons are simple, with ≥ 3 distinct vertices, area > 1 m², and the outer ring counter-clockwise with holes clockwise. Polylines have ≥ 2 distinct points. |
 | INV-04 | No protected entity is demolished. |
-| INV-05 | No lot, building, landmark point or street edge (except bridge edges) intersects a water body's area. Bridge edges cross exactly the water body named in `bridge.over`. |
-| INV-06 | Every lot's `frontage` edge has a segment within 1.0 m of the lot's boundary [OVERRIDE IF NEEDED]. |
-| INV-07 | The non-demolished street graph is connected. Isolated components are allowed only when they touch the frame edge (they represent roads leaving the map). |
+| INV-05 | No lot, building, landmark point, street edge or rail edge enters the **interior** of a water body's area (touching the boundary is allowed — quays, banks). Exception: an edge with a `crossing` may enter exactly the water body named in `crossing.over`, and no other, and its crossing type must be allowed for that water type (§8.4). |
+| INV-06 | Every lot's boundary comes within `FRONTAGE_TOLERANCE_M` (1.0 m [VERIFY]) of the carriageway edge of its `frontage` street edge — the edge's `path` offset by `widthM / 2`; i.e. some lot-boundary point lies within `widthM / 2 + FRONTAGE_TOLERANCE_M` of the path. |
+| INV-07 | The non-demolished street graph is connected; edges of every crossing type, ferries included, count as connections. Isolated components are allowed only when they touch the frame edge (they represent roads leaving the map). |
 | INV-08 | Each street edge's `path` starts at its `from` node and ends at its `to` node (exact after quantization). The same holds for rail edges. |
 
 ### 7.6 Source headers (checked by `bwtool provenance`)
@@ -609,8 +629,9 @@ interface Layer {
 - **Generated ids** are `<layerId>.<generation>.<prefix><n>`. `n` is a base-36 counter per
   (layer, generation, prefix), assigned in the strategy's deterministic creation order.
 - **Edit-created ids** are `e<seq>.<prefix><n>`. They are kept across replay (§7.1.4).
-- Prefixes: `w` water, `d` district, `sn` streetNode, `se` streetEdge, `b` block, `l` lot, `h` building,
-  `m` landmark, `wl` wall, `g` gate, `rn` railNode, `re` railEdge, `st` station.
+- Prefixes: `wa` water, `d` district, `sn` streetNode, `se` streetEdge, `b` block, `l` lot, `h` building,
+  `m` landmark, `wl` wall, `g` gate, `rn` railNode, `re` railEdge, `st` station. No prefix is the start
+  of another prefix; the validator refuses an id whose prefix does not match its kind.
 - Because the generation counter is part of the id, an id from a superseded generation can never
   silently bind to a different entity. Consumers treat ids as opaque.
 
@@ -629,8 +650,8 @@ interface EntityBase {
 | `Terrain` (not an entity) | `{ cellM: number; origin: Vec; cols: number; rows: number; heights: number[] }`. Heights are row-major, in metres, quantized to 0.1. |
 | `WaterBody` | `type: "sea" \| "river" \| "lake" \| "canal" \| "basin" \| "pond"`; `area: Polygon[]`; `centreline?: Polyline` (rivers and canals; its direction is the flow direction); `widthM?: number` |
 | `District` | `area: Polygon`; `use: string` (open, e.g. `core`, `residential`, `market`, `industrial`, `docks`, `farmland`); `wealth?: number` (0..1) |
-| `StreetNode` | `at: Vec`; `type?: "junction" \| "end" \| "gate" \| "bridgeHead" \| "frameEdge"` |
-| `StreetEdge` | `from: Id`; `to: Id`; `class: "path" \| "lane" \| "street" \| "avenue" \| "boulevard" \| "highway"`; `path: Polyline`; `widthM: number`; `bridge?: { over: Id }` |
+| `StreetNode` | `at: Vec`; `type?: "junction" \| "end" \| "gate" \| "bridgeHead" \| "landing" \| "frameEdge"` (`landing`: bank end of a ford or ferry) |
+| `StreetEdge` | `from: Id`; `to: Id`; `class: "path" \| "lane" \| "street" \| "avenue" \| "boulevard" \| "highway" \| "quay"` (`quay`: waterside street along a bank; lots may front it; never has a `crossing`); `path: Polyline`; `widthM: number`; `crossing?: Crossing` |
 | `Block` | `area: Polygon`; `district?: Id` |
 | `Lot` | `area: Polygon`; `block: Id`; `frontage: Id` (street edge); `use: string` (open, e.g. `residential`, `commercial`, `religious`, `civic`, `industrial`, `agricultural`, `open`, `yard`); `buildings: "derived" \| "stored"`; `density: number` (0..1); `storeys?: number` |
 | `Building` | `lot: Id`; `footprint: Polygon`; `storeys?: number`; `use?: string` |
@@ -638,8 +659,15 @@ interface EntityBase {
 | `Wall` | `path: Polyline`; `closed: boolean`; `type: "palisade" \| "wall" \| "bastioned"` |
 | `Gate` | `wall: Id`; `at: Vec`; `street?: Id` |
 | `RailNode` | `at: Vec`; `type: "end" \| "junction" \| "buffer" \| "frameEdge"` |
-| `RailEdge` | `from: Id`; `to: Id`; `class: "main" \| "branch" \| "siding" \| "yard" \| "tram"`; `path: Polyline`; `bridge?: { over: Id }` |
+| `RailEdge` | `from: Id`; `to: Id`; `class: "main" \| "branch" \| "siding" \| "yard" \| "tram"`; `path: Polyline`; `crossing?: Crossing` (v1 validator accepts only `type: "bridge"` on rail edges; M3 may widen) |
 | `Station` | `type: "halt" \| "through" \| "terminus" \| "goods"`; `at: Vec`; `footprint?: Polygon`; `railNodes: Id[]` |
+
+```ts
+interface Crossing { type: "bridge" | "ford" | "ferry"; over: Id /* water body */ }
+```
+A **ford** may only cross a `river` and needs `widthM` ≥ 2 [VERIFY]; a **ferry** may cross any water
+type (its `path` is the ferry route); a **bridge** may cross any water type. An edge without a
+`crossing` never enters water.
 
 Kinds that M1 strategies do not populate (districts, blocks other than the hamlet's, walls, gates,
 rail, stations) are still fully typed and validated. M2 and M3 rely on them. Adding a field later is
@@ -835,13 +863,14 @@ Add `Draft`/`ChangeSet`, `registerOperation`, `openSession` with propose/apply/u
 side-effect flags, invalidation, and the ops in §7.1.3 apart from `layer.regenerate`.
 Deliverable: a property test runs, for 20 seeds, 50 random op batches drawn from a seeded stream
 (including invalid ones). After every apply the invariants hold. Undo restores a byte-identical
-serialization apart from `revision`. Every refusal has a code and an opIndex. Stale proposals are
+serialization apart from `revision`. Every refusal has a code, and every op-level refusal has an opIndex. Stale proposals are
 refused.
 
 **Step 12 — Edit log, regenerate and replay**
 Add the edit records and locators (§8.6), rebinding, and `layer.regenerate` and `layer.setLocked`
 (§7.1.4).
-Deliverable: tests show that (a) regenerating with the same seed replays every edit as `replayed`;
+Deliverable: tests show that (a) regenerating with no new seed over unchanged lower layers reproduces the layer's entities
+(equal apart from the generation part of their ids) and reports every edit as `replayed`;
 (b) regenerating with a different seed reports each edit as replayed, rebound or lost, with one flag
 per edit; (c) edit-created landmarks keep their ids; (d) the base layer's bytes are unchanged; (e)
 the op is refused when a layer at or above the target is locked; and (f) undo of a regenerate
