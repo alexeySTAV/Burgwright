@@ -342,3 +342,22 @@ function entityMap(kind: EntityKind): Check {
     }
   };
 }
+
+/** Checks an arbitrary value as bounded JSON (finite numbers, depth, size). Never throws. */
+export function checkJson(value: unknown): Issue[] {
+  const c = new Ctx();
+  json(value, "", c);
+  return c.issues;
+}
+
+/** Structural check of one entity of `kind` (strategy output, op output). Never throws. */
+export function validateEntity(kind: EntityKind, entity: unknown, layerIds: Iterable<string>): Issue[] {
+  const c = new Ctx();
+  for (const l of layerIds) c.layerIds.add(l);
+  try {
+    ENTITY[kind](entity, `/${kind}`, c);
+  } catch (e) {
+    c.add("internal", "", `validator error: ${String(e).slice(0, 200)}`);
+  }
+  return c.issues;
+}

@@ -7,3 +7,4 @@ export * from "./quantize.ts";
 export * from "./basic.ts";
 export * from "./predicates.ts";
 export { SpatialGrid } from "./grid.ts";
+export * from "./clip.ts";

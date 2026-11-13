@@ -2,6 +2,8 @@
 // Provenance: original
 
 // Public API of @burgwright/core. Everything not exported here is internal (§6.2).
+import "./builtin.ts";
+
 export { CORE_VERSION } from "./version.ts";
 export type { Logger } from "./log.ts";
 export { noopLogger } from "./log.ts";
@@ -13,3 +15,14 @@ export type { IdAllocator } from "./model/ids.ts";
 export { validate, LIMITS } from "./model/validate.ts";
 export type { ParseResult, Migration } from "./model/io.ts";
 export { serialize, parse, registerMigration } from "./model/io.ts";
+export type { ParamSpec, ParamType } from "./params.ts";
+export type { Refusal, RefusalCode } from "./ops/refusal.ts";
+export type { Invariant, Scope, Violation } from "./invariants/types.ts";
+export type { LayerStrategy, LayerContext, LayerOutput, Preset, PresetLayer, GenerateInput, GenerateResult } from "./generate/types.ts";
+export { StrategyError } from "./generate/types.ts";
+export type { GenerateOptions } from "./generate/generate.ts";
+export { generate } from "./generate/generate.ts";
+export type { Registries } from "./registry.ts";
+export { registerStrategy, registerPreset, registerInvariant, createRegistries, defaultRegistries } from "./registry.ts";
+export type { BuildingShape } from "./derive/buildings.ts";
+export { deriveBuildings } from "./derive/buildings.ts";

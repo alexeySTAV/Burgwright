@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Layer strategies, presets and generation (§7.3).
+import type { Logger } from "../log.ts";
+import type { IdAllocator } from "../model/ids.ts";
+import type { EntityKind, EntityOf, Id, Json, Layer, LayerId, ReadonlyModel, Rect, Settlement, Terrain } from "../model/types.ts";
+import type { Refusal } from "../ops/refusal.ts";
+import type { ParamSpec } from "../params.ts";
+import type { Rng } from "../rng/rng.ts";
+import type { Violation } from "../invariants/types.ts";
+
+export interface LayerStrategy {
+  id: string;
+  version: number;
+  kind: string;
+  params: ParamSpec;
+  generate(ctx: LayerContext): LayerOutput;
+}
+
+export interface LayerContext {
+  layer: Layer;
+  /** Frozen view of all lower layers (demolitions applied so far). Object keys enumerate sorted. */
+  below: ReadonlyModel;
+  frame: Rect;
+  /** Streams rooted at [settlementSeed, layer.seedKey, generation]. */
+  rng(...path: (string | number)[]): Rng;
+  ids: IdAllocator;
+  signal?: AbortSignal;
+  log: Logger;
+}
+
+export interface LayerOutput {
+  entities: Partial<{ [K in EntityKind]: EntityOf<K>[] }>;
+  terrain?: Terrain;
+  demolish: { kind: EntityKind; id: Id; reason: string }[];
+}
+
+export interface PresetLayer {
+  id: LayerId;
+  kind: string;
+  strategy: string;
+  params: Json;
+  era?: { from: number; to?: number };
+  culture?: string;
+}
+
+export interface Preset {
+  id: string;
+  summary: string;
+  frame: Rect;
+  layers: PresetLayer[];
+}
+
+export interface GenerateInput {
+  preset: string;
+  seed: string;
+  params?: { [layerId: string]: Json };
+  name?: string;
+  frame?: Rect;
+}
+
+export type GenerateResult = { ok: true; model: Settlement; violations: Violation[] } | { ok: false; refusals: Refusal[] };
+
+/** A strategy broke the output contract (§7.3): a programmer error, thrown. */
+export class StrategyError extends Error {
+  override readonly name = "StrategyError";
+  readonly code: string;
+  readonly strategy: string;
+  readonly entity: { kind: EntityKind; id: Id } | undefined;
+  constructor(strategy: string, code: string, message: string, entity?: { kind: EntityKind; id: Id }) {
+    super(`${strategy}: ${code}: ${message}${entity ? ` (${entity.kind} ${entity.id})` : ""}`);
+    this.strategy = strategy;
+    this.code = code;
+    this.entity = entity;
+  }
+}

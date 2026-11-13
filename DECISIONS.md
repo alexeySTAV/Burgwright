@@ -88,3 +88,27 @@ canonical and migrations explicit.`
 `[2026-11-14] [M1] DECISION: Settlement.name must be 1..120 characters (settlement.rename's bound);
 generate() defaults it to "Unnamed settlement" when GenerateInput.name is absent. ALTERNATIVE: allow
 the empty string. REASON: matches the only op that sets it.`
+
+`[2026-11-14] [M1] DECISION: Additive public API beyond §7: createRegistries()/defaultRegistries and
+the Registries shape { strategies, presets, operations, invariants, migrations } (§7 names the type
+but not its shape); StrategyError carries { code, strategy, entity }; BuildingShape = { lot, footprint,
+storeys?, use?, id? (stored only) } (§7.4 names the type only); deriveBuildings returns [] for unknown
+or demolished lots. ALTERNATIVE: leave the shapes to M2/M4. REASON: callers need them now; all are
+additive and change no §7 signature.`
+
+`[2026-11-14] [M1] DECISION: generate() merges preset layer params with GenerateInput.params[layerId]
+shallowly (object keys override; a non-object replaces); unknown layer ids in params, unknown param
+names and a missing strategy are refusals (invalid-params / strategy-failed), never exceptions; a
+strategy that throws is wrapped in StrategyError code "threw"; `below` is a Proxy that throws on
+writes and enumerates keys sorted (FR-14 for strategies); strategy output is structuredClone'd,
+quantized, then structurally validated (StrategyError "invalid-entity"). ALTERNATIVE: deep-freeze the
+model; trust strategy output. REASON: §7.3 "frozen view" and "output is validated" without paying for
+deep copies of lower layers.`
+
+`[2026-11-14] [M1] DECISION: Presets: "empty" (400 × 400 m, base only) and "test-hamlet" (800 × 800 m,
+base + hamlet). base.empty params: river, riverWidthM, riverAngleDeg, riverOffsetM, riverName (random
+defaults from the layer's "river" stream). test.hamlet: crossroads of a street (6 m) and a lane (4 m);
+with a river it sits 70 m off one bank and the lane crosses on a bridge edge (bridgeHead nodes 2 m
+beyond each bank); lots 14–22 m wide, 25–40 m deep, front 0.5 m beyond the carriageway edge; blocks are
+the hull of each run of lots on one side of an edge. ALTERNATIVE: no bridge (arms stop at the bank).
+REASON: exercises INV-05's bridge rule and INV-07 across banks in M1 already.`
