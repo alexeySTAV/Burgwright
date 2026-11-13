@@ -267,3 +267,11 @@ packages/cli/test/cli.test.ts (the `presets` listing was compared to exactly the
 requires them plus sorted order and a param spec for every layer). ALTERNATIVE: leave the
 dependency undeclared (npm workspaces link it anyway) and the M1 test failing. REASON: both are direct
 consequences of the authorized plugins.ts edit; an undeclared import breaks outside the monorepo.`
+
+`[2026-11-14] [M2] DECISION: The §9a completion line's duration_ms comes from a clock the host injects
+with setLayersClock(now) (exported by @burgwright/layers); the CLI's plugin entry in plugins.ts sets
+performance.now, the gallery script sets its own; without one, duration_ms is null. Strategies end
+through runStrategy(): Aborted → an empty output (generate() then returns its `aborted` refusal, since
+a throw would escape generate()), FeatureRefused (withAttempts exhausted, §9b) → { refuse }.
+ALTERNATIVE: read performance.now in layers/src (detlint forbids it); omit duration_ms. REASON: M1 §9a
+says only the host reads the clock; the injected clock never reaches the model.`

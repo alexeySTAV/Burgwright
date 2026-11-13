@@ -8,6 +8,8 @@ import type { Registries } from "@burgwright/core";
 import { M2_PRESETS } from "./presets.ts";
 import { baseWater } from "./water/base-water.ts";
 
+export { setLayersClock } from "./robust.ts";
+
 /** Adds every M2 strategy, preset and invariant to `reg` (default: the process-wide registries). */
 export function registerLayers(reg: Registries = defaultRegistries): void {
   registerStrategy(baseWater, reg);
