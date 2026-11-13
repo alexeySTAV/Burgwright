@@ -26,3 +26,4 @@ export type { Registries } from "./registry.ts";
 export { registerStrategy, registerPreset, registerInvariant, createRegistries, defaultRegistries } from "./registry.ts";
 export type { BuildingShape } from "./derive/buildings.ts";
 export { deriveBuildings } from "./derive/buildings.ts";
+export { checkInvariants } from "./invariants/public.ts";

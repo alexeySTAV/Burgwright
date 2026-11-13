@@ -112,3 +112,22 @@ with a river it sits 70 m off one bank and the lane crosses on a bridge edge (br
 beyond each bank); lots 14–22 m wide, 25–40 m deep, front 0.5 m beyond the carriageway edge; blocks are
 the hull of each run of lots on one side of an edge. ALTERNATIVE: no bridge (arms stop at the bank).
 REASON: exercises INV-05's bridge rule and INV-07 across banks in M1 already.`
+
+`[2026-11-14] [M1] DECISION: INV-06 measures from the frontage edge's centreline (its path) and
+allows widthM / 2 + 1.0 m (FRONTAGE_TOLERANCE_M), i.e. the lot boundary must lie within 1 m of the
+carriageway edge. ALTERNATIVE: the literal reading (within 1.0 m of the centreline). REASON: the
+literal rule forces every lot to overlap half the street it fronts, which contradicts StreetEdge.widthM
+and would make M4 draw lots over streets. Flagged for an amendment of §7.5.`
+
+`[2026-11-14] [M1] DECISION: Scoped invariant semantics: subjects = changed ids that still exist +
+every live entity of the invariant's kinds whose bbox meets scope.bbox (expanded 1 m) + every entity
+referring to a changed id; invariants run only if a changed id's kind is in their `kinds`. INV-07
+(connectivity) is global: when triggered it checks the whole street graph. INV-04 inspects exactly the
+scope ids. Violation messages carry ids, never coordinates, so "new vs pre-existing" compares
+invariant + entities + message. The main street component is the largest (ties: smallest node id);
+other components are allowed only if a node lies on the frame boundary. INV-05 treats contact with a
+water boundary as allowed (interiors must not meet) and requires a bridge edge to cross bridge.over's
+interior and no other water body. ALTERNATIVE: per-invariant neighbourhood logic without a bbox.
+REASON: one uniform rule makes "full and scoped agree" testable (200-perturbation property test).
+Index: per-kind SpatialGrid (100 m cells) + reverse-reference map, built per model or registered and
+maintained by a session.`
