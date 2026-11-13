@@ -27,3 +27,9 @@ export { registerStrategy, registerPreset, registerInvariant, createRegistries, 
 export type { BuildingShape } from "./derive/buildings.ts";
 export { deriveBuildings } from "./derive/buildings.ts";
 export { checkInvariants } from "./invariants/public.ts";
+export type {
+  OperationDef, OperationInfo, TargetSpec, OpContext, Draft, OpCall, SessionOptions, Session, Proposal, ApplyResult,
+  ChangeSummary, Flag, Invalidation,
+} from "./ops/types.ts";
+export { registerOperation, listOperations } from "./ops/registry.ts";
+export { openSession } from "./ops/session.ts";

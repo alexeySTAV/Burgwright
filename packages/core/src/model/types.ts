@@ -9,8 +9,16 @@ export type { Polygon, Polyline, Rect, Ring, Vec } from "../geom/types.ts";
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-export type DeepReadonly<T> = T extends (infer U)[]
-  ? ReadonlyArray<DeepReadonly<U>>
+export type ReadonlyJson = null | boolean | number | string | readonly ReadonlyJson[] | { readonly [key: string]: ReadonlyJson };
+
+/** Recursively read-only; tuples such as Vec keep their shape; Json maps to ReadonlyJson. */
+export type DeepReadonly<T> = [T] extends [Json]
+  ? [Json] extends [T]
+    ? ReadonlyJson
+    : DeepReadonlyObject<T>
+  : DeepReadonlyObject<T>;
+type DeepReadonlyObject<T> = T extends (...args: never[]) => unknown
+  ? T
   : T extends object
     ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
     : T;

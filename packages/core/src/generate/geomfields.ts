@@ -30,8 +30,9 @@ const isPoly = (x: unknown): boolean => typeof x === "object" && x !== null && A
 
 /** All points of an entity's geometry (outer rings only for polygons). */
 export function entityPoints(e: unknown): Vec[] {
-  const o = e as Loose;
   const pts: Vec[] = [];
+  if (typeof e !== "object" || e === null) return pts;
+  const o = e as Loose;
   if (Array.isArray(o["at"])) pts.push(o["at"] as Vec);
   for (const k of ["path", "centreline"]) if (Array.isArray(o[k])) pts.push(...(o[k] as Vec[]));
   if (isPoly(o["footprint"])) pts.push(...(o["footprint"] as Polygon).outer);

@@ -137,7 +137,11 @@ export function runLayer(model: Settlement, index: number, reg: Registries, log:
     (model[kind] as Record<string, AnyEntity>)[id] = e;
     created.push({ kind, id });
   }
-  for (const { kind, id } of demolished) (model[kind] as Record<string, AnyEntity>)[id]!.demolishedBy = layer.id;
+  // Replace, never mutate: lower-layer entity objects may be shared with an undo history.
+  for (const { kind, id } of demolished) {
+    const map = model[kind] as Record<string, AnyEntity>;
+    map[id] = { ...map[id]!, demolishedBy: layer.id };
+  }
   if (terrain !== undefined) model.terrain = terrain;
   log.debug("layer generated", { layer: layer.id, strategy: sid, generation: layer.generation, created: created.length, demolished: demolished.length });
   return { created, demolished };

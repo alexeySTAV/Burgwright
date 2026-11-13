@@ -131,3 +131,23 @@ interior and no other water body. ALTERNATIVE: per-invariant neighbourhood logic
 REASON: one uniform rule makes "full and scoped agree" testable (200-perturbation property test).
 Index: per-kind SpatialGrid (100 m cells) + reverse-reference map, built per model or registered and
 maintained by a session.`
+
+`[2026-11-14] [M1] DECISION: propose() order: (1) batch shape + param validation of every op against
+the base model — any problem stops here; (2) plan each op on the draft, rolling the draft back to a
+checkpoint when an op refuses and continuing, so every planning refusal is reported; (3) only if all
+ops planned, scoped invariants (draft vs base, same scope). Invariant refusals carry the opIndex of
+the last op that touched a violating entity. Edit records (with locators captured before each op ran)
+are built at propose time and committed by apply; edit-created ids use e<seq> where seq is that op's
+future record seq. ALTERNATIVE: run invariants on a partially planned draft. REASON: a partial draft
+mixes refused and accepted ops, so its violations would be misleading.`
+
+`[2026-11-14] [M1] DECISION: Additive Draft methods flag(f) (op-reported side effects, needed by
+landmark.move's "flags that change") and setName(name) (settlement.rename; §7.1.1's Draft has no
+settlement-level setter); additive SessionOptions.signal (§9e names it). openSession structuredClones
+its input. Batches are 1..1000 ops [OVERRIDE IF NEEDED]; an empty batch is refused (invalid-params,
+no opIndex). Side-effect flags: every changed entity that is not a target param of an op in the batch
+nor created by one; demolition/restoration changes are flagged "demolished"/"restored"; pre-existing
+violations also appear as "preexisting-violation" flags. Edit record `layer` for ops with neither
+targets nor created entities (settlement.rename) is the bottom layer. DeepReadonly preserves tuples
+and maps Json to ReadonlyJson. ALTERNATIVE: extend OpContext. REASON: §7 OpContext stays as written;
+all additions are additive.`

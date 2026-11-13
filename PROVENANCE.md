@@ -44,3 +44,4 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | Module | Idea source | Notes |
 |--------|-------------|-------|
 | `packages/core/src/rng/` | ref:sfc (generator), ref:hashmix (seed hash) | Fresh implementations from the published algorithm descriptions; the lane layout and round structure of the seed hash are Burgwright's own, its constants are the published ones named in References. |
+| `packages/core/src/ops/` | ref:fmg-assistant | The operation-registry pattern (typed ops, draft → diff → apply, refusals with reasons, side effects flagged by change, redraw invalidation); code written fresh. |
