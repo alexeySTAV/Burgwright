@@ -444,6 +444,9 @@ interface LayerOutput {
   terrain?: Terrain;             // only the bottom layer may set terrain
   demolish: { kind: EntityKind; id: Id; reason: string }[];
 }
+// generate(ctx) may instead return { refuse: { message: string } } — an expected failure (spec not
+// satisfiable); generate()/layer.regenerate turn it into a `strategy-failed` refusal naming the
+// strategy. Throwing stays a programmer error. [Amendment 3 C5]
 interface Preset {
   id: string; summary: string;
   frame: Rect;                   // default frame; may be overridden by GenerateInput

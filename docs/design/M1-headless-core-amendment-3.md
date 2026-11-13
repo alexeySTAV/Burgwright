@@ -3,7 +3,7 @@ skill: design-doc-amender
 applies-to: "M1-headless-core.md"
 date: "2026-11-14"
 caller-mode: "human"
-change-count: 4
+change-count: 5
 cross-cutting-count: 2
 contradictions-found: 0
 contradictions-resolved: 0
@@ -29,6 +29,8 @@ Alexey, 2026-11-14).
 [C3] CROSS-CUTTING / changed default — REBIND_TOLERANCE_M becomes a per-kind table.
 [C4] CROSS-CUTTING / changed lifecycle — the CLI registers plugins from a static list, and detlint
      covers every package except cli.
+[C5] CROSS-CUTTING / changed data contract — a strategy may refuse (expected failure), not only
+     succeed or throw.
 ```
 
 ## 2. Patches
@@ -60,6 +62,14 @@ stations 15. M2 tunes them; its doc authorizes that edit.
 `packages/cli/src`". `det.ts` is still the only file allowed transcendental `Math` calls. A plugin
 imports them from `@burgwright/core/math`.
 
+**§7.3 LayerOutput** — add an alternative return shape:
+> `generate(ctx)` returns either a `LayerOutput` or `{ refuse: { message: string } }`. A refusal is
+> an expected failure: the strategy could not satisfy its parameters, for example a requested
+> confluence that cannot be placed after deterministic retries. `generate()` then returns
+> `{ ok:false, refusals:[{ code:"strategy-failed", message:"<strategy id>: <message>" }] }`, and
+> `layer.regenerate` is refused with the same refusal. Throwing remains a programmer error
+> (`StrategyError`).
+
 ## 3. Impact Table
 
 | Consumer | Disposition | New text or reason |
@@ -72,6 +82,8 @@ imports them from `@burgwright/core/math`.
 | CLI `presets` / `ops` listings | UNAFFECTED | they read the registry, which now also holds plugin entries |
 | FR-13 detlint scope | UPDATE | patched (C4); its Go fixtures gain a case for a plugin package |
 | `bwtool provenance` | UNAFFECTED | it already scans every `packages/` file |
+| §7.3 generate result / §7.1.4 regenerate (C5) | UPDATE | both map a strategy refusal to `strategy-failed`, naming the strategy; regenerate leaves the session untouched |
+| CLI `generate` exit codes (C5) | UNAFFECTED | a refusal already exits 3 |
 
 ## 4. Contradiction Check
 
