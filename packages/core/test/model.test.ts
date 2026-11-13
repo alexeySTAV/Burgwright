@@ -2,7 +2,9 @@
 // Provenance: original
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENTITY_KINDS, parse, registerMigration, serialize, validate } from "@burgwright/core";
+import { ENTITY_KINDS, ID_PREFIX, parse, registerMigration, serialize, validate } from "@burgwright/core";
+import { createIdAllocator, parseIdForKind } from "../src/model/ids.ts";
+import { kindOfId } from "../src/model/kinds.ts";
 import { minimalModel } from "./fixtures/minimal.ts";
 import { lcg } from "./testrng.ts";
 
@@ -10,6 +12,20 @@ test("the fixture is valid and exercises every entity kind", () => {
   const m = minimalModel();
   assert.deepEqual(validate(m), []);
   for (const k of ENTITY_KINDS) assert.ok(Object.keys(m[k]).length > 0, `fixture has ${k}`);
+});
+
+test("the id prefix table is prefix-free and every allocated id parses back to its kind", () => {
+  const prefixes = Object.values(ID_PREFIX);
+  for (const p of prefixes) for (const q of prefixes) if (p !== q) assert.ok(!q.startsWith(p), `${p} starts ${q}`);
+  for (const kind of ENTITY_KINDS) {
+    const ids = createIdAllocator("l.0");
+    for (let i = 0; i < 2000; i++) {
+      const id = ids.next(kind);
+      assert.notEqual(parseIdForKind(id, kind), null, id);
+      assert.equal(kindOfId(id), kind, id);
+      for (const other of ENTITY_KINDS) if (other !== kind) assert.equal(parseIdForKind(id, other), null, `${id} as ${other}`);
+    }
+  }
 });
 
 test("canonical serialization: sorted keys, compact, trailing newline, -0 as 0", () => {
@@ -121,8 +137,11 @@ test("hostile input is rejected with issues and never throws", () => {
   add("wrong kind prefix", (m) => {
     m["lots"]["town.2.m9"] = { ...m["lots"]["town.2.l1"], id: "town.2.m9" };
   }, "bad-id");
-  add("water/wall prefix clash", (m) => {
-    m["water"]["base.0.wl3"] = { ...m["water"]["base.0.w1"], id: "base.0.wl3" };
+  add("wall-prefixed water id", (m) => {
+    m["water"]["base.0.wl3"] = { ...m["water"]["base.0.wa1"], id: "base.0.wl3" };
+  }, "bad-id");
+  add("old water prefix", (m) => {
+    m["water"]["base.0.w1"] = { ...m["water"]["base.0.wa1"], id: "base.0.w1" };
   }, "bad-id");
   add("stale generation", (m) => {
     m["lots"]["town.1.l1"] = { ...m["lots"]["town.2.l1"], id: "town.1.l1" };

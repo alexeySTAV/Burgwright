@@ -20,8 +20,8 @@ export function minimalModel(): Settlement {
     ],
     terrain: { cellM: 100, origin: [-200, -200], cols: 2, rows: 2, heights: [1.5, 2, 0, -0.5] },
     water: {
-      "base.0.w1": {
-        id: "base.0.w1", layer: "base", origin: "generated", type: "river",
+      "base.0.wa1": {
+        id: "base.0.wa1", layer: "base", origin: "generated", type: "river",
         area: [{ outer: [[150, -200], [170, -200], [170, 200], [150, 200]] }],
         centreline: [[160, -200], [160, 200]], widthM: 20, name: "Brook",
       },

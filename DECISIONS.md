@@ -186,3 +186,10 @@ BURGWRIGHT_SCALE_STRICT=1, since CI runners vary. "parse + validate" is parse() 
 validate()); "peak RSS" is the process peak through generate → serialize → parse → validate with one
 live model copy at a time. ALTERNATIVE: hard-fail CI on timings. REASON: flaky CI hides real
 regressions; the numbers are in every log and in the M1 report.`
+
+`[2026-11-14] [M1] DECISION: SUPERSEDES the 2026-11-14 entry on the "w"/"wl" prefix clash. Amendment
+1 C2 renames the water prefix to "wa"; the prefix table is now prefix-free, so the allocator has no
+special cases (counters simply run 1, 2, 3, … in base 36) and the validator only checks that an id's
+tail is its kind's prefix followed by a base-36 counter. A test asserts the table is prefix-free and
+that 2000 allocated ids per kind parse back to that kind only. ALTERNATIVE: none (decided by Alexey).
+REASON: amendment 1.`

@@ -67,7 +67,7 @@ test("generated coordinates are quantized and ids follow the format", () => {
   assert.ok(nums.length > 50);
   assert.ok(nums.every(isQuantized));
   assert.ok(Object.keys(m.lots).every((id) => /^hamlet\.0\.l[0-9a-z]+$/.test(id)));
-  assert.ok(Object.keys(m.water).every((id) => /^base\.0\.w[0-9a-z]+$/.test(id)));
+  assert.ok(Object.keys(m.water).every((id) => /^base\.0\.wa[0-9a-z]+$/.test(id)));
 });
 
 test("refusals: unknown preset, bad params, unknown layer params, bad frame", () => {

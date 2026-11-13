@@ -225,7 +225,7 @@ export const ENTITY_KINDS: readonly EntityKind[] = [
 
 /** Id prefixes (§8.3). */
 export const ID_PREFIX: Readonly<Record<EntityKind, string>> = {
-  water: "w", districts: "d", streetNodes: "sn", streetEdges: "se", blocks: "b", lots: "l",
+  water: "wa", districts: "d", streetNodes: "sn", streetEdges: "se", blocks: "b", lots: "l",
   buildings: "h", landmarks: "m", walls: "wl", gates: "g", railNodes: "rn", railEdges: "re", stations: "st",
 };
 

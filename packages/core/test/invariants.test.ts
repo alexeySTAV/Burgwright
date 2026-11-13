@@ -30,7 +30,7 @@ const CASES: [string, string, (m: Settlement) => void][] = [
     m.streetNodes["town.2.sn2"]!.at = [190, 0];
     m.streetEdges["town.2.se1"]!.path = [[-100, 0], [190, 0]];
   }],
-  ["INV-05", "bridge that misses its water", (m) => (m.streetEdges["town.2.se1"]!.bridge = { over: "base.0.w1" })],
+  ["INV-05", "bridge that misses its water", (m) => (m.streetEdges["town.2.se1"]!.bridge = { over: "base.0.wa1" })],
   ["INV-06", "lot far from its frontage", (m) => (m.lots["town.2.l1"]!.area = { outer: [[-50, 20], [-30, 20], [-30, 30], [-50, 30]] })],
   ["INV-07", "disconnected street component", (m) => {
     m.streetNodes["town.2.sn3"] = { id: "town.2.sn3", layer: "town", origin: "generated", at: [0, 100] };

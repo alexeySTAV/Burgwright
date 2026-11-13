@@ -3,7 +3,7 @@
 import type { EntityKind } from "./types.ts";
 import { ENTITY_KINDS, ID_PREFIX } from "./types.ts";
 
-// Longest prefixes first, so "wl3" is a wall and "sn1" a street node.
+// The prefix table is prefix-free; longest-first order is kept as a safeguard.
 const BY_PREFIX = ENTITY_KINDS.map((k) => [ID_PREFIX[k], k] as const).sort((a, b) => b[0].length - a[0].length || (a[0] < b[0] ? -1 : 1));
 
 /** The entity kind encoded in an id's prefix; null if none matches. */
