@@ -214,3 +214,9 @@ the changed top-level fields among "name" and "terrain" (sorted); layers keep th
 edits / nextEditSeq / revision are bookkeeping and never listed. Undo/redo results carry the same
 list. ALTERNATIVE: list every top-level key that differs. REASON: renderers redraw content, not
 bookkeeping.`
+
+`[2026-11-14] [M1] DECISION: Amendment 1 C5: deriveBuildings(model, lotId, opts?: { logger }) passes
+the logger to the placeholder; console.warn is gone. The once-per-process warning is used up only by
+a call that passes a real logger (calls with the default no-op logger do not consume it), so the first
+caller that can show it does. ALTERNATIVE: consume it on the first call whatever the logger. REASON: a
+library caller without a logger would otherwise hide the stub from the CLI/app forever.`

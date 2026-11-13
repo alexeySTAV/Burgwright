@@ -13,6 +13,8 @@ import { qRing } from "../geom/quantize.ts";
 import { isCCW } from "../geom/basic.ts";
 import type { Polygon, Vec } from "../geom/types.ts";
 import type { Rng } from "../rng/rng.ts";
+import type { Logger } from "../log.ts";
+import { noopLogger } from "../log.ts";
 
 /** The exact once-per-process warning text required by §4. */
 export const PLACEHOLDER_WARNING =
@@ -21,14 +23,15 @@ export const PLACEHOLDER_WARNING =
 let warned = false;
 
 /**
- * Emits PLACEHOLDER_WARNING once per process.
- * ASSUMPTION: deriveBuildings(model, lotId) (§7.4) takes no logger, so the warning goes to
- * console.warn — the one channel a headless library has in both Node and browsers.
+ * Emits PLACEHOLDER_WARNING once per process through the caller's logger (amendment 1 C5); the
+ * default is the library's no-op logger, so a library caller who passes none sees nothing; the first
+ * caller that passes a logger gets the warning.
  */
-export function warnPlaceholderOnce(): void {
-  if (warned) return;
+export function warnPlaceholderOnce(log: Logger): void {
+  // ASSUMPTION: calls with the no-op logger do not use up the once-per-process warning.
+  if (warned || log === noopLogger) return;
   warned = true;
-  globalThis.console?.warn(`WARNING ${PLACEHOLDER_WARNING}`);
+  log.warn(PLACEHOLDER_WARNING, { stub: "derive/placeholder.ts" });
 }
 
 export interface PlaceholderInput {
@@ -39,8 +42,8 @@ export interface PlaceholderInput {
 }
 
 /** One rectangle per lot: front side = the lot edge nearest the frontage street, inset 2 m. */
-export function placeholderBuildings(lot: PlaceholderInput, rng: Rng): Polygon[] {
-  warnPlaceholderOnce();
+export function placeholderBuildings(lot: PlaceholderInput, rng: Rng, log: Logger = noopLogger): Polygon[] {
+  warnPlaceholderOnce(log);
   const ring = lot.area.outer;
   const n = ring.length;
   if (n < 3 || lot.frontage.length < 2) return [];

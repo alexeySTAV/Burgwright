@@ -7,6 +7,8 @@
 import type { Id, Polygon, ReadonlyModel } from "../model/types.ts";
 import { streamFor } from "../rng/rng.ts";
 import { placeholderBuildings } from "./placeholder.ts";
+import type { Logger } from "../log.ts";
+import { noopLogger } from "../log.ts";
 
 export interface BuildingShape {
   lot: Id;
@@ -18,7 +20,7 @@ export interface BuildingShape {
 }
 
 /** Building footprints of a lot. Unknown or demolished lots have none. Deterministic. */
-export function deriveBuildings(model: ReadonlyModel, lotId: Id): BuildingShape[] {
+export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?: Logger } = {}): BuildingShape[] {
   if (!Object.hasOwn(model.lots, lotId)) return [];
   const lot = model.lots[lotId]!;
   if (lot.demolishedBy !== undefined) return [];
@@ -39,6 +41,7 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id): BuildingShape[
   return placeholderBuildings(
     { area: lot.area as Polygon, density: lot.density, frontage: frontage as never },
     rng,
+    opts.logger ?? noopLogger,
   ).map((footprint) => {
     const s: BuildingShape = { lot: lotId, footprint, use: lot.use };
     if (lot.storeys !== undefined) s.storeys = lot.storeys;
