@@ -128,6 +128,27 @@ Bump `SCHEMA_VERSION`, update the types and the validator, and register a step
 fixture of the old version and a test that it migrates and round-trips. Schema changes are design-doc
 amendments first.
 
+## Testing conventions
+
+Plain `node:test` + `node:assert/strict`; files are `packages/<pkg>/test/*.test.ts`, run by
+`npm test` (type stripping, no build). Everything else is standard — only these are non-obvious:
+
+- **Isolated registries:** `createRegistries()` is empty. For the built-ins (base.empty,
+  test.hamlet, M1 ops and invariants) call the internal `registerBuiltins(reg)` from
+  `packages/core/src/builtin.ts`; plugin tests call their own `register…(reg)` too. Pass
+  `{ registries: reg }` to `generate`/`openSession`. Don't mutate `defaultRegistries` in tests.
+- **Seed sweeps:** seeds are strings `s0…sN`. Every sweep asserts the entity kinds it exercised
+  (counts > 0 of the kinds under test), never only "no violations".
+- **Randomness in tests:** test-data generators use `lcg(seed)` from `packages/core/test/testrng.ts`,
+  never `Math.random` and never the core PRNG they might be testing.
+- **Fixtures:** small hand-built models in `packages/core/test/fixtures/` (`minimal.ts`); synthetic
+  large ones are built in the test (`scale.ts`), never committed as JSON.
+- **CLI tests:** spawn the CLI through `CLI_ENTRY` from `packages/cli/test/helpers.ts`, which honours
+  `BURGWRIGHT_CLI_ENTRY` (set by `npm run test:compiled` to the bundled CLI).
+- **Env switches:** `BURGWRIGHT_SCALE_STRICT=1` turns logged performance targets into assertions;
+  `BURGWRIGHT_TEST_DELAY_MS` (CLI only) delays before the atomic rename, for shutdown tests.
+- **Headers:** test files carry the same SPDX + Provenance header as sources.
+
 ## Commits
 
 Small, imperative subject prefixed with the milestone (`M2: add organic ward strategy`). Log every

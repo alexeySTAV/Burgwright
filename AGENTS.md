@@ -36,7 +36,8 @@ before doing anything else.
    you depend on, so do not read other milestones' docs or any amendment files (amendments are
    folded into their doc). Read code only when you edit it or call into it, and only the files
    involved. If the consumed contracts turn out incomplete or wrong, report it rather than reading
-   upstream docs to fill the gap.
+   upstream docs to fill the gap. Don't survey existing code or tests for conventions: assume standard ones, and
+   `CONTRIBUTING.md` lists the few non-obvious ones (testing, headers, determinism, plugins).
 2. Implement your design doc; change only the code it governs. If the doc is wrong or silent, take
    the Fallback Policy route it defines and log it in `DECISIONS.md`; if that is not enough, or an
    upstream contract must change, **stop and report** to the orchestrator with the reason; do not
