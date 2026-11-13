@@ -193,3 +193,11 @@ special cases (counters simply run 1, 2, 3, … in base 36) and the validator on
 tail is its kind's prefix followed by a base-36 counter. A test asserts the table is prefix-free and
 that 2000 allocated ids per kind parse back to that kind only. ALTERNATIVE: none (decided by Alexey).
 REASON: amendment 1.`
+
+`[2026-11-14] [M1] DECISION: Amendment 1 C1 implemented: layerRng roots streams at [settlementSeed,
+seedKey]; replay resolves a target directly when its original id still exists live (edit-created
+re-created entities, untouched lower layers), else by rebinding; an edit is "replayed" when every
+rebound target's current locator is canonically equal to the recorded one (kind, layer, at, name,
+class), otherwise "rebound"; every surviving record gets params and target ids rewritten, only rebound
+records get new locators. Generated settlement bytes change once (generate's streams were rooted at
+generation 0). ALTERNATIVE: none. REASON: amendment 1.`

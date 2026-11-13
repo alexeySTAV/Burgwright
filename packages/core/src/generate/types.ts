@@ -23,7 +23,7 @@ export interface LayerContext {
   /** Frozen view of all lower layers (demolitions applied so far). Object keys enumerate sorted. */
   below: ReadonlyModel;
   frame: Rect;
-  /** Streams rooted at [settlementSeed, layer.seedKey, generation]. */
+  /** Streams rooted at [settlementSeed, layer.seedKey] — not the generation (amendment 1 C1). */
   rng(...path: (string | number)[]): Rng;
   ids: IdAllocator;
   signal?: AbortSignal;

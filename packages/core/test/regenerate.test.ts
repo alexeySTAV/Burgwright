@@ -24,7 +24,7 @@ function baseBytes(m: Settlement): string {
 }
 const editFlags = (fs: Flag[]): Flag[] => fs.filter((f) => f.kind === "edit-replayed" || f.kind === "edit-rebound" || f.kind === "edit-lost");
 
-test("(a) regenerating replays edits on edit-created entities as replayed, keeping their ids (c)", () => {
+test("(c) edits on edit-created entities replay with their original ids", () => {
   for (const seed of ["s1", "s2", "s3"]) {
     const s = openSession(hamlet(seed, true));
     assert.ok(s.apply([{ op: "landmark.add", params: { layer: "hamlet", kind: "well", name: "Town Well", at: [-390, -390] } }]).ok);
@@ -135,14 +135,41 @@ test("regenerating restores entities a cascaded layer had demolished, and params
   assert.ok(!prot.ok && prot.refusals[0]!.code === "strategy-failed" && /protected-demolition/.test(prot.refusals[0]!.message));
 });
 
-test("same-seed regeneration of a generated target: new generation ⇒ new ids (spec §7.1.4 + §8.3)", () => {
-  // Streams are rooted at [seed, seedKey, generation] and ids carry the generation, so a
-  // regenerated layer never reuses ids; edits on generated entities are rebound or lost.
-  const s = openSession(hamlet("s7"));
-  const edge = Object.keys(s.model.streetEdges).sort()[0]!;
-  assert.ok(s.apply([{ op: "street.rename", params: { id: edge, name: "Q" } }]).ok);
-  const r = s.apply([{ op: "layer.regenerate", params: { layer: "hamlet" } }]);
-  assert.ok(r.ok);
-  if (r.ok) assert.notEqual(editFlags(r.proposal.flagged)[0]!.kind, "edit-replayed");
-  assert.equal(s.model.streetEdges[edge], undefined);
+test("(a) no new seed over unchanged lower layers: same layout under new ids, every edit replayed", () => {
+  // Generation is part of ids, not of streams (amendment 1 C1).
+  const norm = (m: Settlement): string => {
+    const { edits: _e, layers: _l, revision: _r, nextEditSeq: _n, ...rest } = m;
+    void _e; void _l; void _r; void _n;
+    return canonicalJson(rest).replace(/(hamlet|base)\.\d+\./g, "$1.G.");
+  };
+  let edits = 0;
+  for (const seed of ["s1", "s2", "s3", "s4", "s5", "s6"]) {
+    const s = openSession(hamlet(seed, seed !== "s3"));
+    const chapel = Object.values(s.model.landmarks).find((l) => l.type === "chapel")!;
+    const edges = Object.keys(s.model.streetEdges).sort();
+    assert.ok(s.apply([
+      { op: "landmark.rename", params: { id: chapel.id, name: "St Botolph" } },
+      { op: "landmark.move", params: { id: chapel.id, to: [chapel.at[0] + 2, chapel.at[1] + 1] } },
+      { op: "street.rename", params: { id: edges[0]!, name: "Mill Lane" } },
+      { op: "landmark.add", params: { layer: "hamlet", kind: "well", at: [-390, 390] } },
+    ]).ok);
+    assert.ok(s.apply([{ op: "street.rename", params: { id: edges[1]!, name: "" } }]).ok);
+    assert.ok(s.apply([{ op: "landmark.rename", params: { id: chapel.id, name: "St Guthlac" } }]).ok);
+    const before = norm(s.model as Settlement);
+    for (const layer of ["hamlet", "base"]) {
+      const r = s.apply([{ op: "layer.regenerate", params: { layer } }]);
+      assert.ok(r.ok, JSON.stringify(r));
+      if (!r.ok) continue;
+      const flags = editFlags(r.proposal.flagged);
+      assert.equal(flags.length, 6);
+      assert.ok(flags.every((f) => f.kind === "edit-replayed"), `${seed}/${layer}: ${flags.map((f) => f.message).join("; ")}`);
+      edits += flags.length;
+      assert.equal(norm(s.model as Settlement), before, `${seed}/${layer}: same layout and edits apart from generation`);
+      // ids changed; every surviving record now names live entities of the new generation
+      assert.equal(s.model.landmarks[chapel.id], undefined);
+      for (const e of s.model.edits) for (const t of e.targets) assert.ok(s.model[t.locator.kind][t.id] !== undefined, `${e.seq} → ${t.id}`);
+    }
+    assert.equal(s.model.layers[1]!.generation, 2);
+  }
+  assert.ok(edits >= 60);
 });

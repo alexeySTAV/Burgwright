@@ -9,7 +9,8 @@ import { runLayer } from "../generate/run.ts";
 import { EntityIndex } from "../invariants/spatial.ts";
 import { createIdAllocator, editScope } from "../model/ids.ts";
 import { kindOfId } from "../model/kinds.ts";
-import type { AnyEntity, EditRecord, Id, Json, Layer, Settlement } from "../model/types.ts";
+import { canonicalJson } from "../model/canonical.ts";
+import type { AnyEntity, EditRecord, EntityKind, Id, Json, Layer, Settlement } from "../model/types.ts";
 import { ENTITY_KINDS } from "../model/types.ts";
 import { validateParams } from "../params.ts";
 import { streamFor } from "../rng/rng.ts";
@@ -138,30 +139,35 @@ function replayOne(rec: EditRecord, work: Settlement, index: EntityIndex, ctx: I
   const def = reg.operations.get(rec.op);
   if (def === undefined) return { status: "lost", reason: `unknown-op: operation "${rec.op}" is not registered` };
   if (def.version !== rec.opVersion) return { status: "lost", reason: `op-version: recorded v${rec.opVersion}, registry has v${def.version}` };
-  // Resolve targets.
+  // Resolve targets. Replayed = every target kept its id or resolves to an entity whose current
+  // locator equals the recorded one exactly (amendment 1 C1); otherwise rebound.
   const params = structuredClone(rec.params) as Record<string, Json>;
   let rebound = false;
+  const resolved: { param: string; id: Id; kind: EntityKind; sameLocator: boolean }[] = [];
   for (const t of rec.targets) {
     const kind = t.locator.kind;
     const map = work[kind] as Record<Id, AnyEntity>;
     const existing = Object.hasOwn(map, t.id) ? map[t.id] : undefined;
-    let id: Id | null;
     if (existing !== undefined && existing.demolishedBy === undefined && kindOfId(t.id) === kind) {
-      // ASSUMPTION: a target that still exists (an edit-created entity already re-created, or an
-      // entity of a layer that was not regenerated) is used directly.
-      id = t.id;
-    } else {
-      id = rebind(work, index, t.locator);
+      // The original id still exists (an edit-created entity already re-created, or an entity of a
+      // layer that was not regenerated): use it directly.
+      resolved.push({ param: t.param, id: t.id, kind, sameLocator: true });
+      continue;
     }
+    const id = rebind(work, index, t.locator);
     if (id === null) return { status: "lost", reason: `target-not-found: no ${kind} within the rebind tolerance of ${t.param} ${t.id}` };
-    if (id !== t.id) rebound = true;
+    const same = canonicalJson(locatorOf(kind, map[id]!)) === canonicalJson(t.locator);
+    if (!same) rebound = true;
     params[t.param] = id;
+    resolved.push({ param: t.param, id, kind, sameLocator: same });
   }
   for (const pr of validateParams(def.params, params, { model: work })) return { status: "lost", reason: `${pr.code}: ${pr.message}` };
   const sub = new DraftImpl(work, index);
-  const targets: EditRecord["targets"] = rec.targets.map((t) => {
-    const id = params[t.param] as Id;
-    return { param: t.param, id, locator: locatorOf(t.locator.kind, sub.get(t.locator.kind, id) as AnyEntity) };
+  // Every surviving edit gets its target ids rewritten; only rebound edits get new locators.
+  const targets: EditRecord["targets"] = rec.targets.map((t, k) => {
+    const r = resolved[k]!;
+    const locator = rebound ? locatorOf(r.kind, sub.get(r.kind, r.id) as AnyEntity) : t.locator;
+    return { param: t.param, id: r.id, locator };
   });
   const refusals: Refusal[] = def.check?.(sub.model, params) ?? [];
   if (refusals.length === 0) {
@@ -186,6 +192,6 @@ function replayOne(rec: EditRecord, work: Settlement, index: EntityIndex, ctx: I
     index.update(c.kind, c.id, c.before, c.after);
   }
   if (sub.nameChanged) work.name = sub.name;
-  const record: EditRecord = rebound ? { ...rec, params, targets } : rec;
+  const record: EditRecord = { ...rec, params, targets };
   return { status: rebound ? "rebound" : "replayed", record };
 }

@@ -20,10 +20,14 @@ import { readonlyView } from "./view.ts";
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
-/** The stream root of a layer: [settlementSeed, seedKey, generation] (§7.1.4 step 3). */
-export function layerRng(model: { seed: string }, layer: { id: string; seed?: string; generation: number }) {
+/**
+ * The stream root of a layer: [settlementSeed, seedKey] (§7.1.4 step 3, amendment 1 C1). The
+ * generation counter is part of the layer's ids but deliberately not of its streams, so a regenerate
+ * without a new seed over unchanged lower layers reproduces the same layout under new ids.
+ */
+export function layerRng(model: { seed: string }, layer: { id: string; seed?: string }) {
   const seedKey = layer.seed ?? layer.id;
-  return (...path: (string | number)[]) => streamFor(model.seed, seedKey, layer.generation, ...path);
+  return (...path: (string | number)[]) => streamFor(model.seed, seedKey, ...path);
 }
 
 /**
