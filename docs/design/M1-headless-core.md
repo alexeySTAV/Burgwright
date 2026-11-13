@@ -5,7 +5,7 @@
 **Status:** Approved by Alexey 2026-11-14
 **Intended consumer:** AI agent (the M1 milestone agent)
 **Precursor:** `docs/roadmap.md`, Steps 1–4 and the M1 share of Step 17; checkpoint CP1
-**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below), [2](M1-headless-core-amendment-2.md) (2026-11-14, approved, folded in)
+**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below), [2](M1-headless-core-amendment-2.md) (2026-11-14, approved, folded in), [3](M1-headless-core-amendment-3.md) (2026-11-14, approved, folded in)
 
 Read `AGENTS.md` first. Its engineering rules are binding here and are not repeated in full.
 
@@ -102,9 +102,9 @@ settlements; real generators arrive in M2/M3.
   generation counter is deliberately **not** part of the root, so regenerating a layer without a new
   seed over unchanged lower layers reproduces the same layout (under new ids). [Amendment 1 C1]
 - FR-13 [REQUIRED] — `bwtool detlint` fails on `Math.random`, `Date.now`, `new Date`,
-  `performance.now`, `crypto.getRandomValues`/`randomUUID` in `packages/core/src`, and on
+  `performance.now`, `crypto.getRandomValues`/`randomUUID` in `packages/*/src` except `packages/cli/src` [Amendment 3], and on
   `Math.sin|cos|tan|asin|acos|atan|atan2|exp|log|pow|hypot|cbrt|sinh|cosh|tanh` anywhere in
-  `packages/core/src` except `packages/core/src/math/det.ts`.
+  `packages/*/src` (except cli) except `packages/core/src/math/det.ts`.
 - FR-14 [REQUIRED] — Generation never iterates an object, `Map` or `Set` in an order that is not
   defined by sorted keys or insertion of deterministically ordered data.
 
@@ -211,7 +211,7 @@ CP1 is reached when, in plain Node with no DOM, all of the following hold:
 5. CI is green: typecheck, tests, detlint, provenance, Go tests.
 
 ### 6.2 Library rules
-- The public API is exported only from `packages/core/src/index.ts`. Everything else is internal,
+- The public API is exported only from `packages/core/src/index.ts`, plus the semver-stable subpaths `@burgwright/core/geom` and `@burgwright/core/math` (amendment 3). Every `register*` function takes an optional trailing `reg?: Registries` (default `defaultRegistries`). Everything else is internal,
   and later milestones extend through the registries (strategies, presets, operations, invariants,
   migrations), not through deep imports.
 - The public API only throws for programmer errors (`TypeError`, `StrategyError`). Expected failures
@@ -546,6 +546,7 @@ such as a paper or post uses `Provenance: idea — ref:<key>`, where `<key>` is 
 | `ops` | — | `listOperations()` JSON | 0 |
 | `presets` | — | presets with layers and strategy param specs | 0 |
 
+At startup the CLI registers every plugin in `packages/cli/src/plugins.ts` (a static array of `(reg: Registries) => void`; empty in M1; amendment 3).
 Global flags are `--log-level debug|info|warning|error` (default `info`) and `--help`. Exit codes:
 0 ok; 1 unexpected error; 2 invalid arguments or unreadable input file; 3 domain failure (refusal,
 invalid model, violations); 130 interrupted by a signal. Logs go to stderr per §9a.
@@ -696,7 +697,7 @@ interface Locator { kind: EntityKind; layer: LayerId; at: Vec; name?: string; cl
   length, or a polygon's area centroid (the vertex mean for degenerate polygons). It is captured from
   the target **before** the op ran.
 - **Rebinding** works as follows. The candidates are non-demolished entities of the same kind and
-  layer whose representative point lies within `REBIND_TOLERANCE_M` of `locator.at`, with the same
+  layer whose representative point lies within `REBIND_TOLERANCE_M[kind]` (a per-kind table in `ops/rebind.ts`; amendment 3) of `locator.at`, with the same
   `class` if one was recorded. Among them, prefer the same name if the locator has one, then the
   nearest, then the lowest id.
 - Migrations: `migrations/` holds one file per step. v1 has none, but the registry and the

@@ -253,9 +253,26 @@ export const INV05: Invariant = {
       if (EDGE_KINDS.has(s.kind)) {
         const ed = s.e as unknown as EdgeLike;
         if (ed.crossing !== undefined) {
+          const label = s.kind === "railEdges" ? "rail" : "street";
           const w = entity(model, "water", ed.crossing.over) as WaterBody | undefined;
-          if (isLive(w) && !crossingAllowed(ed.crossing.type, w.type)) {
-            out.push({ invariant: "INV-05", message: `${s.kind === "railEdges" ? "rail" : "street"} edge ${ed.id}: a ${ed.crossing.type} cannot cross ${w.type} ${w.id}`, entities: sortEnts([{ kind: s.kind, id: ed.id }, { kind: "water", id: w.id }]) });
+          const ents = (wid: Id): Ent[] => sortEnts([{ kind: s.kind, id: ed.id }, { kind: "water", id: wid }]);
+          if (isLive(w)) {
+            if (!crossingAllowed(ed.crossing.type, w.type)) {
+              out.push({ invariant: "INV-05", message: `${label} edge ${ed.id}: a ${ed.crossing.type} cannot cross ${w.type} ${w.id}`, entities: ents(w.id) });
+            }
+            // Amendment 2 C1: a crossing edge must enter the interior of crossing.over.
+            if (!w.area.some((p) => polylineIntersectsPolygonInterior(ed.path, p as Polygon))) {
+              out.push({ invariant: "INV-05", message: `${label} edge ${ed.id} does not cross its crossing.over ${w.id}`, entities: ents(w.id) });
+            }
+          }
+          // Amendment 2 C1: both end nodes lie outside every water interior.
+          const ends = [ed.path[0], ed.path[ed.path.length - 1]].filter((p): p is Vec => p !== undefined);
+          for (const end of ends) {
+            for (const ww of waterNear({ minX: end[0], minY: end[1], maxX: end[0], maxY: end[1] })) {
+              if (ww.area.some((p) => pointStrictlyInPolygon(end, p as Polygon))) {
+                out.push({ invariant: "INV-05", message: `${label} edge ${ed.id} has an end node inside water ${ww.id}`, entities: ents(ww.id) });
+              }
+            }
           }
         }
       }
@@ -334,17 +351,21 @@ export const INV07: Invariant = {
   },
 };
 
+const LANDING_CROSSINGS = new Set(["ford", "ferry"]);
+
 export const INV08: Invariant = {
   id: "INV-08",
-  summary: "Street and rail edge paths start at their from node and end at their to node, exactly.",
+  summary:
+    "Street and rail edge paths start at their from node and end at their to node, exactly; ford and ferry edges end at landing nodes, and every landing ends a ford or ferry.",
   kinds: ["streetNodes", "streetEdges", "railNodes", "railEdges"],
   check(model, scope) {
     const out: Violation[] = [];
-    for (const s of subjects(model, scope, ["streetEdges", "railEdges"])) {
-      const e = s.e as unknown as { from: Id; to: Id; path: Vec[] };
+    const idx = scope === "all" ? undefined : indexFor(model);
+    for (const s of subjects(model, scope, ["streetEdges", "railEdges"], idx)) {
+      const e = s.e as unknown as { from: Id; to: Id; path: Vec[]; crossing?: { type: string } };
       const nodeKind: EntityKind = s.kind === "streetEdges" ? "streetNodes" : "railNodes";
-      const from = entity(model, nodeKind, e.from) as { at: Vec } | undefined;
-      const to = entity(model, nodeKind, e.to) as { at: Vec } | undefined;
+      const from = entity(model, nodeKind, e.from) as { at: Vec; type?: string } | undefined;
+      const to = entity(model, nodeKind, e.to) as { at: Vec; type?: string } | undefined;
       if (from === undefined || to === undefined) continue; // INV-01
       const first = e.path[0];
       const last = e.path[e.path.length - 1];
@@ -352,6 +373,25 @@ export const INV08: Invariant = {
       if (!same(first, from.at) || !same(last, to.at)) {
         out.push({ invariant: "INV-08", message: `${s.kind} ${s.id} path does not run from its from node to its to node`, entities: sortEnts([{ kind: s.kind, id: s.id }, { kind: nodeKind, id: e.from }, { kind: nodeKind, id: e.to }]) });
       }
+      // Amendment 2 C2: ford and ferry edges end at landings.
+      if (s.kind === "streetEdges" && e.crossing !== undefined && LANDING_CROSSINGS.has(e.crossing.type)) {
+        for (const [nid, n] of [[e.from, from], [e.to, to]] as const) {
+          if (n.type !== "landing") {
+            out.push({ invariant: "INV-08", message: `${e.crossing.type} edge ${s.id} ends at street node ${nid}, which is not a landing`, entities: sortEnts([{ kind: "streetEdges", id: s.id }, { kind: "streetNodes", id: nid }]) });
+          }
+        }
+      }
+    }
+    // Amendment 2 C2: every landing ends at least one live ford or ferry edge.
+    const index = idx ?? indexFor(model);
+    for (const s of subjects(model, scope, ["streetNodes"], index)) {
+      if ((s.e as { type?: string }).type !== "landing") continue;
+      const served = index.referrers("streetNodes", s.id).some((r) => {
+        if (r.kind !== "streetEdges") return false;
+        const ed = entity(model, "streetEdges", r.id) as (AnyEntity & { from: Id; to: Id; crossing?: { type: string } }) | undefined;
+        return isLive(ed) && (ed.from === s.id || ed.to === s.id) && ed.crossing !== undefined && LANDING_CROSSINGS.has(ed.crossing.type);
+      });
+      if (!served) out.push({ invariant: "INV-08", message: `landing ${s.id} is not the end of any ford or ferry edge`, entities: [{ kind: "streetNodes", id: s.id }] });
     }
     return out;
   },

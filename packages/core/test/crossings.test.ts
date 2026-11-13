@@ -76,7 +76,10 @@ test("a ferry may cross a lake; a ford may not (INV-05 crossing type per water t
   const bridge = withFord();
   bridge.water["base.0.wa1"]!.type = "sea";
   bridge.streetEdges["town.2.se3"]!.crossing = { type: "bridge", over: "base.0.wa1" };
+  for (const id of ["town.2.sn3", "town.2.sn4"]) bridge.streetNodes[id]!.type = "bridgeHead";
   assert.deepEqual(invs(bridge), [], "bridge over the sea");
+  for (const id of ["town.2.sn3", "town.2.sn4"]) delete bridge.streetNodes[id]!.type;
+  assert.deepEqual(invs(bridge), [], "bridge ends need not be bridgeHeads");
 });
 
 test("a crossing enters exactly crossing.over and no other water body (INV-05, INV-01)", () => {
@@ -147,4 +150,36 @@ test("scoped checks agree with full checks on crossing and quay edits", () => {
     assert.ok(fresh.length > 0 || id === "town.2.se3");
     for (const v of fresh) assert.ok(scoped.has(violationKey(v)), `${id}: scoped missed ${v.message}`);
   }
+});
+
+test("amendment 2: crossings must cross, ends stay dry, ford/ferry ends are landings, no orphan landings", () => {
+  // A bridge that never touches its water.
+  const dry = minimalModel();
+  dry.streetEdges["town.2.se1"]!.crossing = { type: "bridge", over: "base.0.wa1" };
+  assert.ok(invs(dry).some((v) => /INV-05: street edge town\.2\.se1 does not cross its crossing\.over base\.0\.wa1/.test(v)), invs(dry).join("\n"));
+  // A crossing edge whose end node is in the water.
+  const wet = withFord();
+  wet.streetNodes["town.2.sn4"]!.at = [165, -60];
+  wet.streetEdges["town.2.se3"]!.path = [[145, -60], [165, -60]];
+  assert.ok(invs(wet).some((v) => /INV-05: street edge town\.2\.se3 has an end node inside water base\.0\.wa1/.test(v)), invs(wet).join("\n"));
+  // A ferry ending at a junction.
+  const junction = withFord();
+  junction.streetEdges["town.2.se3"]!.crossing = { type: "ferry", over: "base.0.wa1" };
+  junction.streetNodes["town.2.sn4"]!.type = "junction";
+  assert.deepEqual(invs(junction).filter((v) => v.startsWith("INV-08")), ["INV-08: ferry edge town.2.se3 ends at street node town.2.sn4, which is not a landing"]);
+  // An orphan landing.
+  const orphan = minimalModel();
+  orphan.streetNodes["town.2.sn1"]!.type = "landing";
+  assert.deepEqual(invs(orphan), ["INV-08: landing town.2.sn1 is not the end of any ford or ferry edge"]);
+  // Scoped: removing a ford orphans its landings, and changing a node's type triggers INV-08.
+  const m = withFord();
+  const before = entityBBox(m.streetEdges["town.2.se3"]);
+  delete m.streetEdges["town.2.se3"];
+  const scoped = checkInvariants(m, { ids: ["town.2.se3"], bbox: before }).map((v) => v.message);
+  assert.ok(scoped.includes("landing town.2.sn3 is not the end of any ford or ferry edge"), scoped.join("\n"));
+  assert.ok(scoped.includes("landing town.2.sn4 is not the end of any ford or ferry edge"));
+  const n = withFord();
+  n.streetNodes["town.2.sn4"]!.type = "end";
+  const sc = checkInvariants(n, { ids: ["town.2.sn4"], bbox: entityBBox(n.streetNodes["town.2.sn4"]) }).map((v) => v.message);
+  assert.deepEqual(sc, ["ford edge town.2.se3 ends at street node town.2.sn4, which is not a landing"]);
 });

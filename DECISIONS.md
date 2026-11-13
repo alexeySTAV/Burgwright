@@ -230,3 +230,12 @@ the old "bridge does not cross its water" violation is gone. INV-07 already coun
 so fords and ferries connect. crossing.over is an INV-01 reference. ALTERNATIVE: keep "must enter"
 for crossings. REASON: the amended INV-05 text is permissive; an unused crossing is harmless and M2
 can tighten it.`
+
+`[2026-11-14] [M1] DECISION: SUPERSEDES the amendment-1 reading that a crossing edge "may" enter
+crossing.over. Amendment 2: INV-05 refuses a crossing edge that does not enter the interior of a live
+crossing.over, and a crossing edge whose path end point (= its end node, by INV-08) lies strictly inside
+any water interior (boundary points are fine). INV-08 refuses a ford/ferry street edge whose from or to
+node is not a landing, and a live landing node that no live ford/ferry street edge ends at; in scoped
+mode landing nodes are found among changed ids, the scope bbox and referrers, so deleting a ferry or
+retyping a node is caught. Rail edges are unaffected (bridge-only). ALTERNATIVE: none. REASON:
+amendment 2.`
