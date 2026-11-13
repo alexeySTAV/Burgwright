@@ -21,7 +21,7 @@ ready-for-spec: true
 
 Build, from scratch, a settlement generator and editor good enough to publish on GitHub for the worldbuilding community, and good enough for Alexey's XIX–XX-century DnD setting. It must cover the whole range from hamlets and villages to river and sea ports with factories, railways and stations. Water is first-class (coasts, rivers, confluences, harbours, bridges). Both a human (in the page) and Claude (through operations and commands) can generate and edit settlements.
 
-The project reuses **algorithms** (not code — decided 2026-11-13, see DECISIONS.md) from Watabou's TownGeneratorOS (GPL-3), ProbableTrain's MapGenerator (GPL-3) and mapwright (MIT; MIT code may be included in GPL). Watabou's current MFCG is closed: ideas only, from his public posts.
+The project reuses **algorithms** (not code — decided 2026-11-13, see DECISIONS.md) from Watabou's TownGeneratorOS (GPL-3), ProbableTrain's MapGenerator (LGPL-3.0-only — corrected 2026-11-14 from its package.json and COPYING.LESSER) and mapwright (MIT; MIT code may be included in GPL). Watabou's current MFCG is closed: ideas only, from his public posts.
 
 It ships three products from one repository: a headless **core library**, a standalone **web app**, and a **claude.ai artifact build** that reuses the command protocol proven on the FMG workbench.
 
@@ -87,7 +87,7 @@ Status: Confirmed (accepted at hand-off)
 **Confidence:** HIGH
 **Sources found:**
 - TownGeneratorOS is Watabou's early MFCG source, which "lacks some of the latest features, namely waterbodies, options UI"; it needs OpenFL and msignal (Haxe) — https://github.com/watabou/TownGeneratorOS
-- MapGenerator is distributed under GPL-3.0 — https://github.com/kronpano/MapGenerator (fork mirroring upstream README; upstream: https://github.com/probabletrain/mapgenerator)
+- MapGenerator is distributed under LGPL-3.0-only (the brainstorm said GPL-3.0; corrected 2026-11-14) — https://github.com/kronpano/MapGenerator (fork mirroring upstream README; upstream: https://github.com/probabletrain/mapgenerator)
 - mapwright is MIT; already-published versions stay MIT; no new releases — https://github.com/sligara7/mapwright
 - Watabou: "Managing open-source projects is a lot of work, so normally unless I am done with a project I don't make its code public… Algorithms I use are not 'proprietary', neither they are secret" — https://watabou.github.io/faq.html
 - maphub bundles Watabou's published generators under an MPL-2.0 claim that cannot cover Watabou's code — https://github.com/voluminor/maphub. **Excluded.**
