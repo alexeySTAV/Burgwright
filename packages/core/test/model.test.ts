@@ -125,11 +125,13 @@ test("hostile input is rejected with issues and never throws", () => {
   };
   add("huge name", (m) => (m["name"] = "x".repeat(1_000_000)), "too-long");
   add("huge tag", (m) => (m["landmarks"]["town.2.m1"].tags.dedication = "y".repeat(300)), "too-long");
-  add("deep params", (m) => {
-    let d: unknown = 1;
-    for (let i = 0; i < 10_000; i++) d = [d];
-    m["layers"][0].params = d;
-  }, "too-deep");
+  {
+    // Deep nesting is built as text: JSON.stringify of a 10 000-deep array overflows Node 22's stack.
+    const n = 10_000;
+    const m = JSON.parse(serialize(minimalModel())) as Record<string, any>;
+    m["layers"][0].params = "__DEEP__";
+    cases.push(["deep params", JSON.stringify(m).replace('"__DEEP__"', "[".repeat(n) + "1" + "]".repeat(n)), "too-deep"]);
+  }
   add("unknown field", (m) => (m["lots"]["town.2.l1"].colour = "red"), "unknown-field");
   add("null optional", (m) => (m["lots"]["town.2.l1"].storeys = null), "type");
   add("off-grid coordinate", (m) => (m["streetNodes"]["town.2.sn1"].at = [-100.05, 0]), "not-quantized");
