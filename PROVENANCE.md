@@ -53,3 +53,8 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 |--------|-------------|-------|
 | `packages/core/src/rng/` | ref:sfc (generator), ref:hashmix (seed hash) | Fresh implementations from the published algorithm descriptions; the lane layout and round structure of the seed hash are Burgwright's own, its constants are the published ones named in References. |
 | `packages/core/src/ops/` | ref:fmg-assistant | The operation-registry pattern (typed ops, draft → diff → apply, refusals with reasons, side effects flagged by change, redraw invalidation); code written fresh. |
+| `packages/layers/src/geom2/simplify.ts` | ref:rdp | Iterative Ramer–Douglas–Peucker, written fresh. |
+| `packages/layers/src/geom2/chaikin.ts` | ref:chaikin | Corner cutting for polylines and rings, written fresh. |
+| `packages/layers/src/geom2/noise.ts` | ref:value-noise | Lattice value noise + fBm over an integer hash, written fresh. |
+| `packages/layers/src/geom2/astar.ts` | ref:astar | Grid A* with a binary heap and index tie-breaking, written fresh. |
+| `packages/layers/src/geom2/delaunay.ts` | ref:bowyer-watson, ref:lloyd | Bowyer–Watson insertion; Voronoi cells as bisector half-plane intersections; Lloyd relaxation. Written fresh. |

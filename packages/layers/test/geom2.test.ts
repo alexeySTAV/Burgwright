@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { distPointSegment, isCCW, isQuantized, isSimplePolygon, pointInPolygon, polygonArea, ringSignedArea } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { lcg } from "../../core/test/testrng.ts";
+import { difference, intersection, union } from "../src/geom2/boolean.ts";
+import { bufferPolyline } from "../src/geom2/buffer.ts";
+import { chaikin, chaikinRing } from "../src/geom2/chaikin.ts";
+import { delaunay, lloyd, voronoiCells } from "../src/geom2/delaunay.ts";
+import { planarFaces } from "../src/geom2/faces.ts";
+import { fbm2, valueNoise1, valueNoise2 } from "../src/geom2/noise.ts";
+import { rdp } from "../src/geom2/simplify.ts";
+import { astar } from "../src/geom2/astar.ts";
+import { closestOnPolyline, convexHull } from "../src/geom2/util.ts";
+
+/** A random star-shaped simple polygon around c. */
+function star(rnd: () => number, c: Vec, r: number, n: number): Polygon {
+  const ring: Vec[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    const rr = r * (0.4 + 0.6 * rnd());
+    ring.push([c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)]); // test-only trig
+  }
+  return { outer: ring };
+}
+
+const inside = (p: Vec, ps: readonly Polygon[]): boolean => ps.some((x) => pointInPolygon(p, x));
+
+function assertValid(ps: readonly Polygon[], what: string): void {
+  for (const p of ps) {
+    assert.ok(isSimplePolygon(p), `${what}: simple`);
+    assert.ok(isCCW(p.outer) && (p.holes ?? []).every((h) => !isCCW(h)), `${what}: orientation`);
+    assert.ok(polygonArea(p) >= 1, `${what}: area`);
+    assert.ok(p.outer.every((v) => isQuantized(v[0]) && isQuantized(v[1])), `${what}: quantized`);
+  }
+}
+
+test("boolean ops: valid under INV-03 and agree with a point-sampling oracle", () => {
+  let checked = 0;
+  let nonEmpty = 0;
+  for (let s = 1; s <= 60; s++) {
+    const rnd = lcg(s);
+    const a = star(rnd, [rnd() * 40, rnd() * 40], 30 + rnd() * 30, 5 + Math.floor(rnd() * 20));
+    const b = star(rnd, [rnd() * 40, rnd() * 40], 30 + rnd() * 30, 5 + Math.floor(rnd() * 20));
+    const U = union(a, b);
+    const I = intersection(a, b);
+    const D = difference(a, b);
+    assertValid(U, `union ${s}`);
+    assertValid(I, `inter ${s}`);
+    assertValid(D, `diff ${s}`);
+    if (I.length > 0) nonEmpty++;
+    for (let k = 0; k < 200; k++) {
+      const p: Vec = [-60 + rnd() * 160, -60 + rnd() * 160];
+      // Skip points within 0.2 m of a boundary (quantization may move it).
+      const near = [a, b].some((x) => x.outer.some((v, i) => distPointSegment(p, v, x.outer[(i + 1) % x.outer.length]!) < 0.2));
+      if (near) continue;
+      const ia = pointInPolygon(p, a);
+      const ib = pointInPolygon(p, b);
+      assert.equal(inside(p, U), ia || ib, `union oracle ${s}`);
+      assert.equal(inside(p, I), ia && ib, `inter oracle ${s}`);
+      assert.equal(inside(p, D), ia && !ib, `diff oracle ${s}`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 5000 && nonEmpty > 20, `exercised (${checked} points, ${nonEmpty} non-empty intersections)`);
+});
+
+test("boolean ops drop slivers and resolve holes", () => {
+  const sq: Polygon = { outer: [[0, 0], [100, 0], [100, 100], [0, 100]] };
+  const hole: Polygon = { outer: [[40, 40], [60, 40], [60, 60], [40, 60]] };
+  const d = difference(sq, hole);
+  assert.equal(d.length, 1);
+  assert.equal(d[0]!.holes?.length, 1);
+  assert.equal(polygonArea(d[0]!), 10000 - 400);
+  assert.deepEqual(intersection(sq, { outer: [[100, 0], [100.04, 0], [100.04, 100]] }), [], "sliver dropped");
+});
+
+test("buffer: points within r are covered, points beyond r + tol are not", () => {
+  const rnd = lcg(7);
+  const pl: Vec[] = [[0, 0], [50, 10], [80, 60], [60, 90], [20, 100]];
+  const r = 6;
+  const B = bufferPolyline(pl, r);
+  assertValid(B, "buffer");
+  let inS = 0;
+  let outS = 0;
+  for (let k = 0; k < 4000; k++) {
+    const p: Vec = [-20 + rnd() * 120, -20 + rnd() * 140];
+    const d = closestOnPolyline(p, pl).d;
+    if (d < r - 0.4) {
+      assert.ok(inside(p, B));
+      inS++;
+    } else if (d > r + 0.4) {
+      assert.ok(!inside(p, B));
+      outS++;
+    }
+  }
+  assert.ok(inS > 200 && outS > 2000);
+});
+
+test("RDP stays within tolerance and keeps ends; Chaikin keeps ends and smooths", () => {
+  const rnd = lcg(3);
+  const pl: Vec[] = Array.from({ length: 200 }, (_, i) => [i, Math.round(rnd() * 3 * 10) / 10] as Vec);
+  const s = rdp(pl, 2);
+  assert.ok(s.length < pl.length);
+  assert.deepEqual(s[0], pl[0]);
+  assert.deepEqual(s[s.length - 1], pl[pl.length - 1]);
+  for (const p of pl) assert.ok(closestOnPolyline(p, s).d <= 2 + 1e-9);
+  const c = chaikin([[0, 0], [10, 0], [10, 10]], 2);
+  assert.deepEqual(c[0], [0, 0]);
+  assert.deepEqual(c[c.length - 1], [10, 10]);
+  assert.ok(c.length > 3);
+  assert.equal(chaikinRing([[0, 0], [10, 0], [10, 10], [0, 10]], 1).length, 8);
+});
+
+test("Delaunay: empty circumcircles (brute force); Voronoi cells hold their sites; Lloyd keeps count", () => {
+  const rnd = lcg(11);
+  const pts: Vec[] = Array.from({ length: 120 }, () => [Math.round(rnd() * 1000), Math.round(rnd() * 1000)] as Vec);
+  const t = delaunay(pts);
+  assert.ok(t.triangles.length > 150);
+  for (const [a, b, c] of t.triangles) {
+    const A = pts[a]!, B = pts[b]!, C = pts[c]!;
+    assert.ok(ringSignedArea([A, B, C]) > 0);
+    for (let i = 0; i < pts.length; i++) {
+      if (i === a || i === b || i === c) continue;
+      const P = pts[i]!;
+      const m = [
+        [A[0] - P[0], A[1] - P[1], (A[0] - P[0]) ** 2 + (A[1] - P[1]) ** 2],
+        [B[0] - P[0], B[1] - P[1], (B[0] - P[0]) ** 2 + (B[1] - P[1]) ** 2],
+        [C[0] - P[0], C[1] - P[1], (C[0] - P[0]) ** 2 + (C[1] - P[1]) ** 2],
+      ];
+      const det = m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
+      assert.ok(det <= 1e-3 * Math.abs(m[0]![2]! * m[1]![2]!), "no point strictly inside a circumcircle");
+    }
+  }
+  const bounds = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
+  const cells = voronoiCells(pts, bounds);
+  let area = 0;
+  cells.forEach((c, i) => {
+    assert.ok(pointInPolygon(pts[i]!, { outer: c }));
+    area += ringSignedArea(c);
+  });
+  assert.ok(Math.abs(area - 1e6) < 1, "cells tile the bounds");
+  assert.equal(lloyd(pts, bounds, 3).length, pts.length);
+});
+
+test("planar faces of a 3×3 grid graph are its 4 unit squares; hull is convex", () => {
+  const pts: Vec[] = [];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) pts.push([x * 10, y * 10]);
+  const e: [number, number][] = [];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    if (x < 2) e.push([y * 3 + x, y * 3 + x + 1]);
+    if (y < 2) e.push([y * 3 + x, (y + 1) * 3 + x]);
+  }
+  e.push([4, 9 > 8 ? 4 : 4]); // self-loop ignored
+  const f = planarFaces(pts, e);
+  assert.equal(f.length, 4);
+  for (const face of f) assert.equal(ringSignedArea(face.map((i) => pts[i]!)), 100);
+  assert.equal(convexHull(pts).length, 4);
+});
+
+test("noise is deterministic, bounded, salt-sensitive", () => {
+  for (let i = 0; i < 1000; i++) {
+    const x = i * 0.37, y = i * 0.13;
+    const v = valueNoise2(5, x, y);
+    assert.ok(v >= -1 && v <= 1);
+    assert.equal(v, valueNoise2(5, x, y));
+    assert.ok(Math.abs(fbm2(5, x, y, 3)) <= 1);
+    assert.ok(Math.abs(valueNoise1(5, x)) <= 1);
+  }
+  assert.notEqual(valueNoise2(5, 0.5, 0.5), valueNoise2(6, 0.5, 0.5));
+});
+
+test("A* matches brute-force Dijkstra cost on random grids", () => {
+  for (let s = 1; s <= 20; s++) {
+    const rnd = lcg(s);
+    const cols = 20, rows = 15;
+    const w = Array.from({ length: cols * rows }, () => (rnd() < 0.2 ? Infinity : 1 + rnd() * 3));
+    const cost = (a: number, b: number): number => {
+      if (w[b] === Infinity) return Infinity;
+      const diag = a % cols !== b % cols && Math.floor(a / cols) !== Math.floor(b / cols);
+      return (diag ? Math.SQRT2 : 1) * (w[a]! + w[b]!) / 2;
+    };
+    const goal = cols * rows - 1;
+    w[0] = 1; w[goal] = 1;
+    const gx = goal % cols, gy = Math.floor(goal / cols);
+    const h = (a: number): number => Math.hypot((a % cols) - gx, Math.floor(a / cols) - gy); // test oracle only
+    const path = astar({ cols, rows, cost, heuristic: h }, 0, goal);
+    // Dijkstra (array scan) oracle.
+    const dist = new Array(cols * rows).fill(Infinity);
+    const done = new Array(cols * rows).fill(false);
+    dist[0] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < dist.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+      if (u < 0) break;
+      done[u] = true;
+      const ux = u % cols, uy = Math.floor(u / cols);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const nx = ux + dx, ny = uy + dy;
+        if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const v = ny * cols + nx;
+        const c = cost(u, v);
+        if (dist[u] + c < dist[v]) dist[v] = dist[u] + c;
+      }
+    }
+    if (dist[goal] === Infinity) assert.equal(path, null);
+    else {
+      assert.ok(path !== null);
+      let c = 0;
+      for (let i = 1; i < path.length; i++) c += cost(path[i - 1]!, path[i]!);
+      assert.ok(Math.abs(c - dist[goal]) < 1e-9, `seed ${s}`);
+    }
+  }
+});
