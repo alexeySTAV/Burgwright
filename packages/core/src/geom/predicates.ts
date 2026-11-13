@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Geometric predicates: orientation, segment intersection, point-in-polygon, simplicity, overlap,
+// distances. On the 0.1 m grid every non-zero orientation determinant is a multiple of 0.01 m², so
+// comparing against EPS (far below 0.01, far above float error at 24 km) is exact for stored geometry.
+import type { Polygon, Ring, Vec } from "./types.ts";
+import { bboxOfPoints, rectsIntersect } from "./basic.ts";
+
+export const EPS = 1e-6;
+
+/** Orientation of c relative to a→b: 1 left (CCW), -1 right, 0 collinear. */
+export function orient(a: Vec, b: Vec, c: Vec): -1 | 0 | 1 {
+  const d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  return d > EPS ? 1 : d < -EPS ? -1 : 0;
+}
+
+/** For c collinear with a,b: is c within the closed bbox of segment ab? */
+function onSegmentCollinear(a: Vec, b: Vec, c: Vec): boolean {
+  return (
+    Math.min(a[0], b[0]) - EPS <= c[0] && c[0] <= Math.max(a[0], b[0]) + EPS &&
+    Math.min(a[1], b[1]) - EPS <= c[1] && c[1] <= Math.max(a[1], b[1]) + EPS
+  );
+}
+
+export const pointOnSegment = (p: Vec, a: Vec, b: Vec): boolean => orient(a, b, p) === 0 && onSegmentCollinear(a, b, p);
+
+/** Closed segments ab and cd share at least one point (touching and collinear overlap count). */
+export function segmentsIntersect(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
+  const o1 = orient(a, b, c);
+  const o2 = orient(a, b, d);
+  const o3 = orient(c, d, a);
+  const o4 = orient(c, d, b);
+  if (o1 !== o2 && o3 !== o4 && o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0) return true;
+  if (o1 === 0 && onSegmentCollinear(a, b, c)) return true;
+  if (o2 === 0 && onSegmentCollinear(a, b, d)) return true;
+  if (o3 === 0 && onSegmentCollinear(c, d, a)) return true;
+  if (o4 === 0 && onSegmentCollinear(c, d, b)) return true;
+  return false;
+}
+
+/** Segments cross at a single point interior to both (no touching, no collinearity). */
+export function segmentsCrossProperly(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
+  const o1 = orient(a, b, c);
+  const o2 = orient(a, b, d);
+  const o3 = orient(c, d, a);
+  const o4 = orient(c, d, b);
+  return o1 * o2 < 0 && o3 * o4 < 0;
+}
+
+/** Crossing-number test against one ring. Points exactly on the boundary may go either way. */
+export function pointInRing(p: Vec, r: readonly Vec[]): boolean {
+  let inside = false;
+  const n = r.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const a = r[i]!;
+    const b = r[j]!;
+    if (a[1] > p[1] !== b[1] > p[1]) {
+      const x = a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1]);
+      if (p[0] < x) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function pointOnRingBoundary(p: Vec, r: readonly Vec[]): boolean {
+  const n = r.length;
+  for (let i = 0; i < n; i++) if (pointOnSegment(p, r[i]!, r[(i + 1) % n]!)) return true;
+  return false;
+}
+
+/** Point inside the polygon's area (inside outer, outside every hole). Boundary is unspecified. */
+export function pointInPolygon(p: Vec, poly: Polygon): boolean {
+  if (!pointInRing(p, poly.outer)) return false;
+  for (const h of poly.holes ?? []) if (pointInRing(p, h)) return false;
+  return true;
+}
+
+/** Point strictly inside the polygon's area: inside and on no boundary. */
+export function pointStrictlyInPolygon(p: Vec, poly: Polygon): boolean {
+  if (pointOnRingBoundary(p, poly.outer)) return false;
+  for (const h of poly.holes ?? []) if (pointOnRingBoundary(p, h)) return false;
+  return pointInPolygon(p, poly);
+}
+
+function* ringEdges(r: readonly Vec[]): Generator<[Vec, Vec]> {
+  const n = r.length;
+  for (let i = 0; i < n; i++) yield [r[i]!, r[(i + 1) % n]!];
+}
+
+export function* polygonEdges(p: Polygon): Generator<[Vec, Vec]> {
+  yield* ringEdges(p.outer);
+  for (const h of p.holes ?? []) yield* ringEdges(h);
+}
+
+/**
+ * True if a ring is simple: no two non-adjacent edges touch, adjacent edges meet only at their
+ * shared vertex (no fold-back), and no zero-length edges. Uses a uniform grid for long rings.
+ */
+export function isSimpleRing(r: readonly Vec[]): boolean {
+  const n = r.length;
+  if (n < 3) return false;
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!;
+    const b = r[(i + 1) % n]!;
+    if (a[0] === b[0] && a[1] === b[1]) return false;
+  }
+  const pairs = candidatePairs(r);
+  for (const [i, j] of pairs) {
+    const a = r[i]!;
+    const b = r[(i + 1) % n]!;
+    const c = r[j]!;
+    const d = r[(j + 1) % n]!;
+    const adjacent = j === i + 1 || (i === 0 && j === n - 1);
+    if (adjacent) {
+      // Shared vertex: (i+1 === j) shares b===c; (0, n-1) shares a===d. Fold-back = collinear overlap.
+      const [shared, p, s] = j === i + 1 ? [b, a, d] : [a, b, c];
+      if (orient(p, shared, s) === 0) {
+        // collinear: overlapping if s lies back along shared→p, or p along shared→s
+        if (onSegmentCollinear(shared, p, s) || onSegmentCollinear(shared, s, p)) return false;
+      }
+      continue;
+    }
+    if (segmentsIntersect(a, b, c, d)) return false;
+  }
+  return true;
+}
+
+/** Pairs (i<j) of edge indices whose bboxes may intersect; all pairs for short rings. */
+function candidatePairs(r: readonly Vec[]): [number, number][] {
+  const n = r.length;
+  const out: [number, number][] = [];
+  if (n <= 64) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([i, j]);
+    return out;
+  }
+  const bb = bboxOfPoints(r)!;
+  const cells = Math.max(1, Math.ceil(Math.sqrt(n)));
+  const cw = (bb.maxX - bb.minX) / cells || 1;
+  const ch = (bb.maxY - bb.minY) / cells || 1;
+  const grid = new Map<number, number[]>();
+  const cellOf = (x: number, y: number): [number, number] => [
+    Math.min(cells - 1, Math.max(0, Math.floor((x - bb.minX) / cw))),
+    Math.min(cells - 1, Math.max(0, Math.floor((y - bb.minY) / ch))),
+  ];
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!;
+    const b = r[(i + 1) % n]!;
+    const [x0, y0] = cellOf(Math.min(a[0], b[0]) - EPS, Math.min(a[1], b[1]) - EPS);
+    const [x1, y1] = cellOf(Math.max(a[0], b[0]) + EPS, Math.max(a[1], b[1]) + EPS);
+    for (let cx = x0; cx <= x1; cx++)
+      for (let cy = y0; cy <= y1; cy++) {
+        const k = cy * cells + cx;
+        let list = grid.get(k);
+        if (list === undefined) grid.set(k, (list = []));
+        list.push(i);
+      }
+  }
+  const seen = new Set<number>();
+  for (const list of grid.values()) {
+    for (let x = 0; x < list.length; x++)
+      for (let y = x + 1; y < list.length; y++) {
+        const i = Math.min(list[x]!, list[y]!);
+        const j = Math.max(list[x]!, list[y]!);
+        const key = i * n + j;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push([i, j]);
+      }
+  }
+  out.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  return out;
+}
+
+/** Two rings share any point (edge contact or crossing). */
+function ringsTouch(r1: readonly Vec[], r2: readonly Vec[]): boolean {
+  for (const [a, b] of ringEdges(r1)) for (const [c, d] of ringEdges(r2)) if (segmentsIntersect(a, b, c, d)) return true;
+  return false;
+}
+
+/**
+ * A polygon is simple (INV-03 geometry part): every ring simple, holes strictly inside the outer
+ * ring, rings pairwise non-touching, holes not nested in each other.
+ */
+export function isSimplePolygon(p: Polygon): boolean {
+  if (!isSimpleRing(p.outer)) return false;
+  const holes = p.holes ?? [];
+  for (let i = 0; i < holes.length; i++) {
+    const h = holes[i]!;
+    if (!isSimpleRing(h)) return false;
+    if (ringsTouch(p.outer, h)) return false;
+    if (!pointInRing(h[0]!, p.outer)) return false;
+    for (let j = i + 1; j < holes.length; j++) {
+      const k = holes[j]!;
+      if (ringsTouch(h, k) || pointInRing(k[0]!, h) || pointInRing(h[0]!, k)) return false;
+    }
+  }
+  return true;
+}
+
+/** Segment ab passes through the polygon's interior (not merely touching its boundary). */
+export function segmentIntersectsPolygonInterior(a: Vec, b: Vec, poly: Polygon): boolean {
+  const sb = bboxOfPoints([a, b])!;
+  const pb = bboxOfPoints(poly.outer);
+  if (pb === null || !rectsIntersect(sb, pb)) return false;
+  for (const [c, d] of polygonEdges(poly)) if (segmentsCrossProperly(a, b, c, d)) return true;
+  // No proper crossing: the segment is split by boundary vertices into pieces that are each wholly
+  // inside or outside. Test the midpoint of every piece.
+  const ts: number[] = [0, 1];
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return pointStrictlyInPolygon(a, poly);
+  for (const [c] of polygonEdges(poly)) {
+    if (pointOnSegment(c, a, b)) ts.push(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / len2);
+  }
+  ts.sort((x, y) => x - y);
+  for (let i = 1; i < ts.length; i++) {
+    const t = (ts[i - 1]! + ts[i]!) / 2;
+    if (ts[i]! - ts[i - 1]! <= 0) continue;
+    if (pointStrictlyInPolygon([a[0] + dx * t, a[1] + dy * t], poly)) return true;
+  }
+  return false;
+}
+
+export function polylineIntersectsPolygonInterior(pl: readonly Vec[], poly: Polygon): boolean {
+  for (let i = 1; i < pl.length; i++) if (segmentIntersectsPolygonInterior(pl[i - 1]!, pl[i]!, poly)) return true;
+  return false;
+}
+
+/** The interiors of two polygons overlap (sharing only boundary does not count). */
+export function polygonsOverlap(p: Polygon, r: Polygon): boolean {
+  const pb = bboxOfPoints(p.outer);
+  const rb = bboxOfPoints(r.outer);
+  if (pb === null || rb === null || !rectsIntersect(pb, rb)) return false;
+  for (const [a, b] of polygonEdges(p)) if (segmentIntersectsPolygonInterior(a, b, r)) return true;
+  for (const [a, b] of polygonEdges(r)) if (segmentIntersectsPolygonInterior(a, b, p)) return true;
+  // Boundaries do not enter each other's interiors: either disjoint, one inside the other, or equal.
+  const ip = interiorPoint(p);
+  const ir = interiorPoint(r);
+  return (ip !== null && pointStrictlyInPolygon(ip, r)) || (ir !== null && pointStrictlyInPolygon(ir, p));
+}
+
+/** Some point strictly inside the polygon, found deterministically; null if none was found. */
+export function interiorPoint(p: Polygon): Vec | null {
+  const r = p.outer;
+  const n = r.length;
+  // Try midpoints of chords between vertex i and its neighbours' midpoint, then the vertex mean.
+  for (let i = 0; i < n; i++) {
+    const a = r[(i + n - 1) % n]!;
+    const b = r[i]!;
+    const c = r[(i + 1) % n]!;
+    for (const t of [0.5, 0.1, 0.01]) {
+      const m: Vec = [b[0] + (((a[0] + c[0]) / 2 - b[0]) * t), b[1] + (((a[1] + c[1]) / 2 - b[1]) * t)];
+      if (pointStrictlyInPolygon(m, p)) return m;
+    }
+  }
+  return null;
+}
+
+/** Distance from p to segment ab. */
+export function distPointSegment(p: Vec, a: Vec, b: Vec): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  let t = len2 === 0 ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const x = a[0] + t * dx - p[0];
+  const y = a[1] + t * dy - p[1];
+  return Math.sqrt(x * x + y * y);
+}
+
+/** Distance between segments ab and cd (0 if they intersect). */
+export function distSegmentSegment(a: Vec, b: Vec, c: Vec, d: Vec): number {
+  if (segmentsIntersect(a, b, c, d)) return 0;
+  return Math.min(distPointSegment(a, c, d), distPointSegment(b, c, d), distPointSegment(c, a, b), distPointSegment(d, a, b));
+}
+
+/** Minimum distance between a polyline and a ring's boundary. */
+export function distPolylineRing(pl: readonly Vec[], r: Ring): number {
+  let best = Infinity;
+  for (let i = 1; i < pl.length; i++)
+    for (const [c, d] of ringEdges(r)) {
+      const x = distSegmentSegment(pl[i - 1]!, pl[i]!, c, d);
+      if (x < best) best = x;
+    }
+  return best;
+}
