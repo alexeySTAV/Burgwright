@@ -5,3 +5,6 @@ coverage/
 .DS_Store
 /tools/bin/
 /.claude/settings.local.json
+.upstream/
+.test-build/
+*.tmp-*
