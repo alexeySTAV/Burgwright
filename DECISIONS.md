@@ -163,3 +163,13 @@ get target ids, params and locators rewritten, replayed records stay byte-identi
 N are the op's direct product, entities of cascaded layers are flagged as side effects; invariants run
 on the whole model. ALTERNATIVE: merge params as generate() does. REASON: "store them on layer N"
 reads as replacement; everything else follows §7.1.4 literally.`
+
+`[2026-11-14] [M1] DECISION: CLI details §7.7 leaves open: unreadable files, non-JSON params/ops files,
+an ops file that is not an array, and unknown flags exit 2; an unparseable or schema-invalid settlement
+exits 3 (validate prints its issues; apply prints {ok:false, refusals:[], issues}); I/O failures while
+writing output (e.g. a missing directory) are unexpected errors, exit 1 with a CRITICAL log;
+StrategyError is logged CRITICAL and exits 1; `presets` lists { id, summary, frame, layers: [{ id, kind,
+strategy, params, strategyParams, era? }] }; input files are capped at 512 MiB [OVERRIDE IF NEEDED];
+every command logs INFO "command start"/"command end" with duration_ms. ALTERNATIVE: exit 2 for
+invalid settlements. REASON: §7.7 classes an invalid model as a domain failure (3) and only unreadable
+input as 2.`
