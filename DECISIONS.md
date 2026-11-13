@@ -44,3 +44,16 @@ publishable compiled bin is release work (M4).`
 with esbuild into .test-build/ and runs node:test there; CLI tests read BURGWRIGHT_CLI_ENTRY to find
 the bundled CLI. ALTERNATIVE: tsc emit. REASON: tsc is type-check only per §12; esbuild is already a
 dev dependency.`
+
+`[2026-11-14] [M1] DECISION: BURGWRIGHT_TEST_DELAY_MS pauses inside the output window — after the
+temp file is written and before the rename (or before the stdout write) — and the pause is abortable.
+A second SIGINT/SIGTERM skips the 30 s wait and runs the shutdown sequence at once. ALTERNATIVE:
+pause before generation; ignore repeated signals. REASON: pausing with a temp file on disk is the
+case that proves "no .tmp file left"; a second Ctrl+C is the conventional "really quit" and still
+cleans up. [OVERRIDE IF NEEDED]`
+
+`[2026-11-14] [M1] DECISION: The core's generate() is synchronous; AbortSignal is checked between
+strategy phases only. The CLI's signal handler therefore runs once the synchronous core returns,
+and then discards the result instead of writing it. ALTERNATIVE: make generate async and yield
+between phases. REASON: §7.3 fixes a synchronous signature (GenerateResult, not a Promise); changing
+it is a §7 signature change (§14.5). Generation in M1 takes milliseconds. Reported as an M2/M3 ripple.`
