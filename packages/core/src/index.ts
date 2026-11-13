@@ -18,7 +18,7 @@ export { serialize, parse, registerMigration } from "./model/io.ts";
 export type { ParamSpec, ParamType } from "./params.ts";
 export type { Refusal, RefusalCode } from "./ops/refusal.ts";
 export type { Invariant, Scope, Violation } from "./invariants/types.ts";
-export type { LayerStrategy, LayerContext, LayerOutput, Preset, PresetLayer, GenerateInput, GenerateResult } from "./generate/types.ts";
+export type { LayerStrategy, LayerContext, LayerOutput, StrategyRefusal, Preset, PresetLayer, GenerateInput, GenerateResult } from "./generate/types.ts";
 export { StrategyError } from "./generate/types.ts";
 export type { GenerateOptions } from "./generate/generate.ts";
 export { generate } from "./generate/generate.ts";

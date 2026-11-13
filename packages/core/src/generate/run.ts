@@ -14,8 +14,8 @@ import type { Registries } from "../registry.ts";
 import { streamFor } from "../rng/rng.ts";
 import { quantizeEntity } from "./geomfields.ts";
 import { referencesOf } from "./refs.ts";
-import { StrategyError } from "./types.ts";
-import type { LayerOutput } from "./types.ts";
+import { StrategyError, StrategyRefused } from "./types.ts";
+import type { LayerOutput, StrategyRefusal } from "./types.ts";
 import { readonlyView } from "./view.ts";
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -58,7 +58,7 @@ export function runLayer(model: Settlement, index: number, reg: Registries, log:
     log,
     ...(signal !== undefined ? { signal } : {}),
   };
-  let out: LayerOutput;
+  let out: LayerOutput | StrategyRefusal;
   try {
     out = strategy.generate(ctx);
   } catch (e) {
@@ -66,16 +66,24 @@ export function runLayer(model: Settlement, index: number, reg: Registries, log:
     if (signal?.aborted === true) throw e;
     throw new StrategyError(sid, "threw", `strategy threw: ${(e as Error)?.stack ?? String(e)}`);
   }
-  if (!isObj(out) || !isObj(out.entities) || !Array.isArray(out.demolish)) {
+  if (isObj(out) && Object.hasOwn(out, "refuse")) {
+    const r = (out as { refuse: unknown }).refuse;
+    if (!isObj(r) || typeof r["message"] !== "string" || r["message"].length === 0 || r["message"].length > 1000) {
+      throw new StrategyError(sid, "bad-output", "a refusal is { refuse: { message: string (1–1000 chars) } }");
+    }
+    throw new StrategyRefused(sid, r["message"]);
+  }
+  const output = out as LayerOutput;
+  if (!isObj(out) || !isObj(output.entities) || !Array.isArray(output.demolish)) {
     throw new StrategyError(sid, "bad-output", "output must be { entities: {...}, demolish: [...] }");
   }
   const layerIds = model.layers.map((l) => l.id);
   const batch = new Map<Id, { kind: EntityKind; e: AnyEntity }>();
-  for (const key of Object.keys(out.entities)) {
+  for (const key of Object.keys(output.entities)) {
     if (!ENTITY_KINDS.includes(key as EntityKind)) throw new StrategyError(sid, "bad-output", `unknown entity kind "${key}"`);
   }
   for (const kind of ENTITY_KINDS) {
-    const list = (out.entities as Record<string, unknown>)[kind];
+    const list = (output.entities as Record<string, unknown>)[kind];
     if (list === undefined) continue;
     if (!Array.isArray(list)) throw new StrategyError(sid, "bad-output", `entities.${kind} must be an array`);
     for (const raw of list) {
@@ -108,9 +116,9 @@ export function runLayer(model: Settlement, index: number, reg: Registries, log:
     }
   }
   let terrain: Terrain | undefined;
-  if (out.terrain !== undefined) {
+  if (output.terrain !== undefined) {
     if (index !== 0) throw new StrategyError(sid, "terrain-not-bottom", "only the bottom layer may set terrain");
-    const t = structuredClone(out.terrain);
+    const t = structuredClone(output.terrain);
     if (!isObj(t) || !Array.isArray(t.heights)) throw new StrategyError(sid, "bad-output", "terrain must be a Terrain");
     terrain = { cellM: q(t.cellM), origin: qVec(t.origin), cols: t.cols, rows: t.rows, heights: t.heights.map(q) };
     if (!(terrain.cellM > 0) || terrain.heights.length !== terrain.cols * terrain.rows || !terrain.heights.every(Number.isFinite)) {
@@ -119,7 +127,7 @@ export function runLayer(model: Settlement, index: number, reg: Registries, log:
   }
   const demolished: { kind: EntityKind; id: Id }[] = [];
   const seenDemolish = new Set<string>();
-  for (const d of out.demolish) {
+  for (const d of output.demolish) {
     if (!isObj(d) || typeof d["id"] !== "string" || !ENTITY_KINDS.includes(d["kind"] as EntityKind) || typeof d["reason"] !== "string") {
       throw new StrategyError(sid, "bad-output", "demolish entries are { kind, id, reason }");
     }

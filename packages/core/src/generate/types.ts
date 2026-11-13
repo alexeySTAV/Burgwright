@@ -15,7 +15,16 @@ export interface LayerStrategy {
   version: number;
   kind: string;
   params: ParamSpec;
-  generate(ctx: LayerContext): LayerOutput;
+  /** Returns the layer's output, or a refusal (an expected failure, amendment 3 C5). Throwing is a bug. */
+  generate(ctx: LayerContext): LayerOutput | StrategyRefusal;
+}
+
+/**
+ * A strategy could not satisfy its parameters (e.g. a requested confluence that cannot be placed after
+ * deterministic retries). generate() and layer.regenerate turn it into a "strategy-failed" refusal.
+ */
+export interface StrategyRefusal {
+  refuse: { message: string };
 }
 
 export interface LayerContext {
@@ -73,5 +82,15 @@ export class StrategyError extends Error {
     this.strategy = strategy;
     this.code = code;
     if (entity !== undefined) this.entity = entity;
+  }
+}
+
+/** Internal: a strategy refused (StrategyRefusal); carries the ready refusal message. */
+export class StrategyRefused extends Error {
+  override readonly name = "StrategyRefused";
+  readonly strategy: string;
+  constructor(strategy: string, message: string) {
+    super(`${strategy}: ${message}`);
+    this.strategy = strategy;
   }
 }

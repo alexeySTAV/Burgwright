@@ -4,7 +4,7 @@
 // layer.regenerate (§7.1.4) and layer.setLocked. Regenerating layer N cascades to every layer above
 // it, then replays the logged edits of those layers in seq order: each is replayed, rebound to a
 // different entity, or lost with a reason, and named by exactly one flag.
-import { StrategyError } from "../generate/types.ts";
+import { StrategyError, StrategyRefused } from "../generate/types.ts";
 import { runLayer } from "../generate/run.ts";
 import { EntityIndex } from "../invariants/spatial.ts";
 import { createIdAllocator, editScope } from "../model/ids.ts";
@@ -95,6 +95,7 @@ export const layerRegenerate: OperationDef<{ layer: string; seed?: string; param
       try {
         runLayer(work, k, reg, log, signal);
       } catch (e) {
+        if (e instanceof StrategyRefused) return [{ code: "strategy-failed", message: e.message }];
         if (e instanceof StrategyError) return [{ code: "strategy-failed", param: "layer", message: e.message }];
         throw e;
       }

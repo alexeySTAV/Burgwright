@@ -2,7 +2,7 @@
 // Provenance: original
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkInvariants, createRegistries, generate, openSession, serialize, validate } from "@burgwright/core";
+import { checkInvariants, createRegistries, generate, openSession, serialize, StrategyError, validate } from "@burgwright/core";
 import type { Flag, Settlement } from "@burgwright/core";
 import { registerBuiltins } from "../src/builtin.ts";
 import { addPreset, addStrategy } from "../src/registry.ts";
@@ -173,4 +173,37 @@ test("(a) no new seed over unchanged lower layers: same layout under new ids, ev
     assert.equal(s.model.layers[1]!.generation, 2);
   }
   assert.ok(edits >= 60);
+});
+
+test("a strategy may refuse: generate and layer.regenerate both report strategy-failed (amendment 3 C5)", () => {
+  // Test-only strategy: refuses when asked to, otherwise produces a well.
+  const reg = registerBuiltins(createRegistries());
+  addStrategy(reg, {
+    id: "test.refuser", version: 1, kind: "test",
+    params: { refuse: { type: "boolean", optional: true, doc: "refuse" } },
+    generate: (ctx) => (ctx.layer.params as { refuse?: boolean }).refuse === true
+      ? { refuse: { message: "cannot place the confluence after 8 retries" } }
+      : { entities: { landmarks: [{ id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: "well", at: [0, 0], lot: null }] }, demolish: [] },
+  });
+  addPreset(reg, { id: "refusing", summary: "", frame: { minX: -100, minY: -100, maxX: 100, maxY: 100 }, layers: [
+    { id: "base", kind: "base", strategy: "base.empty", params: {} },
+    { id: "top", kind: "test", strategy: "test.refuser", params: {} },
+  ] });
+  const refused = generate({ preset: "refusing", seed: "x", params: { top: { refuse: true } } }, { registries: reg });
+  assert.deepEqual(refused, { ok: false, refusals: [{ code: "strategy-failed", message: "test.refuser: cannot place the confluence after 8 retries" }] });
+  const g = generate({ preset: "refusing", seed: "x" }, { registries: reg });
+  assert.ok(g.ok);
+  if (!g.ok) return;
+  const s = openSession(g.model, { registries: reg });
+  const before = serialize(s.model);
+  const p = s.propose([{ op: "layer.regenerate", params: { layer: "top", params: { refuse: true } } }]);
+  assert.deepEqual(p, { ok: false, refusals: [{ code: "strategy-failed", message: "test.refuser: cannot place the confluence after 8 retries", opIndex: 0 }] });
+  const a = s.apply([{ op: "layer.regenerate", params: { layer: "base" } }, { op: "layer.regenerate", params: { layer: "top", params: { refuse: true } } }]);
+  assert.ok(!a.ok);
+  assert.equal(serialize(s.model), before, "session untouched");
+  assert.equal(s.canUndo, false);
+  // A malformed refusal is still a programmer error.
+  addStrategy(reg, { id: "test.badRefuser", version: 1, kind: "test", params: {}, generate: () => ({ refuse: { message: "" } }) });
+  addPreset(reg, { id: "bad-refusal", summary: "", frame: { minX: -100, minY: -100, maxX: 100, maxY: 100 }, layers: [{ id: "top", kind: "test", strategy: "test.badRefuser", params: {} }] });
+  assert.throws(() => generate({ preset: "bad-refusal", seed: "x" }, { registries: reg }), (e: unknown) => e instanceof StrategyError && e.code === "bad-output");
 });

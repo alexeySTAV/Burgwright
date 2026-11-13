@@ -16,6 +16,7 @@ import { defaultRegistries } from "../registry.ts";
 import { CORE_VERSION } from "../version.ts";
 import { runLayer } from "./run.ts";
 import type { GenerateInput, GenerateResult } from "./types.ts";
+import { StrategyRefused } from "./types.ts";
 
 export interface GenerateOptions {
   logger?: Logger;
@@ -113,7 +114,12 @@ export function generate(input: GenerateInput, opts: GenerateOptions = {}): Gene
   };
   for (let i = 0; i < layers.length; i++) {
     if (opts.signal?.aborted === true) return aborted();
-    runLayer(model, i, reg, log, opts.signal);
+    try {
+      runLayer(model, i, reg, log, opts.signal);
+    } catch (e) {
+      if (e instanceof StrategyRefused) return { ok: false, refusals: [{ code: "strategy-failed", message: e.message }] };
+      throw e;
+    }
   }
   if (opts.signal?.aborted === true) return aborted();
   const violations = checkInvariantsWith(reg, model, "all");
