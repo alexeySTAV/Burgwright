@@ -5,7 +5,8 @@
 // with spatial indexes, and the terrain-grid nodes too close to water for a road.
 import type { LayerContext, Terrain, WaterBody } from "@burgwright/core";
 import { pointInPolygon } from "@burgwright/core/geom";
-import type { Rect, Vec } from "@burgwright/core/geom";
+import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
+import { grow } from "../geom2/buffer.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { WaterIndex } from "../water/read.ts";
 import { frameGrid, gridOf, heightAt, nodePos, slopeAt } from "../water/terrain.ts";
@@ -25,6 +26,8 @@ export interface Site {
   slope(p: Vec): number;
   /** Distance from p to the nearest water (0 inside), capped at r. */
   waterDist(p: Vec, r: number): number;
+  /** Water grown by 0.3 m (computed once, on first use): what blocks subtract. */
+  waterCut(): Polygon[];
 }
 
 export function makeSite(ctx: LayerContext): Site {
@@ -57,7 +60,9 @@ export function makeSite(ctx: LayerContext): Site {
     height: (p) => heightAt(terrain, p),
     slope: (p) => slopeAt(terrain, p),
     waterDist: (p, r) => (water.pieces.some((w) => pointInPolygon(p, w.poly)) ? 0 : Math.min(r, waterSeg.nearest(p, r))),
+    waterCut: () => (cut ??= water.pieces.length > 0 ? grow(water.pieces.map((w) => w.poly), 0.3) : []),
   };
+  let cut: Polygon[] | undefined;
   return site;
 }
 

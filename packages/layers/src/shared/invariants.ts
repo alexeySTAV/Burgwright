@@ -4,8 +4,9 @@
 // M2 lot/block invariants INV-L1, INV-L2 (§7.4), full and scoped (M1 §7.5: changed ids plus every lot
 // or block within the scope bbox).
 import type { Block, Invariant, Lot, ReadonlyModel, Scope, Violation } from "@burgwright/core";
-import { SpatialGrid, bboxOfPolygon, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
-import type { Polygon, Rect } from "@burgwright/core/geom";
+import { SpatialGrid, bboxOfPoints, bboxOfPolygon, distPointSegment, polygonArea, polygonsOverlap, rectsIntersect, segmentsIntersect } from "@burgwright/core/geom";
+import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
+import { segIntersect } from "../geom2/util.ts";
 import { contained, intersectionArea } from "../geom2/boolean.ts";
 
 /** Overlap tolerated between lots, between blocks, and of a lot outside its block (m²). */
@@ -93,4 +94,67 @@ export const INVL2: Invariant = {
   },
 };
 
-export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2];
+
+
+/** INV-C1 tolerances (§7.4). */
+export const C1_GATE_ON_M = 0.5;
+export const C1_CROSS_NEAR_GATE_M = 2;
+
+export const INVC1: Invariant = {
+  id: "INV-C1",
+  summary: "A gate lies within 0.5 m of its wall's path and of its street edge; every street edge crossing a wall path crosses within 2 m of a gate on that wall.",
+  kinds: ["walls", "gates", "streetEdges", "streetNodes"],
+  check(m, scope) {
+    if (scope !== "all" && !scope.ids.some((id) => /\.(wl|g|se|sn)[0-9a-z]+$/.test(id))) return [];
+    const out: Violation[] = [];
+    const walls = Object.keys(m.walls).sort().map((id) => m.walls[id]!).filter((w) => w.demolishedBy === undefined);
+    const gates = Object.keys(m.gates).sort().map((id) => m.gates[id]!).filter((g) => g.demolishedBy === undefined);
+    const edges = Object.keys(m.streetEdges).sort().map((id) => m.streetEdges[id]!).filter((e) => e.demolishedBy === undefined);
+    const grid = new SpatialGrid(100);
+    edges.forEach((e, i) => grid.insert(String(i).padStart(7, "0"), bboxOfPoints(e.path as Vec[])!));
+    for (const g of gates) {
+      const w = m.walls[g.wall];
+      if (w === undefined) continue; // INV-01
+      const wp = wallPath(w.path as Vec[], w.closed);
+      if (distToPolyline(g.at as Vec, wp) > C1_GATE_ON_M) out.push({ invariant: "INV-C1", message: `gate ${g.id} is not on its wall ${g.wall}`, entities: [{ kind: "gates", id: g.id }] });
+      if (g.street !== undefined && Object.hasOwn(m.streetEdges, g.street) && distToPolyline(g.at as Vec, m.streetEdges[g.street]!.path as Vec[]) > C1_GATE_ON_M) {
+        out.push({ invariant: "INV-C1", message: `gate ${g.id} is not on its street ${g.street}`, entities: [{ kind: "gates", id: g.id }] });
+      }
+    }
+    for (const w of walls) {
+      const wp = wallPath(w.path as Vec[], w.closed);
+      const mine = gates.filter((g) => g.wall === w.id).map((g) => g.at as Vec);
+      for (const k of grid.query(bboxOfPoints(wp)!)) {
+        const e = edges[Number(k)]!;
+        const pts = crossings(e.path as Vec[], wp);
+        if (pts.some((p) => !mine.some((gt) => Math.sqrt((gt[0] - p[0]) ** 2 + (gt[1] - p[1]) ** 2) <= C1_CROSS_NEAR_GATE_M))) {
+          out.push({ invariant: "INV-C1", message: `street edge ${e.id} crosses wall ${w.id} away from its gates`, entities: [{ kind: "streetEdges", id: e.id }, { kind: "walls", id: w.id }] });
+        }
+      }
+    }
+    return out;
+  },
+};
+
+const wallPath = (p: Vec[], closed: boolean): Vec[] => (closed ? [...p, p[0]!] : p);
+
+function distToPolyline(p: Vec, pl: readonly Vec[]): number {
+  let best = Infinity;
+  for (let i = 1; i < pl.length; i++) best = Math.min(best, distPointSegment(p, pl[i - 1]!, pl[i]!));
+  return best;
+}
+
+/** Points where polyline a meets polyline b (proper crossings and touches). */
+function crossings(a: readonly Vec[], b: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  for (let i = 1; i < a.length; i++) for (let k = 1; k < b.length; k++) {
+    const p = a[i - 1]!, q = a[i]!, r = b[k - 1]!, s = b[k]!;
+    if (Math.max(p[0], q[0]) < Math.min(r[0], s[0]) || Math.min(p[0], q[0]) > Math.max(r[0], s[0]) || Math.max(p[1], q[1]) < Math.min(r[1], s[1]) || Math.min(p[1], q[1]) > Math.max(r[1], s[1])) continue;
+    if (!segmentsIntersect(p, q, r, s)) continue;
+    const h = segIntersect(p, q, r, s);
+    out.push(h !== null ? h.pt : distPointSegment(p, r, s) < distPointSegment(q, r, s) ? p : q);
+  }
+  return out;
+}
+
+export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2, INVC1];

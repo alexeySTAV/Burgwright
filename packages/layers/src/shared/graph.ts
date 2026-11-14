@@ -232,6 +232,51 @@ export class StreetGraph {
     return this.edge(from, end, body, props);
   }
 
+  /**
+   * Inserts a polyline, splitting it and every live edge it meets (except those in `ignore`) at each
+   * intersection, so the graph stays planar. Returns the new edge ids in path order.
+   */
+  insertSplitting(path: readonly Vec[], props: Omit<GEdge, "id" | "a" | "b" | "path" | "alive" | "width"> & { width?: number }, ignore: ReadonlySet<number> = new Set()): number[] {
+    const pts = cleanPath(path);
+    if (pts.length < 2) return [];
+    const cum = arcLengths(pts);
+    const total = cum[cum.length - 1]!;
+    const hits: { s: number; pt: Vec }[] = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!, b = pts[i]!;
+      const r: Rect = { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) };
+      for (const { e, i: k } of this.segmentsNear(r)) {
+        if (!e.alive || ignore.has(e.id)) continue;
+        const h = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
+        if (h !== null) hits.push({ s: cum[i - 1]! + h.t * (cum[i]! - cum[i - 1]!), pt: h.pt });
+      }
+    }
+    hits.sort((x, y) => x.s - y.s);
+    const stops: { s: number; node: number }[] = [];
+    const startN = this.attach(pts[0]!, 0.3) ?? this.node(pts[0]!, "end");
+    stops.push({ s: 0, node: startN });
+    for (const h of hits) {
+      if (h.s - stops[stops.length - 1]!.s < 1 || total - h.s < 1) continue;
+      const host = this.nearestEdge(h.pt, 0.05, (e) => !ignore.has(e.id));
+      if (host === null) continue;
+      const n = this.split(host.e.id, host.s, "junction");
+      if (n === stops[stops.length - 1]!.node) continue;
+      stops.push({ s: h.s, node: n });
+    }
+    const endN = this.attach(pts[pts.length - 1]!, 0.3) ?? this.node(pts[pts.length - 1]!, "end");
+    if (endN !== stops[stops.length - 1]!.node) stops.push({ s: total, node: endN });
+    const out: number[] = [];
+    for (let k = 1; k < stops.length; k++) {
+      const a = stops[k - 1]!, b = stops[k]!;
+      const piece = slice(pts, a.s, b.s, cum);
+      piece[0] = this.nodes[a.node]!.at;
+      piece[piece.length - 1] = this.nodes[b.node]!.at;
+      const id = this.edge(a.node, b.node, piece, props);
+      if (id !== null) out.push(id);
+    }
+    return out;
+  }
+
   /** Emits core entities; node and edge ids come from the allocator in graph order (live only). */
   emit(ids: IdAllocator, layer: string): { nodes: StreetNode[]; edges: StreetEdge[]; nodeId: Map<number, string>; edgeId: Map<number, string> } {
     const used = new Set<number>();

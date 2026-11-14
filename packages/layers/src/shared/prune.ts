@@ -61,6 +61,7 @@ export function pruneStreets(g: StreetGraph, usedEdges: ReadonlySet<number>, kee
     let did = false;
     for (const e of g.live()) {
       if (usedEdges.has(e.id) || keep.has(e.role) || e.crossing !== undefined) continue;
+      if (g.nodes[e.a]!.type === "gate" || g.nodes[e.b]!.type === "gate") continue;
       const leafA = (deg.get(e.a) ?? 0) === 1 && g.nodes[e.a]!.type !== "frameEdge";
       const leafB = (deg.get(e.b) ?? 0) === 1 && g.nodes[e.b]!.type !== "frameEdge";
       if (leafA || leafB) {

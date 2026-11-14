@@ -9,7 +9,7 @@
 import type { Rng } from "@burgwright/core";
 import { bboxOfPolygon, dist, distPolylineRing, isCCW, isSimplePolygon, pointInPolygon, pointOnRingBoundary, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { contained, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
+import { contained, despike, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
 import { add, angleDiff, angleOf, dot, norm, perp, sub } from "../geom2/util.ts";
 import { CLASS_RANK } from "./graph.ts";
@@ -104,9 +104,9 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       // Lot boundaries along the chord.
       const cuts: number[] = [0];
       let x = 0;
-      for (;;) {
+      for (let guard = 0; guard < 100_000; guard++) {
         const w = rng.float(d.width[0], d.width[1]);
-        if (x + w > L - 0.6 * d.width[0]) break;
+        if (!(w > 0) || !(x + w <= L - 0.6 * d.width[0])) break;
         x += w;
         cuts.push(x);
       }
@@ -125,9 +125,19 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
         // A corner lot cut against another run's lot is pulled 0.15 m back from it, so re-quantization
         // can never make the two overlap (INV-L1).
         if (best !== undefined && others.length > 0 && others.some((o) => polygonsOverlap(best!, o))) {
-          best = shrink(best, 0.15).filter((p) => touches(run.edge, p)).sort((p, q) => polygonArea(q) - polygonArea(p))[0];
+          const moved = snapOutside(best, others);
+          best = moved !== undefined && !others.some((o) => polygonsOverlap(moved, o))
+            ? moved
+            : shrink(best, 0.15).filter((p) => touches(run.edge, p)).sort((p, q) => polygonArea(q) - polygonArea(p))[0];
         }
         if (best !== undefined) best = fitInside(best, blockRaw, run.edge);
+        // Snapping can leave hair-thin spikes that stall polygon-clipping later: drop them, and the lot
+        // if that makes it touch a neighbour.
+        if (best !== undefined) {
+          const ring = despike(best.outer, 0.05) as Vec[];
+          const c: Polygon = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
+          best = ring.length >= 3 && isSimplePolygon(c) && touches(run.edge, c) && contained(c, blockRaw) && !others.some((o) => polygonsOverlap(o, c)) ? c : undefined;
+        }
         if (best === undefined || polygonArea(best) < 0.35 * (x1 - x0) * d.depth[0]) continue;
         mine.push({ poly: best, bbox: bboxOfPolygon(best)!, run: ri });
         out.push({ poly: best, block: bi, edge: run.edge.id, kind: "strip", frontM: x1 - x0, at: a0 });
@@ -152,6 +162,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
         if (ne !== null && ne.d - ne.e.width / 2 <= FRONT_TOL && (best === null || ne.d - ne.e.width / 2 < best.d)) best = { e: ne.e, d: ne.d - ne.e.width / 2 };
       }
       if (best === null || !touches(best.e, p) || !contained(p, blockRaw)) continue;
+      if (mine.some((m) => polygonsOverlap(m.poly, p))) continue;
       out.push({ poly: p, block: bi, edge: best.e.id, kind: "yard", frontM: 0, at: p.outer[0]! });
     }
   });
@@ -164,6 +175,25 @@ function fitInside(p: Polygon, c: Polygon, e: GEdge): Polygon | undefined {
   if (s !== undefined && contained(s, c)) return s;
   const r = shrink(p, 0.15).filter((x) => touches(e, x) && contained(x, c)).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
   return r;
+}
+
+/** Moves vertices that lie inside a neighbour to the nearest grid point outside all of them. */
+function snapOutside(p: Polygon, others: readonly Polygon[]): Polygon | undefined {
+  const inAny = (v: Vec): boolean => others.some((o) => pointInPolygon(v, o) && !pointOnRingBoundary(v, o.outer));
+  let moved = false;
+  const outer = p.outer.map((v): Vec => {
+    if (!inAny(v)) return v;
+    moved = true;
+    let best: Vec | null = null;
+    for (const dx of [-0.2, -0.1, 0, 0.1, 0.2]) for (const dy of [-0.2, -0.1, 0, 0.1, 0.2]) {
+      const w: Vec = [Math.round((v[0] + dx) * 10) / 10, Math.round((v[1] + dy) * 10) / 10];
+      if (!inAny(w) && (best === null || dist(w, v) < dist(best, v))) best = w;
+    }
+    return best ?? v;
+  });
+  if (!moved) return undefined;
+  const r: Polygon = p.holes !== undefined ? { outer, holes: p.holes } : { outer };
+  return isSimplePolygon(r) && isCCW(outer) && polygonArea(r) > 1 ? r : undefined;
 }
 
 /**

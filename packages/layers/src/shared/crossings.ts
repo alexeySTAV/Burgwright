@@ -99,3 +99,46 @@ export function sideOf(river: WaterBody, p: Vec): 1 | -1 {
 
 /** True if p is inside the river's polygons (strict). */
 export const inRiver = (river: WaterBody, p: Vec): boolean => river.area.some((a) => pointStrictlyInPolygon(p, a as Polygon));
+
+/**
+ * Extra bridges after growth (§6.4): pairs of street-class-or-higher dead ends on opposite banks of a
+ * river, within 1.5 × its width (+ the clearance both streets keep from the water) of each other, in
+ * descending class order, until the bridge cap is reached. Returns the number added.
+ */
+export function addExtraBridges(g: import("./graph.ts").StreetGraph, site: Site, cap: number, clearance: number): number {
+  let bridges = g.live().filter((e) => e.crossing?.type === "bridge").length;
+  if (bridges >= cap) return 0;
+  const deg = g.degrees();
+  const ends = g.nodes.filter((n) => (deg.get(n.id) ?? 0) === 1 && n.type !== "frameEdge" && n.type !== "landing" && n.type !== "bridgeHead").map((n) => {
+    const e = g.edgesAt(n.id)[0]!;
+    return { n, rank: CLASS_RANK_OF[e.cls] ?? 0 };
+  }).filter((x) => x.rank >= 2).sort((a, b) => b.rank - a.rank || a.n.id - b.n.id);
+  let added = 0;
+  const used = new Set<number>();
+  for (const river of site.water.bodies) {
+    if (river.type !== "river") continue;
+    const W = river.widthM ?? 30;
+    for (const a of ends) {
+      if (bridges >= cap) return added;
+      if (used.has(a.n.id)) continue;
+      for (const b of ends) {
+        if (b.n.id <= a.n.id || used.has(b.n.id)) continue;
+        if (dist(a.n.at, b.n.at) > 1.5 * W + 2 * clearance) continue;
+        if (sideOf(river, a.n.at) === sideOf(river, b.n.at)) continue;
+        const crossed = site.water.crossedBy([a.n.at, b.n.at]);
+        if (crossed.length !== 1 || crossed[0]!.id !== river.id) continue;
+        if (g.firstHit([a.n.at, b.n.at], 0.3, new Set([...g.edgesAt(a.n.id), ...g.edgesAt(b.n.id)].map((e) => e.id))) !== null) continue;
+        a.n.type = "bridgeHead";
+        b.n.type = "bridgeHead";
+        g.edge(a.n.id, b.n.id, [a.n.at, b.n.at], { cls: "street", role: "crossing", depth: 1, crossing: { type: "bridge", over: river.id } });
+        used.add(a.n.id);
+        used.add(b.n.id);
+        bridges++;
+        added++;
+        break;
+      }
+    }
+  }
+  return added;
+}
+const CLASS_RANK_OF: Record<string, number> = { path: 0, lane: 1, street: 2, quay: 2, highway: 3, avenue: 3, boulevard: 4 };

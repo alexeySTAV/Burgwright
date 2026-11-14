@@ -9,6 +9,7 @@ import { areaCentroid, pointInPolygon } from "@burgwright/core/geom";
 import type { Polygon, Rect } from "@burgwright/core/geom";
 import { difference, intersection, union } from "../geom2/boolean.ts";
 import { capsules } from "../geom2/buffer.ts";
+import { rdp } from "../geom2/simplify.ts";
 
 export function makeDistricts(
   ids: IdAllocator, layer: string, blocks: Block[], useOf: (b: Block) => string | null, priority: readonly string[], gap: number, frame: Rect,
@@ -22,7 +23,7 @@ export function makeDistricts(
     const parts: Polygon[] = [];
     for (const b of mine) {
       parts.push(b.area);
-      parts.push(...capsules([...b.area.outer, b.area.outer[0]!], gap, 1));
+      parts.push(...capsules(rdp([...b.area.outer, b.area.outer[0]!], 1.5), gap, 1));
     }
     let area = intersection(union(parts), inset);
     if (taken.length > 0) area = difference(area, taken);

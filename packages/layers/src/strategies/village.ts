@@ -144,8 +144,8 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   classifyByRadius(g, centre, R);
   for (const e of g.live()) if (e.role === "village") { e.cls = "street"; e.width = 6; }
   // Blocks and lots.
-  const waterCut = site.water.pieces.length > 0 ? grow(site.water.pieces.map((w) => w.poly), 0.3) : [];
-  const blocks = computeBlocks(g, { depthFor: (e) => (b.lotRoles.has(e.role) ? b.dims.depth[1] : 0), cuts: [...waterCut, ...b.cuts], frame: ctx.frame });
+  const waterCut = site.waterCut();
+  const blocks = computeBlocks(g, { depthFor: (e) => (b.lotRoles.has(e.role) ? b.dims.depth[1] : 0), cuts: b.cuts, cutValid: waterCut, frame: ctx.frame });
   const lots = subdivide(g, blocks, (e) => (b.lotRoles.has(e.role) ? b.dims : null), (i) => rng("lots", i), false);
   phase(ctx, "lots", { candidates: lots.length, wanted: want });
   // Inside-out selection (spaced for scattered farms).

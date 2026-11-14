@@ -93,7 +93,9 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
     const entry = entries[k]!;
     const route: number[] = [];
     // Rivers between the entry and the target, ordered from the entry.
-    const rivers = site.water.crossedBy([entry, target]).filter((w) => w.type === "river" && w.centreline !== undefined);
+    // Rivers the straight line crosses, plus rivers with the entry and the target on opposite banks.
+    const crossed = new Set(site.water.crossedBy([entry, target]).filter((w) => w.type === "river").map((w) => w.id));
+    const rivers = site.water.bodies.filter((w) => w.type === "river" && w.centreline !== undefined && (crossed.has(w.id) || sideOf(w, entry) !== sideOf(w, target)));
     const ordered = rivers
       .map((w) => ({ w, d: dist(entry, closestOnPolyline(entry, w.centreline as Vec[]).pt) }))
       .sort((a, b) => a.d - b.d || (a.w.id < b.w.id ? -1 : 1));
@@ -109,16 +111,25 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
     legs.push({ to: target, crossing: null });
     let from = g.node(entry, "frameEdge");
     let pos = entry;
+    let merged = false;
     for (const leg of legs) {
-      const path = routeLeg(site, pos, leg.to, opts.reserved, roads, target, opts.builtRadius);
-      if (path === null) return fail(`approach ${k} finds no dry path`);
       const endNode = leg.crossing === null ? opts.target : leg.crossing.nodes[leg.crossing.site.ends[0] === leg.to ? 0 : 1];
-      const eid = g.grow(from, path, { cls: "highway", role: "approach", depth: 0, route: k }, 1, 1);
-      if (eid === null) break;
-      route.push(eid);
-      const e = g.edges[eid]!;
-      roads.addPolyline(e.path);
-      if (e.b !== endNode) break; // merged into an earlier route
+      // A route that runs into the network stops there if that part reaches the target; if it ran into
+      // a fragment that does not (yet), it carries on from the junction.
+      let reached = false;
+      for (let hop = 0; hop < 6 && !reached && !merged; hop++) {
+        const path = routeLeg(site, pos, leg.to, opts.reserved, roads, target, opts.builtRadius);
+        if (path === null) return fail(`approach ${k} finds no dry path`);
+        const eid = g.grow(from, path, { cls: "highway", role: "approach", depth: 0, route: k }, 1, 1);
+        if (eid === null) { merged = true; break; }
+        route.push(eid);
+        const e = g.edges[eid]!;
+        roads.addPolyline(e.path);
+        if (e.b === endNode) reached = true;
+        else if (reachable(g, e.b, opts.target)) merged = true;
+        else { from = e.b; pos = g.nodes[e.b]!.at; }
+      }
+      if (merged || !reached) break;
       if (leg.crossing === null) break;
       route.push(leg.crossing.edge);
       const far = leg.crossing.nodes[leg.crossing.site.ends[0] === leg.to ? 1 : 0];
@@ -127,7 +138,13 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
     }
     routes.push(route);
   }
-  return { entries: [...entries], crossings, routes };
+  // A crossing planned for a route that merged into another before reaching it is left unused: drop it.
+  const deg = g.degrees();
+  for (const c of crossings) {
+    const e = g.edges[c.edge]!;
+    if (e.alive && (deg.get(e.a) ?? 0) <= 1 && (deg.get(e.b) ?? 0) <= 1) g.kill(e.id);
+  }
+  return { entries: [...entries], crossings: crossings.filter((c) => g.edges[c.edge]!.alive), routes };
 }
 
 /** An existing crossing of this river is reused when it is near or the bridge cap is reached. */
@@ -204,6 +221,19 @@ export function routeLeg(site: Site, p: Vec, q: Vec, reserved: Obstacles, roads:
  * and crossing edges where they cross the circle of radius R around c.
  */
 export function classifyByRadius(g: StreetGraph, c: Vec, R: number): void {
+  splitAtRadius(g, c, R);
+  for (const e of g.live()) {
+    if (e.role !== "approach" && e.role !== "crossing") continue;
+    const mid = slice(e.path, 0, arcLengths(e.path).at(-1)! / 2).at(-1)!;
+    const inside = dist(mid, c) < R;
+    e.cls = inside ? "street" : "highway";
+    e.width = CLASS_WIDTH[e.cls];
+    if (inside && e.role === "approach") e.role = "main";
+  }
+}
+
+/** Splits approach edges where they cross the circle of radius R around c. */
+export function splitAtRadius(g: StreetGraph, c: Vec, R: number): void {
   const f = (p: Vec): number => dist(p, c) - R;
   for (let guard = 0; guard < 10_000; guard++) {
     let did = false;
@@ -229,20 +259,31 @@ export function classifyByRadius(g: StreetGraph, c: Vec, R: number): void {
           }
           break;
         }
-        prevS = s;
-        prevF = fs;
+        if (Math.abs(fs) > 0.2) {
+          prevS = s;
+          prevF = fs;
+        }
         if (s >= total) break;
       }
       if (did) break;
     }
     if (!did) break;
   }
+}
+
+/** Whether node a reaches node b over live edges. */
+function reachable(g: StreetGraph, a: number, b: number): boolean {
+  const adj = new Map<number, number[]>();
   for (const e of g.live()) {
-    if (e.role !== "approach" && e.role !== "crossing") continue;
-    const mid = slice(e.path, 0, arcLengths(e.path).at(-1)! / 2).at(-1)!;
-    const inside = dist(mid, c) < R;
-    e.cls = inside ? "street" : "highway";
-    e.width = CLASS_WIDTH[e.cls];
-    if (inside && e.role === "approach") e.role = "main";
+    (adj.get(e.a) ?? adj.set(e.a, []).get(e.a)!).push(e.b);
+    (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push(e.a);
   }
+  const seen = new Set([a]);
+  const stack = [a];
+  while (stack.length > 0) {
+    const u = stack.pop()!;
+    if (u === b) return true;
+    for (const v of adj.get(u) ?? []) if (!seen.has(v)) { seen.add(v); stack.push(v); }
+  }
+  return false;
 }

@@ -380,3 +380,39 @@ green is one `open` lot (minus the pond grown 0.3 m) in its own block; districts
 (the church block), farmstead, each block grown by 4 m to close the street gaps and clipped to the
 frame. Street villages put lots only on the through road. ALTERNATIVE: per-form constants elsewhere;
 Euclidean selection. REASON: the stated invariants (form kinds, lot counts) hold over 20 seeds.`
+
+`[2026-11-14] [M2] DECISION: organic.streets details §6.5.1 left open. Growth runs in rings: spawn
+points are taken nearest-first from a heap; when the current ring (starting at 0.6 × built radius) is
+exhausted it widens by 15% (re-seeding every live edge) up to 1.6 × built radius (+25% per retry);
+the frontage target is 1.15 N × mean lot width / 0.42 (0.04 lower per retry), calibrated on the city
+preset. Towns over 8 000 people get round(P/8000) extra radial main streets (depth 0) from the plaza
+toward the growth radius, so that depth-3 growth can fill the area. Highways carry lots only within
+the growth radius (beyond it only the shantytown). The plaza is a convex quadrilateral of
+1 500–6 000 m² ringed by `street` edges 3.5 m outside it; the church/cathedral site (22×40 m /
+40×80 m) faces the plaza on a side no approach comes from; the citadel (5–7-gon, radius 35–90 m) sits
+on the highest of 16 candidate sites at the core edge (or at 0.45 core radius inside); quays run 4.5 m
+inland along the bank nearest the market for P/20 m (120–1 500 m) and round the landward sides of a
+basin, and a port keeps its quay-fronting lots first. Walls: the outline is star-shaped around the
+market (per 3° sector the farthest core-block vertex + 12 m, smoothed), open within 15 m of water
+or the frame; streets get gates; lanes and paths are cut back 5 m, except where a cut would strand
+part of the town, which instead gets a postern gate on the lane; any crossing left after that is
+gated; fragments that reach neither the town nor the frame are removed. Wall type palisade below
+P 3 000, wall above. ALTERNATIVE: the outline of the unioned core blocks (2–5 s per city attempt);
+unbounded depth. REASON: §13 timings (city ≈ 15 s) and connectivity (INV-07) with every
+crossing at a gate (INV-C1).`
+
+`[2026-11-14] [M2] DECISION: Rings passed to polygon-clipping are despiked (vertices whose triangle
+with their neighbours is < 0.005 m² dropped), and stored lots are despiked at 0.05 m² after snapping:
+a hair-thin spike made polygon-clipping run ~7 s per call before throwing "Infinite loop when passing
+sweep line over endpoints", which with the retry grid looked like a hang. ALTERNATIVE: catch the
+error only (still 7 s × retries). REASON: deterministic and fast; geometry changes stay far below the
+0.5 m² invariant tolerances.`
+
+`[2026-11-14] [M2] DECISION: Approach and market robustness. An approach whose entry cannot be routed
+(e.g. cut off by water) is dropped with a DEBUG line, as long as one approach remains; rivers to
+cross are those the entry→target line crosses plus those with entry and target on opposite banks;
+the market search adds a "room to grow" penalty (share of water or off-frame points at 0.5 and 1 ×
+built radius, × 8 built radius) so a city does not sit on a narrow spit; the church site may face an
+approach side when no other side fits (then the route avoids the plaza corners beside it), and a
+town without a church site retries. Walls stay open within 12 m of bridges, fords and ferries.
+ALTERNATIVE: fail the attempt. REASON: the city preset (river + coast) otherwise failed some seeds.`

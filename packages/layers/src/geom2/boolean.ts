@@ -20,7 +20,33 @@ const asList = (g: Geom): readonly Polygon[] => (Array.isArray(g) ? (g as readon
 function toPc(g: Geom): PcMulti {
   return asList(g)
     .filter((p) => p.outer.length >= 3)
-    .map((p) => [p.outer.map((v) => [v[0], v[1]] as [number, number]), ...(p.holes ?? []).map((h) => h.map((v) => [v[0], v[1]] as [number, number]))]);
+    .map((p) => [despike(p.outer), ...(p.holes ?? []).map(despike)].filter((r) => r.length >= 3))
+    .filter((p) => p.length > 0);
+}
+
+/** Despike threshold: a vertex whose triangle with its neighbours is smaller than this (m²) is dropped. */
+const SPIKE_M2 = 0.005;
+
+/**
+ * Removes near-collinear and spike vertices (triangle with the neighbours < SPIKE_M2) before handing
+ * a ring to polygon-clipping: such vertices make its sweep run seconds and then fail ("Infinite loop
+ * when passing sweep line over endpoints"). Coordinates are kept, only vertices dropped.
+ */
+export function despike(r: readonly Vec[], spike = SPIKE_M2): [number, number][] {
+  let a = r.map((v) => [v[0], v[1]] as [number, number]);
+  const tri = (p: [number, number], b: [number, number], c: [number, number]): number => Math.abs((b[0] - p[0]) * (c[1] - p[1]) - (b[1] - p[1]) * (c[0] - p[0])) / 2;
+  for (let pass = 0; pass < 20 && a.length > 3; pass++) {
+    const out: [number, number][] = [];
+    for (let i = 0; i < a.length; i++) {
+      const b = a[i]!, c = a[(i + 1) % a.length]!;
+      const p = out.length > 0 ? out[out.length - 1]! : a[a.length - 1]!;
+      if (a.length - (i - out.length) > 3 && tri(p, b, c) < spike) continue;
+      out.push(b);
+    }
+    if (out.length === a.length || out.length < 3) break;
+    a = out;
+  }
+  return a;
 }
 
 /** Quantizes and removes repeated, collinear and spike vertices of a ring (implicitly closed). */
@@ -154,12 +180,37 @@ function robust(op: (ms: PcMulti[]) => PcMulti, ms: PcMulti[], kind: OpKind = "u
   if (whole !== null) return whole;
   let acc: PcMulti = unionTree(ms[0]!.map((p) => [p] as PcMulti));
   for (const p of clip) {
-    const x = tryOp((xs) => f(xs[0]!, xs[1]!), [acc, [p]]);
-    if (x === null) booleanStats.dropped++;
-    else acc = x;
+    let x = tryOp((xs) => f(xs[0]!, xs[1]!), [acc, [p]]);
+    if (x === null) {
+      booleanStats.dropped++;
+      // Conservative fallbacks: subtract a superset (hull, then bbox) / intersect to nothing.
+      if (kind === "intersection") return [];
+      const hull = convexHullPc(p[0]!);
+      x = tryOp((xs) => f(xs[0]!, xs[1]!), [acc, [[hull]]]);
+      if (x === null) {
+        const b = bboxPc(p[0]!);
+        x = tryOp((xs) => f(xs[0]!, xs[1]!), [acc, [[b]]]) ?? acc.filter((q) => !bboxesMeet(bboxPc(q[0]!), b));
+      }
+    }
+    acc = x;
   }
   return acc;
 }
+
+function convexHullPc(r: PcRing): PcRing {
+  const pts = [...r].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: [number, number], a: [number, number], b: [number, number]): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [], upper: [number, number][] = [];
+  for (const p of pts) { while (lower.length >= 2 && cr(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0) lower.pop(); lower.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]!; while (upper.length >= 2 && cr(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0) upper.pop(); upper.push(p); }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+function bboxPc(r: PcRing): PcRing {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const v of r) { a = Math.min(a, v[0]); b = Math.min(b, v[1]); c = Math.max(c, v[0]); d = Math.max(d, v[1]); }
+  return [[a - 0.5, b - 0.5], [c + 0.5, b - 0.5], [c + 0.5, d + 0.5], [a - 0.5, d + 0.5]];
+}
+const bboxesMeet = (x: PcRing, y: PcRing): boolean => !(x[1]![0] < y[0]![0] || y[1]![0] < x[0]![0] || x[2]![1] < y[0]![1] || y[2]![1] < x[0]![1]);
 
 /** Divide-and-conquer union; a single polygon whose own union fails is dropped (counted). */
 function unionTree(parts: PcMulti[]): PcMulti {
@@ -271,10 +322,16 @@ export function contained(p: Polygon, c: Polygon): boolean {
   const cb = bboxOfPolygon(c)!;
   const onB = (v: Vec): boolean => [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
   for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(pointInPolygon(v, c) || onB(v))) return false;
+  const pb = bboxOfPolygon(p)!;
+  const near: [Vec, Vec][] = [];
+  for (const [x, y] of polygonEdges(c)) {
+    if (Math.max(x[0], y[0]) < pb.minX || Math.min(x[0], y[0]) > pb.maxX || Math.max(x[1], y[1]) < pb.minY || Math.min(x[1], y[1]) > pb.maxY) continue;
+    near.push([x, y]);
+  }
   const ring = p.outer;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
-    for (const [x, y] of polygonEdges(c)) if (segmentsCrossProperly(a, b, x, y)) return false;
+    for (const [x, y] of near) if (segmentsCrossProperly(a, b, x, y)) return false;
   }
   return true;
 }

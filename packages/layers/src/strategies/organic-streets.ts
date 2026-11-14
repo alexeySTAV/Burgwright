@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: idea — ref:parish2001; ref:watabou-posts
+//
+// Strategy "organic.streets" (M2 FR-50, §6.5.1): a streets-first medieval town. The market sits where
+// the approach roads converge (dry, gentle, near a quayable bank for ports); the approaches become the
+// main streets meeting at a plaza ringed by streets; side streets grow outward in rings; then walls,
+// gates, citadel, quays, crossings, blocks and lots, pruning to the size target, landmarks, districts.
+import type { LayerContext, LayerOutput, LayerStrategy, Rng } from "@burgwright/core";
+import { areaCentroid, dist, distPointSegment, isCCW, pointInPolygon, qVec } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { acos } from "@burgwright/core/math";
+import { grow } from "../geom2/buffer.ts";
+import { add, closestOnPolyline, dirOf, norm, perp, sub } from "../geom2/util.ts";
+import { sideOf } from "../shared/crossings.ts";
+import { FeatureRefused, attempts, checkAbort, fail, phase, runStrategy } from "../robust.ts";
+import type { AttemptFailure } from "../robust.ts";
+import { chooseEntries, classifyByRadius, defaultApproaches, routeApproaches, routeLeg } from "../shared/approach.ts";
+import { StreetGraph } from "../shared/graph.ts";
+import { frontageWithin, growStreets } from "../shared/growth.ts";
+import { Obstacles } from "../shared/obstacles.ts";
+import { makeSite } from "../shared/site.ts";
+import type { Site } from "../shared/site.ts";
+import { finishTown } from "../shared/town.ts";
+import { frameSide, sizePlan } from "../size/model.ts";
+import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, WALLS_AUTO_POPULATION } from "../tuning.ts";
+
+export interface TownParams {
+  population: number;
+  walls?: "none" | "wall" | "auto";
+  citadel?: boolean;
+  citadelInside?: boolean;
+  plaza?: boolean;
+  temple?: boolean;
+  shanty?: boolean;
+  port?: boolean;
+  farms?: boolean;
+  approaches?: number;
+}
+
+export const TOWN_PARAMS = {
+  population: { type: "number", integer: true, min: 1, max: ORGANIC_MAX_POPULATION, doc: "Inhabitants; drives the lot count and built area (§8.2)." },
+  walls: { type: "enum", values: ["none", "wall", "auto"], optional: true, doc: `Town wall: none, wall, or auto (wall from P ${WALLS_AUTO_POPULATION}; default auto).` },
+  citadel: { type: "boolean", optional: true, doc: "A castle with its own wall (default false)." },
+  citadelInside: { type: "boolean", optional: true, doc: "Put the citadel inside the walls rather than at the edge (default false)." },
+  plaza: { type: "boolean", optional: true, doc: "A market plaza (default true)." },
+  temple: { type: "boolean", optional: true, doc: "A church (a cathedral from P 20 000) at the market (default true)." },
+  shanty: { type: "boolean", optional: true, doc: "A shantytown along the approach roads (default false)." },
+  port: { type: "boolean", optional: true, doc: "Quays along the bank near the market (needs water; default false)." },
+  farms: { type: "boolean", optional: true, doc: "Fields requested: recorded only (FR-61)." },
+  approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default 2 + 1 per river)." },
+} as const;
+
+export const organicStreets: LayerStrategy = {
+  id: "organic.streets",
+  version: 1,
+  kind: "organic",
+  params: TOWN_PARAMS as unknown as LayerStrategy["params"],
+  generate(ctx) {
+    return runStrategy(ctx, "organic.streets", (run) => {
+      const p = ctx.layer.params as unknown as TownParams;
+      if (p.farms === true) ctx.log.info("farms requested but fields are not generated (deferred)", { layer: ctx.layer.id, tag: "farms=requested" });
+      const site = makeSite(ctx);
+      const size = sizePlan(p.population, "town", { shanty: p.shanty === true });
+      if (frameSide(size.builtDiameterM) > site.side * 1.25) throw new FeatureRefused("town", `population ${p.population} does not fit a ${site.side} m frame; use planSettlement to size the frame`);
+      const out = attempts("town layout", (a) => buildTown(ctx, site, p, a), ctx.log, ctx.signal);
+      run.info["lots_target"] = size.target;
+      run.info["lots_actual"] = (out.entities.lots ?? []).filter((l) => l.use === "residential").length;
+      return out;
+    });
+  },
+};
+
+/** Market site (§6.5.1 step 2): minimizes the distance to the entry→centre lines; dry, gentle, ≥ 30 m from water, ports ≤ 150 m from a bank. */
+export function chooseMarket(site: Site, entries: readonly Vec[], port: boolean, clear: number, rng: Rng, room = 0): Vec | null {
+  const step = site.side / 60;
+  let best: Vec | null = null;
+  let bestS = Infinity;
+  for (let dy = -21; dy <= 21; dy++) for (let dx = -21; dx <= 21; dx++) {
+    const p: Vec = [site.centre[0] + dx * step, site.centre[1] + dy * step];
+    if (site.slope(p) >= 0.05) continue;
+    const wd = site.waterDist(p, 400);
+    if (wd < Math.max(30, clear)) continue;
+    if (port && wd > 150 + clear) continue;
+    let s = 0;
+    for (const e of entries) s += distPointSegment(p, e, site.centre);
+    s += 0.3 * dist(p, site.centre) + rng.float(0, step);
+    // Room to grow: penalize water (and the frame edge) within `room` of the site.
+    if (room > 0) {
+      let wet = 0;
+      for (let k = 0; k < 16; k++) for (const f of [0.5, 1]) {
+        const q2 = add(p, dirOf((k * Math.PI) / 8), room * f);
+        if (!inFrame(site, q2, 0) || site.water.at(q2, false) !== null) wet++;
+      }
+      s += (wet / 32) * 8 * room;
+    }
+    if (s < bestS) { bestS = s; best = p; }
+  }
+  return best === null ? null : qVec(best);
+}
+
+/** A convex plaza polygon of `area` m² around c (an irregular quadrilateral), CCW, quantized. */
+export function plazaPolygon(c: Vec, area: number, rng: Rng): Polygon {
+  const theta = rng.float(0, Math.PI);
+  const aspect = rng.float(1, 1.6);
+  const hw = Math.sqrt(area / aspect) / 2, hl = hw * aspect;
+  const u = dirOf(theta), v = perp(u);
+  const j = (k: number): number => k * rng.float(0.85, 1.1);
+  let ring = [add(add(c, u, -j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, j(hw)), add(add(c, u, -j(hl)), v, j(hw))].map(qVec);
+  if (!isCCW(ring)) ring = ring.reverse();
+  return { outer: ring };
+}
+
+/** The convex ring offset outward by d (adjacent offset edges intersected). */
+export function offsetConvex(r: readonly Vec[], d: number): Vec[] {
+  const n = r.length;
+  const out: Vec[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = r[(i + n - 1) % n]!, b = r[i]!, c = r[(i + 1) % n]!;
+    const n1 = perp(norm(sub(b, a))), n2 = perp(norm(sub(c, b)));
+    // Outward of a CCW ring is the right-hand side: −left normal.
+    const o1: Vec = [-n1[0], -n1[1]], o2: Vec = [-n2[0], -n2[1]];
+    const bis = norm([o1[0] + o2[0], o1[1] + o2[1]]);
+    const cosHalf = bis[0] * o1[0] + bis[1] * o1[1];
+    out.push(add(b, bis, d / Math.max(0.2, cosHalf)));
+  }
+  return out;
+}
+
+function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number): LayerOutput | AttemptFailure {
+  const rng = (...path: (string | number)[]): Rng => ctx.rng("town", attempt, ...path);
+  const P = p.population;
+  const size = sizePlan(P, "town", { shanty: p.shanty === true });
+  const builtR = size.builtDiameterM / 2;
+  const coreRadius = Math.sqrt((0.6 * size.builtAreaM2) / Math.PI);
+  const rivers = site.water.bodies.filter((w) => w.type === "river").length;
+  const n = p.approaches ?? defaultApproaches(rivers);
+  const entries = chooseEntries(site, n, rng("entries"));
+  if (entries.length === 0) return fail("no frame edge can take a road");
+  const plazaArea = Math.min(6000, Math.max(1500, 1500 + P * 0.1));
+  const plazaR = Math.sqrt(plazaArea / Math.PI) * 1.3;
+  const market = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
+  if (market === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));
+  if (p.port === true && site.water.pieces.length === 0) return fail("port: no water");
+  const g = new StreetGraph();
+  const reserved = new Obstacles();
+  const reservedPolys: Polygon[] = [];
+  // Plaza with its ring of streets.
+  let plaza: Polygon | null = null;
+  let marketNode: number;
+  const ring: number[] = [];
+  if (p.plaza !== false) {
+    plaza = plazaPolygon(market, plazaArea, rng("plaza"));
+    const off = offsetConvex(plaza.outer, 3.5);
+    for (const v of off) ring.push(g.node(v, "junction"));
+    for (let i = 0; i < ring.length; i++) g.edge(ring[i]!, ring[(i + 1) % ring.length]!, [g.nodes[ring[i]!]!.at, g.nodes[ring[(i + 1) % ring.length]!]!.at], { cls: "street", role: "plaza", depth: 0 });
+    reserved.addAll(grow([plaza], 1));
+    reservedPolys.push(...grow([plaza], 0.3));
+    marketNode = ring[0]!;
+  } else marketNode = g.node(market, "junction");
+  // The church (or cathedral) site beside the plaza, on a side no approach comes from.
+  let temple: { poly: Polygon; type: "church" | "cathedral" } | null = null;
+  if (p.temple !== false && plaza !== null) {
+    const cath = P >= CATHEDRAL_POPULATION;
+    const [tw, td] = cath ? [40, 80] : [22, 40];
+    const o = plaza.outer;
+    const sides = rng("temple").shuffle(o.map((_, i) => i));
+    // First a side no approach comes from; failing that, any side that fits.
+    for (const i of [...sides, ...sides.map((x) => x + o.length)]) {
+      const strict = i < o.length;
+      if (temple !== null) break;
+      const side = i % o.length;
+      const a = o[side]!, b = o[(side + 1) % o.length]!;
+      const u = norm(sub(b, a));
+      const out: Vec = [u[1], -u[0]];
+      const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (strict && entries.some((e) => dist(add(mid, out, 30), e) < dist(mid, e) - 25 && angleBetween(sub(e, mid), out) < 0.6)) continue;
+      const w = Math.min(tw, dist(a, b) - 4);
+      if (w < 14) continue;
+      const f0 = add(mid, out, 7);
+      let r = [add(f0, u, -w / 2), add(f0, u, w / 2), add(add(f0, u, w / 2), out, td), add(add(f0, u, -w / 2), out, td)].map(qVec);
+      if (!isCCW(r)) r = r.reverse();
+      const poly: Polygon = { outer: r };
+      if (r.some((v) => site.waterDist(v, 15) < 15 || !inFrame(site, v, 20))) continue;
+      temple = { poly, type: cath ? "cathedral" : "church" };
+      reserved.addAll(grow([poly], 1));
+      reservedPolys.push(...grow([poly], 0.3));
+      break;
+    }
+  }
+  if (p.temple !== false && plaza !== null && temple === null) return fail("no site beside the plaza for the church");
+  // Citadel: on high ground at the core's edge, or inside the walls.
+  let citadel: { poly: Polygon; inside: boolean } | null = null;
+  if (p.citadel === true) {
+    const rc = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
+    const inside = p.citadelInside === true;
+    const radius = inside ? Math.max(rc + plazaR + 40, coreRadius * 0.45) : coreRadius + rc * 0.3;
+    const cr = rng("citadel");
+    let best: { c: Vec; h: number } | null = null;
+    const theta0 = cr.float(0, 2 * Math.PI);
+    for (let k = 0; k < 16; k++) {
+      const c = add(market, dirOf(theta0 + (k * Math.PI) / 8), radius);
+      if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
+      if (temple !== null && dist(c, areaCentroid(temple.poly)) < rc + 60) continue;
+      if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
+      const h = site.height(c);
+      if (best === null || h > best.h) best = { c, h };
+    }
+    if (best === null) return fail("citadel: no dry site");
+    const pts: Vec[] = [];
+    const k = cr.int(5, 7);
+    for (let i = 0; i < k; i++) pts.push(qVec(add(best.c, dirOf(theta0 + (2 * Math.PI * i) / k + cr.float(-0.2, 0.2)), rc * cr.float(0.8, 1.1))));
+    const poly: Polygon = { outer: isCCW(pts) ? pts : pts.reverse() };
+    citadel = { poly, inside };
+    reserved.addAll(grow([poly], 4));
+    reservedPolys.push(...grow([poly], 3));
+  }
+  // Approaches: each to the plaza ring node nearest its entry.
+  for (let k = 0; k < entries.length; k++) {
+    const e = entries[k]!;
+    // Ring corners beside the church site cannot take a road.
+    const open = ring.filter((x) => temple === null || !temple.poly.outer.some((v) => dist(v, g.nodes[x]!.at) < 20));
+    const pool = open.length > 0 ? open : ring;
+    const tgt = pool.length > 0 ? pool.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
+    const before = g.edges.length;
+    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("approach", k) });
+    if ("fail" in res) {
+      // An entry cut off by water is dropped (logged); a town needs at least one approach.
+      ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
+      if (k === entries.length - 1 && !g.live().some((x) => x.role === "approach")) return res;
+      continue;
+    }
+    for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = k;
+  }
+  // Large towns get extra radial main streets from the plaza toward the growth radius, between the
+  // approaches, so that growth (depth ≤ 3) can fill the built area.
+  const R = builtR * (1.6 + 0.25 * attempt);
+  const radials = Math.max(0, Math.min(8, Math.round(P / 8000)));
+  if (radials > 0 && ring.length > 0) {
+    const rr = rng("radials");
+    for (let k = 0; k < radials; k++) {
+      const theta = rr.float(0, 2 * Math.PI);
+      let tgt: Vec | null = null;
+      for (let t = 0; t < 12 && tgt === null; t++) {
+        const c = add(market, dirOf(theta + t * 0.5), R * rr.float(0.75, 0.95));
+        if (inFrame(site, c, 40) && site.waterDist(c, 40) >= 40 && !reserved.contains(c)) tgt = c;
+      }
+      if (tgt === null) continue;
+      const from = ring.reduce((b, x) => (dist(g.nodes[x]!.at, tgt!) < dist(g.nodes[b]!.at, tgt!) ? x : b));
+      const path = routeLeg(site, g.nodes[from]!.at, tgt, reserved, null, market, 0);
+      if (path === null) continue;
+      g.grow(from, path, { cls: "street", role: "main", depth: 0, route: entries.length + k }, 15, 30);
+    }
+  }
+  // Every river near the town gets at least one crossing (§2.6: each bank holding part of the town is
+  // connected): an extra approach from an entry on the far bank.
+  for (const w of site.water.bodies) {
+    if (w.type !== "river" || w.centreline === undefined) continue;
+    const town = townNodes(g, marketNode);
+    if (g.live().some((x) => x.crossing?.over === w.id && town.has(x.a) && town.has(x.b))) continue;
+    if (closestOnPolyline(market, w.centreline as Vec[]).d > Math.max(R, site.side / 3)) continue;
+    const far = chooseEntries(site, 6, rng("far", w.id)).filter((e) => sideOf(w, e) !== sideOf(w, market));
+    for (const e of far) {
+      const before = g.edges.length;
+      const tgt = ring.length > 0 ? ring.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
+      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("far approach", w.id) });
+      if ("fail" in res) continue;
+      for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.length + 20;
+      break;
+    }
+  }
+  classifyByRadius(g, market, builtR * 1.1);
+  phase(ctx, "main streets", { edges: g.live().length, crossings: g.live().filter((x) => x.crossing !== undefined).map((x) => x.crossing!.over + ":" + x.crossing!.type) });
+  checkAbort(ctx.signal);
+  // Growth in rings.
+  const water = new Obstacles();
+  water.addAll(site.water.pieces.map((w) => w.poly));
+  for (const r of reserved.polys) water.add(r);
+  const N = size.residential + size.nonResidential;
+  const meanW = 0.6 * (LOT_DIMS.core.width[0] + LOT_DIMS.core.width[1]) / 2 + 0.4 * (LOT_DIMS.suburb.width[0] + LOT_DIMS.suburb.width[1]) / 2;
+  growStreets(g, site, water, {
+    centre: market, radius: builtR * 0.6, maxRadius: R, spacing: [60, 120], length: [80, 200], jitter: (15 * Math.PI) / 180, snap: 15, maxDepth: 3,
+    classFor: (d) => (d <= 1 ? "street" : d === 2 ? "lane" : "path"), maxSlope: 0.12,
+    frontageTarget: (1.15 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5)), clearance: 7,
+    rng: rng("growth"), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
+  });
+  phase(ctx, "growth", { edges: g.live().length, frontage: Math.round(frontageWithin(g, market, R)), target: Math.round((1.15 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5))) });
+  checkAbort(ctx.signal);
+  return finishTown(ctx, site, g, {
+    size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R,
+    walled: p.walls === "wall" || ((p.walls ?? "auto") === "auto" && P >= WALLS_AUTO_POPULATION),
+    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7,
+  });
+}
+
+const inFrame = (site: Site, v: Vec, m: number): boolean => v[0] > site.frame.minX + m && v[0] < site.frame.maxX - m && v[1] > site.frame.minY + m && v[1] < site.frame.maxY - m;
+function angleBetween(a: Vec, b: Vec): number {
+  const na = norm(a), nb = norm(b);
+  return acos(Math.max(-1, Math.min(1, na[0] * nb[0] + na[1] * nb[1])));
+}
+void pointInPolygon;
+
+/** Nodes connected to `n` over live edges. */
+function townNodes(g: StreetGraph, n: number): Set<number> {
+  const adj = new Map<number, number[]>();
+  for (const e of g.live()) {
+    (adj.get(e.a) ?? adj.set(e.a, []).get(e.a)!).push(e.b);
+    (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push(e.a);
+  }
+  const seen = new Set([n]);
+  const stack = [n];
+  while (stack.length > 0) for (const v of adj.get(stack.pop()!) ?? []) if (!seen.has(v)) { seen.add(v); stack.push(v); }
+  return seen;
+}

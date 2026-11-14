@@ -17,7 +17,9 @@ import type { Site } from "./site.ts";
 
 export interface GrowthOptions {
   centre: Vec;
+  /** Growth starts within this radius and widens in rings (+15% each) up to maxRadius. */
   radius: number;
+  maxRadius?: number;
   spacing: readonly [number, number];
   length: readonly [number, number];
   /** Max deviation from perpendicular (radians). */
@@ -61,12 +63,13 @@ export function frontageWithin(g: StreetGraph, c: Vec, r: number): number {
 }
 
 export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o: GrowthOptions): number {
-  const cands: Cand[] = [];
+  const heap = new CandHeap();
   let seq = 0;
-  const seeded = new Set<number>();
+  const seeded = new Set<string>();
+  let pass = 0;
   const seedEdge = (e: GEdge): void => {
-    if (seeded.has(e.id) || e.crossing !== undefined || e.depth >= o.maxDepth || (o.parents !== undefined && !o.parents(e))) return;
-    seeded.add(e.id);
+    if (seeded.has(`${pass}:${e.id}`) || e.crossing !== undefined || e.depth >= o.maxDepth || (o.parents !== undefined && !o.parents(e))) return;
+    seeded.add(`${pass}:${e.id}`);
     const cum = arcLengths(e.path);
     const total = cum[cum.length - 1]!;
     let s = o.rng.float(o.spacing[0], o.spacing[1]) / 2;
@@ -77,7 +80,7 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
         const n = perp(dir);
         const d: Vec = [n[0] * side, n[1] * side];
         const dd = dist(pt, o.centre);
-        cands.push({ p: pt, dir: rot(d, o.rng.float(-o.jitter, o.jitter)), depth: e.depth + 1, d: o.spread === true && dd <= o.radius ? o.rng.float(0, o.radius) : dd, seq: seq++ });
+        heap.push({ p: pt, dir: rot(d, o.rng.float(-o.jitter, o.jitter)), depth: e.depth + 1, d: o.spread === true && dd <= o.radius ? o.rng.float(0, o.radius) : dd, seq: seq++ });
         side = -side;
       }
       s += o.rng.float(o.spacing[0], o.spacing[1]);
@@ -85,16 +88,24 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
   };
   for (const e of g.live()) seedEdge(e);
   let added = 0;
-  let fr = frontageWithin(g, o.centre, o.radius);
+  const maxR = o.maxRadius ?? o.radius;
+  let ringR = o.radius;
+  let fr = frontageWithin(g, o.centre, maxR);
   const f = site.frame;
   const inner = { minX: f.minX + 20, minY: f.minY + 20, maxX: f.maxX - 20, maxY: f.maxY - 20 };
-  while (fr < o.frontageTarget && cands.length > 0) {
+  for (;;) {
     checkAbort(o.signal);
+    if (fr >= o.frontageTarget) break;
+    if (heap.size === 0 || heap.peek().d > ringR) {
+      // The ring is exhausted: widen it (rings of increasing radius) and re-seed every live edge.
+      if (ringR >= maxR || pass >= 12) break;
+      ringR = Math.min(maxR, ringR * 1.15);
+      pass++;
+      for (const e of g.live()) seedEdge(e);
+      continue;
+    }
     // Nearest-first (ties by creation order): growth proceeds in rings.
-    let bi = 0;
-    for (let i = 1; i < cands.length; i++) if (cands[i]!.d < cands[bi]!.d || (cands[i]!.d === cands[bi]!.d && cands[i]!.seq < cands[bi]!.seq)) bi = i;
-    const c = cands.splice(bi, 1)[0]!;
-    if (c.d > o.radius) break;
+    const c = heap.pop();
     const host = g.nearestEdge(c.p, 0.6, (e) => e.crossing === undefined);
     if (host === null) continue;
     // Too close to an existing junction on the host?
@@ -132,11 +143,56 @@ function stopAt(path: Vec[], site: Site, obstacles: Obstacles, o: GrowthOptions,
   if (hit !== null) limit = Math.min(limit, hit - o.clearance);
   for (let s = 0; s <= limit; s += 5) {
     const p = pointAt(path, s, cum).pt;
-    if (!(p[0] > inner.minX && p[0] < inner.maxX && p[1] > inner.minY && p[1] < inner.maxY) || dist(p, o.centre) > o.radius
-      || (s > 10 && site.slope(p) > o.maxSlope) || (s > 5 && obstacles.distance(p, o.clearance) < o.clearance)) {
+    if (!(p[0] > inner.minX && p[0] < inner.maxX && p[1] > inner.minY && p[1] < inner.maxY)
+      || dist(p, o.centre) > (o.maxRadius ?? o.radius) || (s > 10 && site.slope(p) > o.maxSlope) || (s > 5 && obstacles.distance(p, o.clearance) < o.clearance)) {
       limit = Math.max(0, s - 5);
       break;
     }
   }
   return limit;
+}
+
+/** Min-heap of spawn candidates by (distance key, creation order). */
+class CandHeap {
+  private a: Cand[] = [];
+  get size(): number {
+    return this.a.length;
+  }
+  private lt(i: number, j: number): boolean {
+    const x = this.a[i]!, y = this.a[j]!;
+    return x.d < y.d || (x.d === y.d && x.seq < y.seq);
+  }
+  peek(): Cand {
+    return this.a[0]!;
+  }
+  push(c: Cand): void {
+    const a = this.a;
+    a.push(c);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (!this.lt(i, p)) break;
+      [a[i], a[p]] = [a[p]!, a[i]!];
+      i = p;
+    }
+  }
+  pop(): Cand {
+    const a = this.a;
+    const top = a[0]!;
+    const last = a.pop()!;
+    if (a.length > 0) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < a.length && this.lt(l, m)) m = l;
+        if (r < a.length && this.lt(r, m)) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m]!, a[i]!];
+        i = m;
+      }
+    }
+    return top;
+  }
 }
