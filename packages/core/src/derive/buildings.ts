@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// deriveBuildings (FR-19, §8.5): a pure function of (settlement seed, lot id, lot geometry, use,
-// density, storeys, frontage edge geometry), drawing from the stream [seed, "buildings", lotId].
-// Lots with buildings: "stored" return their stored Building entities instead.
+// deriveBuildings (FR-19, §8.5; M2 FR-40): a pure function of (settlement seed, lot id, lot geometry,
+// use, density, storeys, frontage edge geometry), drawing from the stream [seed, "buildings", lotId].
+// Lots with buildings: "stored" return their stored Building entities instead; lots under a landmark
+// footprint have none (M2 §6.6). The rules are in rules.ts.
 import type { Id, Polygon, ReadonlyModel } from "../model/types.ts";
 import { streamFor } from "../rng/rng.ts";
-import { placeholderBuildings } from "./placeholder.ts";
 import type { Logger } from "../log.ts";
-import { noopLogger } from "../log.ts";
+import { deriveFootprints } from "./rules.ts";
 
 export interface BuildingShape {
   lot: Id;
@@ -21,6 +21,7 @@ export interface BuildingShape {
 
 /** Building footprints of a lot. Unknown or demolished lots have none. Deterministic. */
 export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?: Logger } = {}): BuildingShape[] {
+  void opts;
   if (!Object.hasOwn(model.lots, lotId)) return [];
   const lot = model.lots[lotId]!;
   if (lot.demolishedBy !== undefined) return [];
@@ -36,15 +37,12 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
         return s;
       });
   }
+  for (const id of Object.keys(model.landmarks)) {
+    const m = model.landmarks[id]!;
+    if (m.lot === lotId && m.footprint !== undefined && m.demolishedBy === undefined) return [];
+  }
   const frontage = Object.hasOwn(model.streetEdges, lot.frontage) ? model.streetEdges[lot.frontage]!.path : [];
   const rng = streamFor(model.seed, "buildings", lotId);
-  return placeholderBuildings(
-    { area: lot.area as Polygon, density: lot.density, frontage: frontage as never },
-    rng,
-    opts.logger ?? noopLogger,
-  ).map((footprint) => {
-    const s: BuildingShape = { lot: lotId, footprint, use: lot.use };
-    if (lot.storeys !== undefined) s.storeys = lot.storeys;
-    return s;
-  });
+  const input = { area: lot.area as Polygon, use: lot.use, density: lot.density, frontage: frontage as never, ...(lot.storeys !== undefined ? { storeys: lot.storeys } : {}) };
+  return deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
 }

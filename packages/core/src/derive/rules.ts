@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Building derivation (M2 FR-40, §6.6; replaces the M1 placeholder). A lot is read in its own frame:
+// the front edge is the lot edge nearest the frontage street, u runs along it and n points into the
+// lot. Narrow town lots get a full-width front building (terraces form along the street) with an
+// optional rear wing; wide lots a detached house set back from the street with an optional
+// outbuilding; agricultural lots a farmstead (house at the frontage, a barn in an L, U, parallel or
+// courtyard layout, 0–2 sheds). Open and yard lots, and lots under a landmark footprint, get none.
+// Every footprint lies inside its lot (touching allowed), footprints do not overlap, each is ≥ 12 m²,
+// and all coordinates are on the 0.1 m grid.
+import { dist, isCCW, polygonArea } from "../geom/basic.ts";
+import { distPointSegment, isSimpleRing, pointInPolygon, pointOnRingBoundary, polygonEdges, polygonsOverlap, segmentsCrossProperly } from "../geom/predicates.ts";
+import { qVec } from "../geom/quantize.ts";
+import type { Polygon, Vec } from "../geom/types.ts";
+import type { Rng } from "../rng/rng.ts";
+
+export interface DeriveInput {
+  area: Polygon;
+  use: string;
+  density: number;
+  storeys?: number;
+  /** The frontage street edge's polyline. */
+  frontage: readonly Vec[];
+}
+
+export interface Footprint {
+  footprint: Polygon;
+  storeys: number;
+  use: string;
+}
+
+/** Minimum footprint area (m², §6.6). */
+export const MIN_FOOTPRINT_M2 = 12;
+/** Lots narrower than this get a terraced front building (§6.6). */
+export const NARROW_LOT_M = 14;
+
+const NO_BUILDINGS = new Set(["open", "yard"]);
+
+interface Frame {
+  o: Vec; // front edge start
+  u: Vec; // along the frontage
+  n: Vec; // into the lot
+  width: number; // front edge length
+  depth: number; // max extent along n
+}
+
+const at = (f: Frame, s: number, t: number): Vec => [f.o[0] + f.u[0] * s + f.n[0] * t, f.o[1] + f.u[1] * s + f.n[1] * t];
+
+function frameOf(lot: Polygon, frontage: readonly Vec[]): Frame | null {
+  const ring = lot.outer;
+  const n = ring.length;
+  if (n < 3) return null;
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % n]!;
+    if (dist(a, b) < 2) continue;
+    const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let d = Infinity;
+    for (let k = 1; k < frontage.length; k++) d = Math.min(d, distPointSegment(m, frontage[k - 1]!, frontage[k]!));
+    if (frontage.length < 2) d = -dist(a, b); // no street: use the longest edge
+    if (d < bestD - 1e-9) { bestD = d; best = i; }
+  }
+  const a = ring[best]!, b = ring[(best + 1) % n]!;
+  const L = dist(a, b);
+  if (L < 2) return null;
+  const u: Vec = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const sg = isCCW(ring) ? 1 : -1;
+  const nIn: Vec = [-u[1] * sg, u[0] * sg];
+  let depth = 0;
+  for (const v of ring) depth = Math.max(depth, (v[0] - a[0]) * nIn[0] + (v[1] - a[1]) * nIn[1]);
+  return { o: a, u, n: nIn, width: L, depth };
+}
+
+const onOrIn = (v: Vec, lot: Polygon): boolean => pointInPolygon(v, lot) || [lot.outer, ...(lot.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
+
+/** The ring lies inside the lot (touching allowed). */
+export function insideLot(ring: readonly Vec[], lot: Polygon): boolean {
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    if (!onOrIn(a, lot) || !onOrIn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], lot)) return false;
+    for (const [c, d] of polygonEdges(lot)) if (segmentsCrossProperly(a, b, c, d)) return false;
+  }
+  return true;
+}
+
+/** A quantized CCW rectangle [s0, s1] × [t0, t1] in the lot frame, or null if degenerate. */
+function rect(f: Frame, s0: number, s1: number, t0: number, t1: number): Vec[] | null {
+  const r = [at(f, s0, t0), at(f, s1, t0), at(f, s1, t1), at(f, s0, t1)].map(qVec);
+  const ring = isCCW(r) ? r : r.reverse();
+  return isSimpleRing(ring) ? ring : null;
+}
+
+/** The lot clipped to the strip 0 ≤ t ≤ d (Sutherland–Hodgman with one half-plane), quantized. */
+function frontPart(lot: Polygon, f: Frame, d: number): Vec[] | null {
+  if ((lot.holes ?? []).length > 0) return null;
+  const tOf = (p: Vec): number => (p[0] - f.o[0]) * f.n[0] + (p[1] - f.o[1]) * f.n[1];
+  const pts: Vec[] = [];
+  const r = lot.outer;
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i]!, q = r[(i + 1) % r.length]!;
+    const tp = tOf(p) - d, tq = tOf(q) - d;
+    if (tp <= 0) pts.push(p);
+    if ((tp <= 0) !== (tq <= 0)) {
+      const k = tp / (tp - tq);
+      pts.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+    }
+  }
+  // Quantize; a vertex rounded out of the lot moves to the nearest grid point inside it.
+  const out: Vec[] = [];
+  for (const p of pts) {
+    let v = qVec(p);
+    if (!onOrIn(v, lot)) {
+      let best: Vec | null = null;
+      for (const dx of [-0.1, 0, 0.1]) for (const dy of [-0.1, 0, 0.1]) {
+        const w = qVec([v[0] + dx, v[1] + dy]);
+        if (onOrIn(w, lot) && (best === null || dist(w, p) < dist(best, p))) best = w;
+      }
+      if (best === null) return null;
+      v = best;
+    }
+    const l = out[out.length - 1];
+    if (l === undefined || l[0] !== v[0] || l[1] !== v[1]) out.push(v);
+  }
+  while (out.length > 1 && out[0]![0] === out[out.length - 1]![0] && out[0]![1] === out[out.length - 1]![1]) out.pop();
+  if (out.length < 3) return null;
+  const ring = isCCW(out) ? out : out.reverse();
+  return isSimpleRing(ring) ? ring : null;
+}
+
+/** Derives the footprints of one lot. Pure: same input and stream → same output. */
+export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
+  if (NO_BUILDINGS.has(lot.use)) return [];
+  const f = frameOf(lot.area, lot.frontage);
+  if (f === null) return [];
+  const farm = lot.use === "agricultural";
+  const storeys = lot.storeys ?? (farm ? 1 : 2);
+  const out: Footprint[] = [];
+  const placed: Polygon[] = [];
+  const accept = (ring: Vec[] | null, st: number, use: string): boolean => {
+    if (ring === null) return false;
+    const p: Polygon = { outer: ring };
+    if (polygonArea(p) < MIN_FOOTPRINT_M2 || !insideLot(ring, lot.area)) return false;
+    if (placed.some((o) => polygonsOverlap(o, p))) return false;
+    placed.push(p);
+    out.push({ footprint: p, storeys: st, use });
+    return true;
+  };
+  /** Tries a rectangle, shrinking it toward its anchor up to 4 times. */
+  const tryRect = (s0: number, w: number, t0: number, d: number, st: number, use: string, centred = true): boolean => {
+    for (let k = 0; k < 5; k++) {
+      const ww = w * 0.85 ** k, dd = d * 0.85 ** k;
+      const ss = centred ? s0 + (w - ww) / 2 : s0;
+      if (accept(rect(f, ss, ss + ww, t0, t0 + dd), st, use)) return true;
+    }
+    return false;
+  };
+  const W = f.width;
+  const D = f.depth;
+  if (farm) {
+    // Farmstead: house at the frontage, barn by layout, 0–2 sheds.
+    const layouts = polygonArea(lot.area) >= 1500 ? ["L", "U", "parallel", "courtyard"] : ["L", "U", "parallel"];
+    const layout = rng.pick(layouts);
+    const setback = rng.float(1, 3);
+    const hw = Math.min(W - 4, rng.float(9, 14));
+    const hd = Math.min(D * 0.3, rng.float(7, 10));
+    const hs = rng.float(2, Math.max(2, W - hw - 2));
+    if (hw > 3) tryRect(hs, hw, setback, hd, storeys, "residential");
+    const back = setback + hd + rng.float(5, 10);
+    const bw = rng.float(7, 10);
+    const bl = Math.min(D - back - 2, rng.float(14, 22));
+    const side = rng.chance(0.5);
+    if (layout === "parallel" || layout === "courtyard") {
+      const pw = Math.min(W - 4, rng.float(12, 20));
+      const pd = Math.min(D - back - 2, rng.float(8, 12));
+      if (pw > 4 && pd > 3) tryRect((W - pw) / 2, pw, back, pd, 1, "agricultural");
+    }
+    if (layout === "L" || layout === "U" || layout === "courtyard") {
+      const s = side ? 2 : W - 2 - bw;
+      if (bl > 4 && bw < W - 4) tryRect(s, bw, setback + hd + 2, bl, 1, "agricultural", false);
+    }
+    if (layout === "U") {
+      const s = side ? W - 2 - bw : 2;
+      if (bl > 4 && 2 * bw < W - 6) tryRect(s, bw, setback + hd + 2, bl, 1, "agricultural", false);
+    }
+    const sheds = rng.int(0, 2);
+    for (let k = 0; k < sheds; k++) {
+      const sw = rng.float(4, 6), sd = rng.float(4, 6);
+      tryRect(rng.float(1, Math.max(1, W - sw - 1)), sw, rng.float(back, Math.max(back, D - sd - 2)), sd, 1, "agricultural", false);
+    }
+    return out;
+  }
+  if (W < NARROW_LOT_M) {
+    // Terraced front building across the full lot width, with an optional rear wing.
+    const d = Math.min(0.5 * D, rng.float(10, 16));
+    const ring = frontPart(lot.area, f, d);
+    if (!accept(ring, storeys, lot.use)) tryRect(0.5, W - 1, 0.5, d - 0.5, storeys, lot.use);
+    if (rng.chance(0.4)) {
+      const ww = W * rng.float(0.4, 0.6);
+      const wd = Math.min(D - d - 2, rng.float(6, 12));
+      const left = rng.chance(0.5);
+      if (wd > 3) tryRect(left ? 0.3 : W - ww - 0.3, ww, d + 0.2, wd, Math.max(1, storeys - 1), lot.use, false);
+    }
+    return out;
+  }
+  // Detached house set back from the frontage, optional outbuilding behind it.
+  const setback = rng.float(2, 6);
+  const hw = Math.min(W - 4, rng.float(8, 14));
+  const hd = Math.min(D - setback - 2, rng.float(8, 12));
+  if (hw > 3 && hd > 3) tryRect(rng.float(2, Math.max(2, W - hw - 2)), hw, setback, hd, storeys, lot.use);
+  if (rng.chance(0.5)) {
+    const ow = rng.float(4, 6), od = rng.float(4, 8);
+    const t0 = setback + hd + rng.float(3, 6);
+    if (t0 + od < D - 1) tryRect(rng.float(1, Math.max(1, W - ow - 1)), ow, t0, od, 1, "outbuilding", false);
+  }
+  return out;
+}

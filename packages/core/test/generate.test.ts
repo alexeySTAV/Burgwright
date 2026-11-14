@@ -199,22 +199,12 @@ test("createRegistries() is empty and isolated (amendment 1 C6)", () => {
   assert.equal("entity" in e, false);
 });
 
-test("deriveBuildings logs the placeholder WARNING once, through the caller's logger only (C5)", () => {
+test("deriveBuildings logs nothing: the M1 placeholder (and its WARNING) is gone (M2 FR-40)", () => {
   const m = hamlet("s1", false);
   const warnings: string[] = [];
   const logger = { debug() {}, info() {}, error() {}, warn: (msg: string) => warnings.push(msg) };
-  const orig = console.warn;
-  let consoleCalls = 0;
-  console.warn = () => void consoleCalls++;
-  try {
-    for (const id of Object.keys(m.lots)) deriveBuildings(m, id, { logger });
-    for (const id of Object.keys(m.lots)) deriveBuildings(m, id);
-  } finally {
-    console.warn = orig;
-  }
-  assert.equal(consoleCalls, 0, "no console output");
-  assert.equal(warnings.length, 1, "once per process");
-  assert.match(warnings[0]!, /placeholder derivation \(M1 stub/);
+  for (const id of Object.keys(m.lots)) deriveBuildings(m, id, { logger });
+  assert.deepEqual(warnings, []);
 });
 
 test("register* functions take an optional registries argument (amendment 3 C2)", async () => {

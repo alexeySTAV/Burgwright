@@ -36,7 +36,7 @@ test("crossing type follows the rule table", () => {
 
 /** Test-only strategy: market at the driest central point, approaches, blocks, lots. */
 const testShared: LayerStrategy = {
-  id: "test.shared", version: 1, kind: "village",
+  id: "m2fixture.shared", version: 1, kind: "village",
   params: { population: { type: "number", doc: "P" }, approaches: { type: "number", doc: "n" } },
   generate(ctx) {
     const p = ctx.layer.params as { population: number; approaches: number };
@@ -67,7 +67,7 @@ function registries(): Registries {
   registerStrategy(testShared, copy);
   registerPreset({ id: "test-shared", summary: "t", frame: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 }, layers: [
     { id: "base", kind: "base", strategy: "base.water", params: {} },
-    { id: "village", kind: "village", strategy: "test.shared", params: { population: 300, approaches: 3 } },
+    { id: "village", kind: "village", strategy: "m2fixture.shared", params: { population: 300, approaches: 3 } },
   ] }, copy);
   reg = copy;
   return copy;

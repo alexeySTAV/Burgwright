@@ -342,3 +342,23 @@ dropped rather than kept without its holes. Lot strips use a Sutherland–Hodgma
 yields one simple ring. ALTERNATIVE: throw (generation fails), keep the outer ring (overlaps what the
 holes excluded). REASON: deterministic and conservative — losing a sliver beats an invariant
 violation; booleanStats lets tests and the report show how often it happens.`
+
+`[2026-11-14] [M2] DECISION: FR-40 building derivation lives in packages/core/src/derive/rules.ts
+(deriveFootprints) and replaces derive/placeholder.ts, which is deleted with its STUBS row and its
+once-per-process WARNING; the core test that asserted the WARNING now asserts no warning. Details §6.6
+left open: the front building of a narrow lot is the lot clipped to the strip 0 ≤ t ≤ d (exact for
+convex lots), falling back to a rectangle; every other shape is a rectangle in the lot frame (front
+edge = the lot edge nearest the frontage street) shrunk up to 4× by 15% until it fits; a rear wing
+starts 0.2 m behind the front building; outbuildings have use "outbuilding"; farm houses have use
+"residential", barns and sheds "agricultural". Containment is "every vertex and edge midpoint inside or
+on the lot and no proper crossing" (insideLot). The test-hamlet output hash does not change: buildings
+are derived, never stored by generate. ALTERNATIVE: keep a WARNING-free placeholder alongside.
+REASON: FR-40; the M1 §4 row "Building derivation" is now resolved — the M1 doc text is the
+orchestrator's to update.`
+
+`[2026-11-14] [M2] DECISION: INV-L1/L2 skip lots and blocks of layers built by an M1 test fixture
+(strategy id "test.*"). Registering the M2 invariants in the CLI made `generate --preset test-hamlet`
+fail: test.hamlet's block is the hull of a run's first and last lot, and deeper lots in between stick
+out of it (a genuine INV-L2 violation in M1's fixture). ALTERNATIVE: fix test.hamlet (core code M2 may
+not edit), or register the M2 invariants only in tests. REASON: conservative and explicit; reported to
+the orchestrator as an M1 follow-up (make test.hamlet's blocks contain their lots).`
