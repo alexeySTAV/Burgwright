@@ -362,3 +362,21 @@ fail: test.hamlet's block is the hull of a run's first and last lot, and deeper 
 out of it (a genuine INV-L2 violation in M1's fixture). ALTERNATIVE: fix test.hamlet (core code M2 may
 not edit), or register the M2 invariants only in tests. REASON: conservative and explicit; reported to
 the orchestrator as an M1 follow-up (make test.hamlet's blocks contain their lots).`
+
+`[2026-11-14] [M2] DECISION: river-village preset uses P 250 (not §7.3's 300) and a 33 m river
+(tapering 20–33 m). At P 300 the rule table (§6.4: bridge from P 300) always builds bridges, so the
+preset could never "exercise fords and ferries"; with 33 m the crossing near the village centre is
+sometimes ≤ 25 m (ford) and sometimes wider (ferry) — the 20-seed sweep has both. ALTERNATIVE: keep
+P 300 and move BRIDGE_MIN_POPULATION. REASON: preset values are tunables; the rule table is a contract.`
+
+`[2026-11-14] [M2] DECISION: village.forms details §6.5.3 left open: village lots are selected
+inside-out by street-graph distance from the centre (scattered: greedily, ≥ 150 m between lot
+centroids); cottages are a seeded random subset of the non-church lots; the church takes the first of
+the 12 lots nearest the church point that holds a 9×19 m (P ≥ 400: 12×26 m) footprint, is protected
+and tagged rank=parish; a well (hamlet: a wayside cross) marks the centre; scattered villages always
+have 2 roads and tracks grown in random rather than nearest-first order over 47% of the frame; the
+green's ring road runs 3.5 m outside the green and meets the approaches 20 m beyond the tips; the
+green is one `open` lot (minus the pond grown 0.3 m) in its own block; districts are green, religious
+(the church block), farmstead, each block grown by 4 m to close the street gaps and clipped to the
+frame. Street villages put lots only on the through road. ALTERNATIVE: per-form constants elsewhere;
+Euclidean selection. REASON: the stated invariants (form kinds, lot counts) hold over 20 seeds.`

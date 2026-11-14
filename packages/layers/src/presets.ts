@@ -14,8 +14,31 @@ export const PRESET_M2_SMOKE: Preset = {
   layers: [{ id: "base", kind: "base", strategy: "base.water", params: { relief: "flat" } }],
 };
 
+const ERA = { from: 1100, to: 1800 };
+const base = (params: object = {}) => ({ id: "base", kind: "base", strategy: "base.water", params: params as never, era: ERA });
+const village = (params: object) => ({ id: "village", kind: "village", strategy: "village.forms", params: params as never, era: ERA });
+
+export const PRESET_HAMLET: Preset = {
+  id: "hamlet",
+  summary: "Hamlet (800 × 800 m): a few farmsteads at a crossroads, P 25",
+  frame: square(800),
+  layers: [base(), village({ population: 25, form: "hamlet" })],
+};
+export const PRESET_VILLAGE: Preset = {
+  id: "village",
+  summary: "Village (1 600 × 1 600 m), form auto, P 300",
+  frame: square(1600),
+  layers: [base(), village({ population: 300, form: "auto" })],
+};
+export const PRESET_RIVER_VILLAGE: Preset = {
+  id: "river-village",
+  summary: "River village (1 600 × 1 600 m): one 20–33 m river, form auto, P 250 — crossings are fords or ferries",
+  frame: square(1600),
+  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 33 }] }), village({ population: 250, form: "auto" })],
+};
+
 // Reserved layer kind "fields" (M2 FR-61, §11): farmland becomes its own layer between base and
 // village/town, e.g. { id: "fields", kind: "fields", strategy: "fields.<name>", params: {} }.
 // Not generated in M2; villages already leave the land outside their lots free.
 
-export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE];
+export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE];
