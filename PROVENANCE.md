@@ -60,3 +60,5 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/geom2/delaunay.ts` | ref:bowyer-watson, ref:lloyd | Bowyer–Watson insertion; Voronoi cells as bisector half-plane intersections; Lloyd relaxation. Written fresh. |
 | `packages/layers/src/water/base-water.ts` | ref:midpoint-displacement, ref:value-noise | Coastline by recursive midpoint displacement of offsets; meanders and relief from value noise. Written fresh. |
 | `packages/layers/src/size/` | mapwright | Population → lot counts → built area, as in mapwright's size presets; constants and rules are M2's own (§8.2). Written fresh. |
+| `packages/layers/src/shared/approach.ts` | ref:astar | A* approach roads over the terrain grid; written fresh. |
+| `packages/layers/src/shared/lots.ts` | MapGenerator | Block → lot subdivision by strips along the frontage (idea only; LGPL-3.0-only upstream, no code read into this file). Written fresh. |

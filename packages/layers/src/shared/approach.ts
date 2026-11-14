@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: idea — ref:astar
+//
+// Approach routing (M2 FR-30, §6.3): entry points on non-sea frame edges at least 60° apart (seen from
+// the frame centre), routed by A* over the terrain grid (cost = length × (1 + 40·slope²)) to a target
+// node, crossing rivers only at sites chosen by crossings.ts. Paths are simplified (RDP 2 m), smoothed
+// (2 Chaikin passes) and re-checked against water; a later route that meets the network merges there.
+import type { Rng, WaterBody } from "@burgwright/core";
+import { dist } from "@burgwright/core/geom";
+import type { Vec } from "@burgwright/core/geom";
+import { atan2 } from "@burgwright/core/math";
+import { astar } from "../geom2/astar.ts";
+import { chaikin } from "../geom2/chaikin.ts";
+import { SegmentIndex } from "../geom2/segindex.ts";
+import { rdp } from "../geom2/simplify.ts";
+import { angleDiff, arcLengths, closestOnPolyline, slice } from "../geom2/util.ts";
+import { fail } from "../robust.ts";
+import type { AttemptFailure } from "../robust.ts";
+import { bridgeCap } from "../tuning.ts";
+import { nodePos } from "../water/terrain.ts";
+import { chooseSite, crossingParam, crossingType, sideOf } from "./crossings.ts";
+import type { CrossingSite, CrossingType } from "./crossings.ts";
+import { CLASS_WIDTH, StreetGraph } from "./graph.ts";
+import type { Obstacles } from "./obstacles.ts";
+import type { Site } from "./site.ts";
+
+export interface CrossingRecord {
+  site: CrossingSite;
+  type: CrossingType;
+  edge: number;
+  nodes: [number, number];
+}
+
+export interface ApproachOptions {
+  count: number;
+  population: number;
+  /** Graph node every route ends at (the market or a plaza perimeter node). */
+  target: number;
+  reserved: Obstacles;
+  /** Radius around the target inside which parallel roads are discouraged. */
+  builtRadius: number;
+  rng: Rng;
+}
+
+export interface ApproachResult {
+  entries: Vec[];
+  crossings: CrossingRecord[];
+  routes: number[][];
+}
+
+/** Default number of approaches (§6.3): 2 (+2 for a hub) + 1 per river, at most 6. */
+export const defaultApproaches = (rivers: number, hub = false): number => Math.min(6, 2 + (hub ? 2 : 0) + rivers);
+
+/** Entry points on the frame boundary, ≥ 60° apart as seen from the frame centre, away from water. */
+export function chooseEntries(site: Site, count: number, rng: Rng): Vec[] {
+  const f = site.frame;
+  const step = Math.max(10, site.grid.cellM * 2);
+  const cands: { p: Vec; a: number }[] = [];
+  const push = (p: Vec): void => {
+    if (site.waterDist(p, 40) < 40) return;
+    cands.push({ p, a: atan2(p[1] - site.centre[1], p[0] - site.centre[0]) });
+  };
+  const m = Math.max(30, site.side * 0.05);
+  for (let x = f.minX + m; x <= f.maxX - m; x += step) { push([x, f.minY]); push([x, f.maxY]); }
+  for (let y = f.minY + m; y <= f.maxY - m; y += step) { push([f.minX, y]); push([f.maxX, y]); }
+  if (cands.length === 0) return [];
+  const chosen: { p: Vec; a: number }[] = [];
+  const minSep = Math.PI / 3;
+  const theta0 = rng.float(0, 2 * Math.PI);
+  const jitter = Math.max(0, Math.min(Math.PI / 12, (2 * Math.PI / count - minSep) / 2));
+  for (let k = 0; k < count; k++) {
+    const want = theta0 + (2 * Math.PI * k) / count + rng.float(-jitter, jitter);
+    let best: { p: Vec; a: number } | null = null;
+    let bestD = Infinity;
+    for (const c of cands) {
+      if (chosen.some((o) => angleDiff(o.a, c.a) < minSep - 1e-9)) continue;
+      const d = angleDiff(c.a, want);
+      if (d < bestD - 1e-12) { bestD = d; best = c; }
+    }
+    if (best !== null) chosen.push(best);
+  }
+  return chosen.sort((x, y) => x.a - y.a).map((c) => c.p);
+}
+
+export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Vec[], opts: ApproachOptions): ApproachResult | AttemptFailure {
+  const crossings: CrossingRecord[] = [];
+  const routes: number[][] = [];
+  const cap = bridgeCap(opts.population);
+  const target = g.nodes[opts.target]!.at;
+  const roads = new SegmentIndex(Math.max(30, site.grid.cellM * 2));
+  for (const e of g.live()) roads.addPolyline(e.path);
+  for (let k = 0; k < entries.length; k++) {
+    const entry = entries[k]!;
+    const route: number[] = [];
+    // Rivers between the entry and the target, ordered from the entry.
+    const rivers = site.water.crossedBy([entry, target]).filter((w) => w.type === "river" && w.centreline !== undefined);
+    const ordered = rivers
+      .map((w) => ({ w, d: dist(entry, closestOnPolyline(entry, w.centreline as Vec[]).pt) }))
+      .sort((a, b) => a.d - b.d || (a.w.id < b.w.id ? -1 : 1));
+    const legs: { to: Vec; crossing: CrossingRecord | null }[] = [];
+    let cur = entry;
+    for (const { w } of ordered) {
+      const rec = crossingFor(g, site, w, cur, target, crossings, cap, opts);
+      if (rec === null) return fail(`no crossing site on ${w.id} for approach ${k}`);
+      const near = sideOf(w, rec.site.ends[0]) === sideOf(w, cur) ? 0 : 1;
+      legs.push({ to: rec.site.ends[near], crossing: rec });
+      cur = rec.site.ends[1 - near]!;
+    }
+    legs.push({ to: target, crossing: null });
+    let from = g.node(entry, "frameEdge");
+    let pos = entry;
+    for (const leg of legs) {
+      const path = routeLeg(site, pos, leg.to, opts.reserved, roads, target, opts.builtRadius);
+      if (path === null) return fail(`approach ${k} finds no dry path`);
+      const endNode = leg.crossing === null ? opts.target : leg.crossing.nodes[leg.crossing.site.ends[0] === leg.to ? 0 : 1];
+      const eid = g.grow(from, path, { cls: "highway", role: "approach", depth: 0, route: k }, 1, 1);
+      if (eid === null) break;
+      route.push(eid);
+      const e = g.edges[eid]!;
+      roads.addPolyline(e.path);
+      if (e.b !== endNode) break; // merged into an earlier route
+      if (leg.crossing === null) break;
+      route.push(leg.crossing.edge);
+      const far = leg.crossing.nodes[leg.crossing.site.ends[0] === leg.to ? 1 : 0];
+      from = far;
+      pos = g.nodes[far]!.at;
+    }
+    routes.push(route);
+  }
+  return { entries: [...entries], crossings, routes };
+}
+
+/** An existing crossing of this river is reused when it is near or the bridge cap is reached. */
+function crossingFor(g: StreetGraph, site: Site, w: WaterBody, from: Vec, target: Vec, crossings: CrossingRecord[], cap: number, opts: ApproachOptions): CrossingRecord | null {
+  const s0 = crossingParam(w, from, target);
+  const existing = crossings.filter((c) => c.site.over === w.id);
+  const bridges = crossings.filter((c) => c.type === "bridge").length;
+  const search = 3 * (w.widthM ?? 30) + 150;
+  const near = existing.find((c) => Math.abs(c.site.s - s0) < 2 * search);
+  if (near !== undefined) return near;
+  const cs = chooseSite(site, w, s0, target);
+  if (cs === null) return existing[0] ?? null;
+  let type = crossingType(opts.population, cs.widthM, w.type);
+  if (type === "bridge" && bridges >= cap) {
+    if (existing.length > 0) return existing[0]!;
+    type = crossingType(0, cs.widthM, w.type); // ford or ferry when the bridge cap is used up
+  }
+  const nodeType = type === "bridge" ? "bridgeHead" : "landing";
+  const n0 = g.node(cs.ends[0], nodeType);
+  const n1 = g.node(cs.ends[1], nodeType);
+  const eid = g.edge(n0, n1, [cs.ends[0], cs.ends[1]], { cls: "highway", role: "crossing", depth: 0, crossing: { type, over: w.id } });
+  if (eid === null) return null;
+  const rec: CrossingRecord = { site: { ...cs, ends: [g.nodes[n0]!.at, g.nodes[n1]!.at] }, type, edge: eid, nodes: [n0, n1] };
+  crossings.push(rec);
+  return rec;
+}
+
+/** A* leg from p to q over the terrain grid; null if no dry path exists. */
+export function routeLeg(site: Site, p: Vec, q: Vec, reserved: Obstacles, roads: SegmentIndex | null, centre: Vec, builtRadius: number): Vec[] | null {
+  const g = site.grid;
+  const free = (i: number): boolean => site.blocked[i] === 0 && !reserved.contains(nodePos(g, i));
+  const dry = (a: Vec, b: Vec): boolean => site.water.crossedBy([a, b]).length === 0 && reserved.firstHit([a, b]) === null;
+  const snap = (x: Vec): number | null => {
+    const cx = Math.round((x[0] - g.ox) / g.cellM), cy = Math.round((x[1] - g.oy) / g.cellM);
+    const c: { i: number; d: number }[] = [];
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= g.cols || ny >= g.rows) continue;
+      const i = ny * g.cols + nx;
+      if (free(i)) c.push({ i, d: dist(nodePos(g, i), x) });
+    }
+    c.sort((a, b) => a.d - b.d || a.i - b.i);
+    for (const { i } of c) if (dry(x, nodePos(g, i))) return i;
+    return null;
+  };
+  const s = snap(p), t = snap(q);
+  if (s === null || t === null) return null;
+  const goal = nodePos(g, t);
+  const H = site.terrain.heights;
+  const near = (i: number): boolean => roads !== null && dist(nodePos(g, i), centre) < builtRadius && roads.nearest(nodePos(g, i), 2 * g.cellM) < 2 * g.cellM;
+  const path = astar({
+    cols: g.cols, rows: g.rows,
+    cost: (a, b) => {
+      if (!free(b)) return Infinity;
+      const pa = nodePos(g, a), pb = nodePos(g, b);
+      const L = dist(pa, pb);
+      const sl = (H[b]! - H[a]!) / L;
+      return L * (1 + 40 * sl * sl) * (near(b) ? 3 : 1);
+    },
+    heuristic: (a) => dist(nodePos(g, a), goal),
+  }, s, t);
+  if (path === null) return null;
+  const raw: Vec[] = [p, ...path.map((i) => nodePos(g, i)), q];
+  for (const cand of [chaikin(rdp(raw, 2), 2), rdp(raw, 2), raw]) {
+    let ok = true;
+    for (let i = 1; i < cand.length && ok; i++) if (!dry(cand[i - 1]!, cand[i]!)) ok = false;
+    if (ok) return cand;
+  }
+  return null;
+}
+
+/**
+ * Approach edges are highways outside the built area and streets inside it (§6.3): splits approach
+ * and crossing edges where they cross the circle of radius R around c.
+ */
+export function classifyByRadius(g: StreetGraph, c: Vec, R: number): void {
+  const f = (p: Vec): number => dist(p, c) - R;
+  for (let guard = 0; guard < 10_000; guard++) {
+    let did = false;
+    for (const e of g.live()) {
+      if (e.role !== "approach") continue;
+      const cum = arcLengths(e.path);
+      const total = cum[cum.length - 1]!;
+      const at = (s: number): Vec => slice(e.path, 0, Math.max(0.001, Math.min(total, s)), cum).at(-1)!;
+      let prevS = 0;
+      let prevF = f(e.path[0]!);
+      for (let s = Math.min(2, total); ; s = Math.min(total, s + 2)) {
+        const fs = f(at(s));
+        if (prevF * fs < 0 && Math.abs(prevF) > 0.2 && Math.abs(fs) > 0.2) {
+          let lo = prevS, hi = s;
+          for (let k = 0; k < 30; k++) {
+            const m = (lo + hi) / 2;
+            if (f(at(m)) * prevF > 0) lo = m; else hi = m;
+          }
+          const cut = (lo + hi) / 2;
+          if (cut > 0.6 && cut < total - 0.6) {
+            g.split(e.id, cut);
+            did = true;
+          }
+          break;
+        }
+        prevS = s;
+        prevF = fs;
+        if (s >= total) break;
+      }
+      if (did) break;
+    }
+    if (!did) break;
+  }
+  for (const e of g.live()) {
+    if (e.role !== "approach" && e.role !== "crossing") continue;
+    const mid = slice(e.path, 0, arcLengths(e.path).at(-1)! / 2).at(-1)!;
+    const inside = dist(mid, c) < R;
+    e.cls = inside ? "street" : "highway";
+    e.width = CLASS_WIDTH[e.cls];
+    if (inside && e.role === "approach") e.role = "main";
+  }
+}

@@ -322,3 +322,23 @@ era and Layer.era comes from the preset (M1 §7.3). planSettlement validates `er
 `notes` as recorded only; M2 presets carry era { from: 1100, to: 1800 }. ALTERNATIVE: an `era` strategy
 param that is echoed but changes nothing; a preset per era. REASON: FR-39's "overridable" needs an M1
 contract change (GenerateInput.era or per-layer overrides) — reported to the orchestrator.`
+
+`[2026-11-14] [M2] DECISION: Blocks are computed as (land within lot depth of the streets) − (street
+carriageways) − (water grown 0.3 m) − (reserved sites, wall strips), each resulting polygon a block;
+lots are strips cut perpendicular to "frontage runs" (block-boundary stretches lying along one street's
+carriageway edge, turning < 35°), stopping 0.1 m short of each cut line; vertices that rounding pushes
+out of the block are snapped to a grid point inside (else the lot is shrunk 0.15 m, else skipped);
+corner lots overlapping another run's lot are shrunk 0.15 m; remainder pieces touching a street become
+`yard` lots only in blocks with ≥ 15% uncovered area. ALTERNATIVE: planar-face extraction plus inward
+offsets; a grown-neighbour subtraction for every lot. REASON: robust with one boolean library;
+the 0.1–0.15 m gaps make INV-L1/L2 hold by construction instead of by tolerance, and the grown
+subtraction cost ~10× more time.`
+
+`[2026-11-14] [M2] DECISION: geom2/boolean.ts hardening for polygon-clipping 0.15.7's known failures
+("Unable to complete output ring", null-segment errors) on near-degenerate input: retry on snap grids
+1e-4, 1e-3, 1e-2, 0.05 m; then a divide-and-conquer union (a polygon whose own step fails is dropped
+and counted in booleanStats.dropped); a result piece with holes that is not simple after rounding is
+dropped rather than kept without its holes. Lot strips use a Sutherland–Hodgman fast path when it
+yields one simple ring. ALTERNATIVE: throw (generation fails), keep the outer ring (overlaps what the
+holes excluded). REASON: deterministic and conservative — losing a sliver beats an invariant
+violation; booleanStats lets tests and the report show how often it happens.`

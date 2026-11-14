@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// The working street graph shared by the M2 strategies: quantized nodes, polyline edges whose paths
+// start and end exactly at their nodes (INV-08), a spatial index over edge segments, planar insertion
+// (stop at the first hit, snapping, splitting), and emission as core entities.
+import type { IdAllocator, StreetClass, StreetEdge, StreetNode, StreetNodeType } from "@burgwright/core";
+import { SpatialGrid, dist, q, qVec } from "@burgwright/core/geom";
+import type { Rect, Vec } from "@burgwright/core/geom";
+import { arcLengths, closestOnPolyline, closestOnSegment, segIntersect, slice } from "../geom2/util.ts";
+
+/** Carriageway widths by class (m). [VERIFY] */
+export const CLASS_WIDTH: Readonly<Record<StreetClass, number>> = {
+  path: 2.5, lane: 4, street: 6, avenue: 10, boulevard: 16, highway: 7, quay: 8,
+};
+export const CLASS_RANK: Readonly<Record<StreetClass, number>> = { path: 0, lane: 1, street: 2, quay: 2, highway: 3, avenue: 3, boulevard: 4 };
+
+export type EdgeRole = "approach" | "main" | "growth" | "quay" | "plaza" | "crossing" | "lane" | "village" | "track";
+
+export interface GNode {
+  id: number;
+  at: Vec;
+  type?: StreetNodeType;
+}
+export interface GEdge {
+  id: number;
+  a: number;
+  b: number;
+  path: Vec[];
+  cls: StreetClass;
+  width: number;
+  name?: string;
+  crossing?: { type: "bridge" | "ford" | "ferry"; over: string };
+  role: EdgeRole;
+  depth: number;
+  alive: boolean;
+  /** Approach index this edge belongs to (approach/main roles), for naming and pruning. */
+  route?: number;
+}
+
+const key = (p: Vec): string => `${p[0]},${p[1]}`;
+
+export class StreetGraph {
+  readonly nodes: GNode[] = [];
+  readonly edges: GEdge[] = [];
+  private readonly at = new Map<string, number>();
+  private readonly grid = new SpatialGrid(60);
+  private readonly nodeGrid = new SpatialGrid(60);
+
+  node(p: Vec, type?: StreetNodeType): number {
+    const qp = qVec(p);
+    const k = key(qp);
+    const found = this.at.get(k);
+    if (found !== undefined) {
+      if (type !== undefined && this.nodes[found]!.type === undefined) this.nodes[found]!.type = type;
+      return found;
+    }
+    const id = this.nodes.length;
+    this.nodes.push(type !== undefined ? { id, at: qp, type } : { id, at: qp });
+    this.at.set(k, id);
+    this.nodeGrid.insert(String(id).padStart(7, "0"), { minX: qp[0], minY: qp[1], maxX: qp[0], maxY: qp[1] });
+    return id;
+  }
+
+  edge(a: number, b: number, path: readonly Vec[], props: Omit<GEdge, "id" | "a" | "b" | "path" | "alive" | "width"> & { width?: number }): number | null {
+    const pts = cleanPath([this.nodes[a]!.at, ...path.slice(1, -1).map(qVec), this.nodes[b]!.at]);
+    if (a === b || pts.length < 2) return null;
+    const id = this.edges.length;
+    const e: GEdge = { id, a, b, path: pts, cls: props.cls, width: props.width ?? CLASS_WIDTH[props.cls], role: props.role, depth: props.depth, alive: true };
+    if (props.name !== undefined) e.name = props.name;
+    if (props.crossing !== undefined) e.crossing = props.crossing;
+    if (props.route !== undefined) e.route = props.route;
+    this.edges.push(e);
+    this.index(e);
+    return id;
+  }
+
+  private index(e: GEdge): void {
+    for (let i = 1; i < e.path.length; i++) {
+      const p = e.path[i - 1]!, r = e.path[i]!;
+      this.grid.insert(`${String(e.id).padStart(7, "0")}:${i}`, { minX: Math.min(p[0], r[0]), minY: Math.min(p[1], r[1]), maxX: Math.max(p[0], r[0]), maxY: Math.max(p[1], r[1]) });
+    }
+  }
+  private unindex(e: GEdge): void {
+    for (let i = 1; i < e.path.length; i++) this.grid.remove(`${String(e.id).padStart(7, "0")}:${i}`);
+  }
+
+  kill(id: number): void {
+    const e = this.edges[id]!;
+    if (!e.alive) return;
+    e.alive = false;
+    this.unindex(e);
+  }
+
+  live(): GEdge[] {
+    return this.edges.filter((e) => e.alive);
+  }
+
+  edgesAt(n: number): GEdge[] {
+    return this.edges.filter((e) => e.alive && (e.a === n || e.b === n));
+  }
+
+  degrees(): Map<number, number> {
+    const d = new Map<number, number>();
+    for (const e of this.edges) if (e.alive) { d.set(e.a, (d.get(e.a) ?? 0) + 1); d.set(e.b, (d.get(e.b) ?? 0) + 1); }
+    return d;
+  }
+
+  /** Segments (edge id, segment index) whose bbox meets r, in id order. */
+  segmentsNear(r: Rect): { e: GEdge; i: number }[] {
+    return this.grid.query(r).map((k) => {
+      const [eid, i] = k.split(":");
+      return { e: this.edges[Number(eid)]!, i: Number(i) };
+    });
+  }
+
+  nodesNear(p: Vec, r: number): number[] {
+    return this.nodeGrid.query({ minX: p[0] - r, minY: p[1] - r, maxX: p[0] + r, maxY: p[1] + r }).map(Number).filter((n) => dist(this.nodes[n]!.at, p) <= r);
+  }
+
+  /** Nearest live edge point to p within r: edge, point, arc length. */
+  nearestEdge(p: Vec, r: number, accept: (e: GEdge) => boolean = () => true): { e: GEdge; pt: Vec; s: number; d: number } | null {
+    let best: { e: GEdge; pt: Vec; s: number; d: number } | null = null;
+    for (const { e, i } of this.segmentsNear({ minX: p[0] - r, minY: p[1] - r, maxX: p[0] + r, maxY: p[1] + r })) {
+      if (!e.alive || !accept(e)) continue;
+      const c = closestOnSegment(p, e.path[i - 1]!, e.path[i]!);
+      if (c.d <= r && (best === null || c.d < best.d - 1e-9)) {
+        const cum = arcLengths(e.path);
+        best = { e, pt: c.pt, s: cum[i - 1]! + c.t * (cum[i]! - cum[i - 1]!), d: c.d };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Splits a live edge at arc length s (snapping to an existing vertex within 0.5 m) and returns the
+   * node there. Returns the end node if s is at an end.
+   */
+  split(eid: number, s: number, type?: StreetNodeType): number {
+    const e = this.edges[eid]!;
+    const cum = arcLengths(e.path);
+    const total = cum[cum.length - 1]!;
+    if (s <= 0.5) return this.retag(e.a, type);
+    if (s >= total - 0.5) return this.retag(e.b, type);
+    const p = qVec(slice(e.path, 0, s, cum).at(-1)!);
+    if (key(p) === key(this.nodes[e.a]!.at)) return this.retag(e.a, type);
+    if (key(p) === key(this.nodes[e.b]!.at)) return this.retag(e.b, type);
+    const n = this.node(p, type);
+    const first = slice(e.path, 0, s, cum);
+    const second = slice(e.path, s, total, cum);
+    this.kill(eid);
+    const props = { cls: e.cls, width: e.width, role: e.role, depth: e.depth, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.crossing !== undefined ? { crossing: e.crossing } : {}), ...(e.route !== undefined ? { route: e.route } : {}) };
+    this.edge(e.a, n, first, props);
+    this.edge(n, e.b, second, props);
+    return n;
+  }
+
+  private retag(n: number, type?: StreetNodeType): number {
+    if (type !== undefined && this.nodes[n]!.type === undefined) this.nodes[n]!.type = type;
+    return n;
+  }
+
+  /** Attaches p to the network: an existing node within snap, else a split of the nearest edge within snap. */
+  attach(p: Vec, snap: number, accept: (e: GEdge) => boolean = (e) => e.crossing === undefined): number | null {
+    const ns = this.nodesNear(p, snap).sort((a, b) => dist(this.nodes[a]!.at, p) - dist(this.nodes[b]!.at, p) || a - b);
+    const near = this.nearestEdge(p, snap, accept);
+    if (ns.length > 0 && (near === null || dist(this.nodes[ns[0]!]!.at, p) <= near.d + 2)) return ns[0]!;
+    if (near === null) return null;
+    return this.split(near.e.id, near.s);
+  }
+
+  /**
+   * First hit of the polyline (walking from its start) with the live network, ignoring segments of
+   * edges in `ignore` and hits within `skip` metres of the start. Returns the arc length on the new
+   * path, the point, and the edge hit.
+   */
+  firstHit(path: readonly Vec[], skip: number, ignore: ReadonlySet<number>): { s: number; pt: Vec; e: GEdge; es: number } | null {
+    let acc = 0;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]!, b = path[i]!;
+      const L = dist(a, b);
+      const r: Rect = { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) };
+      let best: { s: number; pt: Vec; e: GEdge; es: number } | null = null;
+      for (const { e, i: k } of this.segmentsNear(r)) {
+        if (!e.alive || ignore.has(e.id)) continue;
+        const hit = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
+        if (hit === null) continue;
+        const s = acc + hit.t * L;
+        if (s <= skip) continue;
+        if (best === null || s < best.s - 1e-9 || (Math.abs(s - best.s) < 1e-9 && e.id < best.e.id)) {
+          const cum = arcLengths(e.path);
+          best = { s, pt: hit.pt, e, es: cum[k - 1]! + hit.u * (cum[k]! - cum[k - 1]!) };
+        }
+      }
+      if (best !== null) return best;
+      acc += L;
+    }
+    return null;
+  }
+
+  /**
+   * Inserts a polyline that starts at node `from`: it is cut at its first hit with the network (which
+   * becomes a junction) or, failing that, its end is snapped to a node or edge within `snap`. Returns
+   * the new edge id, or null if nothing usable remains (shorter than `minLen`).
+   */
+  grow(from: number, path: readonly Vec[], props: Omit<GEdge, "id" | "a" | "b" | "path" | "alive" | "width"> & { width?: number }, snap: number, minLen: number): number | null {
+    const start = this.nodes[from]!.at;
+    const pts: Vec[] = [start, ...path.slice(1)];
+    const ignore = new Set(this.edgesAt(from).map((e) => e.id));
+    const hit = this.firstHit(pts, 0.5, ignore);
+    let end: number;
+    let body: Vec[];
+    if (hit !== null) {
+      if (hit.s < minLen) return null;
+      body = slice(pts, 0, hit.s);
+      end = this.split(hit.e.id, hit.es);
+    } else {
+      body = pts;
+      const last = pts[pts.length - 1]!;
+      const t = this.attach(last, snap, (e) => !ignore.has(e.id) && e.crossing === undefined);
+      if (t !== null && t !== from && !this.edgesAt(from).some((e) => e.a === t || e.b === t)) {
+        // The snap segment must not cross anything else.
+        const tail = [last, this.nodes[t]!.at];
+        const h2 = this.firstHit(tail, 0.01, new Set([...ignore, ...this.edgesAt(t).map((e) => e.id)]));
+        if (h2 === null) {
+          body = [...pts.slice(0, -1), this.nodes[t]!.at];
+          end = t;
+        } else end = this.node(last, "end");
+      } else end = this.node(last, "end");
+    }
+    if (arcLengths(body).at(-1)! < minLen) return null;
+    return this.edge(from, end, body, props);
+  }
+
+  /** Emits core entities; node and edge ids come from the allocator in graph order (live only). */
+  emit(ids: IdAllocator, layer: string): { nodes: StreetNode[]; edges: StreetEdge[]; nodeId: Map<number, string>; edgeId: Map<number, string> } {
+    const used = new Set<number>();
+    const live = this.live();
+    for (const e of live) { used.add(e.a); used.add(e.b); }
+    const nodeId = new Map<number, string>();
+    const nodes: StreetNode[] = [];
+    for (const n of this.nodes) {
+      if (!used.has(n.id)) continue;
+      const id = ids.next("streetNodes");
+      nodeId.set(n.id, id);
+      nodes.push({ id, layer, origin: "generated", at: n.at, ...(n.type !== undefined ? { type: n.type } : {}) });
+    }
+    const edgeId = new Map<number, string>();
+    const edges: StreetEdge[] = [];
+    for (const e of live) {
+      const id = ids.next("streetEdges");
+      edgeId.set(e.id, id);
+      const se: StreetEdge = { id, layer, origin: "generated", from: nodeId.get(e.a)!, to: nodeId.get(e.b)!, class: e.cls, path: e.path, widthM: q(e.width) };
+      if (e.name !== undefined) se.name = e.name;
+      if (e.crossing !== undefined) se.crossing = e.crossing;
+      edges.push(se);
+    }
+    return { nodes, edges, nodeId, edgeId };
+  }
+}
+
+/** Quantized path without repeated points (ends kept). */
+export function cleanPath(pts: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  for (const p of pts) {
+    const r = qVec(p);
+    const l = out[out.length - 1];
+    if (l === undefined || l[0] !== r[0] || l[1] !== r[1]) out.push(r);
+  }
+  if (out.length >= 2) {
+    // A vertex rounded onto the last point would duplicate it.
+    const last = qVec(pts[pts.length - 1]!);
+    if (out[out.length - 1]![0] !== last[0] || out[out.length - 1]![1] !== last[1]) out.push(last);
+  }
+  return out;
+}
+
+export const nearestOnPath = closestOnPolyline;
