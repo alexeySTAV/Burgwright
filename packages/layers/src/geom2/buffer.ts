@@ -27,3 +27,14 @@ export function capsules(pl: readonly Vec[], r: number | readonly number[], tol 
 export function bufferPolyline(pl: readonly Vec[], r: number | readonly number[], tol = 0.25): Polygon[] {
   return union(capsules(pl, r, tol));
 }
+
+/**
+ * The polygons grown by r (their union with a band of width r around every ring). Subtracting a
+ * grown shape leaves a gap of about r, which absorbs the 0.1 m re-quantization of shared boundaries,
+ * so neighbours never overlap by rounding.
+ */
+export function grow(polys: readonly Polygon[], r: number): Polygon[] {
+  const parts: Polygon[] = [...polys];
+  for (const p of polys) for (const ring of [p.outer, ...(p.holes ?? [])]) parts.push(...capsules([...ring, ring[0]!], r, 0.05));
+  return union(parts);
+}

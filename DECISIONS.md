@@ -275,3 +275,34 @@ through runStrategy(): Aborted → an empty output (generate() then returns its 
 a throw would escape generate()), FeatureRefused (withAttempts exhausted, §9b) → { refuse }.
 ALTERNATIVE: read performance.now in layers/src (detlint forbids it); omit duration_ms. REASON: M1 §9a
 says only the host reads the clock; the injected clock never reaches the model.`
+
+`[2026-11-14] [M2] DECISION: Terrain convention (M1 left it open): heights are samples at grid NODES
+origin + (col·cellM, row·cellM), row-major, bilinear in between, clamped outside; base.water sets
+origin = frame min corner, cols = ceil(width / cellM) + 1 (same for rows), cellM = q(clamp(side/200,
+4, 60)). packages/layers/src/water/terrain.ts (heightAt, slopeAt, samplePoints) is the reference
+sampler; INV-W1 samples every cellM from the centreline start with it. ALTERNATIVE: cell-centre
+samples, nearest-node lookup. REASON: one convention for M2/M3 (rail reads slopes); bilinear makes
+slope continuous. Ripples to M3 and M4 (renderer hillshade), who must use the same sampler.`
+
+`[2026-11-14] [M2] DECISION: INV-W1 holds by construction: after carving, enforceDownhill() walks each
+quantized centreline at the invariant's sample spacing and lowers (to the 0.1 m grid, downward) any
+stencil node above the previous sample, until a pass changes nothing. River profiles fall 0.5 m/km up
+to min(3, 30/cellM) m/km. ALTERNATIVE: a profile flat enough to need no repair. REASON: meanders and
+confluences make projection-based carving non-monotone in places; a repair pass is exact.`
+
+`[2026-11-14] [M2] DECISION: Water tags: `joins` holds a comma-separated, sorted list of water ids (a
+parent may have several tributaries plus a basin); rivers and lakes carry `spec=<WaterSpec id>` so the
+planner, tests and later layers can find "river r1". A river ending in the sea or a lake is cut by
+that body grown 0.2 m (no joins tag; INV-W2 accepts an end within 1 m of a sea/lake boundary); the
+0.2 m gap absorbs re-quantization of the shared boundary, which otherwise left > 0.5 m² overlaps.
+A tributary whose requested width would not be narrower than its parent at the join is narrowed
+(0.8 × width < 0.9 × parent local width; FR-11). ALTERNATIVE: one `joins` tag per id (tag keys are
+unique); refuse wide tributaries. REASON: tags are a flat string map; narrowing is the conservative
+reading of FR-11.`
+
+`[2026-11-14] [M2] DECISION: WaterSpec validation errors (and every other strategy-param error found
+by a layers validator) surface through generate() as a `strategy-failed` refusal whose message starts
+"base.water: water spec: invalid-params: water.<json path>: …". planSettlement returns the same
+errors as real `invalid-params` refusals with `param` set. ALTERNATIVE: a core hook for custom param
+validators. REASON: M1's ParamSpec has no custom validator, and adding one is an M1 contract change;
+the planner is the documented way to build params (§7.5). Reported as a ripple for an M1 amendment.`
