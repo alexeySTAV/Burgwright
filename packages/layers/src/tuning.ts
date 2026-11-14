@@ -52,3 +52,18 @@ export function bridgeCap(population: number): number {
 }
 /** Half-window along the bank searched for the narrowest crossing: max(3 × width, 150 m). */
 export const crossingSearchM = (widthM: number): number => Math.max(3 * widthM, 150);
+
+// --- Lot dimensions (§6.5.1 step 6, §6.5.3) ---------------------------------------------------------
+/** Frontage width and depth ranges (m) per lot class. Invariant: the core is narrow and deep (burgage
+ *  plots), suburbs wider and shallower, farms 20–40 × 60–120 m. [VERIFY] */
+export const LOT_DIMS = {
+  core: { width: [6, 9], depth: [24, 36] },
+  suburb: { width: [8, 12], depth: [20, 32] },
+  shanty: { width: [4, 7], depth: [8, 16] },
+  farm: { width: [20, 40], depth: [60, 120] },
+  cottage: { width: [10, 16], depth: [20, 35] },
+} as const;
+/** Share of town households living in the core (the rest in suburbs), for the lot target. [VERIFY] */
+export const CORE_HOUSEHOLD_SHARE = 0.6;
+/** Households per shantytown lot. [VERIFY] */
+export const SHANTY_HOUSEHOLDS_PER_LOT = 1;

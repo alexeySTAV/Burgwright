@@ -11,6 +11,8 @@ import { WATER_INVARIANTS } from "./water/invariants.ts";
 
 export { setLayersClock } from "./robust.ts";
 export type { WaterSpec } from "./water/spec.ts";
+export { planSettlement } from "./planner/plan.ts";
+export type { SettlementRequest, PlanResult } from "./planner/plan.ts";
 
 /** Adds every M2 strategy, preset and invariant to `reg` (default: the process-wide registries). */
 export function registerLayers(reg: Registries = defaultRegistries): void {

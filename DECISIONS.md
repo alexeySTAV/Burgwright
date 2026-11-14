@@ -306,3 +306,19 @@ by a layers validator) surface through generate() as a `strategy-failed` refusal
 errors as real `invalid-params` refusals with `param` set. ALTERNATIVE: a core hook for custom param
 validators. REASON: M1's ParamSpec has no custom validator, and adding one is an M1 contract change;
 the planner is the documented way to build params (§7.5). Reported as a ripple for an M1 amendment.`
+
+`[2026-11-14] [M2] DECISION: Size model details §8.2 left open. Town residential lots = main
+households × (0.6/1.8 + 0.4/1.2) (60% of households in the core); shanty lots = shanty households
+(one per lot, 6% of P); non-residential = 12% of all town lots. Villages: farms = round(0.85 ×
+households), cottages = the rest, plus one church lot from P 150; the 12% share is not applied to
+villages (their only non-farm lots are the church and the green). FR-21's target is residential +
+shanty + farm lots. Core lots draw from 6–9 × 24–36 m and suburb lots 8–12 × 20–32 m (inside §6.5.1's
+6–10 × 25–60), which puts the gross density of P 800…150 000 at ~160 p/ha, inside §8.2's 150–300.
+ALTERNATIVE: the full 6–10 × 25–60 core range (≈ 110 p/ha, below the density invariant).
+REASON: the density invariant is the stated invariant; the ranges are still respected.`
+
+`[2026-11-14] [M2] DECISION: SettlementRequest.era cannot reach Layer.era: GenerateInput has no per-layer
+era and Layer.era comes from the preset (M1 §7.3). planSettlement validates `era` and lists it in
+`notes` as recorded only; M2 presets carry era { from: 1100, to: 1800 }. ALTERNATIVE: an `era` strategy
+param that is echoed but changes nothing; a preset per era. REASON: FR-39's "overridable" needs an M1
+contract change (GenerateInput.era or per-layer overrides) — reported to the orchestrator.`
