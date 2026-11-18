@@ -72,3 +72,35 @@ test("the planner routes era, roads and terrain (FR-39, FR-85)", () => {
   assert.ok(g.ok, JSON.stringify(!g.ok && g.refusals));
   if (g.ok) assert.deepEqual(g.model.layers.map((l) => l.era), [{ from: 1300, to: 1500 }, { from: 1300, to: 1500 }]);
 });
+
+test("a road whose edge point is sea moves along the edge to land; with no land within 15% the request is refused, naming the road (FR-85, §6.3)", () => {
+  const coast = { dir: 0.25, coverage: 0.1 };
+  const r = generate({ preset: "village", seed: "s0", params: { base: { coast }, village: { roads: [{ dir: 0.1, name: "Shore Road" }] } } as unknown as { [k: string]: Json } }, { registries: reg });
+  assert.ok(r.ok, JSON.stringify(!r.ok && r.refusals));
+  if (r.ok) {
+    const east = Object.values(r.model.streetNodes).filter((n) => n.type === "frameEdge" && Math.abs(n.at[0] - r.model.frame.maxX) < 1);
+    assert.equal(east.length, 1);
+    const side = r.model.frame.maxX - r.model.frame.minX;
+    const ideal = Math.tan(0.1 * Math.PI) * (side / 2); // test-only trig: where the bearing meets the edge
+    const off = Math.abs(east[0]!.at[1] - ideal);
+    assert.ok(off > 0.02 * side && off <= 0.17 * side, `relocated along the edge by ${off} m`);
+    assert.ok(Object.values(r.model.streetEdges).some((e) => e.name === "Shore Road"));
+    assert.deepEqual(r.violations, []);
+  }
+  const refused = generate({ preset: "village", seed: "s0", params: { base: { coast: { dir: 0.5, coverage: 0.3 } }, village: { roads: [{ dir: 0.5, name: "Sea Road" }] } } as unknown as { [k: string]: Json } }, { registries: reg });
+  assert.ok(!refused.ok && /Sea Road/.test(refused.refusals[0]!.message), JSON.stringify(refused));
+});
+
+test("the water spec wins over a given terrain, and the maximum change is logged at INFO (FR-85)", () => {
+  const cellM = 20, cols = 101, rows = 101;
+  const grid = { cellM, origin: [-1000, -1000], cols, rows, heights: new Array(cols * rows).fill(40) as number[] };
+  const infos: { m: string; c: unknown }[] = [];
+  const log = { debug() {}, warn() {}, error() {}, info: (m: string, c?: object) => { infos.push({ m, c }); } };
+  const r = generate({ preset: "m2-smoke", seed: "s3", frame: { minX: -900, minY: -900, maxX: 900, maxY: 900 }, params: { base: { rivers: [{ id: "r1", enter: 0.5, exit: 1.5 }], terrain: { grid } } as unknown as Json } }, { registries: reg, logger: log });
+  assert.ok(r.ok, JSON.stringify(!r.ok && r.refusals));
+  if (!r.ok) return;
+  assert.deepEqual(r.violations, []);
+  assert.ok(Object.values(r.model.water).some((w) => w.type === "river"), "the requested river exists on flat given terrain");
+  const ev = infos.find((i) => /external terrain adjusted/.test(i.m));
+  assert.ok(ev && (ev.c as { maxChangeM: number }).maxChangeM > 0, "INFO with the maximum change");
+});

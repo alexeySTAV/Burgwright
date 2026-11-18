@@ -77,3 +77,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/village.test.ts` → 7 pass, 0 fail (Node 22).
 - The village tests already contained the FR-84 assertions (knot ≥ 0.60 on the 75% nearest the church, no symmetric fan, pond/green not circle, river-village fords+ferries, 0 bridges at P 300); no thresholds changed, no source changes needed. The 11b-1 re-seeding did not break villages.
 - note: with BURGWRIGHT_SWEEP_SEEDS=3 the last test fails (ford count 0 in 3 seeds); it is a small-sample artefact, passes at 20.
+
+## 11b-3 — Accept external roads, terrain and era — done — (see commit)
+- done-check: `node --test inputs.test.ts water.test.ts` → 18 pass, 0 fail (Node 22); grep "test\." in invariants.ts → none; typecheck clean.
+- Implementation (roads, terrain-input, plan era routing, INV-L1/L2 without exemption) already existed from the baseline; this step only added FR-85 tests to inputs.test.ts: sea-edge relocation (coast NE cov 0.1, road 0.1 → entry moved along the edge), refusal naming the road (coast N, road N), water spec wins over a flat given grid with INFO `maxChangeM` logged.
+- note: with a coast, a single given road still shows a second frame-edge entry in villages (village street form); not investigated.
