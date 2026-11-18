@@ -104,3 +104,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - FRONTAGE_TOLERANCE_M (1.0) and FORD_MIN_WIDTH_M (2) unchanged; no data argues for change.
 - deviations: same-entity drift under lower-layer change NOT measured (ids unstable across seeds); same-seed replay is exact and reseed replay test passes. replay.test.ts already covered the behaviour, unchanged.
 - note: no buildings/rail/stations in M2 output, so those tolerances are unmeasured.
+
+## 14b — Bring city generation under 20 s — done — 43e280d
+- done-check: node packages/layers/scripts/timings.ts → city median 16.9 s, max 19.7 s (was 25.2 s median, max 35.7 s). 3-seed town/city/wards tests 8/8 pass; replay, size, core rebind pass; tsc clean.
+- Changes: (1) intersectConvex fallback trims runs of subject vertices outside one clip half-plane before the general clipper (4 s -> 0.3 s per city, same output); (2) shrink has an exact convex fast path; (3) core geom/predicates: bbox-first pointOnSegment, segmentIntersectsPolygonInterior/polygonsOverlap without per-edge bbox recompute (semantics identical, hash unchanged); (4) differenceEach skips operands that do not overlap any piece (output hash for city s0 changed, lot counts same); (5) rCore yield factor 1.25 -> 1.3 removes the common first-attempt "lots fit" retry.
+- Scale ceiling: P 150 000 = 261 s / 1.9 GB (fails <90 s) -> ORGANIC_MAX_POPULATION lowered to 80 000 (s0-s2: 42 / 33 / 36 s, 0.55-1.1 GB). 95 000 = 92-122 s. DECISIONS.md entry added. Superlinear: 40k ~17 s, 80k ~40 s, 110k 167 s (retries).
+- Ctrl+C during a 40k city generate: process exits in 24 ms (default SIGINT, no handler). AbortSignal is only checked between phases/attempts (generate is synchronous).
+- Shapes: ward-town core 0.81/0.86/0.86, ward-city 0.92/0.93/0.93 (3 seeds). city/town tests print no SHAPE line.
+- notes: wall time on this machine drifts +-3 s run to run; use medians. Doc §4/§13/roadmap mention 150 000: orchestrator should fold the new 80 000 cap (cityparams clamps to it).
