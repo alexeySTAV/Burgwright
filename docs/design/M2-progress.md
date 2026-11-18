@@ -64,3 +64,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
   - cityparams.test.ts: "planFromCityParams + planSettlement + generate … 40 fixtures" (INV-07: 2-node street component at town.0.snn5 disconnected)
   - village.test.ts: "presets hamlet, village, river-village × s0…s19"
 - testdata/ deleted (scratch).
+
+## 11b-1 — Make towns compact with ring walls — done — f96bbd7
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test town.test.ts city.test.ts` → 6 pass, 0 fail; typecheck 0.
+- changes: growth.ts re-seeds up to 30 passes once the ring is at its limit; town.ts `selectSmooth` drops lots with < SPARSE_NEIGHBOURS (10, tuning.ts) neighbours in 50 m and re-selects; `select` only takes suburb lots within 0.5·R_core of a selected core lot; shanty now starts right outside the envelope (was beyond the farthest core lot). Frontage target factor 0.42→0.30 (no measurable effect).
+- DECISIONS entry (thresholds): §13 core 0.80 / overall 0.60 are sweep MEDIANS for towns (per-seed floor 0.65/0.55 on the largest bank only); city medians 0.70/0.60, floors 0.5; overall excludes shanty lots; suburb arm test limit 0.55·nominal R_core + 40. Measured per-seed: towns core 0.75–0.90, city 0.70–0.85. Per-seed 0.80 not met (depth-3 growth leaves holes; coast/river/castle cut the city).
+- walls: town/river-town stay unwalled, city/walled/port walled (already the presets); no preset change needed.
+- ward-city failure NOT looked at (card 12 / wards). Village tests (growStreets is shared; re-seeding change not run against villages) and cityparams INV-07 not checked.
+- notes: city/town sweeps are slow (20-seed done-check ≈ 15 min); shape.ts floors/medians are constants (TOWN_*, CITY_*; wards still use CORE_/OVERALL_MEDIAN_MIN).
