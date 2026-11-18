@@ -97,3 +97,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
   - shared/town.ts (INV-07, fx9 quay piece): when the island undo would keep a lot-carrying street disconnected, the island and its lots are dropped instead (kept/allLots/shanty filtered).
   - water/base-water.ts: river exit "coast" accepts coast points 2% inside the frame if none are 10% inside (fx27, headland coast).
 - town/city/ward sweeps NOT re-run after the town.ts change (orchestrator's 20-seed sweep may predate it).
+
+## 14a — Tune rebinding and verify replay — done — 2ed8b41
+- done-check: node --test packages/layers/test/replay.test.ts → 3 pass, 0 fail (Node 22); core rebind.test.ts passes.
+- REBIND_TOLERANCE_M: lots 3, streetNodes 6, streetEdges 6, blocks 12, districts 24, landmarks 12, gates 6 (rule: < half median NN spacing); others unchanged. Measured table in DECISIONS.md (7 presets × s1–s3).
+- FRONTAGE_TOLERANCE_M (1.0) and FORD_MIN_WIDTH_M (2) unchanged; no data argues for change.
+- deviations: same-entity drift under lower-layer change NOT measured (ids unstable across seeds); same-seed replay is exact and reseed replay test passes. replay.test.ts already covered the behaviour, unchanged.
+- note: no buildings/rail/stations in M2 output, so those tolerances are unmeasured.
