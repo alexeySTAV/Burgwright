@@ -416,3 +416,14 @@ built radius, × 8 built radius) so a city does not sit on a narrow spit; the ch
 approach side when no other side fits (then the route avoids the plaza corners beside it), and a
 town without a church site retries. Walls stay open within 12 m of bridges, fords and ferries.
 ALTERNATIVE: fail the attempt. REASON: the city preset (river + coast) otherwise failed some seeds.`
+
+`[2026-11-18] [M1] DECISION: Amendment 4. C1: GenerateInput.era is validated per layer (integer years
+1000..1950, to ≥ from, only the fields from/to); an override replaces the preset layer's era wholesale;
+CLI generate --era <file.json> reads an object keyed by layer id (non-object → exit 2, invalid era → exit
+3). C2: test.hamlet's block for a run of lots is the convex hull of every lot corner in the run (it used
+to be the hull of the first and last lot, which let deeper middle lots stick out: 49 of 794 lots across
+s0–s49 with and without a river); lots are convex, so each lies inside its block. The test-hamlet s1
+hash changes once: 0ad0620c627a93351abb4ba0091248c1e6a7d18beb6514f925e69ad64b871389 →
+539a529795eb6d600390c4c8b36c3eb8070ed2a5385deb18a83c63d4291b8133 (river variant:
+99b1925a891b6afe77f8ef1fd96ef826cd603ef1c17f1a1a8bb930c8c822e39f). ALTERNATIVE: per-lot blocks.
+REASON: one block per run keeps the fixture realistic; amendment 4.`

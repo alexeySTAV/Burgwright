@@ -194,11 +194,9 @@ export const testHamlet: LayerStrategy = {
     }
     for (const k of [...groups.keys()].sort()) {
       const g = groups.get(k)!;
-      const first = g[0]!.poly.outer;
-      const last = g[g.length - 1]!.poly.outer;
-      // Corners of a lot ring are [front-start, front-end, back-end, back-start] up to orientation;
-      // the run's hull is spanned by the extreme corners along the edge.
-      const hull = runHull(first, last);
+      // The block is the convex hull of every lot corner in the run, so each (convex) lot lies inside
+      // its block (amendment 4 C2; lots of different depths used to stick out of a first/last hull).
+      const hull = runHull(g.map((x) => x.poly.outer));
       const hullOk = hull !== null && !polys.some((w) => polygonsOverlap(hull, w.poly)) && !edgeEnts.some((e) => polylineIntersectsPolygonInterior(e.path, hull));
       if (hullOk) {
         const id = ctx.ids.next("blocks");
@@ -245,12 +243,9 @@ export const testHamlet: LayerStrategy = {
   },
 };
 
-/** The quadrilateral spanning the first and last lot of a run (both rings CCW, same orientation). */
-function runHull(first: Vec[], last: Vec[]): Polygon | null {
-  // Each slot ring was built as [p0, p1, p1+n·depth, p0+n·depth] and maybe reversed to CCW.
-  // Take the corner set and build the hull of the 8 points (convex, all lots lie on one strip).
-  const pts = [...first, ...last];
-  const hull = convexHull(pts);
+/** The convex hull of all lot corners of a run (every lot ring is convex and CCW). */
+function runHull(rings: Vec[][]): Polygon | null {
+  const hull = convexHull(rings.flat());
   return hull.length >= 3 ? { outer: hull } : null;
 }
 

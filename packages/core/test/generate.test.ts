@@ -7,8 +7,16 @@ import type { LayerStrategy, Settlement } from "@burgwright/core";
 import { registerBuiltins } from "../src/builtin.ts";
 import { addPreset, addStrategy } from "../src/registry.ts";
 import { testDemolisher } from "../src/strategies/test-demolisher.ts";
-import { pointStrictlyInPolygon } from "../src/geom/predicates.ts";
+import { pointInPolygon, pointOnRingBoundary, pointStrictlyInPolygon, polygonEdges, segmentsCrossProperly } from "../src/geom/predicates.ts";
+import type { Polygon } from "../src/geom/types.ts";
 import { isQuantized } from "../src/geom/quantize.ts";
+
+/** Every lot vertex is inside or on its block, and no lot edge properly crosses a block edge. */
+function lotInsideBlock(lot: Polygon, block: Polygon): boolean {
+  if (!lot.outer.every((v) => pointInPolygon(v, block) || pointOnRingBoundary(v, block.outer))) return false;
+  for (const [a, b] of polygonEdges(lot)) for (const [c, d] of polygonEdges(block)) if (segmentsCrossProperly(a, b, c, d)) return false;
+  return true;
+}
 
 const SEEDS = Array.from({ length: 50 }, (_, i) => `s${i}`);
 
@@ -23,6 +31,7 @@ function hamlet(seed: string, river: boolean): Settlement {
 test("test-hamlet for s0…s49, with and without river: valid, zero violations, kinds exercised", () => {
   let bridges = 0;
   let lotTotal = 0;
+  let lotsInBlocks = 0;
   for (const river of [false, true]) {
     for (const seed of SEEDS) {
       const m = hamlet(seed, river);
@@ -38,14 +47,20 @@ test("test-hamlet for s0…s49, with and without river: valid, zero violations, 
       else assert.equal(Object.keys(m.water).length, 0);
       bridges += edges.filter((e) => e.crossing?.type === "bridge").length;
       lotTotal += lots.length;
-      // Every lot fronts a street edge that exists; the chapel's lot is religious.
-      for (const l of lots) assert.ok(m.streetEdges[l.frontage] !== undefined);
+      // Every lot fronts a street edge that exists and lies inside its block (amendment 4 C2);
+      // the chapel's lot is religious.
+      for (const l of lots) {
+        assert.ok(m.streetEdges[l.frontage] !== undefined);
+        assert.ok(lotInsideBlock(l.area, m.blocks[l.block]!.area), `${seed} river=${river}: lot ${l.id} outside block ${l.block}`);
+        lotsInBlocks++;
+      }
       const chapel = landmarks.find((l) => l.type === "chapel")!;
       assert.equal(m.lots[chapel.lot!]!.use, "religious");
     }
   }
   assert.ok(bridges >= 25, `bridges were exercised (${bridges})`);
   assert.ok(lotTotal >= 400, `lots were exercised (${lotTotal})`);
+  assert.equal(lotsInBlocks, lotTotal);
 });
 
 test("generation is deterministic in-process and seed-sensitive", () => {
