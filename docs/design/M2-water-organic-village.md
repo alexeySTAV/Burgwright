@@ -872,32 +872,105 @@ Deliverable: `npm run gallery -w @burgwright/layers` writes 6 seeds × every pre
 **Checkpoint CP-M2a.** Reached 2026-11-18; Alexey reviewed the gallery and the result is
 amendment 1.
 
-**Step 11b — Amendment 1 fixes** (FR-33, FR-38, FR-84…86, §6.3, §6.4, §6.5.1, §6.5.3, §7.1–7.3).
-Deliverable: the compactness/regularity tests (FR-84) pass for every sweep; presets as amended;
-`roads` and `terrain` inputs tested (given roads appear at their bearings with their names and
-classes; a terrain grid is used and still satisfies INV-W1); gallery regenerated. **Do not stop**:
-continue to Step 12. Alexey reviews everything at CP-M2b.
+**Steps 11b–15 are step cards** (restructured 2026-11-18 under the AGD revision; Steps 1–11 above
+are done). One fresh step agent per card; progress in `docs/design/M2-progress.md`. Uncommitted work
+from the paused milestone agent covers parts of 11b–14 and is unverified; the first card saves it.
 
-**Step 12 — organic.wards** (§6.5.2), with the `ward-town` and `ward-city` presets.
-Deliverable: sweep ×20 all valid, gallery regenerated.
+**Step 11b-0 — Commit the WIP as a verified-compiling baseline.**  model: sonnet · parallel-ok: no · depends: Step 11
+Goal: the uncommitted tree compiles and the quick test pass is green, saved as one baseline commit.
+Read: §10 (this card list only)
+Files: everything `git status --short` lists under packages/layers, PROVENANCE.md, DECISIONS.md
+Do:
+- delete `packages/layers/testdata/` (scratch scripts, never committed)
+- `npm run typecheck`; fix only compile errors
+- `BURGWRIGHT_SWEEP_SEEDS=3 npm test`; for any failing area, do not fix logic here, note it
+- commit with subject `M2: baseline of amendment-1 and steps 12–14 WIP (unverified)`, listing in the
+  body which test files failed
+Done-check: `npm run typecheck` exits 0 and the commit exists; the progress entry lists failing tests.
+Out of scope: fixing behaviour (the next cards).
 
-**Step 13 — planFromCityParams** (§6.7), plus the rest of the planner.
-Deliverable: a fixture set of 40 decoded CityParams objects covering every flag combination class
-(generated in the test, with the Brightwater example from the contract §3.3 included). Each one plans
-and generates valid output, and `notes` lists `farms` when it is set.
+**Step 11b-1 — Make towns compact with ring walls.**  model: sonnet · parallel-ok: no · depends: Step 11b-0
+Goal: every town preset meets the §13 Shape thresholds, with walls only where requested.
+Read: §6.5.1, FR-33, FR-38, §13 (Shape)
+Files: packages/layers/src/shared/{envelope,growth,prune,walls,districts,town}.ts, src/strategies/organic-streets.ts, src/presets.ts, src/tuning.ts, test/{town,city}.test.ts, test/shape.ts
+Do:
+- make FR-84's town metrics (core ≥ 0.80, overall ≥ 0.60, suburb share ≤ 12%, arm ≤ 0.5 R_core) pass
+- presets per §7.3 (town and river-town unwalled, city walled); districts hug lots
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/town.test.ts packages/layers/test/city.test.ts` passes with the shape assertions active for every town preset.
+Out of scope: villages, inputs, wards.
 
-**Step 14 — Tuning pass and replay check.** Set the REBIND table and verify the FRONTAGE and FORD
-values (FR-83). Run regenerate-replay on real presets: edits on landmarks, lots and streets; a
-regenerate with no new seed shows everything replayed, and a new seed gives sensible rebinding.
-Deliverable: the numbers are in the report and DECISIONS.md.
+**Step 11b-2 — Make villages irregular and compact.**  model: sonnet · parallel-ok: no · depends: Step 11b-1
+Goal: cluster villages are compact knots, greens and ponds irregular, no symmetric road fans.
+Read: §6.5.3, §6.3 (generated entries), §6.4 (bridge threshold), §13 (Shape)
+Files: packages/layers/src/strategies/village.ts, src/shared/approach.ts, test/village.test.ts, test/shape.ts
+Do:
+- FR-84 village metrics: knot compactness ≥ 0.60, no fan with all gaps within ±15° of equal, no green/pond fitting a circle or two arcs within 2% RMS
+- river-village at P 300 shows fords or ferries (BRIDGE_MIN_POPULATION 600)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/village.test.ts` passes with those assertions.
+Out of scope: towns.
 
-**Checkpoint CP-M2b.** Report again, then wait for the review.
+**Step 11b-3 — Accept external roads, terrain and era.**  model: sonnet · parallel-ok: no · depends: Step 11b-2
+Goal: given roads appear at their bearings with names and classes; a given terrain grid is used and still satisfies INV-W1; the request era reaches the layers.
+Read: §6.3, §7.1, §7.2, FR-39, FR-85, FR-86
+Files: packages/layers/src/shared/roads.ts, src/water/terrain-input.ts, src/water/{spec,base-water}.ts, src/planner/plan.ts, src/shared/invariants.ts, test/inputs.test.ts
+Do:
+- tests per FR-85 (roads incl. sea-edge relocation and refusal; terrain grid and hints; water spec wins)
+- route SettlementRequest.era via GenerateInput.era; INV-L1/L2 without the test.* exemption
+Done-check: `node --test packages/layers/test/inputs.test.ts packages/layers/test/water.test.ts` passes and `grep -n "test\\." packages/layers/src/shared/invariants.ts` finds no exemption.
+Out of scope: CityParams mapping.
 
-**Step 15 — Docs.** Write the `packages/layers/README.md` (presets, planner, WaterSpec) and update
-CONTRIBUTING.md ("adding a layer strategy" with a real example). Set M2 to `done` in the index only
-after CP-M2b is accepted.
+**Step 12 — Finish and verify organic.wards.**  model: opus · parallel-ok: no · depends: Step 11b-3
+Goal: ward-town and ward-city generate valid, compact towns from Voronoi ward cells.
+Read: §6.5.2, FR-51, §7.3, §13 (Shape)
+Files: packages/layers/src/strategies/organic-wards.ts, src/presets.ts, test/wards.test.ts
+Do:
+- complete §6.5.2 on top of the existing WIP; reuse the shared ring wall, lots and crossings
+- sweep both presets with the town shape metrics and kind assertions (wall + gates for walled)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts` passes, 0 violations.
+Out of scope: performance.
 
----
+**Step 13 — Map CityParams onto settlement requests.**  model: sonnet · parallel-ok: no · depends: Step 12
+Goal: every CityParams v1 fixture plans and generates valid output.
+Read: §6.7, §7.1, FR-70, FR-71
+Files: packages/layers/src/planner/{cityparams,plan}.ts, test/cityparams.test.ts
+Do:
+- 40 fixtures per the old Step 13 (all flag-combination classes, Brightwater example); `notes` lists `farms`
+Done-check: `node --test packages/layers/test/cityparams.test.ts` passes with 40 fixtures generating 0 violations.
+Out of scope: CityParams v2.
+
+**Step 14a — Tune rebinding and verify replay.**  model: sonnet · parallel-ok: no · depends: Step 13
+Goal: REBIND/FRONTAGE/FORD values are set from measurements and regenerate-replay behaves on real presets.
+Read: FR-83, Consumed contracts (Rebinding, Crossing rules), §13 (Behavioural)
+Files: packages/core/src/ops/rebind.ts (values only), packages/layers/test/replay.test.ts, DECISIONS.md
+Do:
+- measure spacing/drift per kind; set the table under its invariant; log measurements in DECISIONS.md
+- replay test: no-new-seed regenerate → all replayed; reseed → sensible rebinding
+Done-check: `node --test packages/layers/test/replay.test.ts` passes and DECISIONS.md has the measured table.
+Out of scope: performance.
+
+**Step 14b — Bring city generation under 20 s.**  model: sonnet · parallel-ok: no · depends: Step 14a
+Goal: the city preset meets §13's performance target, or the measured best is reported.
+Read: §13 (Performance), §9b
+Files: packages/layers/src/** (profiling-driven), packages/layers/scripts/timings.ts
+Do:
+- profile; reduce retries via better yield calibration and cheaper lot clipping; output for fixed seeds may change but must stay valid
+- also measure P 150 000 and Ctrl+C latency; lower ORGANIC_MAX_POPULATION if needed (§4 Scale ceiling)
+Done-check: `node packages/layers/scripts/timings.ts` reports city median < 20 s (or the card reports the best measured figure as an open question).
+Out of scope: changing shapes.
+
+**Step 15 — Regenerate gallery and write docs.**  model: haiku · parallel-ok: no · depends: Step 14b
+Goal: the gallery covers every preset and the layers package is documented.
+Read: FR-82, §7.1–7.3
+Files: packages/layers/README.md, CONTRIBUTING.md, spikes/M2/gallery/index.html
+Do:
+- `npm run gallery -w @burgwright/layers` (all presets × 6 seeds, ward-* included)
+- README: presets, planner, WaterSpec, roads/terrain inputs; CONTRIBUTING "adding a layer strategy" example
+- run `npm run check` on Node 22 (~/.cache/burgwright-node22/node-v22.23.5-linux-x64/bin) and 26
+Done-check: `npm run check` exits 0 on both; gallery index lists all 11 presets.
+Out of scope: setting M2 done (the orchestrator does that after CP-M2b).
+
+**CP-M2b — Final gallery review.** After Step 15. The orchestrator puts spikes/M2/gallery/index.html,
+shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
 ## Section 11 — Extensibility Notes
 
