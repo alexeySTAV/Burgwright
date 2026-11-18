@@ -314,7 +314,38 @@ export function intersectConvex(subject: Polygon, convex: Vec[]): Polygon[] {
       // SH yields nothing usable; the general path decides (it may still find pieces).
     }
   }
-  return intersection(subject, { outer: cv });
+  return intersection(trimOutside(subject, cv), { outer: cv });
+}
+
+/**
+ * The subject with every run of three or more consecutive outer vertices that lie strictly outside
+ * the same clip edge's half-plane replaced by the run's two end vertices. Such a run, and the sliver
+ * between it and its chord, lie wholly outside that half-plane (convex), so the intersection with
+ * the convex clip polygon is unchanged while the general clipper sees far fewer edges. Holes lying
+ * wholly outside one half-plane are dropped.
+ */
+function trimOutside(subject: Polygon, cv: readonly Vec[]): Polygon {
+  const m = cv.length;
+  const maskOf = (p: Vec): number => {
+    let k = 0;
+    for (let i = 0; i < m; i++) {
+      const a = cv[i]!, b = cv[(i + 1) % m]!;
+      if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0) k |= 1 << i;
+    }
+    return k;
+  };
+  const r = subject.outer;
+  const masks = r.map(maskOf);
+  const out: Vec[] = [];
+  let i = 0;
+  while (i < r.length) {
+    let j = i, acc = masks[i]!;
+    while (j + 1 < r.length && (acc & masks[j + 1]!) !== 0) { j++; acc &= masks[j]!; }
+    if (acc !== 0 && j - i >= 2) { out.push(r[i]!, r[j]!); i = j + 1; } else { out.push(r[i]!); i++; }
+  }
+  const holes = (subject.holes ?? []).filter((h) => h.reduce((acc, v) => acc & maskOf(v), -1) === 0);
+  if (out.length < 3 || out.length >= r.length && holes.length === (subject.holes ?? []).length) return subject;
+  return holes.length > 0 ? { outer: out, holes } : { outer: out };
 }
 
 /** p lies inside c (touching allowed): every vertex inside or on c, no edge properly crossing c. */

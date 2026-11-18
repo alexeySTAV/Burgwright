@@ -186,6 +186,8 @@ function differenceEach(a: Polygon[], bs: readonly Polygon[]): Polygon[] {
   let acc = a;
   for (const b of bs) {
     if (acc.length === 0) break;
+    // An operand that only touches (or misses) every piece subtracts nothing: skip the clipper call.
+    if (!acc.some((p) => polygonsOverlap(p, b))) continue;
     acc = difference(acc, b);
   }
   return acc;

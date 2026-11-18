@@ -4,7 +4,7 @@
 // Geometric predicates: orientation, segment intersection, point-in-polygon, simplicity, overlap,
 // distances. On the 0.1 m grid every non-zero orientation determinant is a multiple of 0.01 m², so
 // comparing against EPS (far below 0.01, far above float error at 24 km) is exact for stored geometry.
-import type { Polygon, Ring, Vec } from "./types.ts";
+import type { Polygon, Rect, Ring, Vec } from "./types.ts";
 import { bboxOfPoints, rectsIntersect } from "./basic.ts";
 
 export const EPS = 1e-6;
@@ -23,7 +23,7 @@ function onSegmentCollinear(a: Vec, b: Vec, c: Vec): boolean {
   );
 }
 
-export const pointOnSegment = (p: Vec, a: Vec, b: Vec): boolean => orient(a, b, p) === 0 && onSegmentCollinear(a, b, p);
+export const pointOnSegment = (p: Vec, a: Vec, b: Vec): boolean => onSegmentCollinear(a, b, p) && orient(a, b, p) === 0;
 
 /** Closed segments ab and cd share at least one point (touching and collinear overlap count). */
 export function segmentsIntersect(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
@@ -200,10 +200,22 @@ export function isSimplePolygon(p: Polygon): boolean {
 
 /** Segment ab passes through the polygon's interior (not merely touching its boundary). */
 export function segmentIntersectsPolygonInterior(a: Vec, b: Vec, poly: Polygon): boolean {
-  const sb = bboxOfPoints([a, b])!;
-  const pb = bboxOfPoints(poly.outer);
-  if (pb === null || !rectsIntersect(sb, pb)) return false;
-  for (const [c, d] of polygonEdges(poly)) if (segmentsCrossProperly(a, b, c, d)) return true;
+  return segInterior(a, b, poly, bboxOfPoints(poly.outer));
+}
+
+function segInterior(a: Vec, b: Vec, poly: Polygon, pb: Rect | null): boolean {
+  const loMX = Math.min(a[0], b[0]), hiMX = Math.max(a[0], b[0]), loMY = Math.min(a[1], b[1]), hiMY = Math.max(a[1], b[1]);
+  if (pb === null || !(loMX <= pb.maxX && pb.minX <= hiMX && loMY <= pb.maxY && pb.minY <= hiMY)) return false;
+  const rings = poly.holes === undefined || poly.holes.length === 0 ? [poly.outer] : [poly.outer, ...poly.holes];
+  for (const r of rings) {
+    const n = r.length;
+    for (let i = 0; i < n; i++) {
+      const c = r[i]!, d = r[i + 1 === n ? 0 : i + 1]!;
+      // A proper crossing needs overlapping bboxes; skip the exact test for the rest.
+      if ((c[0] < loMX && d[0] < loMX) || (c[0] > hiMX && d[0] > hiMX) || (c[1] < loMY && d[1] < loMY) || (c[1] > hiMY && d[1] > hiMY)) continue;
+      if (segmentsCrossProperly(a, b, c, d)) return true;
+    }
+  }
   // No proper crossing: the segment is split by boundary vertices into pieces that are each wholly
   // inside or outside. Test the midpoint of every piece.
   const ts: number[] = [0, 1];
@@ -211,8 +223,11 @@ export function segmentIntersectsPolygonInterior(a: Vec, b: Vec, poly: Polygon):
   const dy = b[1] - a[1];
   const len2 = dx * dx + dy * dy;
   if (len2 === 0) return pointStrictlyInPolygon(a, poly);
-  for (const [c] of polygonEdges(poly)) {
-    if (pointOnSegment(c, a, b)) ts.push(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / len2);
+  for (const r of rings) {
+    for (const c of r) {
+      if (c[0] < loMX - EPS || c[0] > hiMX + EPS || c[1] < loMY - EPS || c[1] > hiMY + EPS) continue;
+      if (pointOnSegment(c, a, b)) ts.push(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / len2);
+    }
   }
   ts.sort((x, y) => x - y);
   for (let i = 1; i < ts.length; i++) {
@@ -233,8 +248,8 @@ export function polygonsOverlap(p: Polygon, r: Polygon): boolean {
   const pb = bboxOfPoints(p.outer);
   const rb = bboxOfPoints(r.outer);
   if (pb === null || rb === null || !rectsIntersect(pb, rb)) return false;
-  for (const [a, b] of polygonEdges(p)) if (segmentIntersectsPolygonInterior(a, b, r)) return true;
-  for (const [a, b] of polygonEdges(r)) if (segmentIntersectsPolygonInterior(a, b, p)) return true;
+  for (const [a, b] of polygonEdges(p)) if (segInterior(a, b, r, rb)) return true;
+  for (const [a, b] of polygonEdges(r)) if (segInterior(a, b, p, pb)) return true;
   // Boundaries do not enter each other's interiors: either disjoint, one inside the other, or equal.
   const ip = interiorPoint(p);
   const ir = interiorPoint(r);

@@ -6,7 +6,7 @@
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { isCCW, isSimpleRing } from "@burgwright/core/geom";
 import { cos as cosT, sin as sinT } from "@burgwright/core/math";
-import { difference, union } from "./boolean.ts";
+import { difference, fromPc, union } from "./boolean.ts";
 import { circle, circleSides, convexHull } from "./util.ts";
 
 /** Convex hull of disc(a, ra) ∪ disc(b, rb), as a ring (CCW). */
@@ -43,9 +43,55 @@ export function grow(polys: readonly Polygon[], r: number): Polygon[] {
 
 /** The polygon minus a band of width r along its boundary (a cheap inward offset). */
 export function shrink(p: Polygon, r: number): Polygon[] {
+  const fast = shrinkConvex(p, r);
+  if (fast !== null) return fast;
   const band: Polygon[] = [];
   for (const ring of [p.outer, ...(p.holes ?? [])]) band.push(...capsules([...ring, ring[0]!], r, 0.05));
   return difference(p, band);
+}
+
+/**
+ * Fast path of shrink for a strictly convex polygon without holes: its inward offset is the
+ * intersection of the edge half-planes moved in by r (Sutherland–Hodgman against the polygon
+ * itself). Returns null when the polygon is not convex or the result is degenerate (the general
+ * path then decides).
+ */
+function shrinkConvex(p: Polygon, r: number): Polygon[] | null {
+  if (p.holes !== undefined && p.holes.length > 0) return null;
+  const ring = isCCW(p.outer) ? p.outer : [...p.outer].reverse();
+  const n = ring.length;
+  if (n < 3) return null;
+  const lines: { a: Vec; d: Vec }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % n]!, c = ring[(i + 2) % n]!;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    if ((dx * (c[1] - b[1]) - dy * (c[0] - b[0])) <= 1e-9) return null; // reflex or collinear vertex
+    const L = Math.sqrt(dx * dx + dy * dy);
+    if (!(L > 1e-9)) return null;
+    // Left normal (inward for CCW) times r moves the line inward.
+    lines.push({ a: [a[0] - (dy / L) * r, a[1] + (dx / L) * r], d: [dx / L, dy / L] });
+  }
+  let pts: Vec[] = ring.map((v) => [v[0], v[1]] as Vec);
+  for (const { a, d } of lines) {
+    const next: Vec[] = [];
+    const side = (q: Vec): number => d[0] * (q[1] - a[1]) - d[1] * (q[0] - a[0]);
+    for (let k = 0; k < pts.length; k++) {
+      const q = pts[k]!, w = pts[(k + 1) % pts.length]!;
+      const sq = side(q), sw = side(w);
+      if (sq >= 0) next.push(q);
+      if ((sq >= 0) !== (sw >= 0)) {
+        const t = sq / (sq - sw);
+        next.push([q[0] + (w[0] - q[0]) * t, q[1] + (w[1] - q[1]) * t]);
+      }
+    }
+    pts = next;
+    if (pts.length < 3) return null;
+  }
+  const out = pts.filter((v, i) => { const w = pts[(i + 1) % pts.length]!; return Math.abs(v[0] - w[0]) + Math.abs(v[1] - w[1]) > 1e-6; });
+  if (out.length < 3 || !isSimpleRing(out)) return null;
+  const area = Math.abs(out.reduce((s, v, i) => { const w = out[(i + 1) % out.length]!; return s + v[0] * w[1] - w[0] * v[1]; }, 0)) / 2;
+  if (area < 0.01) return null;
+  return fromPc([[out.map((v) => [v[0], v[1]] as [number, number])]]);
 }
 
 /**

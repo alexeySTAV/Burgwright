@@ -14,7 +14,7 @@ export const MAX_ATTEMPTS = 8;
  *  one church and a few dozen farms; towns start at market-town size. [VERIFY] */
 export const VILLAGE_MAX_POPULATION = 800;
 /** Largest population organic.* accepts (measured against §13; lowered if the target is missed). */
-export const ORGANIC_MAX_POPULATION = 150_000;
+export const ORGANIC_MAX_POPULATION = 80_000;
 /** People per household. Invariant: a pre-industrial household is 4–6 people. [VERIFY] */
 export const HOUSEHOLD_SIZE = { village: 5.0, town: 4.5 } as const;
 /** Households per residential lot. Invariant: a lot holds 1–2 households; denser in the core. [VERIFY] */
