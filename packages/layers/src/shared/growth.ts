@@ -38,6 +38,8 @@ export interface GrowthOptions {
   parents?(e: GEdge): boolean;
   /** Take spawn points in random order instead of nearest-first (scattered settlements). */
   spread?: boolean;
+  /** Distance used for rings and limits (default: Euclidean from centre); a town passes ρ · R_core. */
+  metric?: (p: Vec) => number;
 }
 
 interface Cand { p: Vec; dir: Vec; depth: number; d: number; seq: number }
@@ -62,6 +64,21 @@ export function frontageWithin(g: StreetGraph, c: Vec, r: number): number {
   return s;
 }
 
+const metricOf = (o: GrowthOptions): ((p: Vec) => number) => o.metric ?? ((p) => dist(p, o.centre));
+
+/** Street frontage (both sides, m) of live non-crossing segments whose midpoint satisfies `inside`. */
+export function frontageInside(g: StreetGraph, inside: (p: Vec) => boolean): number {
+  let s = 0;
+  for (const e of g.live()) {
+    if (e.crossing !== undefined || e.cls === "quay") continue;
+    for (let i = 1; i < e.path.length; i++) {
+      const a = e.path[i - 1]!, b = e.path[i]!;
+      if (inside([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) s += 2 * dist(a, b);
+    }
+  }
+  return s;
+}
+
 export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o: GrowthOptions): number {
   const heap = new CandHeap();
   let seq = 0;
@@ -79,7 +96,7 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
         const { pt, dir } = pointAt(e.path, s, cum);
         const n = perp(dir);
         const d: Vec = [n[0] * side, n[1] * side];
-        const dd = dist(pt, o.centre);
+        const dd = metricOf(o)(pt);
         heap.push({ p: pt, dir: rot(d, o.rng.float(-o.jitter, o.jitter)), depth: e.depth + 1, d: o.spread === true && dd <= o.radius ? o.rng.float(0, o.radius) : dd, seq: seq++ });
         side = -side;
       }
@@ -90,7 +107,7 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
   let added = 0;
   const maxR = o.maxRadius ?? o.radius;
   let ringR = o.radius;
-  let fr = frontageWithin(g, o.centre, maxR);
+  let fr = frontageInside(g, (p) => metricOf(o)(p) <= maxR);
   const f = site.frame;
   const inner = { minX: f.minX + 20, minY: f.minY + 20, maxX: f.maxX - 20, maxY: f.maxY - 20 };
   for (;;) {
@@ -144,7 +161,7 @@ function stopAt(path: Vec[], site: Site, obstacles: Obstacles, o: GrowthOptions,
   for (let s = 0; s <= limit; s += 5) {
     const p = pointAt(path, s, cum).pt;
     if (!(p[0] > inner.minX && p[0] < inner.maxX && p[1] > inner.minY && p[1] < inner.maxY)
-      || dist(p, o.centre) > (o.maxRadius ?? o.radius) || (s > 10 && site.slope(p) > o.maxSlope) || (s > 5 && obstacles.distance(p, o.clearance) < o.clearance)) {
+      || metricOf(o)(p) > (o.maxRadius ?? o.radius) || (s > 10 && site.slope(p) > o.maxSlope) || (s > 5 && obstacles.distance(p, o.clearance) < o.clearance)) {
       limit = Math.max(0, s - 5);
       break;
     }

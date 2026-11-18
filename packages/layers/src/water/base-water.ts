@@ -5,7 +5,7 @@
 // confluences and islands), a harbour basin, and a coarse height map consistent with them. Each
 // feature is placed with up to MAX_ATTEMPTS deterministic attempts (attempt index in the stream
 // path); a feature that cannot be placed refuses the strategy, naming it.
-import type { LayerContext, LayerStrategy, Rng, Terrain, WaterBody } from "@burgwright/core";
+import type { Json, LayerContext, LayerStrategy, Rng, Terrain, WaterBody } from "@burgwright/core";
 import {
   dist, distPolylineRing, isCCW, lineRectParams, pointInPolygon, pointStrictlyInPolygon, polylineIntersectsPolygonInterior,
   q, qVec, rectContainsPoint, segmentsIntersect,
@@ -21,6 +21,8 @@ import { add, arcLengths, closestOnPolyline, dirOf, norm, perp, pointAt, rectPol
 import { FeatureRefused, attempts, checkAbort, fail, phase, runStrategy } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import { parseWaterSpec, specErrorMessage } from "./spec.ts";
+import { baseHeights, parseTerrainInput } from "./terrain-input.ts";
+import type { TerrainInput } from "./terrain-input.ts";
 import type { RiverSpecN, WaterSpecN } from "./spec.ts";
 import { frameGrid, nodePos, samplePoints, stencil } from "./terrain.ts";
 import type { Grid } from "./terrain.ts";
@@ -77,12 +79,16 @@ export const baseWater: LayerStrategy = {
     rivers: { type: "json", optional: true, doc: "[{ id, enter, exit?, widthM?, islands? }] (≤ 6): exit is a direction, \"coast\", \"lake\" or { joins: <river id> }; widthM 3..400 (default 30); islands 0..5." },
     lakes: { type: "json", optional: true, doc: "[{ id, at?, radiusM }] (≤ 4): at in frame fractions −1..1." },
     harbour: { type: "json", optional: true, doc: '{ on: "coast" | <river or lake id>, sizeM?: [length, depth] } (default 120 × 60 m).' },
+    terrain: { type: "json", optional: true, doc: "{ grid: { cellM, origin, cols, rows, heights } } or { hints: { slopeDir?, slopePct?, elevationM?, relief? } }: external terrain; the water spec wins where they disagree." },
   },
   generate(ctx) {
     return runStrategy(ctx, "base.water", (run) => {
-      const parsed = parseWaterSpec(ctx.layer.params);
+      const { terrain: rawTerrain, ...waterParams } = ctx.layer.params as Record<string, Json>;
+      const parsed = parseWaterSpec(waterParams);
       if (!parsed.ok) return refuseOutput(specErrorMessage(parsed.errors));
-      const r = synthesize(ctx, parsed.spec);
+      const ti = parseTerrainInput(rawTerrain, ctx.frame);
+      if (!ti.ok) return refuseOutput(specErrorMessage(ti.errors.map((e) => ({ path: e.path.replace(/^terrain/, "terrain"), message: e.message })), "params"));
+      const r = synthesize(ctx, parsed.spec, ti.t);
       run.info["attempts"] = r.attemptsUsed;
       return { entities: { water: r.bodies }, terrain: r.terrain, demolish: [] };
     });
@@ -96,7 +102,7 @@ function refuseOutput(message: string): never {
 
 interface Synth { bodies: WaterBody[]; terrain: Terrain; attemptsUsed: Record<string, number> }
 
-export function synthesize(ctx: LayerContext, spec: WaterSpecN): Synth {
+export function synthesize(ctx: LayerContext, spec: WaterSpecN, terrainIn: TerrainInput | null = null): Synth {
   const f = ctx.frame;
   const g = frameGrid(f);
   const side = Math.max(f.maxX - f.minX, f.maxY - f.minY);
@@ -165,7 +171,7 @@ export function synthesize(ctx: LayerContext, spec: WaterSpecN): Synth {
   checkAbort(ctx.signal);
 
   // 7. Terrain.
-  const terrain = buildTerrain(ctx, g, side, spec, coast, lakes, [...order].map((r) => rivers.get(r.id)!), basin);
+  const terrain = buildTerrain(ctx, g, side, spec, coast, lakes, [...order].map((r) => rivers.get(r.id)!), basin, terrainIn);
   phase(ctx, "terrain", { cols: g.cols, rows: g.rows, cellM: g.cellM });
 
   // 8. Emit. Ids are allocated in a fixed order so joins tags can name them.
@@ -497,6 +503,7 @@ function placeHarbour(
 function buildTerrain(
   ctx: LayerContext, g: Grid, side: number, spec: WaterSpecN, coast: Coast | null, lakes: LakeOut[], rivers: RiverOut[],
   basin: { poly: Polygon; parentKey: string } | null,
+  terrainIn: TerrainInput | null = null,
 ): Terrain {
   const rng = ctx.rng("terrain");
   const salt = saltFrom(rng);
@@ -505,10 +512,15 @@ function buildTerrain(
   const h = new Float64Array(N);
   const kind = new Uint8Array(N); // 0 land, 1 sea, 2 lake/basin, 3 river band
   const lam = side / 3;
-  for (let i = 0; i < N; i++) {
-    const p = nodePos(g, i);
-    h[i] = A + 1 + A * fbm2(salt, p[0] / lam + 11.5, p[1] / lam + 7.25, 3);
+  if (terrainIn !== null) {
+    h.set(baseHeights(g, terrainIn, (x, y, amp) => amp * fbm2(salt, x / lam + 11.5, y / lam + 7.25, 3), [(ctx.frame.minX + ctx.frame.maxX) / 2, (ctx.frame.minY + ctx.frame.maxY) / 2]));
+  } else {
+    for (let i = 0; i < N; i++) {
+      const p = nodePos(g, i);
+      h[i] = A + 1 + A * fbm2(salt, p[0] / lam + 11.5, p[1] / lam + 7.25, 3);
+    }
   }
+  const given = terrainIn !== null ? Float64Array.from(h) : null;
   // Coastal ramp.
   if (coast !== null) {
     for (let i = 0; i < N; i++) {
@@ -578,6 +590,12 @@ function buildTerrain(
   const heights: number[] = new Array(N);
   for (let i = 0; i < N; i++) heights[i] = kind[i] === 1 ? Math.min(q(h[i]!), -0.1) : kind[i] === 0 ? Math.max(q(h[i]!), 0.3) : q(h[i]!);
   enforceDownhill(g, heights, rivers.map((r) => r.cl));
+  if (given !== null) {
+    // FR-85: the water spec wins; report how far the caller's terrain had to move.
+    let maxChange = 0;
+    for (let i = 0; i < N; i++) maxChange = Math.max(maxChange, Math.abs(heights[i]! - given[i]!));
+    ctx.log.info("external terrain adjusted to the water spec", { layer: ctx.layer.id, maxChangeM: Math.round(maxChange * 10) / 10 });
+  }
   return { cellM: g.cellM, origin: [g.ox, g.oy], cols: g.cols, rows: g.rows, heights };
 }
 

@@ -29,11 +29,13 @@ export interface SvgOptions {
   title?: string;
   /** Output width in px (height follows the frame). */
   px?: number;
+  /** Show only this part of the frame (default: the whole frame). */
+  view?: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
 /** Renders the model; y is flipped (the model's y axis points north). */
 export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
-  const f = m.frame;
+  const f = opt.view ?? m.frame;
   const w = f.maxX - f.minX, h = f.maxY - f.minY;
   const px = opt.px ?? 1200;
   const k = w / px; // metres per px, for hairline widths

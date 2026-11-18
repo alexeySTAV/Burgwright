@@ -51,7 +51,27 @@ export interface ApproachResult {
 /** Default number of approaches (§6.3): 2 (+2 for a hub) + 1 per river, at most 6. */
 export const defaultApproaches = (rivers: number, hub = false): number => Math.min(6, 2 + (hub ? 2 : 0) + rivers);
 
-/** Entry points on the frame boundary, ≥ 60° apart as seen from the frame centre, away from water. */
+/** Minimum separation of generated entries (amendment 1 §6.3). */
+export const ENTRY_MIN_SEP = (50 * Math.PI) / 180;
+
+/** True if 3+ bearings form a symmetric fan: every angular gap within ±15° of 360°/n (FR-84). */
+export function isSymmetricFan(bearings: readonly number[]): boolean {
+  if (bearings.length < 3) return false;
+  const a = [...bearings].map((x) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((x, y) => x - y);
+  const even = (2 * Math.PI) / a.length;
+  const tol = (15 * Math.PI) / 180;
+  for (let i = 0; i < a.length; i++) {
+    const gap = (i + 1 < a.length ? a[i + 1]! : a[0]! + 2 * Math.PI) - a[i]!;
+    if (Math.abs(gap - even) > tol) return false;
+  }
+  return true;
+}
+
+/**
+ * Entry points on the frame boundary (§6.3, amendment 1): random bearings from the frame centre at
+ * least 50° apart, re-drawn while they form a symmetric fan, each snapped to the nearest frame point
+ * that is clear of water.
+ */
 export function chooseEntries(site: Site, count: number, rng: Rng): Vec[] {
   const f = site.frame;
   const step = Math.max(10, site.grid.cellM * 2);
@@ -64,22 +84,25 @@ export function chooseEntries(site: Site, count: number, rng: Rng): Vec[] {
   for (let x = f.minX + m; x <= f.maxX - m; x += step) { push([x, f.minY]); push([x, f.maxY]); }
   for (let y = f.minY + m; y <= f.maxY - m; y += step) { push([f.minX, y]); push([f.maxX, y]); }
   if (cands.length === 0) return [];
-  const chosen: { p: Vec; a: number }[] = [];
-  const minSep = Math.PI / 3;
-  const theta0 = rng.float(0, 2 * Math.PI);
-  const jitter = Math.max(0, Math.min(Math.PI / 12, (2 * Math.PI / count - minSep) / 2));
-  for (let k = 0; k < count; k++) {
-    const want = theta0 + (2 * Math.PI * k) / count + rng.float(-jitter, jitter);
-    let best: { p: Vec; a: number } | null = null;
-    let bestD = Infinity;
-    for (const c of cands) {
-      if (chosen.some((o) => angleDiff(o.a, c.a) < minSep - 1e-9)) continue;
-      const d = angleDiff(c.a, want);
-      if (d < bestD - 1e-12) { bestD = d; best = c; }
+  let best: { p: Vec; a: number }[] = [];
+  for (let tries = 0; tries < 40; tries++) {
+    const chosen: { p: Vec; a: number }[] = [];
+    for (let k = 0; k < count; k++) {
+      // A random bearing, then the nearest clear candidate keeping the separation.
+      const want = rng.float(-Math.PI, Math.PI);
+      let pick: { p: Vec; a: number } | null = null;
+      let pd = Infinity;
+      for (const c of cands) {
+        if (chosen.some((o) => angleDiff(o.a, c.a) < ENTRY_MIN_SEP - 1e-9)) continue;
+        const d = angleDiff(c.a, want);
+        if (d < pd - 1e-12) { pd = d; pick = c; }
+      }
+      if (pick !== null) chosen.push(pick);
     }
-    if (best !== null) chosen.push(best);
+    if (chosen.length > best.length) best = chosen;
+    if (chosen.length === count && !isSymmetricFan(chosen.map((c) => c.a))) { best = chosen; break; }
   }
-  return chosen.sort((x, y) => x.a - y.a).map((c) => c.p);
+  return best.sort((x, y) => x.a - y.a).map((c) => c.p);
 }
 
 export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Vec[], opts: ApproachOptions): ApproachResult | AttemptFailure {
@@ -287,3 +310,27 @@ function reachable(g: StreetGraph, a: number, b: number): boolean {
   }
   return false;
 }
+
+/** Removes crossing edges left with no road on either end (planned for routes that merged or failed). */
+export function dropOrphanCrossings(g: StreetGraph): void {
+  // Components made only of crossing edges (e.g. parallel bridge edges left after pruning) go.
+  const adj = new Map<number, GEdgeLike[]>();
+  for (const e of g.live()) for (const n of [e.a, e.b]) (adj.get(n) ?? adj.set(n, []).get(n)!).push(e);
+  const seen = new Set<number>();
+  for (const start of [...adj.keys()].sort((x, y) => x - y)) {
+    if (seen.has(start)) continue;
+    const comp: GEdgeLike[] = [];
+    const stack = [start];
+    seen.add(start);
+    while (stack.length > 0) {
+      const n = stack.pop()!;
+      for (const e of adj.get(n)!) {
+        if (!comp.includes(e)) comp.push(e);
+        const m = e.a === n ? e.b : e.a;
+        if (!seen.has(m)) { seen.add(m); stack.push(m); }
+      }
+    }
+    if (comp.every((e) => e.crossing !== undefined)) for (const e of comp) g.kill(e.id);
+  }
+}
+type GEdgeLike = ReturnType<StreetGraph["live"]>[number];

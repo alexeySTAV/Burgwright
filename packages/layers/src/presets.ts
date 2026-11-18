@@ -32,21 +32,21 @@ export const PRESET_VILLAGE: Preset = {
 };
 export const PRESET_RIVER_VILLAGE: Preset = {
   id: "river-village",
-  summary: "River village (1 600 × 1 600 m): one 20–33 m river, form auto, P 250 — crossings are fords or ferries",
+  summary: "River village (1 600 × 1 600 m): one 20–33 m river, form auto, P 300 — crossings are fords or ferries",
   frame: square(1600),
-  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 33 }] }), village({ population: 250, form: "auto" })],
+  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 33 }] }), village({ population: 300, form: "auto" })],
 };
 
 const town = (params: object, strategy = "organic.streets") => ({ id: "town", kind: "organic", strategy, params: params as never, era: ERA });
 
-export const PRESET_TOWN: Preset = { id: "town", summary: "Organic market town (3 000 m), streets-first, P 4 000", frame: square(3000), layers: [base(), town({ population: 4000 })] };
+export const PRESET_TOWN: Preset = { id: "town", summary: "Organic market town (3 000 m), streets-first, P 4 000, unwalled", frame: square(3000), layers: [base(), town({ population: 4000, walls: "none" })] };
 export const PRESET_WALLED_TOWN: Preset = {
   id: "walled-town", summary: "Walled town with a citadel (3 000 m), P 6 000", frame: square(3000),
   layers: [base(), town({ population: 6000, walls: "wall", citadel: true })],
 };
 export const PRESET_RIVER_TOWN: Preset = {
-  id: "river-town", summary: "River town (3 500 m): one river with an island, P 8 000, walls auto", frame: square(3500),
-  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60, islands: 1 }] }), town({ population: 8000, walls: "auto" })],
+  id: "river-town", summary: "River town (3 500 m): one river with an island, P 8 000, unwalled", frame: square(3500),
+  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60, islands: 1 }] }), town({ population: 8000, walls: "none" })],
 };
 export const PRESET_CONFLUENCE_TOWN: Preset = {
   id: "confluence-town", summary: "Confluence town (4 000 m): a tributary joins the river, P 12 000", frame: square(4000),
@@ -57,12 +57,21 @@ export const PRESET_PORT_TOWN: Preset = {
   layers: [base({ coast: { dir: 1.5 }, harbour: { on: "coast", sizeM: [170, 85] } }), town({ population: 10000, port: true, walls: "wall" })],
 };
 export const PRESET_CITY: Preset = {
-  id: "city", summary: "City (8 000 m): river and coast, P 40 000, walls auto, citadel, shantytown", frame: square(8000),
-  layers: [base({ coast: { dir: 0 }, rivers: [{ id: "r1", enter: 1, widthM: 80 }] }), town({ population: 40000, walls: "auto", citadel: true, shanty: true })],
+  id: "city", summary: "City (8 000 m): river and coast, P 40 000, walled, citadel, shantytown", frame: square(8000),
+  layers: [base({ coast: { dir: 0 }, rivers: [{ id: "r1", enter: 1, widthM: 80 }] }), town({ population: 40000, walls: "wall", citadel: true, shanty: true })],
+};
+
+export const PRESET_WARD_TOWN: Preset = {
+  id: "ward-town", summary: "Ward town (3 000 m), Watabou-style Voronoi wards, P 6 000", frame: square(3000),
+  layers: [base(), town({ population: 6000 }, "organic.wards")],
+};
+export const PRESET_WARD_CITY: Preset = {
+  id: "ward-city", summary: "Ward city (8 000 m): river, Voronoi wards, P 40 000", frame: square(8000),
+  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60 }] }), town({ population: 40000 }, "organic.wards")],
 };
 
 // Reserved layer kind "fields" (M2 FR-61, §11): farmland becomes its own layer between base and
 // village/town, e.g. { id: "fields", kind: "fields", strategy: "fields.<name>", params: {} }.
 // Not generated in M2; villages already leave the land outside their lots free.
 
-export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY];
+export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];

@@ -185,8 +185,8 @@ export function parseWaterSpec(raw: unknown): { ok: true; spec: WaterSpecN } | {
 }
 
 /** The refusal message for spec errors (an `invalid-params` refusal through the strategy). */
-export const specErrorMessage = (errors: readonly SpecError[]): string =>
-  "invalid-params: " + errors.slice(0, 8).map((e) => `water.${e.path}: ${e.message}`.replace(/\.$/, "")).join("; ");
+export const specErrorMessage = (errors: readonly SpecError[], prefix = "water"): string =>
+  "invalid-params: " + errors.slice(0, 8).map((e) => `${prefix}.${e.path}: ${e.message}`.replace(/\.$/, "")).join("; ");
 
 /** Params as stored on the base layer (the WaterSpec itself, Json-typed). */
 export type WaterParams = Json;

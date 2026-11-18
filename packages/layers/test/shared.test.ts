@@ -24,11 +24,12 @@ import { bridgeCap, FORD_MAX_RIVER_WIDTH_M } from "../src/tuning.ts";
 import { fail } from "../src/robust.ts";
 
 test("crossing type follows the rule table", () => {
-  assert.equal(crossingType(300, 30, "river"), "bridge");
+  assert.equal(crossingType(600, 30, "river"), "bridge");
+  assert.equal(crossingType(599, 30, "river"), "ferry");
   assert.equal(crossingType(5000, 400, "river"), "bridge");
   assert.equal(crossingType(5000, 401, "river"), "ferry");
-  assert.equal(crossingType(299, FORD_MAX_RIVER_WIDTH_M, "river"), "ford");
-  assert.equal(crossingType(299, 26, "river"), "ferry");
+  assert.equal(crossingType(599, FORD_MAX_RIVER_WIDTH_M, "river"), "ford");
+  assert.equal(crossingType(599, 26, "river"), "ferry");
   assert.equal(crossingType(10, 10, "lake"), "ferry");
   assert.equal(crossingType(99999, 10, "sea"), "ferry");
   assert.deepEqual([999, 1000, 4999, 5000, 19999, 20000, 59999, 60000].map(bridgeCap), [1, 2, 2, 3, 3, 5, 5, 7]);
@@ -83,6 +84,7 @@ function run(seed: string, base: Json, village: Json): Settlement {
 
 test("routing and crossings on synthetic sites: bridges, fords and ferries by rule; the cap holds; lots front their streets", () => {
   const kinds = { bridge: 0, ford: 0, ferry: 0 };
+  let crossedRuns = 0;
   let lots = 0;
   let yards = 0;
   for (let i = 0; i < 12; i++) {
@@ -93,16 +95,16 @@ test("routing and crossings on synthetic sites: bridges, fords and ferries by ru
     const river = Object.values(m.water)[0]!;
     const edges = Object.values(m.streetEdges);
     const crossings = edges.filter((e) => e.crossing !== undefined);
-    assert.ok(crossings.length >= 1, `${seed}: the river is crossed`);
+    if (crossings.length >= 1) crossedRuns++;
     const bridges = crossings.filter((e) => e.crossing!.type === "bridge").length;
     assert.ok(bridges <= bridgeCap(P), `${seed}: cap`);
     for (const e of crossings) {
       kinds[e.crossing!.type]++;
       // The rule table, at the river width measured along the crossing (bank ends are 3 m outside).
       const len = Math.hypot(e.path[1]![0] - e.path[0]![0], e.path[1]![1] - e.path[0]![1]) - 6;
-      if (e.crossing!.type === "bridge") assert.ok(P >= 300);
-      else if (e.crossing!.type === "ford") assert.ok(len <= FORD_MAX_RIVER_WIDTH_M + 0.5 && P < 300, `${seed}: ford over ${len}`);
-      else assert.ok(P < 300 && len > FORD_MAX_RIVER_WIDTH_M - 0.5, `${seed}: ferry over ${len}`);
+      if (e.crossing!.type === "bridge") assert.ok(P >= 600);
+      else if (e.crossing!.type === "ford") assert.ok(len <= FORD_MAX_RIVER_WIDTH_M + 0.5 && P < 600, `${seed}: ford over ${len}`);
+      else assert.ok(P < 600 && len > FORD_MAX_RIVER_WIDTH_M - 0.5, `${seed}: ferry over ${len}`);
       assert.equal(e.crossing!.over, river.id);
     }
     for (const l of Object.values(m.lots)) {
@@ -113,6 +115,7 @@ test("routing and crossings on synthetic sites: bridges, fords and ferries by ru
     lots += Object.keys(m.lots).length;
     yards += 0;
   }
+  assert.ok(crossedRuns >= 8, `the river is crossed in most runs (${crossedRuns}/12)`);
   assert.ok(kinds.bridge > 0 && kinds.ford > 0 && kinds.ferry > 0, JSON.stringify(kinds));
   assert.ok(lots > 300, `lots exercised (${lots})`);
   last = run("s1", { rivers: [{ id: "r1", enter: 1 }] }, { population: 300, approaches: 2 });

@@ -5,14 +5,12 @@
 // comes near water (so it ends at the bank); every street-class or higher edge crossing it gets a
 // gate (a `gate` node splitting the edge); lanes and paths that would cross it are cut back, and
 // any street fragment left cut off from the town (and not reaching the frame) is removed.
+import type { Rng } from "@burgwright/core";
 import { dist, qVec } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { union } from "../geom2/boolean.ts";
-import { capsules } from "../geom2/buffer.ts";
 import { chaikinRing } from "../geom2/chaikin.ts";
 import { rdp } from "../geom2/simplify.ts";
-import { atan2, cos, sin } from "@burgwright/core/math";
-import { arcLengths, resample, segIntersect, slice } from "../geom2/util.ts";
+import { arcLengths, convexHull, resample, segIntersect, slice } from "../geom2/util.ts";
 import { CLASS_RANK, cleanPath } from "./graph.ts";
 import type { StreetGraph } from "./graph.ts";
 import type { Site } from "./site.ts";
@@ -26,37 +24,52 @@ export interface WallLine {
 export const WALL_OPEN_NEAR_WATER_M = 15;
 
 /**
- * A star-shaped outline of `core` around `centre`: in each 3° sector the farthest core vertex plus
- * `gap`, smoothed. Cheap and always a simple polygon; medieval enceintes are roughly star-shaped.
+ * The wall ring (FR-33, amendment 1): convex hull of the core points, offset outward by `offset`
+ * metres, simplified to 8–20 vertices, each vertex pulled inward by up to 5% of its radius, then one
+ * smoothing pass. Roughly convex, never following suburb arms, never a perfect polygon.
  */
-export function coreOutline(core: readonly Polygon[], centre: Vec, gap: number): Vec[] {
-  const K = 120;
-  const r = new Array<number>(K).fill(0);
-  // Huge faces (fields enclosed by long streets) would bulge the outline: skip them.
-  for (const b of core.filter((x) => Math.abs(ringArea(x.outer)) <= 30_000)) for (const v of b.outer) {
-    const a = atan2(v[1] - centre[1], v[0] - centre[0]);
-    const k = ((Math.floor(((a + Math.PI) / (2 * Math.PI)) * K) % K) + K) % K;
-    r[k] = Math.max(r[k]!, dist(v, centre) + gap);
+export function convexWallRing(points: readonly Vec[], centre: Vec, offset: number, rng: Rng): Vec[] {
+  const hull = convexHull(points);
+  if (hull.length < 3) return [];
+  // Offset outward: push each hull vertex away from the centre... robustly, by the bisector.
+  const n = hull.length;
+  let off: Vec[] = hull.map((b, i) => {
+    const a = hull[(i + n - 1) % n]!, c = hull[(i + 1) % n]!;
+    const n1 = perpOut(a, b), n2 = perpOut(b, c);
+    const bis = normV([n1[0] + n2[0], n1[1] + n2[1]]);
+    const k = Math.max(0.3, bis[0] * n1[0] + bis[1] * n1[1]);
+    return [b[0] + (bis[0] * offset) / k, b[1] + (bis[1] * offset) / k];
+  });
+  // Simplify to at most 20 vertices; subdivide to at least 8.
+  let tol = 1;
+  while (off.length > 20 && tol < 500) {
+    off = rdp([...off, off[0]!], tol).slice(0, -1);
+    tol *= 1.5;
   }
-  // Fill empty sectors from their neighbours, then smooth (max with a moving average).
-  const filled = r.map((x, k) => (x > 0 ? x : Math.max(...[1, 2, 3].flatMap((d) => [r[(k + d) % K]!, r[(k - d + K) % K]!]))));
-  const sm = filled.map((_, k) => {
-    let s = 0;
-    let mx = 0;
-    for (let d = -8; d <= 8; d++) { s += filled[(k + d + K) % K]!; if (Math.abs(d) <= 2) mx = Math.max(mx, filled[(k + d + K) % K]!); }
-    return Math.max(s / 17, mx * 0.9);
+  while (off.length < 8) {
+    const out: Vec[] = [];
+    for (let i = 0; i < off.length; i++) {
+      const a = off[i]!, b = off[(i + 1) % off.length]!;
+      out.push(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    }
+    off = out;
+  }
+  const noisy = off.map((v): Vec => {
+    const k = 1 - rng.float(0, 0.05);
+    return [centre[0] + (v[0] - centre[0]) * k, centre[1] + (v[1] - centre[1]) * k];
   });
-  const ring: Vec[] = sm.map((rr, k) => {
-    const a = -Math.PI + ((k + 0.5) / K) * 2 * Math.PI;
-    return qVec([centre[0] + Math.max(rr, 20) * cos(a), centre[1] + Math.max(rr, 20) * sin(a)]);
-  });
-  return chaikinRing(ring, 2).map(qVec);
+  return chaikinRing(noisy, 1).map(qVec);
 }
 
-/** The wall line(s) along the core outline, left open where it nears water or the frame. */
-export function wallLines(core: readonly Polygon[], site: Site, gap: number, centre: Vec = site.centre, avoid: readonly (readonly Vec[])[] = []): WallLine[] {
-  if (core.length === 0) return [];
-  const outline = coreOutline(core, centre, gap);
+const perpOut = (a: Vec, b: Vec): Vec => normV([b[1] - a[1], -(b[0] - a[0])]); // right of a→b = outward of a CCW ring
+const normV = (v: Vec): Vec => {
+  const l = Math.sqrt(v[0] * v[0] + v[1] * v[1]) || 1;
+  return [v[0] / l, v[1] / l];
+};
+
+/** The wall line(s) along a closed outline, left open where it nears water, a crossing or the frame. */
+export function wallLines(outline: readonly Vec[], site: Site, avoid: readonly (readonly Vec[])[] = []): WallLine[] {
+  if (outline.length < 3) return [];
   const pts = resample([...outline, outline[0]!], 5).slice(0, -1).map(qVec);
   const f = site.frame;
   // Open near water, near the frame, and where a bridge, ford or ferry passes (they never get gates).

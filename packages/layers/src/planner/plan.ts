@@ -8,6 +8,9 @@ import { ORGANIC_MAX_POPULATION, VILLAGE_MAX_POPULATION } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
 import { parseWaterSpec } from "../water/spec.ts";
 import type { WaterSpec } from "../water/spec.ts";
+import { parseRoads } from "../shared/roads.ts";
+import { parseTerrainInput } from "../water/terrain-input.ts";
+import type { TerrainInput } from "../water/terrain-input.ts";
 
 export interface SettlementRequest {
   seed: string;
@@ -25,13 +28,17 @@ export interface SettlementRequest {
   port?: boolean;
   farms?: boolean;
   approaches?: number;
+  /** Approach roads fixed by the caller (FR-85): ≤ 8, dirs ≥ 10° apart. */
+  roads?: { dir: number; class?: "highway" | "road" | "track"; name?: string }[];
+  /** External terrain (FR-85): a height grid or slope hints. */
+  terrain?: TerrainInput;
   era?: { from: number; to?: number };
 }
 
 export type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms", "approaches", "era"];
+const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms", "approaches", "roads", "terrain", "era"];
 const BOOLS = ["citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms"] as const;
 
 export function planSettlement(req: SettlementRequest): PlanResult {
@@ -50,7 +57,7 @@ export function planSettlement(req: SettlementRequest): PlanResult {
   if (!["auto", "streets", "wards", "village"].includes(strategy as string)) bad("strategy", 'must be "auto", "streets", "wards" or "village"');
   const form = r["villageForm"] ?? "auto";
   if (!["auto", "hamlet", "street", "cluster", "green", "scattered"].includes(form as string)) bad("villageForm", "must be auto | hamlet | street | cluster | green | scattered");
-  const walls = r["walls"] ?? "auto";
+  const walls = r["walls"] ?? "none";
   if (!["none", "wall", "auto"].includes(walls as string)) bad("walls", 'must be "none", "wall" or "auto"');
   for (const b of BOOLS) if (r[b] !== undefined && typeof r[b] !== "boolean") bad(b, `${b} must be a boolean`);
   const ap = r["approaches"];
@@ -67,6 +74,8 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     if (!w.ok) for (const e of w.errors) bad(`water${e.path === "" ? "" : "." + e.path}`, e.message);
     else water = structuredClone(r["water"]) as Json;
   }
+  const pr = parseRoads(r["roads"] as Json | undefined);
+  if (!pr.ok) for (const e of pr.errors) bad(e.path, e.message);
   if (refusals.length > 0) return { ok: false, refusals };
   const pop = P as number;
   const wSpec = (r["water"] ?? {}) as WaterSpec;
@@ -84,13 +93,20 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     const k = Math.sqrt(pop / 5000);
     water["harbour"]["sizeM"] = [Math.round(Math.min(2000, Math.max(40, 120 * k))), Math.round(Math.min(2000, Math.max(20, 60 * k)))];
   }
+  if (r["terrain"] !== undefined) {
+    const ti = parseTerrainInput(r["terrain"] as Json, frame);
+    if (!ti.ok) return { ok: false, refusals: ti.errors.map((e) => ({ code: "invalid-params" as const, param: e.path, message: e.message })) };
+    if (isObj(water)) water["terrain"] = structuredClone(r["terrain"]) as Json;
+  }
   const layer: Record<string, Json> = { population: pop };
-  if (r["approaches"] !== undefined) layer["approaches"] = r["approaches"] as number;
+  if (r["roads"] !== undefined) {
+    layer["roads"] = structuredClone(r["roads"]) as Json;
+    if (r["approaches"] !== undefined) notes.push("approaches: ignored because roads are given");
+  } else if (r["approaches"] !== undefined) layer["approaches"] = r["approaches"] as number;
   if (r["farms"] === true) {
     layer["farms"] = true;
     notes.push("farms: recorded only — fields and farmland are not generated yet (deferred, FR-61)");
   }
-  if (era !== undefined) notes.push("era: the layer era comes from the preset ({ from: 1100, to: 1800 }); the requested era is recorded here only (M1 has no per-request layer era)");
   let preset: string;
   let layerId: string;
   if (isVillage) {
@@ -111,5 +127,11 @@ export function planSettlement(req: SettlementRequest): PlanResult {
   }
   const input: GenerateInput = { preset, seed: r["seed"] as string, frame, params: { base: water, [layerId]: layer } };
   if (r["name"] !== undefined) input.name = r["name"] as string;
+  if (era !== undefined) {
+    // FR-39: the requested era applies to both layers (GenerateInput.era, M1 amendment 4).
+    const e = era as { from: number; to?: number };
+    const v = e.to !== undefined ? { from: e.from, to: e.to } : { from: e.from };
+    input.era = { base: { ...v }, [layerId]: { ...v } };
+  }
   return { ok: true, input, notes };
 }

@@ -9,12 +9,16 @@ import { M2_PRESETS } from "./presets.ts";
 import { baseWater } from "./water/base-water.ts";
 import { villageForms } from "./strategies/village.ts";
 import { organicStreets } from "./strategies/organic-streets.ts";
+import { organicWards } from "./strategies/organic-wards.ts";
 import { WATER_INVARIANTS } from "./water/invariants.ts";
 import { LOT_INVARIANTS } from "./shared/invariants.ts";
 
 export { setLayersClock } from "./robust.ts";
 export type { WaterSpec } from "./water/spec.ts";
+export type { TerrainInput } from "./water/terrain-input.ts";
 export { planSettlement } from "./planner/plan.ts";
+export { planFromCityParams } from "./planner/cityparams.ts";
+export type { CityParamsV1 } from "./planner/cityparams.ts";
 export type { SettlementRequest, PlanResult } from "./planner/plan.ts";
 
 /** Adds every M2 strategy, preset and invariant to `reg` (default: the process-wide registries). */
@@ -22,6 +26,7 @@ export function registerLayers(reg: Registries = defaultRegistries): void {
   registerStrategy(baseWater, reg);
   registerStrategy(villageForms, reg);
   registerStrategy(organicStreets, reg);
+  registerStrategy(organicWards, reg);
   for (const p of M2_PRESETS) registerPreset(p, reg);
   for (const inv of [...WATER_INVARIANTS, ...LOT_INVARIANTS]) registerInvariant(inv, reg);
 }

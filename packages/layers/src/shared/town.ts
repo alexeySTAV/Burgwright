@@ -5,7 +5,7 @@
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
 import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, Wall } from "@burgwright/core";
-import { areaCentroid, dist, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
+import { areaCentroid, dist, distPolylineRing, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { intersectionArea, union } from "../geom2/boolean.ts";
 import { capsules, grow } from "../geom2/buffer.ts";
@@ -13,12 +13,12 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, PARISH_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
 import { assemble } from "./assemble.ts";
-import { splitAtRadius } from "./approach.ts";
+import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
 import { addExtraBridges } from "./crossings.ts";
-import { makeDistricts } from "./districts.ts";
+import { districtsFromLots } from "./districts.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { footprintIn } from "./landmarks.ts";
 import { subdivide } from "./lots.ts";
@@ -27,7 +27,8 @@ import type { Obstacles } from "./obstacles.ts";
 import { insideOut, pruneStreets } from "./prune.ts";
 import { buildQuays } from "./quays.ts";
 import type { Site } from "./site.ts";
-import { coreOutline, gatesAndCuts, wallLines } from "./walls.ts";
+import { convexWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
+import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
 
 export interface TownPlan {
@@ -41,6 +42,8 @@ export interface TownPlan {
   coreRadius: number;
   /** Beyond this distance from the market, highways carry no lots (only the shantytown). */
   growthRadius: number;
+  /** The compact envelope (amendment 1): core = inside, suburbs = along approaches just outside. */
+  envelope: Envelope;
   walled: boolean;
   shanty: boolean;
   port: boolean;
@@ -50,6 +53,8 @@ export interface TownPlan {
   rng(...path: (string | number)[]): Rng;
   /** Growth clearance from water (m), for extra bridges. */
   clearance: number;
+  /** The wall ring to use instead of the convex ring round the kept lots (wards: the city outline). */
+  wallRing?: Vec[];
   /** District use for a block from its strategy (wards), or null for the default rules. */
   blockUse?(centroid: Vec): string | null;
 }
@@ -69,6 +74,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (q.length === 0) return fail("port: no quayable bank near the market");
     phase(ctx, "quays", { edges: q.length, live: q.filter((id) => g.edges[id]!.alive).length });
   }
+  dropOrphanCrossings(g);
   addExtraBridges(g, site, bridgeCap(plan.population), plan.clearance);
   phase(ctx, "bridges+quays", {});
   checkAbort(ctx.signal);
@@ -76,54 +82,93 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const coreDepth = LOT_DIMS.core.depth[1];
   const subDepth = LOT_DIMS.suburb.depth[1];
   // Walls from the core blocks of a provisional subdivision.
-  let walls: WallLine[] = [];
-  let coreArea: Polygon[] = [];
-  if (plan.walled) {
-    const prov = computeBlocks(g, { depthFor: () => coreDepth, cuts: plan.reservedPolys, cutValid: waterCut, frame: ctx.frame, within: { c: plan.market, r: plan.coreRadius * 1.4 } });
-    const core = prov.filter((b) => dist(areaCentroid(b), plan.market) <= plan.coreRadius);
-    const withCitadel = plan.citadel !== null ? [...core, plan.citadel.poly] : core;
-    phase(ctx, "provisional blocks", { core: core.length });
-    walls = wallLines(withCitadel, site, 12, plan.market, g.live().filter((e) => e.crossing !== undefined).map((e) => e.path));
-    if (walls.length === 0) return fail("walls: no wall line around the core");
-    gatesAndCuts(g, walls, plan.marketNode);
-    phase(ctx, "gates", { quaysLive: g.live().filter((e) => e.role === "quay").length });
-    coreArea = [{ outer: coreOutline(withCitadel, plan.market, 12) }];
-    phase(ctx, "walls", { lines: walls.length });
-  }
-  const isCore = (p: Vec): boolean => (plan.walled ? coreArea.some((c) => pointInPolygon(p, c)) : dist(p, plan.market) <= plan.coreRadius);
-  const wallCut = walls.flatMap((w) => capsules(w.closed ? [...w.path, w.path[0]!] : w.path, 3, 0.5));
+  const env = plan.envelope;
+  const dropped = new Set<number>();
+  const armM = SUBURB_ARM_RCORE * env.rCore;
   splitAtRadius(g, plan.market, plan.growthRadius);
   // Highways beyond the growth radius only get blocks when a shantytown will line them.
   const farHighway = (e: GEdge): boolean => e.cls === "highway" && e.path.every((p) => dist(p, plan.market) > plan.growthRadius - 2);
-  const blocks = computeBlocks(g, { depthFor: (e) => (e.role === "plaza" || (farHighway(e) && !plan.shanty) ? 0 : Math.max(coreDepth, subDepth)), cuts: [...plan.reservedPolys, ...wallCut], cutValid: waterCut, frame: ctx.frame });
-  phase(ctx, "blocks", { blocks: blocks.length, crossings: g.live().filter((x) => x.crossing !== undefined).length });
+  const blocks = computeBlocks(g, { depthFor: (e) => (e.role === "plaza" || (farHighway(e) && !plan.shanty) ? 0 : Math.max(coreDepth, subDepth)), cuts: [...plan.reservedPolys], cutValid: waterCut, frame: ctx.frame });
+  phase(ctx, "blocks", { blocks: blocks.length });
   checkAbort(ctx.signal);
   const dims = (e: GEdge, at: Vec): LotDims | null => {
     if (e.role === "plaza") return null;
     if (e.role === "quay") return { width: [8, 14], depth: [15, 30] };
-    if (e.cls === "highway" && dist(at, plan.market) > plan.growthRadius) return null;
-    return isCore(at) ? { width: LOT_DIMS.core.width, depth: LOT_DIMS.core.depth } : { width: LOT_DIMS.suburb.width, depth: LOT_DIMS.suburb.depth };
+    // Outside the envelope, lots only along approach roads, at most an arm's length (amendment 1).
+    if (env.beyond(at) > 0 && (!(e.role === "approach" || e.role === "main") || env.beyond(at) > armM)) return null;
+    return env.rho(at) <= 1 ? { width: LOT_DIMS.core.width, depth: LOT_DIMS.core.depth, fillTo: 60 } : { width: LOT_DIMS.suburb.width, depth: LOT_DIMS.suburb.depth };
   };
   const lots = subdivide(g, blocks, dims, (i) => rng("lots", i), true);
   phase(ctx, "lots", { candidates: lots.length });
   // Inside-out selection of the strip lots up to the size target.
   const nonResSlots = Math.max(0, size.nonResidential - (plan.temple !== null ? 1 : 0));
   const K = size.residential + nonResSlots;
-  const strips = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "strip");
-  // Inside-out, but a port keeps its quay frontage first.
-  const order0 = insideOut(g, strips.map((i) => lots[i]!), plan.marketNode, plan.market).map((k) => strips[k]!);
+  // Prune by normalized Euclidean distance ρ = d / r(θ) plus noise ≤ 0.05 (never graph distance); a
+  // port keeps its quay frontage first; suburb lots (outside the envelope) at most SUBURB_SHARE.
+  const noise = rng("prune");
+  const key = new Map(lots.map((l, i) => [i, env.rho(areaCentroid(l.poly)) + noise.float(0, 0.05)]));
   const onQuay = (i: number): boolean => g.edges[lots[i]!.edge]!.role === "quay";
-  const order = [...order0.filter(onQuay), ...order0.filter((i) => !onQuay(i))];
-  if (order.length < K) return fail(`only ${order.length} of ${K} lots fit (grow further)`);
-  const kept = order.slice(0, K);
+  const select = (usable: (i: number) => boolean): number[] => {
+    const strips = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "strip" && usable(i));
+    const order = strips.sort((x, y) => Number(onQuay(y)) - Number(onQuay(x)) || key.get(x)! - key.get(y)! || x - y);
+    const suburbCap = Math.floor(SUBURB_SHARE * K);
+    const out: number[] = [];
+    let suburbs = 0;
+    for (const i of order) {
+      if (out.length >= K) break;
+      const sub = env.beyond(areaCentroid(lots[i]!.poly)) > 0 && !onQuay(i);
+      if (sub && suburbs >= suburbCap) continue;
+      if (sub) suburbs++;
+      out.push(i);
+    }
+    return out;
+  };
+  let kept = select(() => true);
+  if (kept.length < K) return fail(`only ${kept.length} of ${K} lots fit (grow further)`);
+  // Walls (FR-33, amendment 1): a roughly convex ring 15 m outside the kept core lots (plus a citadel
+  // at the edge), never following suburb arms. Streets crossing it get gates, lanes are cut back;
+  // lots that the wall crosses or whose street was cut are dropped and the selection re-run.
+  let walls: WallLine[] = [];
+  let coreArea: Polygon[] = [];
+  if (plan.walled) {
+    const pts = kept.filter((i) => env.beyond(areaCentroid(lots[i]!.poly)) <= 0).flatMap((i) => lots[i]!.poly.outer);
+    if (plan.citadel !== null && !plan.citadel.inside) pts.push(...plan.citadel.poly.outer);
+    const ring = plan.wallRing ?? convexWallRing(pts, plan.market, 15, rng("wall"));
+    walls = wallLines(ring, site, g.live().filter((e) => e.crossing !== undefined).map((e) => e.path));
+    if (walls.length === 0) return fail("walls: no wall line around the core");
+    gatesAndCuts(g, walls, plan.marketNode);
+    coreArea = ring.length >= 3 ? [{ outer: ring }] : [];
+    const wallPaths = walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path));
+    const ok = new Map<number, boolean>();
+    lots.forEach((l, i) => {
+      // Re-front the lot on a live edge (splits changed ids); drop it if none or if the wall is near.
+      let e = g.edges[l.edge]!;
+      if (!e.alive || !frontsOn(e, l.poly)) {
+        let alt: GEdge | null = null;
+        for (const v of l.poly.outer) {
+          const ne = g.nearestEdge(v, 12, (x) => x.crossing === undefined && x.role !== "plaza");
+          if (ne !== null && frontsOn(ne.e, l.poly)) { alt = ne.e; break; }
+        }
+        if (alt === null) { ok.set(i, false); return; }
+        l.edge = alt.id;
+        e = alt;
+      }
+      ok.set(i, !wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5));
+    });
+    kept = select((i) => ok.get(i) === true);
+    if (kept.length < Math.ceil(0.9 * K)) return fail(`only ${kept.length} of ${K} lots fit inside and around the wall`);
+    for (const [i, v] of ok) if (!v) dropped.add(i);
+    phase(ctx, "walls", { lines: walls.length, kept: kept.length });
+  }
+  const isCore = (p: Vec): boolean => (plan.walled ? coreArea.some((c) => pointInPolygon(p, c)) : env.rho(p) <= 1);
   const maxD = Math.max(...kept.map((i) => dist(areaCentroid(lots[i]!.poly), plan.market)));
   const keptEdges = new Set(kept.map((i) => lots[i]!.edge));
-  const yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD);
+  const yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && !dropped.has(i) && g.edges[lots[i]!.edge]!.alive && keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD);
   // Shantytown: small lots along the approach roads beyond the kept town.
   let shanty: LotOut[] = [];
   if (plan.shanty && size.shanty > 0) {
     const taken = [...kept, ...yards].map((i) => lots[i]!);
-    const sub = subdivide(g, blocks, (e, at) => ((e.role === "approach" || e.role === "main") && e.crossing === undefined && dist(at, plan.market) > maxD + 15
+    const sub = subdivide(g, blocks, (e, at) => ((e.role === "approach" || e.role === "main") && e.crossing === undefined && dist(at, plan.market) > maxD + 15 && env.beyond(at) > armM
       ? { width: LOT_DIMS.shanty.width, depth: LOT_DIMS.shanty.depth } : null), (i) => rng("shanty", i), false)
       .filter((l) => !taken.some((t) => t.block === l.block && polygonsOverlap(t.poly, l.poly) && intersectionArea(t.poly, l.poly) > 0.2));
     const sorder = sub.map((l, i) => i).sort((x, y) => dist(areaCentroid(sub[x]!.poly), plan.market) - dist(areaCentroid(sub[y]!.poly), plan.market) || x - y);
@@ -164,7 +209,18 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     extraBlocks.push(plan.citadel.poly);
     special.push({ kind: "castle", block: blocks.length + extraBlocks.length - 1, edge: null });
   }
+  // Streets beyond the kept town that carry no lots (e.g. outer ward edges) go, then dead ends.
+  const rhoMax = Math.max(...allLots.map((l) => env.rho(areaCentroid(l.poly))));
+  const before = new Set(g.live().map((e) => e.id));
+  for (const e of g.live()) {
+    if (used.has(e.id) || ["approach", "main", "crossing", "quay", "plaza"].includes(e.role)) continue;
+    if (env.rho(e.path[Math.floor(e.path.length / 2)]!) > rhoMax + 0.03) g.kill(e.id);
+  }
+  removeIsland(g, plan.marketNode);
+  // If that cut off a street that carries lots, undo it.
+  if ([...used].some((id) => !g.edges[id]!.alive)) for (const id of before) g.revive(id);
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
+  dropOrphanCrossings(g);
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.
   const keptLots = kept.map((i) => lots[i]!);
   const lotUse = new Map<LotOut, string>();
@@ -284,19 +340,22 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const bid = a.blockId.get(s.block);
     if (bid !== undefined) blockKind.set(bid, s.kind === "plaza" ? "market" : s.kind === "temple" ? "religious" : "castle");
   }
+  // District use per lot (a block may hold core and suburb lots on either side of the wall).
+  const lotsByUse = new Map<string, { poly: Polygon; block: string }[]>();
+  const firstLot = new Map<string, Polygon>();
+  const addUse = (use: string, p: Polygon, block: string): void => void (lotsByUse.get(use) ?? lotsByUse.set(use, []).get(use)!).push({ poly: p, block });
   a.lots.forEach((lot, i) => {
+    if (!firstLot.has(lot.block)) firstLot.set(lot.block, lot.area);
+    if (lot.use === "yard") return;
     const src = lotsOut[i]!;
-    if (shantySet.has(src)) blockKind.set(lot.block, "shanty");
-    else if (g.edges[src.edge]!.role === "quay" && !blockKind.has(lot.block)) blockKind.set(lot.block, "waterfront");
+    const c = areaCentroid(lot.area);
+    const use = blockKind.get(lot.block) ?? (shantySet.has(src) ? "shanty" : g.edges[src.edge]!.role === "quay" ? "waterfront" : plan.blockUse?.(c) ?? (isCore(c) ? "core" : "suburb"));
+    addUse(use, lot.area, lot.block);
   });
-  const districts: District[] = makeDistricts(ctx.ids, L, a.blocks, (b) => {
-    const k = blockKind.get(b.id);
-    if (k !== undefined) return k;
-    const c = areaCentroid(b.area);
-    const custom = plan.blockUse?.(c) ?? null;
-    if (custom !== null) return custom;
-    return isCore(c) ? "core" : "suburb";
-  }, ["market", "castle", "religious", "waterfront", "shanty", "core", "suburb", "green"], 4, ctx.frame);
+  if (plan.citadel !== null) addUse("castle", plan.citadel.poly, "castle");
+  phase(ctx, "assembled", { lots: a.lots.length });
+  const districts: District[] = districtsFromLots(ctx.ids, L, a.blocks, lotsByUse, firstLot, ["market", "castle", "religious", "waterfront", "shanty", "core", "suburb", "green"], ctx.frame);
+  phase(ctx, "districts", { districts: districts.length });
   return {
     entities: { streetNodes: a.nodes, streetEdges: a.edges, blocks: a.blocks, lots: a.lots, landmarks, walls: wallEnts, gates: gateEnts, districts },
     demolish: [],
@@ -348,4 +407,9 @@ function shrinkRect(p: Polygon, by: number): Polygon | null {
   });
   const poly: Polygon = { outer: out };
   return polygonArea(poly) > 20 ? poly : null;
+}
+
+/** The lot's boundary comes within the edge's half width + 0.9 m of its path (INV-06 with margin). */
+function frontsOn(e: GEdge, p: Polygon): boolean {
+  return distPolylineRing(e.path, p.outer) <= e.width / 2 + 0.9;
 }

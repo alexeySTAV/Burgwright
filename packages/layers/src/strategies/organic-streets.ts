@@ -5,24 +5,27 @@
 // the approach roads converge (dry, gentle, near a quayable bank for ports); the approaches become the
 // main streets meeting at a plaza ringed by streets; side streets grow outward in rings; then walls,
 // gates, citadel, quays, crossings, blocks and lots, pruning to the size target, landmarks, districts.
-import type { LayerContext, LayerOutput, LayerStrategy, Rng } from "@burgwright/core";
+import type { Json, LayerContext, LayerOutput, LayerStrategy, Rng } from "@burgwright/core";
 import { areaCentroid, dist, distPointSegment, isCCW, pointInPolygon, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { acos } from "@burgwright/core/math";
 import { grow } from "../geom2/buffer.ts";
-import { add, closestOnPolyline, dirOf, norm, perp, sub } from "../geom2/util.ts";
+import { add, angleOf as angleOfV, closestOnPolyline, dirOf, norm, perp, sub } from "../geom2/util.ts";
 import { sideOf } from "../shared/crossings.ts";
 import { FeatureRefused, attempts, checkAbort, fail, phase, runStrategy } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import { chooseEntries, classifyByRadius, defaultApproaches, routeApproaches, routeLeg } from "../shared/approach.ts";
 import { StreetGraph } from "../shared/graph.ts";
-import { frontageWithin, growStreets } from "../shared/growth.ts";
+import { frontageInside, growStreets } from "../shared/growth.ts";
+import { makeEnvelope } from "../shared/envelope.ts";
+import { givenEntries, parseRoads } from "../shared/roads.ts";
+import { CLASS_WIDTH } from "../shared/graph.ts";
 import { Obstacles } from "../shared/obstacles.ts";
 import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
 import { finishTown } from "../shared/town.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
@@ -35,11 +38,12 @@ export interface TownParams {
   port?: boolean;
   farms?: boolean;
   approaches?: number;
+  roads?: Json;
 }
 
 export const TOWN_PARAMS = {
   population: { type: "number", integer: true, min: 1, max: ORGANIC_MAX_POPULATION, doc: "Inhabitants; drives the lot count and built area (§8.2)." },
-  walls: { type: "enum", values: ["none", "wall", "auto"], optional: true, doc: `Town wall: none, wall, or auto (wall from P ${WALLS_AUTO_POPULATION}; default auto).` },
+  walls: { type: "enum", values: ["none", "wall", "auto"], optional: true, doc: `Town wall: none, wall, or auto (wall from P ${WALLS_AUTO_POPULATION}; default none).` },
   citadel: { type: "boolean", optional: true, doc: "A castle with its own wall (default false)." },
   citadelInside: { type: "boolean", optional: true, doc: "Put the citadel inside the walls rather than at the edge (default false)." },
   plaza: { type: "boolean", optional: true, doc: "A market plaza (default true)." },
@@ -47,7 +51,8 @@ export const TOWN_PARAMS = {
   shanty: { type: "boolean", optional: true, doc: "A shantytown along the approach roads (default false)." },
   port: { type: "boolean", optional: true, doc: "Quays along the bank near the market (needs water; default false)." },
   farms: { type: "boolean", optional: true, doc: "Fields requested: recorded only (FR-61)." },
-  approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default 2 + 1 per river)." },
+  approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default 2 + 1 per river); ignored when roads is given." },
+  roads: { type: "json", optional: true, doc: "[{ dir, class?, name? }] (≤ 8): approach roads fixed by the caller (dir in CityParams units; class highway | road | track)." },
 } as const;
 
 export const organicStreets: LayerStrategy = {
@@ -131,15 +136,36 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   const P = p.population;
   const size = sizePlan(P, "town", { shanty: p.shanty === true });
   const builtR = size.builtDiameterM / 2;
-  const coreRadius = Math.sqrt((0.6 * size.builtAreaM2) / Math.PI);
   const rivers = site.water.bodies.filter((w) => w.type === "river").length;
-  const n = p.approaches ?? defaultApproaches(rivers);
-  const entries = chooseEntries(site, n, rng("entries"));
+  const parsedRoads = parseRoads(p.roads);
+  if (!parsedRoads.ok) throw new FeatureRefused("roads", "invalid-params: " + parsedRoads.errors.map((e) => `${e.path}: ${e.message}`).join("; "));
+  const roads = parsedRoads.roads;
+  let entries: Vec[];
+  if (roads !== null) {
+    const ge = givenEntries(site, roads, rng("given entries"));
+    if (!ge.ok) throw new FeatureRefused(`road ${ge.road}`, "its frame edge has no land within 15% of the side");
+    entries = ge.entries;
+  } else entries = chooseEntries(site, p.approaches ?? defaultApproaches(rivers), rng("entries"));
   if (entries.length === 0) return fail("no frame edge can take a road");
   const plazaArea = Math.min(6000, Math.max(1500, 1500 + P * 0.1));
   const plazaR = Math.sqrt(plazaArea / Math.PI) * 1.3;
   const market = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
   if (market === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));
+  // The compact envelope (amendment 1): R_core from the core's share of the built area, widened for
+  // water inside it and on retries; stretched along the main approach axis.
+  const coreShare = 1 - SUBURB_SHARE - (size.shanty / Math.max(1, size.total));
+  // ×1.25: core lots are deepened to fill their blocks, so each takes more ground than the estimate.
+  let rCore = 1.25 * Math.sqrt((coreShare * size.builtAreaM2) / Math.PI) * (1 + 0.1 * attempt);
+  let dry = 0;
+  for (let k = 0; k < 64; k++) {
+    const q2 = add(market, dirOf((k * Math.PI) / 16), rCore * (0.3 + 0.7 * ((k % 4) + 1) / 4));
+    if (inFrame(site, q2, 0) && site.water.at(q2, false) === null) dry++;
+  }
+  rCore *= Math.min(1.8, 1 / Math.sqrt(Math.max(0.3, dry / 64)));
+  const er = rng("envelope");
+  const axisPt = entries[0]!;
+  const env = makeEnvelope(market, rCore, angleOfV(sub(axisPt, market)), er.float(1, 1.4), er);
+  const coreRadius = rCore;
   if (p.port === true && site.water.pieces.length === 0) return fail("port: no water");
   const g = new StreetGraph();
   const reserved = new Obstacles();
@@ -193,12 +219,13 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   if (p.citadel === true) {
     const rc = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
     const inside = p.citadelInside === true;
-    const radius = inside ? Math.max(rc + plazaR + 40, coreRadius * 0.45) : coreRadius + rc * 0.3;
+    const radius = inside ? Math.max(rc + plazaR + 40, coreRadius * 0.45) : coreRadius * 0.95;
     const cr = rng("citadel");
     let best: { c: Vec; h: number } | null = null;
     const theta0 = cr.float(0, 2 * Math.PI);
     for (let k = 0; k < 16; k++) {
-      const c = add(market, dirOf(theta0 + (k * Math.PI) / 8), radius);
+      const th = theta0 + (k * Math.PI) / 8;
+      const c = add(market, dirOf(th), inside ? radius : env.radius(th) * 0.72);
       if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
       if (temple !== null && dist(c, areaCentroid(temple.poly)) < rc + 60) continue;
       if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
@@ -233,16 +260,28 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   }
   // Large towns get extra radial main streets from the plaza toward the growth radius, between the
   // approaches, so that growth (depth ≤ 3) can fill the built area.
-  const R = builtR * (1.6 + 0.25 * attempt);
-  const radials = Math.max(0, Math.min(8, Math.round(P / 8000)));
-  if (radials > 0 && ring.length > 0) {
+  const R = rCore * (1 + SUBURB_ARM_RCORE) + 50;
+  // Radial main streets from the plaza into the largest angular gaps between the approaches, so
+  // growth (depth ≤ 3) fills the whole envelope (amendment 1: compact cores), only inside it.
+  const radials = Math.max(2, Math.min(8, Math.round(P / 3000) + 1));
+  if (ring.length > 0) {
     const rr = rng("radials");
+    const dirs = entries.map((e) => angleOfV(sub(e, market)));
     for (let k = 0; k < radials; k++) {
-      const theta = rr.float(0, 2 * Math.PI);
+      const sorted = [...dirs].map((a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((x, y) => x - y);
+      let gapA = 0, gapW = -1;
+      for (let i = 0; i < sorted.length; i++) {
+        const a0 = sorted[i]!, a1 = i + 1 < sorted.length ? sorted[i + 1]! : sorted[0]! + 2 * Math.PI;
+        if (a1 - a0 > gapW) { gapW = a1 - a0; gapA = a0; }
+      }
+      if (sorted.length === 0) { gapA = 0; gapW = 2 * Math.PI; }
+      if (gapW < Math.PI / 3) break;
+      const theta = gapA + gapW / 2 + rr.float(-0.25, 0.25) * Math.min(1, gapW / 2);
+      dirs.push(theta);
       let tgt: Vec | null = null;
-      for (let t = 0; t < 12 && tgt === null; t++) {
-        const c = add(market, dirOf(theta + t * 0.5), R * rr.float(0.75, 0.95));
-        if (inFrame(site, c, 40) && site.waterDist(c, 40) >= 40 && !reserved.contains(c)) tgt = c;
+      for (const f of [0.85, 0.7, 0.55]) {
+        const c = add(market, dirOf(theta), env.radius(theta) * f);
+        if (inFrame(site, c, 40) && site.waterDist(c, 30) >= 30 && !reserved.contains(c)) { tgt = c; break; }
       }
       if (tgt === null) continue;
       const from = ring.reduce((b, x) => (dist(g.nodes[x]!.at, tgt!) < dist(g.nodes[b]!.at, tgt!) ? x : b));
@@ -268,26 +307,36 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
       break;
     }
   }
-  classifyByRadius(g, market, builtR * 1.1);
+  classifyByRadius(g, market, rCore);
+  // Given roads keep their class and name (§6.3): road → street throughout; track → lane inside the
+  // envelope, path outside; highway → highway outside, street inside (the default).
+  if (roads !== null) for (const e of g.live()) {
+    if (e.route === undefined || e.route >= roads.length || (e.role !== "approach" && e.role !== "main" && e.role !== "crossing")) continue;
+    const r = roads[e.route]!;
+    if (r.name !== undefined) e.name = r.name;
+    if (r.class === "road") e.cls = "street";
+    else if (r.class === "track") e.cls = env.rho(e.path[Math.floor(e.path.length / 2)]!) <= 1 ? "lane" : "path";
+    e.width = CLASS_WIDTH[e.cls];
+  }
   phase(ctx, "main streets", { edges: g.live().length, crossings: g.live().filter((x) => x.crossing !== undefined).map((x) => x.crossing!.over + ":" + x.crossing!.type) });
   checkAbort(ctx.signal);
   // Growth in rings.
   const water = new Obstacles();
   water.addAll(site.water.pieces.map((w) => w.poly));
   for (const r of reserved.polys) water.add(r);
-  const N = size.residential + size.nonResidential;
+  const N = (size.residential + size.nonResidential) * (1 - SUBURB_SHARE);
   const meanW = 0.6 * (LOT_DIMS.core.width[0] + LOT_DIMS.core.width[1]) / 2 + 0.4 * (LOT_DIMS.suburb.width[0] + LOT_DIMS.suburb.width[1]) / 2;
   growStreets(g, site, water, {
-    centre: market, radius: builtR * 0.6, maxRadius: R, spacing: [60, 120], length: [80, 200], jitter: (15 * Math.PI) / 180, snap: 15, maxDepth: 3,
+    centre: market, radius: rCore * 0.6, maxRadius: rCore, metric: (q2) => env.rho(q2) * rCore, spacing: [50, 100], length: [80, 200], jitter: (15 * Math.PI) / 180, snap: 15, maxDepth: 3,
     classFor: (d) => (d <= 1 ? "street" : d === 2 ? "lane" : "path"), maxSlope: 0.12,
-    frontageTarget: (1.15 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5)), clearance: 7,
+    frontageTarget: (1.4 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5)), clearance: 7,
     rng: rng("growth"), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
   });
-  phase(ctx, "growth", { edges: g.live().length, frontage: Math.round(frontageWithin(g, market, R)), target: Math.round((1.15 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5))) });
+  phase(ctx, "growth", { edges: g.live().length, frontage: Math.round(frontageInside(g, (q2) => env.rho(q2) <= 1)), rCore: Math.round(rCore) });
   checkAbort(ctx.signal);
   return finishTown(ctx, site, g, {
-    size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R,
-    walled: p.walls === "wall" || ((p.walls ?? "auto") === "auto" && P >= WALLS_AUTO_POPULATION),
+    size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R, envelope: env,
+    walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
     shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7,
   });
 }

@@ -5,22 +5,23 @@
 // scattered — plus auto. Farm lots are `agricultural`, cottages `residential`, the church lot
 // `religious`, the green `open`. Fields are not generated (FR-61): `farms: true` is kept in the params
 // echo and logged.
-import type { Landmark, LayerContext, LayerOutput, LayerStrategy, Rng, WaterBody } from "@burgwright/core";
+import type { Json, Landmark, LayerContext, LayerOutput, LayerStrategy, Rng, WaterBody } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isCCW, pointInPolygon, polygonArea, q, qVec } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { cos, sin } from "@burgwright/core/math";
 import { difference, intersection } from "../geom2/boolean.ts";
 import { grow } from "../geom2/buffer.ts";
 import { chaikin } from "../geom2/chaikin.ts";
-import { valueNoise1, saltFrom } from "../geom2/noise.ts";
+import { valueNoise1, valueNoise2, saltFrom } from "../geom2/noise.ts";
 import { rdp } from "../geom2/simplify.ts";
 import { add, angleOf, arcLengths, closestOnPolyline, dirOf, len, norm, perp, pointAt, resample, sub } from "../geom2/util.ts";
 import { FeatureRefused, attempts, checkAbort, fail, phase, runStrategy } from "../robust.ts";
+import { applyRoads, givenEntries, parseRoads } from "../shared/roads.ts";
 import type { AttemptFailure } from "../robust.ts";
 import { assemble } from "../shared/assemble.ts";
-import { chooseEntries, classifyByRadius, routeApproaches } from "../shared/approach.ts";
+import { chooseEntries, classifyByRadius, dropOrphanCrossings, routeApproaches } from "../shared/approach.ts";
 import { computeBlocks } from "../shared/blocks.ts";
-import { makeDistricts } from "../shared/districts.ts";
+import { districtsFromLots } from "../shared/districts.ts";
 import { StreetGraph } from "../shared/graph.ts";
 import type { GEdge } from "../shared/graph.ts";
 import { growStreets } from "../shared/growth.ts";
@@ -41,6 +42,7 @@ interface Params {
   form?: "auto" | VillageForm;
   farms?: boolean;
   approaches?: number;
+  roads?: Json;
 }
 
 const CHURCH_NAMES = ["St Mary", "St Andrew", "St Michael", "All Saints", "St Peter", "St Lawrence", "Holy Trinity", "St Giles", "St Margaret", "St John"];
@@ -54,7 +56,8 @@ export const villageForms: LayerStrategy = {
     population: { type: "number", integer: true, min: 1, max: 5000, doc: "Inhabitants; drives the number of farmsteads and cottages (§8.2)." },
     form: { type: "enum", values: ["auto", "hamlet", "street", "cluster", "green", "scattered"], optional: true, doc: 'Village form (default "auto", §6.5.3).' },
     farms: { type: "boolean", optional: true, doc: "Fields requested: recorded only (fields are a later milestone, FR-61)." },
-    approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default by form, +1 per river)." },
+    approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default by form, +1 per river); ignored when roads is given." },
+    roads: { type: "json", optional: true, doc: "[{ dir, class?, name? }] (≤ 8): approach roads fixed by the caller (dir in CityParams units; class highway | road | track)." },
   },
   generate(ctx) {
     return runStrategy(ctx, "village.forms", (run) => {
@@ -117,8 +120,10 @@ interface Built {
   /** Graph edge roles that may carry lots. */
   lotRoles: Set<string>;
   dims: LotDims;
-  green?: { poly: Polygon; edge: number; pond: Polygon };
+  green?: { poly: Polygon; edge: number; pond: Polygon | null };
   spaced?: number;
+  /** Cluster knot (amendment 1): radius r_k; arm lots beyond it at most 25% and ≤ 2 r_k out. */
+  knot?: number;
 }
 
 function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageForm, attempt: number): LayerOutput | AttemptFailure {
@@ -141,25 +146,37 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   if ("fail" in b) return b;
   checkAbort(ctx.signal);
   const { g } = b;
+  dropOrphanCrossings(g);
   classifyByRadius(g, centre, R);
+  const given = parseRoads(p.roads);
+  if (given.ok && given.roads !== null) applyRoads(g, given.roads, (q2) => dist(q2, centre) <= R);
   for (const e of g.live()) if (e.role === "village") { e.cls = "street"; e.width = 6; }
   // Blocks and lots.
   const waterCut = site.waterCut();
   const blocks = computeBlocks(g, { depthFor: (e) => (b.lotRoles.has(e.role) ? b.dims.depth[1] : 0), cuts: b.cuts, cutValid: waterCut, frame: ctx.frame });
-  const lots = subdivide(g, blocks, (e) => (b.lotRoles.has(e.role) ? b.dims : null), (i) => rng("lots", i), false);
+  const lots = subdivide(g, blocks, (e, at) => (b.lotRoles.has(e.role) && (b.knot === undefined || dist(at, b.focus) <= 2 * b.knot) ? b.dims : null), (i) => rng("lots", i), false);
   phase(ctx, "lots", { candidates: lots.length, wanted: want });
   // Inside-out selection (spaced for scattered farms).
-  const order = insideOut(g, lots, b.centreNode, b.focus);
+  // Clusters are knots: Euclidean inside-out, arms beyond r_k capped at 25% of the farms.
+  const order = b.knot !== undefined
+    ? lots.map((_, i) => i).sort((x, y) => dist(areaCentroid(lots[x]!.poly), b.focus) - dist(areaCentroid(lots[y]!.poly), b.focus) || x - y)
+    : insideOut(g, lots, b.centreNode, b.focus);
+  let arms = 0;
   const chosen: number[] = [];
   for (const i of order) {
     if (chosen.length >= want) break;
+    if (b.knot !== undefined && dist(areaCentroid(lots[i]!.poly), b.focus) > b.knot) {
+      if (arms >= Math.floor(0.25 * want)) continue;
+      arms++;
+    }
     if (b.spaced !== undefined) {
       const c = areaCentroid(lots[i]!.poly);
       if (chosen.some((j) => dist(areaCentroid(lots[j]!.poly), c) < b.spaced!)) continue;
     }
     chosen.push(i);
   }
-  if (chosen.length < want) return fail(`only ${chosen.length} of ${want} lots fit`);
+  // Scattered farms may fall short by up to 10% (FR-21) when the spacing rule leaves no room.
+  if (chosen.length < (b.spaced !== undefined ? Math.ceil(0.9 * want) : want)) return fail(`only ${chosen.length} of ${want} lots fit`);
   // Church lot: a large lot near the church point that holds a church footprint.
   let churchLot = -1;
   let churchFoot: Polygon | null = null;
@@ -188,6 +205,7 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   const used = new Set(lotList.map((l) => l.edge));
   if (b.green !== undefined) used.add(b.green.edge);
   pruneStreets(g, used, new Set(["approach", "crossing", "village", "main"]));
+  dropOrphanCrossings(g);
   // Uses: church, cottages (random among the rest), farms.
   const cottageRng = rng("cottages");
   const rest = chosen.filter((i) => i !== churchLot);
@@ -220,6 +238,7 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   for (const e of a.edges) {
     const ge = graphOf.get(e.id)!;
     const key = ge.role === "village" ? "village" : ge.route !== undefined ? `r${ge.route}` : null;
+    if (ge.name !== undefined) { e.name = ge.name; continue; }
     if (key === null || ge.crossing !== undefined) continue;
     if (!nameOfRoute.has(key)) nameOfRoute.set(key, names[ni++ % names.length]!);
     e.name = nameOfRoute.get(key)!;
@@ -233,15 +252,22 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
       name: `${nameRng.pick(CHURCH_NAMES)}'s Church`, at: qVec(areaCentroid(churchFoot)), footprint: churchFoot, lot: lotId, tags: { rank: "parish" },
     });
   }
-  const wellAt = findDry(site, b.focus, g, b.green !== undefined ? [b.green.pond] : []);
+  const wellAt = findDry(site, b.focus, g, b.green?.pond != null ? [b.green.pond] : []);
   if (wellAt !== null) landmarks.push({ id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: form === "hamlet" ? "cross" : "well", at: wellAt, lot: null });
   // Pond on the green (a village-layer water body).
   const water2: WaterBody[] = [];
-  if (b.green !== undefined) water2.push({ id: ctx.ids.next("water"), layer: ctx.layer.id, origin: "generated", type: "pond", name: "Village Pond", area: [b.green.pond] });
+  if (b.green?.pond != null) water2.push({ id: ctx.ids.next("water"), layer: ctx.layer.id, origin: "generated", type: "pond", name: "Village Pond", area: [b.green.pond] });
   // Districts: the green, the church block, farmsteads.
   const greenBlock = b.green !== undefined ? a.blockId.get(allBlocks.length - 1) : undefined;
   const churchBlock = churchLot >= 0 ? a.blockId.get(lots[churchLot]!.block) : undefined;
-  const districts = makeDistricts(ctx.ids, ctx.layer.id, a.blocks, (bl) => (bl.id === greenBlock ? "green" : bl.id === churchBlock ? "religious" : "farmstead"), ["green", "religious", "farmstead"], 4, ctx.frame);
+  const lotsByUse = new Map<string, { poly: Polygon; block: string }[]>();
+  const firstLot = new Map<string, Polygon>();
+  for (const lot of a.lots) {
+    if (!firstLot.has(lot.block)) firstLot.set(lot.block, lot.area);
+    const use = lot.block === greenBlock ? "green" : lot.block === churchBlock ? "religious" : "farmstead";
+    (lotsByUse.get(use) ?? lotsByUse.set(use, []).get(use)!).push({ poly: lot.area, block: lot.block });
+  }
+  const districts = districtsFromLots(ctx.ids, ctx.layer.id, a.blocks, lotsByUse, firstLot, ["green", "religious", "farmstead"], ctx.frame);
   phase(ctx, "assembled", { lots: a.lots.length, edges: a.edges.length });
   return { entities: { water: water2, streetNodes: a.nodes, streetEdges: a.edges, blocks: a.blocks, lots: a.lots, landmarks, districts }, demolish: [] };
 }
@@ -255,6 +281,16 @@ function findDry(site: Site, p: Vec, g: StreetGraph, avoid: readonly Polygon[]):
   return null;
 }
 
+/** Given roads (FR-85) or generated entries. */
+function villageEntries(site: Site, p: Params, n: number, rng: Rng): Vec[] {
+  const pr = parseRoads(p.roads);
+  if (!pr.ok) throw new FeatureRefused("roads", "invalid-params: " + pr.errors.map((e) => `${e.path}: ${e.message}`).join("; "));
+  if (pr.roads === null) return chooseEntries(site, n, rng);
+  const ge = givenEntries(site, pr.roads, rng);
+  if (!ge.ok) throw new FeatureRefused(`road ${ge.road}`, "its frame edge has no land within 15% of the side");
+  return ge.entries;
+}
+
 function approachCount(p: Params, base: number, rivers: number): number {
   return Math.min(6, p.approaches ?? base + rivers);
 }
@@ -265,22 +301,24 @@ function radialForm(ctx: LayerContext, site: Site, p: Params, form: VillageForm,
   const c = g.node(centre, "junction");
   const base = form === "cluster" ? rng("roads").int(2, 4) : 2;
   const n = approachCount(p, base, rivers);
-  const entries = chooseEntries(site, n, rng("entries"));
+  const entries = villageEntries(site, p, n, rng("entries"));
   if (entries.length === 0) return fail("no frame edge can take a road");
   const res = routeApproaches(g, site, entries, { count: n, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches") });
   if ("fail" in res) return res;
-  const dims: LotDims = form === "cluster" ? { width: [16, 44], depth: [45, 120] } : { width: [LOT_DIMS.farm.width[0], LOT_DIMS.farm.width[1]], depth: [LOT_DIMS.farm.depth[0], LOT_DIMS.farm.depth[1]] };
+  const dims: LotDims = form === "cluster" ? { width: [16, 44], depth: [40, 90] } : { width: [LOT_DIMS.farm.width[0], LOT_DIMS.farm.width[1]], depth: [LOT_DIMS.farm.depth[0], LOT_DIMS.farm.depth[1]] };
   const meanW = (dims.width[0] + dims.width[1]) / 2;
+  // r_k = √(N · meanLotArea / (π · 0.6)) (amendment 1 §6.5.3).
+  const knot = Math.sqrt((want * ((dims.width[0] + dims.width[1]) / 2) * ((dims.depth[0] + dims.depth[1]) / 2)) / (Math.PI * 0.6)) * (1 + 0.1 * attempt);
   if (form === "cluster") {
     growStreets(g, site, water, {
-      centre, radius: R * 0.8, spacing: [50, 90], length: [40, 110], jitter: (25 * Math.PI) / 180, snap: 15, maxDepth: 2,
+      centre, radius: knot * 0.5, maxRadius: knot, spacing: [40, 75], length: [35, 90], jitter: (30 * Math.PI) / 180, snap: 25, maxDepth: 2,
       classFor: (d) => (d <= 1 ? "lane" : "path"), maxSlope: 0.12, frontageTarget: want * meanW * (2.2 + 0.4 * attempt), clearance: 8,
       rng: rng("growth"), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
     });
   } else if (form === "scattered") {
     growStreets(g, site, water, {
       centre, radius: site.side * 0.47, spacing: [180, 320], length: [120, 300], jitter: (20 * Math.PI) / 180, snap: 10, maxDepth: 2,
-      classFor: () => "path", maxSlope: 0.15, frontageTarget: want * 900 * (1 + 0.3 * attempt), clearance: 8, spread: true,
+      classFor: () => "path", maxSlope: 0.15, frontageTarget: want * 1100 * (1 + 0.3 * attempt), clearance: 8, spread: true,
       rng: rng("growth"), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
     });
     for (const e of g.live()) if (e.role === "growth") e.role = "track";
@@ -291,6 +329,7 @@ function radialForm(ctx: LayerContext, site: Site, p: Params, form: VillageForm,
     g, centreNode: c, focus: centre, churchAt: centre, reserved: new Obstacles(), cuts: [],
     lotRoles: new Set(["approach", "main", "growth", "track", "crossing"]), dims,
     ...(form === "scattered" ? { spaced: 150 } : {}),
+    ...(form === "cluster" ? { knot } : {}),
   };
 }
 
@@ -332,9 +371,9 @@ function streetForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, river
   const c = g.split(eid, near.s, "junction");
   const focus = g.nodes[c]!.at;
   // Further approaches (beyond the street's two ends) meet the street at its centre.
-  const extra = Math.max(0, approachCount(p, 2, rivers) - 2);
+  const extra = p.roads != null ? 8 : Math.max(0, approachCount(p, 2, rivers) - 2);
   if (extra > 0) {
-    const entries = chooseEntries(site, extra + 2, rng("entries")).filter((e) => dist(e, road[0]!) > site.side * 0.3 && dist(e, road[road.length - 1]!) > site.side * 0.3).slice(0, extra);
+    const entries = (p.roads != null ? villageEntries(site, p, 0, rng("entries")) : chooseEntries(site, extra + 2, rng("entries"))).filter((e) => dist(e, road[0]!) > site.side * 0.3 && dist(e, road[road.length - 1]!) > site.side * 0.3).slice(0, extra);
     const res = routeApproaches(g, site, entries, { count: entries.length, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches") });
     if ("fail" in res) return res;
   }
@@ -350,31 +389,34 @@ function greenForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, rivers
   const u = dirOf(theta);
   const n = perp(u);
   const k = 24;
-  const lens = (half: number): Vec[] => {
-    const top: Vec[] = [], bottom: Vec[] = [];
+  // Amendment 1: spindle (60%), triangular (20%) or irregular four-sided (20%); ends of unequal
+  // sharpness; independent boundary noise of 10–20% of the half-width on each side.
+  const x = r.next();
+  const shape = x < 0.6 ? "spindle" : x < 0.8 ? "triangle" : "four";
+  const sharpA = r.float(0.6, 1.5), sharpB = r.float(0.6, 1.5);
+  const taper = r.float(0.75, 1.25);
+  const amp = r.float(0.1, 0.2);
+  const saltTop = saltFrom(r), saltBot = saltFrom(r);
+  const profile = (t: number): number => {
+    const tt = Math.min(1, Math.max(0, t));
+    if (shape === "spindle") return sin(Math.PI * (tt < 0.5 ? 0.5 * (2 * tt) ** sharpA : 1 - 0.5 * (2 * (1 - tt)) ** sharpB));
+    if (shape === "triangle") return Math.min(1, tt / 0.12) * (1 - tt) ** 0.8;
+    return Math.min(1, tt / 0.15, (1 - tt) / 0.15) * (taper + (1 - taper) * tt);
+  };
+  const halfAt = (t: number, side: 1 | -1): number => (Wg / 2) * Math.max(0.15, profile(t)) * (1 + amp * valueNoise1(side > 0 ? saltTop : saltBot, t * 6));
+  const greenPts = (off: number, side: 1 | -1): Vec[] => {
+    const pts: Vec[] = [];
     for (let i = 0; i <= k; i++) {
       const t = i / k;
-      const s = (t - 0.5) * Lg;
-      const h = half * sin(Math.PI * t);
-      top.push(add(add(centre, u, s), n, h));
-      bottom.push(add(add(centre, u, s), n, -h));
+      pts.push(add(add(centre, u, (t - 0.5) * Lg), n, side * (halfAt(t, side) + off)));
     }
-    return [...bottom, ...top.slice(1, -1).reverse()];
+    return pts;
   };
-  const greenRing = lens(Wg / 2).map(qVec);
+  const greenRing = [...greenPts(0, -1), ...greenPts(0, 1).reverse()].map(qVec);
   const greenPoly: Polygon = { outer: isCCW(greenRing) ? greenRing : greenRing.reverse() };
   // The ring road: two arcs 3.5 m outside the green, meeting at the tips.
   const tipOff = 20;
-  const arc = (sg: number): Vec[] => {
-    const pts: Vec[] = [add(centre, u, -Lg / 2 - tipOff)];
-    for (let i = 0; i <= k; i++) {
-      const t = i / k;
-      const s = (t - 0.5) * Lg;
-      pts.push(add(add(centre, u, s), n, sg * ((Wg / 2) * sin(Math.PI * t) + 3.5)));
-    }
-    pts.push(add(centre, u, Lg / 2 + tipOff));
-    return pts;
-  };
+  const arc = (sg: number): Vec[] => [add(centre, u, -Lg / 2 - tipOff), ...greenPts(3.5, sg as 1 | -1), add(centre, u, Lg / 2 + tipOff)];
   const tip1 = add(centre, u, -Lg / 2 - 20), tip2 = add(centre, u, Lg / 2 + 20);
   const f = site.frame;
   const inner: Rect = { minX: f.minX + 50, minY: f.minY + 50, maxX: f.maxX - 50, maxY: f.maxY - 50 };
@@ -387,23 +429,34 @@ function greenForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, rivers
   const top = g.edge(t1, t2, arc(1), { cls: "street", role: "village", depth: 0 });
   const bot = g.edge(t1, t2, arc(-1), { cls: "street", role: "village", depth: 0 });
   if (top === null || bot === null) return fail("degenerate green ring");
-  // The pond: a circle on the green, clear of its edge.
-  const pr = r.float(10, 30);
-  const pc = add(centre, u, r.float(-Lg / 6, Lg / 6));
-  const pond: Vec[] = [];
-  for (let i = 0; i < 24; i++) pond.push(qVec(add(pc, [cos((2 * Math.PI * i) / 24), sin((2 * Math.PI * i) / 24)], pr)));
-  const pondPoly: Polygon = { outer: pond };
-  if (!pond.every((v) => pointInPolygon(v, greenPoly)) || pond.some((v) => distToRing(v, greenPoly.outer) < 5)) return fail("the pond does not fit the green");
-  const greenLot = difference(greenPoly, grow([pondPoly], 0.3)).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
+  // The pond (probability 0.6): off-centre, irregular (radial noise ±25%), never a circle.
+  let pondPoly: Polygon | null = null;
+  if (r.chance(0.6)) {
+    const pr = r.float(10, 30);
+    const pondSalt = saltFrom(r);
+    for (let tryN = 0; tryN < 6 && pondPoly === null; tryN++) {
+      const pc = add(add(centre, u, r.float(-Lg / 4, Lg / 4)), n, r.float(-0.25, 0.25) * Wg / 2);
+      const pond: Vec[] = [];
+      for (let i = 0; i < 20; i++) {
+        const ang = (2 * Math.PI * i) / 20;
+        pond.push(qVec(add(pc, [cos(ang), sin(ang)], pr * (1 + 0.25 * valueNoise2(pondSalt, 2 * cos(ang) + 4, 2 * sin(ang) + 4)))));
+      }
+      const poly: Polygon = { outer: isCCW(pond) ? pond : pond.reverse() };
+      if (pond.every((v) => pointInPolygon(v, greenPoly)) && !pond.some((v) => distToRing(v, greenPoly.outer) < 5)) pondPoly = poly;
+    }
+  }
+  const greenLot = (pondPoly !== null ? difference(greenPoly, grow([pondPoly], 0.3)) : [greenPoly]).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
   if (greenLot === undefined) return fail("empty green");
   // Approaches come in at the tips.
   const nApp = approachCount(p, 2, rivers);
-  const entries = chooseEntries(site, nApp, rng("entries"));
+  const entries = villageEntries(site, p, nApp, rng("entries"));
   const reserved = new Obstacles();
   reserved.addAll(grow([greenPoly], 3));
   for (const e of entries) {
     const tgt = dist(e, tip1) <= dist(e, tip2) ? t1 : t2;
+    const before = g.edges.length;
     const res = routeApproaches(g, site, [e], { count: 1, population: p.population, target: tgt, reserved, builtRadius: R, rng: rng("approaches", g.edges.length) });
+    for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.indexOf(e);
     if ("fail" in res) return res;
   }
   const churchAt = add(centre, u, (r.chance(0.5) ? 1 : -1) * (Lg / 2 + 30));

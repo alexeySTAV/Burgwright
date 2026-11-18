@@ -65,3 +65,5 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/shared/growth.ts` | ref:parish2001 | Branching street growth with snapping, nearest-first rings; written fresh. |
 | `packages/layers/src/strategies/village.ts` | mapwright | Village/hamlet presets as an idea (size-driven farmsteads); the five forms are M2's own (§6.5.3). Written fresh. |
 | `packages/layers/src/strategies/organic-streets.ts` | ref:parish2001, ref:watabou-posts | Streets-first medieval town: market where approaches converge, plaza, ring growth; written fresh. |
+| `packages/layers/src/shared/envelope.ts` | ref:value-noise | Noisy compact town envelope (periodic value noise on a stretched ellipse); written fresh. |
+| `packages/layers/src/strategies/organic-wards.ts` | TownGeneratorOS, ref:bowyer-watson, ref:lloyd | Ward town: spiral patches, Voronoi wards, city outline wall, gate-to-plaza main streets, recursive ward cuts — ideas from Model.hx/Cutter.hx, written fresh (no Haxe translated). |

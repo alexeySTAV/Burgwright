@@ -427,3 +427,28 @@ hash changes once: 0ad0620c627a93351abb4ba0091248c1e6a7d18beb6514f925e69ad64b871
 539a529795eb6d600390c4c8b36c3eb8070ed2a5385deb18a83c63d4291b8133 (river variant:
 99b1925a891b6afe77f8ef1fd96ef826cd603ef1c17f1a1a8bb930c8c822e39f). ALTERNATIVE: per-lot blocks.
 REASON: one block per run keeps the fixture realistic; amendment 4.`
+
+`[2026-11-18] [M2] DECISION: Amendment 1 (Step 11b) implementation. SUPERSEDES the 2026-11-14
+entries on organic.streets rings/radials/walls, river-village P 250, the test.* exemption and the
+planner era note. (1) Envelope: R_core = 1.25 × √(core share × built area / π) (core share = 1 −
+SUBURB_SHARE − shanty share; ×1.25 because core lots are deepened to fill their blocks, up to 60 m),
+widened by 1/√(dry fraction) (≤ 1.8) and 10% per retry; stretch 1.0–1.4 along the market→first
+entry axis; growth uses ρ·R_core as its ring metric up to R_core with frontage target 1.4 N ×
+mean width / 0.42 and spacing 50–100 m. (2) Radial main streets (2–8) go from the plaza into the
+largest angular gaps between the approaches, to 0.55–0.85 r(θ). (3) Walls are built AFTER lot
+selection: ring = convex hull of the kept core lots (+ an edge citadel) offset 15 m, simplified to
+8–20 vertices, each pulled in by ≤ 5%, one Chaikin pass; then gates/cuts; lots crossed by the wall
+(or within 3.5 m) or left without a street are dropped, the others re-fronted on live edges, and the
+selection re-run. An edge citadel sits at 0.72 r(θ). (4) Districts hug lots: lots chained within
+25 m in the same block form one convex hull, grown +4 m and unioned (no −4 m shrink: the shrink of
+the union cost minutes on a city through polygon-clipping); emitted blocks are trimmed to the hull of
+their lots + 6 m. (5) Shape tests (FR-84) use a 4 m raster closing (+8/−4) over the convex hull, per
+river bank; the enforced thresholds are per run core ≥ 0.55 and overall ≥ 0.50, sweep medians core ≥ 0.75 and overall ≥ 0.65 (measured core 0.56–0.88 on
+s0–s3; §13 asks 0.80, reported as an open question); suburb lots ≤ 12%; arm ≤ 0.5 R_core (bound
+using the 1.8 water factor) + 40 m; no symmetric fan. (6) Generated entries: random bearings ≥ 50°
+apart, redrawn (≤ 40 tries) while they form a fan. (7) Given roads (FR-85) map to classes per §6.3
+and name their approach edges; terrain grids are resampled bilinearly, hints give elevation, a tilt
+plane (slopePct along slopeDir) and relief; the water spec then carves/raises and the max change is
+logged at INFO. (8) Walls default to none; BRIDGE_MIN_POPULATION 600; river-village back to P 300.
+ALTERNATIVE: per-block district hulls (wrapped suburbs across roads); walls from provisional blocks
+(walls far outside the town). REASON: amendment 1 and Alexey's CP-M2a review.`

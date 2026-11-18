@@ -26,6 +26,10 @@ export const NON_RESIDENTIAL_SHARE = 0.12;
 /** Built area = lots × mean lot area / this. Invariant: gross density of a walled town is about
  *  150–300 people/ha, of a village 10–40 people/ha. [VERIFY] */
 export const BUILT_FRACTION = 0.65;
+/** Outside the envelope, lots grow only along approach roads, at most this share of all lots, each
+ *  arm at most SUBURB_ARM_RCORE × R_core long (amendment 1 §6.5.1 step 6). [VERIFY] */
+export const SUBURB_SHARE = 0.12;
+export const SUBURB_ARM_RCORE = 0.5;
 /** walls: "auto" builds a wall from this population. Invariant: most towns past market-town size
  *  were walled. [VERIFY] */
 export const WALLS_AUTO_POPULATION = 2_000;
@@ -41,7 +45,7 @@ export const HARBOUR_BASIN_POPULATION = 5_000;
 
 // --- Crossings (§6.4) ----------------------------------------------------------------------------
 /** A bridge needs at least this population. [VERIFY] */
-export const BRIDGE_MIN_POPULATION = 300;
+export const BRIDGE_MIN_POPULATION = 600;
 /** Longest medieval bridge span considered. [VERIFY] */
 export const MEDIEVAL_MAX_SPAN_M = 400;
 /** A ford needs a river at most this wide. Invariant: ≥ M1 FORD_MIN_WIDTH_M (2 m). [VERIFY] */

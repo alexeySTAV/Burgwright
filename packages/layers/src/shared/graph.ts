@@ -92,6 +92,14 @@ export class StreetGraph {
     this.unindex(e);
   }
 
+  /** Undoes kill() (the edge keeps its id). */
+  revive(id: number): void {
+    const e = this.edges[id]!;
+    if (e.alive) return;
+    e.alive = true;
+    this.index(e);
+  }
+
   live(): GEdge[] {
     return this.edges.filter((e) => e.alive);
   }

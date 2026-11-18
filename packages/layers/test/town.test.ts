@@ -6,17 +6,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
+import { CORE_MEDIAN_MIN, OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
 const edges = (m: Settlement) => Object.values(m.streetEdges);
-const common = (m: Settlement): void => {
+const common = (m: Settlement, rec: { core: number[]; overall: number[] }): void => {
   assert.ok(Object.keys(m.lots).length > 100 && Object.keys(m.blocks).length > 10 && Object.keys(m.districts).length > 0, "kinds exercised");
   assert.ok(Object.values(m.landmarks).some((l) => l.type === "market"), "market");
   assert.ok(Object.values(m.landmarks).some((l) => l.type === "church" || l.type === "cathedral"), "temple");
   lotAccuracy(m, "town");
+  assertShape(m, rec);
 };
 
 export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
-  ["town", () => {}],
+  ["town", (m) => assert.equal(Object.keys(m.walls).length, 0, "unwalled by default")],
   ["walled-town", (m) => {
     assert.ok(Object.values(m.walls).some((w) => w.tags?.["role"] === "town"), "town wall");
     assert.ok(Object.keys(m.gates).length >= 2, `gates ${Object.keys(m.gates).length}`);
@@ -37,10 +39,13 @@ export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
 
 for (const [preset, check] of TOWN_CHECKS) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, kinds present`, () => {
+    const rec = { core: [] as number[], overall: [] as number[] };
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
-      common(m);
+      common(m, rec);
       check(m);
     }
+    assert.ok(median(rec.core) >= CORE_MEDIAN_MIN, `median core compactness ${median(rec.core).toFixed(2)}`);
+    assert.ok(median(rec.overall) >= OVERALL_MEDIAN_MIN, `median overall compactness ${median(rec.overall).toFixed(2)}`);
   });
 }

@@ -11,7 +11,7 @@ import { bboxOfPolygon, dist, distPolylineRing, isCCW, isSimplePolygon, pointInP
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
-import { add, angleDiff, angleOf, dot, norm, perp, sub } from "../geom2/util.ts";
+import { add, angleDiff, angleOf, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { fronts } from "./blocks.ts";
@@ -19,6 +19,9 @@ import { fronts } from "./blocks.ts";
 export interface LotDims {
   width: readonly [number, number];
   depth: readonly [number, number];
+  /** Deepen lots to reach the middle of the block (up to this depth), so block interiors are not
+   *  left empty (amendment 1: dense cores). */
+  fillTo?: number;
 }
 
 export interface LotOut {
@@ -114,7 +117,13 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       if (cuts.length >= 3 && L - cuts[cuts.length - 2]! < 0.6 * d.width[0]) cuts.splice(cuts.length - 2, 1);
       for (let k = 1; k < cuts.length; k++) {
         const x0 = cuts[k - 1]!, x1 = cuts[k]!;
-        const depth = rng.float(d.depth[0], d.depth[1]);
+        let depth = rng.float(d.depth[0], d.depth[1]);
+        if (d.fillTo !== undefined) {
+          // Half the block's inner width behind this lot (a ray from the front centre), capped.
+          const mid = add(add(first, u, (x0 + x1) / 2), n, 0.5);
+          const far = innerReach(blockRaw, mid, n, d.fillTo * 2 + 2);
+          if (far !== null) depth = Math.min(d.fillTo, Math.max(depth, far / 2 + 0.5));
+        }
         const a0 = add(first, u, x0 + 0.1), a1 = add(first, u, x1 - 0.1);
         const quad: Polygon = { outer: [add(a0, n, -ext), add(a1, n, -ext), add(a1, n, depth), add(a0, n, depth)] };
         let pieces = block.length === 1 ? intersectConvex(block[0]!, quad.outer) : intersection(block, quad);
@@ -219,3 +228,17 @@ function snapInside(p: Polygon, c: Polygon): Polygon | undefined {
 }
 
 const chord = (r: Run): number => dist(r.pts[0]!, r.pts[r.pts.length - 1]!);
+
+/** Distance from p along direction n to the first crossing of the polygon's boundary (null if none within maxL). */
+function innerReach(poly: Polygon, p: Vec, n: Vec, maxL: number): number | null {
+  const q: Vec = [p[0] + n[0] * maxL, p[1] + n[1] * maxL];
+  let best: number | null = null;
+  for (const ring of [poly.outer, ...(poly.holes ?? [])]) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+      const h = segIntersect(p, q, a, b);
+      if (h !== null && h.t * maxL > 0.5 && (best === null || h.t * maxL < best)) best = h.t * maxL;
+    }
+  }
+  return best;
+}
