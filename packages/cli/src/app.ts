@@ -117,10 +117,19 @@ async function cmdGenerate(cmd: Extract<Command, { cmd: "generate" }>, deps: App
     if (typeof p !== "object" || p === null || Array.isArray(p)) throw new InputError(`params file "${cmd.params}" must hold an object keyed by layer id`);
     params = p as { [layer: string]: Json };
   }
+  let era: { [layer: string]: { from: number; to?: number } } | undefined;
+  if (cmd.era !== undefined) {
+    const e = await readJson(cmd.era, "era file");
+    if (typeof e !== "object" || e === null || Array.isArray(e)) throw new InputError(`era file "${cmd.era}" must hold an object keyed by layer id`);
+    era = e as { [layer: string]: { from: number; to?: number } };
+  }
   let res;
   try {
     res = generate(
-      { preset: cmd.preset, seed: cmd.seed, ...(params !== undefined ? { params } : {}), ...(cmd.name !== undefined ? { name: cmd.name } : {}) },
+      {
+        preset: cmd.preset, seed: cmd.seed, ...(params !== undefined ? { params } : {}), ...(era !== undefined ? { era } : {}),
+        ...(cmd.name !== undefined ? { name: cmd.name } : {}),
+      },
       { logger: deps.log, signal: deps.signal },
     );
   } catch (e) {

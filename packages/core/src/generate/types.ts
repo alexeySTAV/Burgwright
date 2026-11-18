@@ -67,6 +67,8 @@ export interface GenerateInput {
   params?: { [layerId: string]: Json };
   name?: string;
   frame?: Rect;
+  /** Overrides the preset's era for the named layers (amendment 4 C1): years 1000..1950, to ≥ from. */
+  era?: { [layerId: string]: { from: number; to?: number } };
 }
 
 export type GenerateResult = { ok: true; model: Settlement; violations: Violation[] } | { ok: false; refusals: Refusal[] };

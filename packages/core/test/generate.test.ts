@@ -222,3 +222,30 @@ test("register* functions take an optional registries argument (amendment 3 C2)"
   const r = generate({ preset: "nothing", seed: "x" }, { registries: reg });
   assert.ok(r.ok);
 });
+
+test("GenerateInput.era overrides a layer's era; bad values are invalid-params (amendment 4 C1)", () => {
+  const plain = generate({ preset: "test-hamlet", seed: "s1" });
+  assert.ok(plain.ok);
+  if (!plain.ok) return;
+  assert.equal(plain.model.layers[1]!.era, undefined, "preset has no era: default unchanged");
+  const r = generate({ preset: "test-hamlet", seed: "s1", era: { hamlet: { from: 1350, to: 1600 }, base: { from: 1000 } } });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual(r.model.layers.map((l) => l.era), [{ from: 1000 }, { from: 1350, to: 1600 }]);
+  assert.deepEqual(validate(r.model), []);
+  // era is input metadata: geometry is unchanged.
+  const strip = (m: Settlement): string => serialize({ ...m, layers: m.layers.map(({ era: _e, ...l }) => l) });
+  assert.equal(strip(r.model), strip(plain.model));
+  const bad = generate({
+    preset: "test-hamlet", seed: "s1",
+    era: { ghost: { from: 1400 }, hamlet: { from: 1600, to: 1500 }, base: { from: 999 } } as never,
+  });
+  assert.ok(!bad.ok);
+  if (!bad.ok) {
+    assert.deepEqual(bad.refusals.map((x) => [x.code, x.param]), [["invalid-params", "era.base"], ["invalid-params", "era.ghost"], ["invalid-params", "era.hamlet"]]);
+  }
+  for (const era of [{ hamlet: { from: 1951 } }, { hamlet: { from: 1400.5 } }, { hamlet: { from: 1400, extra: 1 } }, { hamlet: "1400" }, []]) {
+    const x = generate({ preset: "test-hamlet", seed: "s1", era: era as never });
+    assert.ok(!x.ok && x.refusals.every((f) => f.code === "invalid-params"), JSON.stringify(era));
+  }
+});

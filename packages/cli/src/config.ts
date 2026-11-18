@@ -9,7 +9,7 @@ export const LOG_LEVELS: readonly LogLevel[] = ["debug", "info", "warning", "err
 
 export type Command =
   | { cmd: "help" }
-  | { cmd: "generate"; preset: string; seed: string; params?: string; name?: string; out?: string }
+  | { cmd: "generate"; preset: string; seed: string; params?: string; era?: string; name?: string; out?: string }
   | { cmd: "validate"; in: string }
   | { cmd: "apply"; in: string; ops: string; out?: string; dryRun: boolean }
   | { cmd: "ops" }
@@ -25,7 +25,7 @@ export type ConfigResult = { ok: true; config: Config } | { ok: false; message: 
 export const USAGE = `Usage: burgwright <command> [flags]
 
 Commands:
-  generate  --preset <id> --seed <str> [--params <file.json>] [--name <str>] [--out <file>]
+  generate  --preset <id> --seed <str> [--params <file.json>] [--era <file.json>] [--name <str>] [--out <file>]
             Generate a settlement. Prints the model JSON unless --out is given.
   validate  --in <file>
             Validate a settlement file. Prints { issues, violations }.
@@ -55,6 +55,7 @@ export function parseConfig(argv: readonly string[]): ConfigResult {
         preset: { type: "string" },
         seed: { type: "string" },
         params: { type: "string" },
+        era: { type: "string" },
         name: { type: "string" },
         out: { type: "string" },
         in: { type: "string" },
@@ -80,7 +81,7 @@ export function parseConfig(argv: readonly string[]): ConfigResult {
   if (!(COMMANDS as readonly string[]).includes(cmd)) return { ok: false, message: `unknown command "${cmd}"` };
 
   const allowed: Record<(typeof COMMANDS)[number], readonly string[]> = {
-    generate: ["preset", "seed", "params", "name", "out"],
+    generate: ["preset", "seed", "params", "era", "name", "out"],
     validate: ["in"],
     apply: ["in", "ops", "out", "dry-run"],
     ops: [],
@@ -104,6 +105,7 @@ export function parseConfig(argv: readonly string[]): ConfigResult {
       if (seed === undefined) return { ok: false, message: "generate: --seed is required" };
       const c: Command = { cmd: "generate", preset, seed };
       if (v.params !== undefined) c.params = v.params;
+      if (v.era !== undefined) c.era = v.era;
       if (v.name !== undefined) c.name = v.name;
       if (v.out !== undefined) c.out = v.out;
       return { ok: true, config: { command: c, logLevel } };

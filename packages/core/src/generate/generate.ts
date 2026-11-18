@@ -36,6 +36,20 @@ export function mergeParams(base: Json, override: Json | undefined): Json {
   return structuredClone(override);
 }
 
+/** Era bounds of Layer.era (§8.3): integer calendar years 1000..1950, to ≥ from; null when valid. */
+export function checkEra(e: unknown): string | null {
+  if (!isObj(e)) return "era must be { from: number, to?: number }";
+  const keys = Object.keys(e);
+  if (keys.some((k) => k !== "from" && k !== "to")) return "era has only the fields from and to";
+  const year = (v: unknown): boolean => typeof v === "number" && Number.isInteger(v) && v >= 1000 && v <= 1950;
+  if (!year(e["from"])) return "era.from must be an integer year in 1000..1950";
+  if (e["to"] !== undefined) {
+    if (!year(e["to"])) return "era.to must be an integer year in 1000..1950";
+    if ((e["to"] as number) < (e["from"] as number)) return "era.to must be ≥ era.from";
+  }
+  return null;
+}
+
 export function checkFrame(f: unknown): Refusal | null {
   if (!isObj(f) || !["minX", "minY", "maxX", "maxY"].every((k) => typeof f[k] === "number" && Number.isFinite(f[k]))) {
     return { code: "invalid-params", param: "frame", message: "frame must be { minX, minY, maxX, maxY } with finite numbers" };
@@ -74,6 +88,15 @@ export function generate(input: GenerateInput, opts: GenerateOptions = {}): Gene
       if (!preset.layers.some((l) => l.id === k)) refusals.push({ code: "invalid-params", param: `params.${k}`, message: `preset "${preset.id}" has no layer "${k}"` });
     }
   }
+  const eraIn = input.era ?? {};
+  if (!isObj(eraIn)) refusals.push({ code: "invalid-params", param: "era", message: "era must be an object keyed by layer id" });
+  else {
+    for (const k of Object.keys(eraIn).sort()) {
+      const problem = checkEra(eraIn[k]);
+      if (!preset.layers.some((l) => l.id === k)) refusals.push({ code: "invalid-params", param: `era.${k}`, message: `preset "${preset.id}" has no layer "${k}"` });
+      else if (problem !== null) refusals.push({ code: "invalid-params", param: `era.${k}`, message: problem });
+    }
+  }
   const frame = frameProblem === null ? qRect(frameIn) : { minX: -1, minY: -1, maxX: 1, maxY: 1 };
   const layers: Layer[] = [];
   for (const pl of preset.layers) {
@@ -90,7 +113,9 @@ export function generate(input: GenerateInput, opts: GenerateOptions = {}): Gene
       refusals.push({ ...p, param: `params.${pl.id}${p.param !== undefined ? "." + p.param : ""}` });
     }
     const layer: Layer = { id: pl.id, kind: pl.kind, strategy: { id: strategy.id, version: strategy.version }, params: merged, generation: 0, locked: false };
-    if (pl.era !== undefined) layer.era = { ...pl.era };
+    const eraOverride = isObj(eraIn) && Object.hasOwn(eraIn, pl.id) ? eraIn[pl.id] : undefined;
+    const era = eraOverride ?? pl.era;
+    if (era !== undefined) layer.era = era.to !== undefined ? { from: era.from, to: era.to } : { from: era.from };
     if (pl.culture !== undefined) layer.culture = pl.culture;
     layers.push(layer);
   }

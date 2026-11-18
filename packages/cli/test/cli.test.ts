@@ -129,3 +129,18 @@ test("exit 1: unexpected error is logged as CRITICAL", () => {
   assert.equal(lines.at(-1)!.level, "CRITICAL");
   assert.ok(!readdirSync(dir).some((f) => f.includes(".tmp-")));
 });
+
+test("generate --era maps to GenerateInput.era (amendment 4 C1)", () => {
+  const era = join(dir, "era.json");
+  writeFileSync(era, JSON.stringify({ hamlet: { from: 1350, to: 1600 } }));
+  const r = runCli(["generate", "--preset", "test-hamlet", "--seed", "s1", "--era", era]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual((JSON.parse(r.stdout) as { layers: { era?: unknown }[] }).layers[1]!.era, { from: 1350, to: 1600 });
+  writeFileSync(era, JSON.stringify({ hamlet: { from: 900 } }));
+  const bad = runCli(["generate", "--preset", "test-hamlet", "--seed", "s1", "--era", era]);
+  assert.equal(bad.status, 3);
+  assert.ok(logLines(bad.stderr).some((l) => l.level === "ERROR"));
+  writeFileSync(era, "[1]");
+  assert.equal(runCli(["generate", "--preset", "test-hamlet", "--seed", "s1", "--era", era]).status, 2);
+  assert.equal(runCli(["validate", "--in", "x", "--era", era]).status, 2, "--era only for generate");
+});
