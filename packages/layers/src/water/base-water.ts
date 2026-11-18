@@ -297,7 +297,9 @@ function placeRiver(
       break;
     case "coast": {
       if (coast === null) return fail("no coast");
-      const inner = coast.line.filter((p) => p[0] > f.minX + side * 0.1 && p[0] < f.maxX - side * 0.1 && p[1] > f.minY + side * 0.1 && p[1] < f.maxY - side * 0.1);
+      // Aim for coast points 10% inside the frame; a coast pushed close to the frame edge settles for 2%.
+      const within = (m: number): Vec[] => coast.line.filter((p) => p[0] > f.minX + side * m && p[0] < f.maxX - side * m && p[1] > f.minY + side * m && p[1] < f.maxY - side * m);
+      const inner = within(0.1).length > 0 ? within(0.1) : within(0.02);
       if (inner.length === 0) return fail("coastline has no point inside the frame");
       const aim = add(centre, perp(coast.d), rng.float(-0.25, 0.25) * side);
       target = qVec(inner.reduce((b, p) => (dist(p, aim) < dist(b, aim) ? p : b)));

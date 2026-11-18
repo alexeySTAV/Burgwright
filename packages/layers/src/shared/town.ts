@@ -210,7 +210,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (shanty.length < Math.ceil(0.9 * size.shanty)) return fail(`only ${shanty.length} of ${size.shanty} shantytown lots fit`);
   }
   // Prune streets that carry no lots and have no through role.
-  const allLots: LotOut[] = [...kept.map((i) => lots[i]!), ...yards.map((i) => lots[i]!), ...shanty];
+  let allLots: LotOut[] = [...kept.map((i) => lots[i]!), ...yards.map((i) => lots[i]!), ...shanty];
   const used = new Set(allLots.map((l) => l.edge));
   // Plaza, temple and castle: their own blocks (and lots for plaza and temple).
   const extraBlocks: Polygon[] = [];
@@ -251,7 +251,20 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   removeIsland(g, plan.marketNode);
   // If that cut off a street that carries lots, undo it.
-  if ([...used].some((id) => !g.edges[id]!.alive)) for (const id of before) g.revive(id);
+  if ([...used].some((id) => !g.edges[id]!.alive)) {
+    for (const id of before) g.revive(id);
+    // A street that carries lots but cannot reach the town (e.g. a quay piece whose link was blocked)
+    // is removed together with its lots, never left as a disconnected component (INV-07).
+    const live0 = new Set(g.live().map((e) => e.id));
+    removeIsland(g, plan.marketNode);
+    const dead = new Set([...live0].filter((id) => !g.edges[id]!.alive));
+    if (dead.size > 0) {
+      kept = kept.filter((i) => !dead.has(lots[i]!.edge));
+      allLots = allLots.filter((l) => !dead.has(l.edge));
+      shanty = shanty.filter((l) => !dead.has(l.edge));
+      for (const id of dead) used.delete(id);
+    }
+  }
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
   dropOrphanCrossings(g);
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.

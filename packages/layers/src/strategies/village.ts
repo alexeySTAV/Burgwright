@@ -68,8 +68,18 @@ export const villageForms: LayerStrategy = {
       if (frameSide(size.builtDiameterM) > site.side * 1.25) {
         return refuse(`population ${p.population} does not fit a ${site.side} m frame; use planSettlement to size the frame`);
       }
-      const form = chooseForm(site, p, ctx.rng("form"));
-      const out = attempts(`village (${form})`, (a) => buildVillage(ctx, site, p, form, a), ctx.log, ctx.signal);
+      let form = chooseForm(site, p, ctx.rng("form"));
+      let out: LayerOutput;
+      try {
+        out = attempts(`village (${form})`, (a) => buildVillage(ctx, site, p, form, a), ctx.log, ctx.signal);
+      } catch (e) {
+        // An automatically chosen street form that cannot stay out of the water (a coast cuts every
+        // line through the centre) falls back to a cluster; an explicit form is refused as before.
+        if (!(e instanceof FeatureRefused) || form !== "street" || (p.form ?? "auto") !== "auto") throw e;
+        ctx.log.warn("village street form failed; falling back to cluster", { layer: ctx.layer.id });
+        form = "cluster";
+        out = attempts(`village (${form})`, (a) => buildVillage(ctx, site, p, form, a), ctx.log, ctx.signal);
+      }
       run.info["form"] = form;
       run.info["lots_target"] = size.target;
       run.info["lots_actual"] = (out.entities.lots ?? []).filter((l) => l.use === "agricultural" || l.use === "residential").length;
@@ -351,12 +361,19 @@ function streetForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, river
     line = chaikin(rdp(line, 4), 2);
   } else {
     const grad: Vec = [site.height([centre[0] + 10, centre[1]]) - site.height([centre[0] - 10, centre[1]]), site.height([centre[0], centre[1] + 10]) - site.height([centre[0], centre[1] - 10])];
-    const theta = len(grad) < 0.4 ? r.float(0, Math.PI) : angleOf(grad) + Math.PI / 2;
-    const u = dirOf(theta);
-    const n = perp(u);
+    const theta0 = len(grad) < 0.4 ? r.float(0, Math.PI) : angleOf(grad) + Math.PI / 2;
     const salt = saltFrom(r);
+    // With a coast (or a lake) the contour line may run into water: turn it in 11.25° steps until it stays dry.
     line = [];
-    for (let s = -site.side; s <= site.side; s += 20) line.push(add(add(centre, u, s), n, 15 * valueNoise1(salt, s / 300)));
+    for (let k = 0; k < 16; k++) {
+      const theta = theta0 + Math.ceil(k / 2) * (k % 2 === 1 ? 1 : -1) * (Math.PI / 16);
+      const u = dirOf(theta);
+      const n = perp(u);
+      line = [];
+      for (let s = -site.side; s <= site.side; s += 20) line.push(add(add(centre, u, s), n, 15 * valueNoise1(salt, s / 300)));
+      const c = clipToFrame(line, f);
+      if (c !== null && !c.some((pt, i) => i > 0 && site.water.crossedBy([c[i - 1]!, pt]).length > 0) && !resample(c, 10).some((pt) => site.waterDist(pt, 12) < 12)) break;
+    }
   }
   const road = clipToFrame(line, f);
   if (road === null || arcLengths(road).at(-1)! < site.side * 0.5) return fail("the village street does not cross the frame");
