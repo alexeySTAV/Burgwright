@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, folded in, awaiting Alexey's confirmation). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -228,7 +228,7 @@ an amendment to this doc plus a migration if the field is required.
 ## Section 1 — Project Identity
 
 M2 gives Burgwright its first real settlements: pre-industrial places, from a farmstead hamlet to a
-walled medieval city of up to ~150 000 people, with water treated as a first-class feature. It
+walled medieval city of up to ~80 000 people (the measured `ORGANIC_MAX_POPULATION`, amendment 3), with water treated as a first-class feature. It
 delivers:
 - a water and terrain base layer, built from a short description of the wanted water;
 - two medieval town strategies: a streets-first growth strategy and a Watabou-style ward/cell
@@ -778,7 +778,7 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
-| `ORGANIC_MAX_POPULATION` | 150 000 | the largest pre-industrial cities; measured against §13 |
+| `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
 
 ---
 
@@ -1036,7 +1036,7 @@ the orchestrator.
 - hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 20 s;
   ward-city (P 40 000) < 20 s.
 - P 150 000 (streets) < 90 s and peak RSS < 2 GB, otherwise `ORGANIC_MAX_POPULATION` is lowered to
-  the largest size that meets it, with the number reported.
+  the largest size that meets it, with the number reported. [Amendment 3: measured, lowered to 80 000.]
 - Ctrl+C during a city generate exits within 1 s.
 
 **Behavioural**
