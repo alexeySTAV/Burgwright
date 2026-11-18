@@ -5,24 +5,24 @@
 // STUB table — design doc M1 §4 Uncertainty Map, row "Edit rebinding tolerance", and §8.6 (amendment
 // 3 C3): how far a regenerated entity may drift and still count as "the same" for edit replay, per
 // kind. Invariant: each value exceeds the typical same-entity drift when lower layers change and is
-// below half the typical spacing between neighbouring entities of that kind. Initial values [VERIFY];
-// the M2 agent tunes them on real organic and village layers.
+// below half the typical spacing between neighbouring entities of that kind. Tuned in M2 step 14a
+// (DECISIONS.md).
 import { dist } from "../geom/basic.ts";
 import type { ModelIndex } from "../invariants/spatial.ts";
 import type { AnyEntity, EntityKind, Id, Locator, ReadonlyModel } from "../model/types.ts";
 import { representativePoint } from "./locator.ts";
 
-/** Maximum distance (m), per kind, between a locator's point and a candidate's representative point. [VERIFY] */
+/** Maximum distance (m), per kind, between a locator's point and a candidate's representative point. Measured, M2 step 14a. */
 export const REBIND_TOLERANCE_M: Readonly<Record<EntityKind, number>> = Object.freeze({
-  lots: 4,
+  lots: 3,
   buildings: 3,
-  streetNodes: 8,
-  streetEdges: 10,
-  blocks: 15,
-  districts: 40,
-  landmarks: 25,
+  streetNodes: 6,
+  streetEdges: 6,
+  blocks: 12,
+  districts: 24,
+  landmarks: 12,
   walls: 20,
-  gates: 10,
+  gates: 6,
   water: 30,
   railNodes: 15,
   railEdges: 15,
