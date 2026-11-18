@@ -48,7 +48,18 @@ before doing anything else.
 4. You cannot ask Alexey directly. Questions go back to the orchestrator in your final report, as a
    numbered list, each with your recommended answer and what is blocked until it is answered.
    Non-blocking unknowns become explicit stubs (see `STUBS.md` convention below), never silent guesses.
-5. Finish with a report: what changed (files), what was verified and how, open questions, decisions
+5. Keep the loop cheap — every tool call re-sends your whole context, so the number of calls is the
+   main cost:
+   - batch related edits and checks into one call; prefer one script over many small commands;
+   - while developing, run the single relevant test file and short sweeps
+     (`BURGWRIGHT_SWEEP_SEEDS=3`); run `npm run check` and full sweeps only at checkpoints and
+     before the final report;
+   - send long command output to a file and read back only a summary (`tail`, `grep`), never the
+     whole file; never re-read a truncated tool-output file in full;
+   - wait for a background run with one blocking wait, not repeated polling;
+   - a visual self-check of generated output is fine: at most one small rendered image per thing
+     you are checking, per iteration.
+6. Finish with a report: what changed (files), what was verified and how, open questions, decisions
    taken (also logged in `DECISIONS.md`), and anything that ripples into other milestones.
 
 ## Engineering rules (all milestones)
