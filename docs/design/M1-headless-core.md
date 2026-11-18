@@ -5,7 +5,7 @@
 **Status:** Approved by Alexey 2026-11-14
 **Intended consumer:** AI agent (the M1 milestone agent)
 **Precursor:** `docs/roadmap.md`, Steps 1–4 and the M1 share of Step 17; checkpoint CP1
-**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below), [2](M1-headless-core-amendment-2.md) (2026-11-14, approved, folded in), [3](M1-headless-core-amendment-3.md) (2026-11-14, approved, folded in)
+**Amendments:** [1](M1-headless-core-amendment-1.md) (2026-11-14, approved, patches folded in below), [2](M1-headless-core-amendment-2.md) (2026-11-14, approved, folded in), [3](M1-headless-core-amendment-3.md) (2026-11-14, approved, folded in), [4](M1-headless-core-amendment-4.md) (2026-11-18, approved, folded in)
 
 Read `AGENTS.md` first. Its engineering rules are binding here and are not repeated in full.
 
@@ -166,7 +166,7 @@ settlements; real generators arrive in M2/M3.
 | Area | What's unknown | Stub approach | Who resolves | When needed |
 |------|----------------|---------------|--------------|-------------|
 | Cross-engine float determinism | Whether V8 (Node, Chrome) and other engines (Firefox's SpiderMonkey, Safari's JavaScriptCore) give bit-identical transcendental results. This matters because M5 regenerates unedited cities from a link instead of storing them. | All transcendental math goes through `packages/core/src/math/det.ts`, which currently forwards to `Math.*`. detlint (FR-13) forbids direct calls. The module header names this row. Replacing it with a pure-TS implementation is a single-file change. | M5 agent, using a cross-browser determinism test | Before M5 relies on regenerate-from-link. M1 guarantees Node only. |
-| Building derivation | The real building-footprint algorithm (street-front rows, courtyards, density by era and wealth) | `derive/placeholder.ts`: one rectangle inset 2 m from the lot's frontage side, sized by `density`. Deterministic, satisfies invariants, logs one WARNING per process through `opts.logger` (default: the library no-op logger, §9a; the CLI and app pass theirs): `deriveBuildings: placeholder derivation (M1 stub, see Uncertainty Map "Building derivation")`. | M2 agent | Before CP2 |
+| Building derivation | **Resolved in M2** (amendment 4): `derive/` implements row houses, detached houses and farmsteads (M2 doc §6.6); placeholder removed. | — | — | — |
 | Edit rebinding tolerance | How far a regenerated entity may drift and still count as "the same" for edit replay | Constant `REBIND_TOLERANCE_M = 25` [OVERRIDE IF NEEDED] in `ops/rebind.ts`. Matching uses kind and layer, then nearest representative point, then same name as tie-breaker, then lowest id. | M2 agent, tuned on real organic and village layers | Before M2 is done |
 | Cultural range (roadmap OQ-2) | Whether non-European morphologies become schema concepts | Open `culture?: string` on the settlement and on layers, with no behaviour attached. Layer `kind` and district/lot `use` are open strings checked against registries, not closed enums. | Alexey | Can ship without |
 | TS execution on Node 22 | Whether built-in type stripping covers everything the test runner needs on the CI's Node 22.x (Node ≥ 22.18 strips types by default) | Code is written as erasable-only TS (`erasableSyntaxOnly`). If a CI Node lacks type stripping, `npm test` falls back to an esbuild pre-compile into `.test-build/` (script `test:compiled`). | M1 agent, in build step 2 | Before CI is green |
@@ -466,7 +466,10 @@ const defaultRegistries: Registries;         // what the register* functions wri
 class StrategyError extends Error { code: string; strategy: string; entity?: { kind: EntityKind; id: Id } }
 function generate(input: GenerateInput, opts?: GenerateOptions): GenerateResult;
 interface GenerateInput { preset: string; seed: string; params?: { [layerId: string]: Json };
-                          name?: string; frame?: Rect }
+                          name?: string; frame?: Rect;
+                          era?: { [layerId: string]: { from: number; to?: number } } }
+// era overrides the preset's era for the named layers (1000..1950, to ≥ from); unknown layer or
+// out-of-range → invalid-params. Strategies read ctx.layer.era. [Amendment 4]
 interface GenerateOptions { logger?: Logger; signal?: AbortSignal; registries?: Registries }
 type GenerateResult = { ok: true; model: Settlement; violations: Violation[] }
                     | { ok: false; refusals: Refusal[] };   // unknown preset, bad params, aborted

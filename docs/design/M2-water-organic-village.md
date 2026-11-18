@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** none
+**Amendments:** none (doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4)
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -136,7 +136,8 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
   from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
   `religious`. Each connected component of a union is its own district.
 - FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
-  `{from: 1100, to: 1800}`, overridable.
+  `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
+  `SettlementRequest.era`.
 
 ### Building derivation
 - FR-40 [REQUIRED] — Replace `derive/placeholder.ts` with real derivation (§6.6): row houses with
@@ -167,7 +168,7 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 ### Invariants, tools, presets
 - FR-80 [REQUIRED] — Register the M2 invariants (§7.4) through `registerInvariant(…, reg)`.
 - FR-81 [REQUIRED] — Presets (§7.3) with default frames, so that CLI users can run
-  `generate --preset town --seed x --params '{"town":{"population":4000}}'`.
+  `generate --preset town --seed x --params params.json` (a file such as `{"town":{"population":4000}}`).
 - FR-82 [REQUIRED] — Debug tooling (dev only, not public API): `packages/layers/scripts/debug-svg.ts`
   renders a model as flat-colour SVG. `npm run gallery -w @burgwright/layers` renders every preset ×
   6 seeds into `spikes/M2/gallery/` with an `index.html`. The gallery output is git-ignored except for
