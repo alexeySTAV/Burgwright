@@ -26,11 +26,11 @@ function moved(kind: EntityKind, id: string, dx: number): Settlement {
   return m;
 }
 
-test("REBIND_TOLERANCE_M has the amendment-3 value for every kind", () => {
+test("REBIND_TOLERANCE_M has the tuned (M2 step 14a) value for every kind", () => {
   assert.deepEqual(Object.keys(REBIND_TOLERANCE_M).sort(), [...ENTITY_KINDS].sort());
   assert.deepEqual({ ...REBIND_TOLERANCE_M }, {
-    lots: 4, buildings: 3, streetNodes: 8, streetEdges: 10, blocks: 15, districts: 40, landmarks: 25,
-    walls: 20, gates: 10, water: 30, railNodes: 15, railEdges: 15, stations: 15,
+    lots: 3, buildings: 3, streetNodes: 6, streetEdges: 6, blocks: 12, districts: 24, landmarks: 12,
+    walls: 20, gates: 6, water: 30, railNodes: 15, railEdges: 15, stations: 15,
   });
 });
 
