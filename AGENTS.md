@@ -15,52 +15,60 @@ before doing anything else.
 
 ## How work is organised
 
-- The roadmap is split into **milestones**. Each milestone has **one design doc** and **one owning
-  agent**. The index of milestones, owners, status and the contracts each doc owns is
-  `docs/design/README.md`.
+- The roadmap is split into **milestones**. Each milestone has **one design doc**, whose §10 is a
+  list of **step cards**, and **one progress file** (`docs/design/<Mx>-progress.md`). The index of
+  milestones, status and the contracts each doc owns is `docs/design/README.md`.
 - The main Claude session is the **orchestrator**. It **writes each design doc itself, interviewing
-  Alexey directly** (spec-to-design-doc-v3), then hands the approved doc to the milestone agent, which
-  implements it and drafts its amendments. The orchestrator relays the agent's questions to Alexey and
-  resolves conflicts between design docs. Milestone agents do not talk to each other directly;
+  Alexey directly** (spec-to-design-doc-v4, milestone mode), then implements the approved doc one card at a time,
+  each card by a fresh **step agent** (`.claude/agents/step-implementer.md`). Continuity lives in
+  git and the progress file, not in a long-lived agent. The orchestrator relays the agent's questions to Alexey and
+  resolves conflicts between design docs. Step agents do not talk to each other directly;
   anything that crosses a milestone boundary goes through the orchestrator.
 - A milestone moves through: `planned` → `drafting` (orchestrator + Alexey) → `approved` (Alexey
-  signs off) → `implementing` (milestone agent) → `done` → (`amending` via design-doc-amender, as
+  signs off) → `implementing` (step agents, one card at a time) → `done` → (`amending` via design-doc-amender-v2, as
   often as needed).
 - **No implementation before the design doc is `approved`.** Spikes to answer a design question are
   allowed, live under `spikes/<milestone>/`, and are deleted or promoted explicitly.
 
-## If you are a milestone agent
+## If you are a step agent
 
-1. Read this file and **your own design doc** — nothing else up front. Design docs are
-   self-sufficient: the doc's "Consumed contracts" section restates every upstream signature and rule
-   you depend on, so do not read other milestones' docs or any amendment files (amendments are
-   folded into their doc). Read code only when you edit it or call into it, and only the files
-   involved. If the consumed contracts turn out incomplete or wrong, report it rather than reading
-   upstream docs to fill the gap. Don't survey existing code or tests for conventions: assume standard ones, and
-   `CONTRIBUTING.md` lists the few non-obvious ones (testing, headers, determinism, plugins).
+1. Read this file, **your step card**, the doc sections the card cites (only those, by `§`), and the
+   tail of the milestone's progress file. Nothing else up front. Design docs are self-sufficient:
+   the doc's "Consumed contracts" section restates every upstream signature and rule you depend
+   on, so do not read other milestones' docs or any amendment files (amendments are folded into
+   their doc). Read code only when you edit it or call into it, and only the files involved. If
+   the cited sections or consumed contracts turn out incomplete or wrong, report it rather than
+   reading more to fill the gap. Don't survey existing code or tests for conventions: assume
+   standard ones, and `CONTRIBUTING.md` lists the few non-obvious ones (testing, headers,
+   determinism, plugins).
 2. Implement your design doc; change only the code it governs. If the doc is wrong or silent, take
    the Fallback Policy route it defines and log it in `DECISIONS.md`; if that is not enough, or an
    upstream contract must change, **stop and report** to the orchestrator with the reason; do not
    work around it locally.
-3. Design docs are changed with the `design-doc-amender` skill (agent mode). You may draft an
-   amendment for your own doc; it takes effect when Alexey approves it. Amendments live next to the
-   doc as `<milestone>-<slug>-amendment-N.md` and the doc header lists them.
+3. Design docs are changed only by the orchestrator, with the `design-doc-amender-v2` skill. Don't
+   draft amendments yourself: report what must change and why (the symptom, the doc section, your
+   proposed fix) in your hand-back. Amendments live next to the doc as
+   `<milestone>-<slug>-amendment-N.md`, are folded into the doc, and the doc header lists them.
 4. You cannot ask Alexey directly. Questions go back to the orchestrator in your final report, as a
    numbered list, each with your recommended answer and what is blocked until it is answered.
    Non-blocking unknowns become explicit stubs (see `STUBS.md` convention below), never silent guesses.
-5. Keep the loop cheap — every tool call re-sends your whole context, so the number of calls is the
-   main cost:
+5. Keep the loop cheap. Every tool call re-sends your whole context, so cost per call is
+   **context size × number of calls**. The step scope keeps the context small; you keep the
+   number of calls small:
    - batch related edits and checks into one call; prefer one script over many small commands;
    - while developing, run the single relevant test file and short sweeps
-     (`BURGWRIGHT_SWEEP_SEEDS=3`); run `npm run check` and full sweeps only at checkpoints and
-     before the final report;
+     (`BURGWRIGHT_SWEEP_SEEDS=3`); run the card's done-check (and `npm run check` / full sweeps
+     when the card says so) once, at the end;
    - send long command output to a file and read back only a summary (`tail`, `grep`), never the
      whole file; never re-read a truncated tool-output file in full;
-   - wait for a background run with one blocking wait, not repeated polling;
+   - long runs: one blocking command with a `timeout`, never background-and-poll
+     (`sleep` loops, repeated `TaskStop`/`Monitor`); polling cost 78 turns and about 14% of M2;
    - a visual self-check of generated output is fine: at most one small rendered image per thing
      you are checking, per iteration.
-6. Finish with a report: what changed (files), what was verified and how, open questions, decisions
-   taken (also logged in `DECISIONS.md`), and anything that ripples into other milestones.
+6. Finish by committing, appending your entry to the progress file, and handing back a report of
+   at most 20 lines: what changed (files), what was verified and how, open questions, decisions
+   taken (also logged in `DECISIONS.md`), and anything that ripples into other milestones. The
+   entry format is in `docs/design/PROGRESS-TEMPLATE.md`.
 
 ## Engineering rules (all milestones)
 
