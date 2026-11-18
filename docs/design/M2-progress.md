@@ -56,3 +56,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
   ?? packages/layers/test/wards.test.ts
   ?? packages/layers/testdata/
 - remaining: everything from Step 11b-0 on (§10 cards); testdata/ is scratch, delete
+
+## 11b-0 — Baseline commit of WIP — done — 8c1abb2
+- done-check: npm run typecheck → exit 0; commit exists
+- failing in BURGWRIGHT_SWEEP_SEEDS=3 npm test (4 tests, 3 files, not fixed here):
+  - city.test.ts: "city × s0…s2" (assertShape overall compactness 0.33), "ward-city × s0…s2" (also fails)
+  - cityparams.test.ts: "planFromCityParams + planSettlement + generate … 40 fixtures" (INV-07: 2-node street component at town.0.snn5 disconnected)
+  - village.test.ts: "presets hamlet, village, river-village × s0…s19"
+- testdata/ deleted (scratch).
