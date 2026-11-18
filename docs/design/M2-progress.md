@@ -89,3 +89,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - test/wards.test.ts uses TOWN_* for ward-town, CITY_* + CITY_FLOORS for ward-city; prints a `SHAPE` line.
 - Shape per seed (20), core = overall: ward-town min 0.81 / med 0.85 / max 0.89; ward-city min 0.77 / med 0.90 / max 0.94. So ward-town meets per-seed 0.80 core; ward-city min 0.77 is below 0.80 on core (overall 0.60 met everywhere).
 - note: a ward-city 20-seed run is ~15 s per seed for generation alone.
+
+## 13 — Map CityParams onto settlement requests — done — 963b7b7
+- done-check: `node --test packages/layers/test/cityparams.test.ts` → 2 pass, 0 fail (Node 22); tsc clean. water/village/inputs at 3 seeds: only the known ford artefact fails.
+- Mapping/test already existed; three generation bugs found by the 40 fixtures were fixed:
+  - village.ts: street form without a river now turns its line in 11.25° steps to stay dry; an auto-chosen street form that still fails falls back to cluster (explicit form still refused). fx1/fx3 (coast, small P).
+  - shared/town.ts (INV-07, fx9 quay piece): when the island undo would keep a lot-carrying street disconnected, the island and its lots are dropped instead (kept/allLots/shanty filtered).
+  - water/base-water.ts: river exit "coast" accepts coast points 2% inside the frame if none are 10% inside (fx27, headland coast).
+- town/city/ward sweeps NOT re-run after the town.ts change (orchestrator's 20-seed sweep may predate it).
