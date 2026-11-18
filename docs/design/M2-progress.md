@@ -72,3 +72,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - walls: town/river-town stay unwalled, city/walled/port walled (already the presets); no preset change needed.
 - ward-city failure NOT looked at (card 12 / wards). Village tests (growStreets is shared; re-seeding change not run against villages) and cityparams INV-07 not checked.
 - notes: city/town sweeps are slow (20-seed done-check ≈ 15 min); shape.ts floors/medians are constants (TOWN_*, CITY_*; wards still use CORE_/OVERALL_MEDIAN_MIN).
+
+## 11b-2 — Make villages irregular and compact — done — (no code change; verification only)
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/village.test.ts` → 7 pass, 0 fail (Node 22).
+- The village tests already contained the FR-84 assertions (knot ≥ 0.60 on the 75% nearest the church, no symmetric fan, pond/green not circle, river-village fords+ferries, 0 bridges at P 300); no thresholds changed, no source changes needed. The 11b-1 re-seeding did not break villages.
+- note: with BURGWRIGHT_SWEEP_SEEDS=3 the last test fails (ford count 0 in 3 seeds); it is a small-sample artefact, passes at 20.
