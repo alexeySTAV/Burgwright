@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -267,7 +267,8 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
    Every bank that holds part of the settlement is connected to the rest.
 7. Walls are optional (none, wall, auto). A walled town has gates wherever its streets cross the
    wall, is open at the waterfront, and may have a citadel inside or at the edge. Suburbs grow along
-   the approach roads outside the gates. A shantytown, if requested, sits beyond them.
+   the approach roads outside the gates. A shantytown, if requested, starts just outside the envelope,
+   along the approach roads. [Amendment 2]
 8. A waterfront town that is a port has quays along the bank near its market, lots that face them,
    and optionally a harbour basin.
 9. Every lot faces a street or quay. Buildings derived from a lot fit inside it, and terraced rows
@@ -352,8 +353,8 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-36 [REQUIRED] — Quays: for ports, `quay` street edges along the bank near the market, with
   length scaled by population and lots fronting them. If a harbour basin exists, quays line its
   landward sides.
-- FR-37 [REQUIRED] — Shantytown (optional): small irregular lots along approach roads beyond the
-  suburbs, as district `shanty`, lots with tag `informal=1`, at `SHANTY_SHARE` of population.
+- FR-37 [REQUIRED] — Shantytown (optional): small irregular lots along approach roads, starting just
+  outside the envelope [Amendment 2], as district `shanty`, lots with tag `informal=1`, at `SHANTY_SHARE` of population.
 - FR-38 [REQUIRED] — Districts for every settlement: polygons that hug the built-up area (the union of
   their lots, closed by +8 m / −4 m offsets), never road corridors or empty land, with `use`
   from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
@@ -557,8 +558,13 @@ fan (FR-84). [Amendment 1]
    - Classes: `street` for depth 1, `lane` for depth 2, `path` for depth 3.
    - Growth fills the envelope until its frontage covers the core's lot target × 1.15. Extra radial
      main streets are allowed only inside the envelope.
+   - [Amendment 2] Once the ring is at its limit, growth keeps re-seeding (at most 30 passes) while
+     a pass still adds streets, so the core has no holes.
 6. **Suburbs** [Amendment 1]. Outside the envelope, lots grow only along approach roads, at most
    `SUBURB_SHARE` (0.12 [VERIFY]) of lots in total, each arm at most 0.5 × R_core long.
+   [Amendment 2] A suburb lot lies within 0.5 × R_core of an already selected core lot. Lot
+   selection is smoothed: a kept lot with fewer than `SPARSE_NEIGHBOURS` (10) kept lots within 50 m
+   is dropped and the selection re-run (at most 6 times).
 7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33.
 8. **Blocks and lots** (FR-32). Lot width is 6–10 m and depth 25–60 m in the core, wider and
    shallower in suburbs.
@@ -894,7 +900,7 @@ Goal: every town preset meets the §13 Shape thresholds, with walls only where r
 Read: §6.5.1, FR-33, FR-38, §13 (Shape)
 Files: packages/layers/src/shared/{envelope,growth,prune,walls,districts,town}.ts, src/strategies/organic-streets.ts, src/presets.ts, src/tuning.ts, test/{town,city}.test.ts, test/shape.ts
 Do:
-- make FR-84's town metrics (core ≥ 0.80, overall ≥ 0.60, suburb share ≤ 12%, arm ≤ 0.5 R_core) pass
+- make FR-84's town metrics pass (§13 Shape as amended by amendment 2: medians with per-seed floors, suburb share ≤ 12%, arm limit)
 - presets per §7.3 (town and river-town unwalled, city walled); districts hug lots
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/town.test.ts packages/layers/test/city.test.ts` passes with the shape assertions active for every town preset.
 Out of scope: villages, inputs, wards.
@@ -1009,10 +1015,18 @@ the orchestrator.
 - For the same input, the output hash is identical on Node 22 and 26 (asserted for one seed of every
   preset).
 - Lot-count accuracy: within ±10% of the size-model target for every sweep run.
-- Shape [Amendment 1; all thresholds VERIFY]: town core compactness (area of the union of core lots
-  ÷ area of their convex hull) ≥ 0.80; overall compactness of all lots ≥ 0.60 (ports and rivers may
-  be measured per bank); suburb lots ≤ 12% of lots and each arm ≤ 0.5 × R_core; cluster-village knot
-  compactness ≥ 0.60; no generated 3+ road fan with all angular gaps within ±15° of equal; no
+- Shape [Amendments 1, 2; all thresholds VERIFY]: core compactness = area of the union of core lots
+  ÷ area of their convex hull; overall compactness = the same over all formal lots (informal/shanty
+  lots excluded). Over a sweep:
+
+  | Presets | Core median | Overall median | Per-seed floor (core / overall) |
+  |---|---|---|---|
+  | towns (town, river-town, walled-town, port-town, ward-town) | ≥ 0.80 | ≥ 0.60 | 0.65 / 0.55 |
+  | city, ward-city | ≥ 0.70 | ≥ 0.60 | 0.5 / 0.5 |
+
+  Per-seed floors apply to the largest bank (ports and rivers); other banks are recorded. Suburb
+  lots ≤ 12% of lots; each arm ≤ 0.55 × nominal R_core + 40 m (generation caps it at 0.5 × R_core).
+  Cluster-village knot compactness ≥ 0.60 per seed; no generated 3+ road fan with all angular gaps within ±15° of equal; no
   village green or pond whose outline fits a circle or two arcs within 2% RMS.
 - Every requested water feature is present, or generation is refused with a message naming it. Both
   are asserted.
