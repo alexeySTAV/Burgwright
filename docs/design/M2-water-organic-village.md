@@ -919,7 +919,7 @@ Do:
 Done-check: `node --test packages/layers/test/inputs.test.ts packages/layers/test/water.test.ts` passes and `grep -n "test\\." packages/layers/src/shared/invariants.ts` finds no exemption.
 Out of scope: CityParams mapping.
 
-**Step 12 — Finish and verify organic.wards.**  model: opus · parallel-ok: no · depends: Step 11b-3
+**Step 12 — Finish and verify organic.wards.**  model: sonnet (Voronoi/Delaunay already exist in geom2; escalate to opus after two failures) · parallel-ok: no · depends: Step 11b-3
 Goal: ward-town and ward-city generate valid, compact towns from Voronoi ward cells.
 Read: §6.5.2, FR-51, §7.3, §13 (Shape)
 Files: packages/layers/src/strategies/organic-wards.ts, src/presets.ts, test/wards.test.ts
