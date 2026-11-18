@@ -5,14 +5,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
-import { CORE_MEDIAN_MIN, OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
+import { CITY_FLOORS, CITY_CORE_MEDIAN_MIN as CORE_MEDIAN_MIN, CITY_OVERALL_MEDIAN_MIN as OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
 test(`city × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, cathedral + shanty district`, () => {
   const rec = { core: [] as number[], overall: [] as number[] };
   for (const seed of SEEDS) {
     const m = gen("city", seed);
     lotAccuracy(m, "town");
-    assertShape(m, rec);
+    try { assertShape(m, rec, CITY_FLOORS); } catch (e) { throw new Error(`${seed}: ${(e as Error).message}`); }
     assert.ok(Object.values(m.landmarks).some((l) => l.type === "cathedral" && l.tags?.["rank"] === "cathedral"), "cathedral");
     assert.ok(Object.values(m.districts).some((d) => d.use === "shanty"), "shanty district");
     assert.ok(Object.values(m.lots).some((l) => l.tags?.["informal"] === "1"), "informal lots");

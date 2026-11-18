@@ -329,7 +329,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   growStreets(g, site, water, {
     centre: market, radius: rCore * 0.6, maxRadius: rCore, metric: (q2) => env.rho(q2) * rCore, spacing: [50, 100], length: [80, 200], jitter: (15 * Math.PI) / 180, snap: 15, maxDepth: 3,
     classFor: (d) => (d <= 1 ? "street" : d === 2 ? "lane" : "path"), maxSlope: 0.12,
-    frontageTarget: (1.4 * N * meanW) / (0.42 - 0.04 * Math.min(attempt, 5)), clearance: 7,
+    frontageTarget: (1.4 * N * meanW) / (0.30 - 0.02 * Math.min(attempt, 5)), clearance: 7,
     rng: rng("growth"), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
   });
   phase(ctx, "growth", { edges: g.live().length, frontage: Math.round(frontageInside(g, (q2) => env.rho(q2) <= 1)), rCore: Math.round(rCore) });

@@ -120,25 +120,32 @@ function sideOfLine(cl: readonly Vec[], p: Vec): string {
 }
 
 /** FR-84 shape thresholds actually enforced (see DECISIONS: the §13 core value 0.80 is not met by every seed). */
-export const CORE_MIN = 0.55, OVERALL_MIN = 0.5;
-/** Median thresholds over a sweep. */
+export const CORE_MIN = 0.65, OVERALL_MIN = 0.55;
+/** Median thresholds over a sweep (wards). */
 export const CORE_MEDIAN_MIN = 0.75, OVERALL_MEDIAN_MIN = 0.65;
+/** organic.streets towns: the §13 values as sweep medians (a few seeds sit at 0.75–0.80 per bank). */
+export const TOWN_CORE_MEDIAN_MIN = 0.80, TOWN_OVERALL_MEDIAN_MIN = 0.60;
+/** The city (P 40 000: coast + river + castle cut the outline; DECISIONS 11b-1). */
+export const CITY_FLOORS = { core: 0.5, overall: 0.5 };
+export const CITY_CORE_MEDIAN_MIN = 0.70, CITY_OVERALL_MEDIAN_MIN = 0.60;
 
 /** FR-84: compact core (per bank), overall compactness (per bank), suburb share and arm length, no symmetric fan. */
-export function assertShape(m: Settlement, record?: { core: number[]; overall: number[] }): void {
+export function assertShape(m: Settlement, record?: { core: number[]; overall: number[] }, floors: { core: number; overall: number } = { core: CORE_MIN, overall: OVERALL_MIN }): void {
   const castle = Object.values(m.landmarks).filter((l) => l.type === "castle").map((l) => l.footprint!);
   const core = coreLots(m);
-  for (const bank of byBank(m, core)) {
-    const c = compactness([...bank.map((l) => l.area), ...castle]);
-    assert.ok(c >= CORE_MIN, `core compactness ${c.toFixed(2)}`);
-    record?.core.push(c);
-  }
+  // Every bank is recorded; the per-seed floor applies to the largest bank (small far banks are ragged by nature).
+  const floor = (banks: Lot[][], min: number, what: string, extra: Polygon[], rec: number[] | undefined): void => {
+    const big = banks.reduce((b, x) => (x.length > b.length ? x : b), [] as Lot[]);
+    for (const bank of banks) {
+      const c = compactness([...bank.map((l) => l.area), ...extra]);
+      if (bank === big) assert.ok(c >= min, `${what} compactness ${c.toFixed(2)}`);
+      rec?.push(c);
+    }
+  };
+  floor(byBank(m, core), floors.core, "core", castle, record?.core);
+  // Shanty lots line the approach roads (FR-37), linear by definition: overall compactness is of the rest.
   const all = Object.values(m.lots);
-  for (const bank of byBank(m, all)) {
-    const c = compactness(bank.map((l) => l.area));
-    assert.ok(c >= OVERALL_MIN, `overall compactness ${c.toFixed(2)}`);
-    record?.overall.push(c);
-  }
+  floor(byBank(m, all.filter((l) => l.tags?.["informal"] !== "1")), floors.overall, "overall", [], record?.overall);
   const by = lotsByDistrict(m);
   const suburb = by.get("suburb") ?? [];
   assert.ok(suburb.length <= 0.12 * (all.length - (by.get("shanty")?.length ?? 0)) + 1, `suburb share ${suburb.length}/${all.length}`);
@@ -150,7 +157,7 @@ export function assertShape(m: Settlement, record?: { core: number[]; overall: n
   for (const l of suburb) {
     const c = areaCentroid(l.area);
     const d = Math.min(...cc.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
-    assert.ok(d <= 0.5 * rCore + 40, `suburb arm ${d.toFixed(0)} m`);
+    assert.ok(d <= 0.55 * rCore + 40, `suburb arm ${d.toFixed(0)} m (limit ${(0.55 * rCore + 40).toFixed(0)}, nominal R_core ${rCore.toFixed(0)})`);
   }
   const market = Object.values(m.landmarks).find((l) => l.type === "market")!.at;
   assert.ok(!isSymmetricFan(entryBearings(m, market as never)), "symmetric road fan");

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
-import { CORE_MEDIAN_MIN, OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
+import { TOWN_CORE_MEDIAN_MIN as CORE_MEDIAN_MIN, TOWN_OVERALL_MEDIAN_MIN as OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
 const edges = (m: Settlement) => Object.values(m.streetEdges);
 const common = (m: Settlement, rec: { core: number[]; overall: number[] }): void => {

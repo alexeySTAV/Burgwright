@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, PARISH_POPULATION, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -114,16 +114,49 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const suburbCap = Math.floor(SUBURB_SHARE * K);
     const out: number[] = [];
     let suburbs = 0;
+    // Suburb lots must lie within one arm (SUBURB_ARM_RCORE · R_core) of a selected core lot (grid of 100 m cells).
+    const coreGrid = new Map<string, Vec[]>();
+    const reach = Math.ceil(armM / 100);
+    const nearCore = (c: Vec): boolean => {
+      const cx = Math.floor(c[0] / 100), cy = Math.floor(c[1] / 100);
+      for (let dx = -reach; dx <= reach; dx++) for (let dy = -reach; dy <= reach; dy++) for (const q of coreGrid.get(`${cx + dx},${cy + dy}`) ?? []) if (dist(q, c) <= armM) return true;
+      return false;
+    };
     for (const i of order) {
       if (out.length >= K) break;
-      const sub = env.beyond(areaCentroid(lots[i]!.poly)) > 0 && !onQuay(i);
-      if (sub && suburbs >= suburbCap) continue;
+      const c = areaCentroid(lots[i]!.poly);
+      const sub = env.beyond(c) > 0 && !onQuay(i);
+      if (sub && (suburbs >= suburbCap || !nearCore(c))) continue;
       if (sub) suburbs++;
+      else { const k = `${Math.floor(c[0] / 100)},${Math.floor(c[1] / 100)}`; (coreGrid.get(k) ?? coreGrid.set(k, []).get(k)!).push(c); }
       out.push(i);
     }
     return out;
   };
-  let kept = select(() => true);
+  // Smoothing (amendment 1: compact cores): lots with fewer than SPARSE_NEIGHBOURS kept lots within 50 m
+  // (comb tips, strays) are dropped and the selection re-run a few times, so the boundary stays tidy.
+  const selectSmooth = (usable: (i: number) => boolean): number[] => {
+    const banned = new Set<number>();
+    let out = select(usable);
+    const cent = lots.map((l) => areaCentroid(l.poly));
+    for (let it = 0; it < 6; it++) {
+      const cell = 50;
+      const grid = new Map<string, number[]>();
+      for (const i of out) { const k = `${Math.floor(cent[i]![0] / cell)},${Math.floor(cent[i]![1] / cell)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(i); }
+      let dropped = 0;
+      for (const i of out) {
+        if (onQuay(i)) continue;
+        const cx = Math.floor(cent[i]![0] / cell), cy = Math.floor(cent[i]![1] / cell);
+        let n = 0;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of grid.get(`${cx + dx},${cy + dy}`) ?? []) if (j !== i && dist(cent[i]!, cent[j]!) <= cell) n++;
+        if (n < SPARSE_NEIGHBOURS) { banned.add(i); dropped++; }
+      }
+      if (dropped === 0) break;
+      out = select((i) => usable(i) && !banned.has(i));
+    }
+    return out;
+  };
+  let kept = selectSmooth(() => true);
   if (kept.length < K) return fail(`only ${kept.length} of ${K} lots fit (grow further)`);
   // Walls (FR-33, amendment 1): a roughly convex ring 15 m outside the kept core lots (plus a citadel
   // at the edge), never following suburb arms. Streets crossing it get gates, lanes are cut back;
@@ -155,7 +188,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       }
       ok.set(i, !wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5));
     });
-    kept = select((i) => ok.get(i) === true);
+    kept = selectSmooth((i) => ok.get(i) === true);
     if (kept.length < Math.ceil(0.9 * K)) return fail(`only ${kept.length} of ${K} lots fit inside and around the wall`);
     for (const [i, v] of ok) if (!v) dropped.add(i);
     phase(ctx, "walls", { lines: walls.length, kept: kept.length });
@@ -168,7 +201,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   let shanty: LotOut[] = [];
   if (plan.shanty && size.shanty > 0) {
     const taken = [...kept, ...yards].map((i) => lots[i]!);
-    const sub = subdivide(g, blocks, (e, at) => ((e.role === "approach" || e.role === "main") && e.crossing === undefined && dist(at, plan.market) > maxD + 15 && env.beyond(at) > armM
+    const sub = subdivide(g, blocks, (e, at) => ((e.role === "approach" || e.role === "main") && e.crossing === undefined && env.beyond(at) > 0
       ? { width: LOT_DIMS.shanty.width, depth: LOT_DIMS.shanty.depth } : null), (i) => rng("shanty", i), false)
       .filter((l) => !taken.some((t) => t.block === l.block && polygonsOverlap(t.poly, l.poly) && intersectionArea(t.poly, l.poly) > 0.2));
     const sorder = sub.map((l, i) => i).sort((x, y) => dist(areaCentroid(sub[x]!.poly), plan.market) - dist(areaCentroid(sub[y]!.poly), plan.market) || x - y);

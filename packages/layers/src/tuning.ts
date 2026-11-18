@@ -71,3 +71,7 @@ export const LOT_DIMS = {
 export const CORE_HOUSEHOLD_SHARE = 0.6;
 /** Households per shantytown lot. [VERIFY] */
 export const SHANTY_HOUSEHOLDS_PER_LOT = 1;
+
+/** Kept town lots need at least this many kept neighbours within 50 m, else they are dropped as comb tips
+ *  or strays (amendment 1: compact cores). Invariant: raising it tightens the outline, lowers lot yield. */
+export const SPARSE_NEIGHBOURS = 10;

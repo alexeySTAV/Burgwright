@@ -107,6 +107,7 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
   let added = 0;
   const maxR = o.maxRadius ?? o.radius;
   let ringR = o.radius;
+  let addedAtPass = -1;
   let fr = frontageInside(g, (p) => metricOf(o)(p) <= maxR);
   const f = site.frame;
   const inner = { minX: f.minX + 20, minY: f.minY + 20, maxX: f.maxX - 20, maxY: f.maxY - 20 };
@@ -115,7 +116,9 @@ export function growStreets(g: StreetGraph, site: Site, obstacles: Obstacles, o:
     if (fr >= o.frontageTarget) break;
     if (heap.size === 0 || heap.peek().d > ringR) {
       // The ring is exhausted: widen it (rings of increasing radius) and re-seed every live edge.
-      if (ringR >= maxR || pass >= 12) break;
+      // Once the ring is at its limit, keep re-seeding (fresh random spawn points) while a pass still adds streets.
+      if (pass >= 30 || (ringR >= maxR && added === addedAtPass)) break;
+      addedAtPass = added;
       ringR = Math.min(maxR, ringR * 1.15);
       pass++;
       for (const e of g.live()) seedEdge(e);
