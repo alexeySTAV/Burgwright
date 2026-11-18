@@ -29,7 +29,7 @@ import type { Site } from "../shared/site.ts";
 import { finishTown } from "../shared/town.ts";
 import { removeIsland } from "../shared/walls.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CATHEDRAL_POPULATION, bridgeCap, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 import { TOWN_PARAMS, chooseMarket } from "./organic-streets.ts";
 import type { TownParams } from "./organic-streets.ts";
 
@@ -171,6 +171,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     return n;
   };
   const outline: [Vec, Vec][] = [];
+  const crossers: { t: [number, number]; river: string }[] = [];
   for (const [k, ts] of [...edgeTris.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
     if (ts.length !== 2) continue;
     const [u, v] = k.split(",").map(Number) as [number, number];
@@ -180,7 +181,9 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     const a = cc[ts[0]!]!, b = cc[ts[1]!]!;
     if (dist(a, b) < 2) continue;
     if (inU !== inV) outline.push([a, b]);
-    if (site.water.crossedBy([a, b]).length > 0 || site.waterDist(a, 6) < 6 || site.waterDist(b, 6) < 6) continue;
+    const wet = site.water.crossedBy([a, b]);
+    if (wet.length === 1 && wet[0]!.type === "river") crossers.push({ t: [ts[0]!, ts[1]!], river: wet[0]!.id });
+    if (wet.length > 0 || site.waterDist(a, 6) < 6 || site.waterDist(b, 6) < 6) continue;
     g.edge(nodeFor(ts[0]!), nodeFor(ts[1]!), [a, b], { cls: "lane", role: "growth", depth: 1 });
   }
   // The plaza: the central cell inset 3.5 m (its edges are the streets round it).
@@ -242,6 +245,23 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     }
     for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = k;
   }
+  // Bridges: a patch edge that ran across a river joins the two street nodes either side of it.
+  {
+    let bridges = g.live().filter((e) => e.crossing?.type === "bridge").length;
+    const cap = bridgeCap(P);
+    const live = (t: number): number | undefined => { const n = nodeOf.get(t); return n !== undefined && g.edgesAt(n).length > 0 ? n : undefined; };
+    const ranked = crossers.map((c) => ({ c, d: dist(cc[c.t[0]]!, market) })).sort((x, y) => x.d - y.d);
+    for (const { c } of ranked) {
+      if (bridges >= cap) break;
+      const na = live(c.t[0]), nb = live(c.t[1]);
+      if (na === undefined || nb === undefined) continue;
+      const A = g.nodes[na]!, B = g.nodes[nb]!;
+      if (g.firstHit([A.at, B.at], 0.3, new Set([...g.edgesAt(na), ...g.edgesAt(nb)].map((e) => e.id))) !== null) continue;
+      A.type = "bridgeHead"; B.type = "bridgeHead";
+      g.edge(na, nb, [A.at, B.at], { cls: "street", role: "crossing", depth: 1, crossing: { type: "bridge", over: c.river } });
+      bridges++;
+    }
+  }
   removeIsland(g, marketNode);
   // Main streets: the patch-edge paths the approaches take to the plaza become `street`.
   const dmarket = nodeDistances(g, marketNode);
@@ -283,6 +303,8 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
       pieces = next;
     }
   }
+  removeIsland(g, marketNode);
+  removeIsland(g, marketNode);
   classifyByRadius(g, market, builtR * 0.9);
   if (pr.roads !== null) applyRoads(g, pr.roads, (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)));
   phase(ctx, "wards", { edges: g.live().length });

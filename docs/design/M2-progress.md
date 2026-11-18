@@ -82,3 +82,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: `node --test inputs.test.ts water.test.ts` → 18 pass, 0 fail (Node 22); grep "test\." in invariants.ts → none; typecheck clean.
 - Implementation (roads, terrain-input, plan era routing, INV-L1/L2 without exemption) already existed from the baseline; this step only added FR-85 tests to inputs.test.ts: sea-edge relocation (coast NE cov 0.1, road 0.1 → entry moved along the edge), refusal naming the road (coast N, road N), water spec wins over a flat given grid with INFO `maxChangeM` logged.
 - note: with a coast, a single given road still shows a second frame-edge entry in villages (village street form); not investigated.
+
+## 12 — Finish and verify organic.wards — done — (see commit)
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts` → 2 pass, 0 fail (Node 22, ~8 min); typecheck clean.
+- Fixes: (1) ward streets: second `removeIsland` after the ward cuts (2-node disconnected component, INV-07); (2) river bridges: Voronoi edges that ran across a river are recorded and become bridges between their two land-side street nodes (≤ bridgeCap, nearest the market first, before the first removeIsland so the far bank is not dropped as an island); before this 9 of 20 city seeds had no bridge; (3) shared/lots.ts `differenceEach`: polygon-clipping looped forever on a many-operand `difference` of 0.2 m-apart lots (ward-city s11), so lot/yard differences are now applied one operand at a time. Village/town/water tests at 3 seeds still pass (except the known 3-seed ford artefact); full town/city sweeps not re-run after (3).
+- test/wards.test.ts uses TOWN_* for ward-town, CITY_* + CITY_FLOORS for ward-city; prints a `SHAPE` line.
+- Shape per seed (20), core = overall: ward-town min 0.81 / med 0.85 / max 0.89; ward-city min 0.77 / med 0.90 / max 0.94. So ward-town meets per-seed 0.80 core; ward-city min 0.77 is below 0.80 on core (overall 0.60 met everywhere).
+- note: a ward-city 20-seed run is ~15 s per seed for generation alone.

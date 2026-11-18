@@ -129,7 +129,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
         let pieces = block.length === 1 ? intersectConvex(block[0]!, quad.outer) : intersection(block, quad);
         const qb = bboxOfPolygon(quad)!;
         const others = mine.filter((m) => m.run !== ri && rectsIntersect(m.bbox, qb)).map((m) => m.poly);
-        if (others.length > 0 && pieces.length > 0) pieces = difference(pieces, others);
+        if (others.length > 0 && pieces.length > 0) pieces = differenceEach(pieces, others);
         let best = pieces.filter((p) => touches(run.edge, p)).sort((p, q) => polygonArea(q) - polygonArea(p))[0];
         // A corner lot cut against another run's lot is pulled 0.15 m back from it, so re-quantization
         // can never make the two overlap (INV-L1).
@@ -158,7 +158,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     // Only blocks with a substantial remainder are examined.
     const covered = mine.reduce((acc, m) => acc + polygonArea(m.poly), 0);
     if (polygonArea(blockRaw) - covered < 0.15 * polygonArea(blockRaw)) return;
-    const rough = difference(block, mine.map((m) => m.poly));
+    const rough = differenceEach(block, mine.map((m) => m.poly));
     const rest = rough.filter((p) => polygonArea(p) >= 60 && p.outer.some((v) => {
       const ne = g.nearestEdge(v, 12, fronts);
       return ne !== null && ne.d - ne.e.width / 2 <= FRONT_TOL;
@@ -176,6 +176,19 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     }
   });
   return out;
+}
+
+/**
+ * a minus each of bs, one at a time. polygon-clipping can loop forever on a many-operand difference
+ * whose operands run 0.2 m apart (ward towns, M2 step 12); one operand at a time does not.
+ */
+function differenceEach(a: Polygon[], bs: readonly Polygon[]): Polygon[] {
+  let acc = a;
+  for (const b of bs) {
+    if (acc.length === 0) break;
+    acc = difference(acc, b);
+  }
+  return acc;
 }
 
 /** snapInside, then a 0.15 m shrink if an edge still leaves the block; undefined if neither fits. */
