@@ -1127,6 +1127,16 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/village.test.ts` passes, and `node packages/layers/scripts/gallery.ts --help` (or reading the preset list) shows ward-* included.
 Out of scope: regenerating the gallery.
 
+**Step 16c — Bridge-end streets can still become main streets.**  model: sonnet · parallel-ok: no · depends: Step 16a
+Goal: a main street whose route runs over a ward-city bridge is `street` class end to end, with no lane segment at a bridgehead.
+Read: §6.5.2, §6.4 (crossings)
+Files: packages/layers/src/strategies/organic-wards.ts, packages/layers/test/wards.test.ts
+Do:
+- 16a retagged the non-bridge edges at each bridgehead from role `growth` to `crossing` so the dead-end pruning keeps them; the main-street walk (approach → market) only upgrades `growth` edges, so those edges stay lanes. Make the walk also upgrade them (they become role `main`, which the pruning keeps too), without upgrading the bridge edge itself or any other `crossing` edge
+- wards.test.ts: for every main-street route (edges with the same `route`, approach → market) that uses a bridge, every edge on it is `street` class or wider; the test counts such routes over all seeds and fails if the count is 0 (if no seed routes a main street over a bridge, stop and report instead of weakening the test)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts` passes.
+Out of scope: making bridges, castles or cathedrals start main streets (amendment 5).
+
 **Steps 17a–17g — amendment 4 (townscape).** Sequential. Every card that changes shared town code
 runs the 20-seed town, city and wards sweeps once before handing back (AGENTS.md step 5).
 
