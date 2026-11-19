@@ -22,7 +22,13 @@ export interface LotDims {
   /** Deepen lots to reach the middle of the block (up to this depth), so block interiors are not
    *  left empty (amendment 1: dense cores). */
   fillTo?: number;
+  /** Wealth (§6.5.5) at a frontage point; `cell` is a stable 20 m segment index along the run. When set,
+   *  each lot's width comes from the wealth curve (`wealthWidth` ± 1 m) and `width` only bounds runs. */
+  wealthAt?: (p: Vec, cell: number) => number;
 }
+
+/** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */
+export const wealthWidth = (w: number): number => 5.5 + (20 - 5.5) * Math.pow(w, 1.5);
 
 export interface LotOut {
   poly: Polygon;
@@ -33,6 +39,8 @@ export interface LotOut {
   /** Frontage length (m) and the run point the lot starts at. */
   frontM: number;
   at: Vec;
+  /** Wealth 0–1 (towns; §6.5.5). */
+  wealth?: number;
 }
 
 /** Frontage tolerance used when building lots: below INV-06's 1.0 m. */
@@ -106,15 +114,23 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       for (const p of run.pts) ext = Math.max(ext, -dot(sub(p, first), n) + 0.5);
       // Lot boundaries along the chord.
       const cuts: number[] = [0];
+      const wealths: (number | undefined)[] = [];
       let x = 0;
       for (let guard = 0; guard < 100_000; guard++) {
-        const w = rng.float(d.width[0], d.width[1]);
+        let wv: number | undefined;
+        let w: number;
+        if (d.wealthAt !== undefined) {
+          wv = d.wealthAt(add(first, u, x + 3), Math.floor(x / 20));
+          w = wealthWidth(wv) + rng.float(-1, 1);
+        } else w = rng.float(d.width[0], d.width[1]);
         if (!(w > 0) || !(x + w <= L - 0.6 * d.width[0])) break;
         x += w;
         cuts.push(x);
+        wealths.push(wv);
       }
       cuts.push(L);
-      if (cuts.length >= 3 && L - cuts[cuts.length - 2]! < 0.6 * d.width[0]) cuts.splice(cuts.length - 2, 1);
+      if (d.wealthAt !== undefined) wealths.push(d.wealthAt(add(first, u, Math.max(0, cuts[cuts.length - 2]!) + 3), Math.floor(cuts[cuts.length - 2]! / 20)));
+      if (cuts.length >= 3 && L - cuts[cuts.length - 2]! < 0.6 * d.width[0]) { cuts.splice(cuts.length - 2, 1); wealths.splice(wealths.length - 1, 1); }
       for (let k = 1; k < cuts.length; k++) {
         const x0 = cuts[k - 1]!, x1 = cuts[k]!;
         let depth = rng.float(d.depth[0], d.depth[1]);
@@ -149,7 +165,8 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
         }
         if (best === undefined || polygonArea(best) < 0.35 * (x1 - x0) * d.depth[0]) continue;
         mine.push({ poly: best, bbox: bboxOfPolygon(best)!, run: ri });
-        out.push({ poly: best, block: bi, edge: run.edge.id, kind: "strip", frontM: x1 - x0, at: a0 });
+        const wl = wealths[k - 1];
+        out.push({ poly: best, block: bi, edge: run.edge.id, kind: "strip", frontM: x1 - x0, at: a0, ...(wl !== undefined ? { wealth: wl } : {}) });
       }
     });
     if (!yards) return;

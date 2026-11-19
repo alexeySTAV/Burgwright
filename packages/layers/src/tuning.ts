@@ -81,3 +81,16 @@ export const SPARSE_NEIGHBOURS = 10;
 export const ISLAND_TOWN_REACH = 0.15;
 /** A crossing via an island wins when its wider span is at most this × the narrowest plain site (§6.4). */
 export const ISLAND_SPAN_SLACK = 1.2;
+
+// --- Wealth (§6.5.5, §8.2) --------------------------------------------------------------------------
+/** Expected mean of w^1.5 over core lots and over suburb lots, for the built-area estimate: the core
+ *  disc gives 0.145 before the market, approach and waterfront bonuses; suburb lots (w × 0.6, mostly on
+ *  approaches) sit near zero. Invariant: expected core frontage 7–9 m, suburb 6–7 m. [VERIFY] */
+export const CORE_MEAN_W15 = 0.18;
+export const SUBURB_MEAN_W15 = 0.05;
+/** Expected frontage width (m) under the wealth curve lerp(5.5, 20, w^1.5) for a mean w^1.5. */
+export const expectedWidth = (meanW15: number): number => 5.5 + 14.5 * meanW15;
+/** Wealth bonuses (§6.5.5): facing the market, on an approach or main street, on a port's waterfront. */
+export const WEALTH_BONUS = { market: 0.2, street: 0.15, waterfront: 0.1 } as const;
+/** Merchant-class threshold (§8.2): roughly the top 15–25% of core lots. [VERIFY] */
+export const WEALTH_MERCHANT = 0.7;

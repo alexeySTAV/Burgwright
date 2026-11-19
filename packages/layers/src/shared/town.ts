@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -101,12 +101,29 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const blocks = computeBlocks(g, { depthFor: (e) => (e.role === "plaza" || (farHighway(e) && !plan.shanty) ? 0 : Math.max(coreDepth, subDepth)), cuts: [...plan.reservedPolys], cutValid: waterCut, frame: ctx.frame });
   phase(ctx, "blocks", { blocks: blocks.length });
   checkAbort(ctx.signal);
+  // Wealth (§6.5.5): a frontage point's wealth from its distance to the market plus bonuses; noise from a
+  // stream keyed by the segment (edge, 20 m cell), never by draw order.
+  const plazaR = plan.plaza !== null ? Math.max(...plan.plaza.outer.map((v) => dist(v, plan.market))) : 0;
+  const noiseCache = new Map<string, number>();
+  const wealthOf = (p: Vec, e: GEdge, cell: number): number => {
+    let w = Math.pow(Math.max(0, 1 - dist(p, plan.market) / plan.coreRadius), 1.5);
+    if (dist(p, plan.market) <= plazaR + 25) w += WEALTH_BONUS.market;
+    if (e.role === "approach" || e.role === "main") w += WEALTH_BONUS.street;
+    if (plan.port && e.role === "quay") w += WEALTH_BONUS.waterfront;
+    const key = `${e.id}:${cell}`;
+    let nz = noiseCache.get(key);
+    if (nz === undefined) { nz = rng("wealth", e.id, cell).float(-0.05, 0.05); noiseCache.set(key, nz); }
+    w = Math.min(1, Math.max(0, w + nz));
+    if (env.rho(p) > 1) w = Math.min(w * 0.6, 0.5);
+    return Math.round(w * 100) / 100;
+  };
   const dims = (e: GEdge, at: Vec): LotDims | null => {
     if (e.role === "plaza") return null;
-    if (e.role === "quay") return { width: [8, 14], depth: [15, 30] };
+    const wealthAt = (p: Vec, cell: number): number => wealthOf(p, e, cell);
+    if (e.role === "quay") return { width: [5.5, 20], depth: [15, 30], wealthAt };
     // Outside the envelope, lots only along approach roads, at most an arm's length (amendment 1).
     if (env.beyond(at) > 0 && (!(e.role === "approach" || e.role === "main") || env.beyond(at) > armM)) return null;
-    return env.rho(at) <= 1 ? { width: LOT_DIMS.core.width, depth: LOT_DIMS.core.depth, fillTo: 60 } : { width: LOT_DIMS.suburb.width, depth: LOT_DIMS.suburb.depth };
+    return env.rho(at) <= 1 ? { width: [5.5, 20], depth: LOT_DIMS.core.depth, fillTo: 60, wealthAt } : { width: [5.5, 20], depth: LOT_DIMS.suburb.depth, wealthAt };
   };
   const lots = subdivide(g, blocks, dims, (i) => rng("lots", i), true);
   phase(ctx, "lots", { candidates: lots.length });
@@ -220,6 +237,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (shanty.length < Math.ceil(0.9 * size.shanty)) return fail(`only ${shanty.length} of ${size.shanty} shantytown lots fit`);
   }
   // Prune streets that carry no lots and have no through role.
+  for (const l of shanty) l.wealth = Math.min(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0), 0.1);
   let allLots: LotOut[] = [...kept.map((i) => lots[i]!), ...yards.map((i) => lots[i]!), ...shanty];
   const used = new Set(allLots.map((l) => l.edge));
   // Plaza, temple and castle: their own blocks (and lots for plaza and temple).
@@ -322,18 +340,21 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     lotsOut.push({ poly: allBlocks[s.block]!, block: s.block, edge: s.edge, kind: "yard", frontM: 0, at: allBlocks[s.block]!.outer[0]! });
   }
   const shantySet = new Set(shanty);
+  const wealthTag = (w: number): string => w.toFixed(2);
   const storeyRng = rng("storeys");
   const keep = new Set(special.map((s) => s.block));
   const a = assemble(ctx.ids, ctx.layer.id, g, allBlocks, lotsOut, (l, i) => {
     const sp = specialLot.get(i);
     if (sp === "plaza") return { use: "open", density: 0, name: plan.culture.names.market };
-    if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1 };
+    if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1, tags: { wealth: wealthTag(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0)) } };
     if (l.kind === "yard") return { use: "yard", density: 0 };
-    if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1" } };
+    const wl = l.wealth ?? 0;
+    if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1", wealth: wealthTag(wl) } };
     const core = isCore(areaCentroid(l.poly));
-    const st = core ? storeyRng.int(size.storeys.core[0], size.storeys.core[1]) : storeyRng.int(size.storeys.suburb[0], size.storeys.suburb[1]);
+    // Storeys by wealth band (§6.5.5): core < 0.3 → 2, 0.3–0.7 → 2–3, ≥ 0.7 → 3–4; suburbs 1–2.
+    const st = core || wl > 0.5 ? (wl < 0.3 ? 2 : wl < 0.7 ? storeyRng.int(2, 3) : storeyRng.int(3, 4)) : storeyRng.int(size.storeys.suburb[0], size.storeys.suburb[1]);
     const u = lotUse.get(l) ?? "residential";
-    return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st };
+    return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl) } };
   }, keep);
   // Names: main streets by route, the rest from the list.
   const nameRng = rng("names");
@@ -412,6 +433,23 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   if (plan.citadel !== null) addUse("castle", plan.citadel.poly, "castle");
   phase(ctx, "assembled", { lots: a.lots.length });
   const districts: District[] = districtsFromLots(ctx.ids, L, a.blocks, lotsByUse, firstLot, ["market", "castle", "religious", "waterfront", "shanty", "core", "suburb", "green"], ctx.frame);
+  // District wealth = mean of its lots' wealth (FR-41); lots belong to the district of their block.
+  {
+    const blockDistrict = new Map(a.blocks.map((b) => [b.id, b.district]));
+    const acc = new Map<string, { s: number; n: number }>();
+    for (const lot of a.lots) {
+      const wv = lot.tags?.["wealth"];
+      const did = blockDistrict.get(lot.block);
+      if (wv === undefined || did === undefined) continue;
+      const c = acc.get(did) ?? acc.set(did, { s: 0, n: 0 }).get(did)!;
+      c.s += Number(wv);
+      c.n++;
+    }
+    for (const d of districts) {
+      const c = acc.get(d.id);
+      if (c !== undefined && c.n > 0) d.wealth = Math.round((c.s / c.n) * 100) / 100;
+    }
+  }
   phase(ctx, "districts", { districts: districts.length });
   return {
     entities: { streetNodes: a.nodes, streetEdges: a.edges, blocks: a.blocks, lots: a.lots, landmarks, walls: wallEnts, gates: gateEnts, districts },
