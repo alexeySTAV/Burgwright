@@ -1287,7 +1287,19 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/civic.test.ts` passes, plus the town, city and wards sweeps.
 Out of scope: new profiles.
 
-**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f
+**Step 17f2 — Find and fix the city generation slowdown.**  model: sonnet · parallel-ok: no · depends: Step 17f
+Goal: city generation is back under the §13 Performance target (20 s median), or the cause is measured and reported.
+Read: §13 (Performance), §6.5.1, §6.5.7, §6.5.5 (re-plotting)
+Files: whatever the profile points at under packages/layers/src (shared/town.ts, shared/spines.ts, shared/replot.ts, shared/crossings.ts, strategies/*); packages/layers/scripts/timings.ts
+Do:
+- context: 14b measured city median 16.9 s at 43e280d (quiet machine); 17c3 measured 46.3 s (load 1.3). The dev machine is an i3-4370 (4 threads): always report `uptime` next to a timing
+- find the regression: per-phase timings (`timings.ts` / phase logs) at HEAD vs 43e280d on city s0–s2; bisect the code commits between them if the phases don't point at it
+- fix the cause without changing output where possible (same-seed hash unchanged); if the fix changes output, run the town/city/wards 20-seed sweeps once and re-pin culture.test.ts hashes
+- if the regression is inherent to the features (spines, islands, re-plot, wealth, civic), don't trade features away: stop and report per-phase numbers; Alexey then decides whether to loosen the target for cities only
+Done-check: `node packages/layers/scripts/timings.ts --presets city` median < 20 s with `uptime` load < 1.5, or a per-phase table before/after with the cause named; tests touched by the change pass at 20 seeds.
+Out of scope: changing the §13 target; ward-city unless the same cause applies.
+
+**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f2
 Goal: the gallery shows the townscape changes and the README documents them.
 Read: FR-82, §6.5.4–§6.5.6, §6.8, §7.1
 Files: packages/layers/README.md, spikes/M2/gallery/index.html
