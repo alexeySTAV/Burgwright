@@ -112,3 +112,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Ctrl+C during a 40k city generate: process exits in 24 ms (default SIGINT, no handler). AbortSignal is only checked between phases/attempts (generate is synchronous).
 - Shapes: ward-town core 0.81/0.86/0.86, ward-city 0.92/0.93/0.93 (3 seeds). city/town tests print no SHAPE line.
 - notes: wall time on this machine drifts +-3 s run to run; use medians. Doc §4/§13/roadmap mention 150 000: orchestrator should fold the new 80 000 cap (cityparams clamps to it).
+
+## 14c — Fix the city s15 stall — done — see git log
+- done-check: node --test city/town/wards .test.ts (20 seeds) → 8 pass, 0 fail (Node 22). timings city median 28.2 s on a loaded machine (load 3.5); NOT verified < 20 s.
+- Clipper: committed 91d2a00 (on-grid shift retries SHIFTS 0/1e-6/1e-5, then coarse snaps 0.2/0.5/1; geom2 regression test). DECISIONS entry added.
+- Shape: s15 overall compactness 0.49 -> 0.587 by shortening the suburb arm (town.ts armM x0.6; the 480 m ribbon went). s10 0.564. Extra-neighbour thresholds were chaotic (s10 broke), rejected. DECISIONS entry added.
+- timings caveat: same s0 hash with the old clipper = 28.5 s, new clipper 32 s, new+arm change 28.2 s at the same load; 14b measured 16.9 s on a quiet machine. Re-run timings.ts on a quiet machine to confirm < 20 s.
+- Shared code: town.ts is used by town, wards, city; all three 20-seed suites pass.

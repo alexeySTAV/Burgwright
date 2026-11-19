@@ -84,7 +84,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   // Walls from the core blocks of a provisional subdivision.
   const env = plan.envelope;
   const dropped = new Set<number>();
-  const armM = SUBURB_ARM_RCORE * env.rCore;
+  // Suburb ribbons are kept to 60% of the nominal arm: long thin tails ruin overall compactness (city s15).
+  const armM = 0.6 * SUBURB_ARM_RCORE * env.rCore;
   splitAtRadius(g, plan.market, plan.growthRadius);
   // Highways beyond the growth radius only get blocks when a shantytown will line them.
   const farHighway = (e: GEdge): boolean => e.cls === "highway" && e.path.every((p) => dist(p, plan.market) > plan.growthRadius - 2);
