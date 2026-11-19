@@ -1286,6 +1286,12 @@ Do:
 - assertions per §13 Civic, incl. `capital: true, mint: false` → no mint, and `mint: true` on a non-capital → a mint
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/civic.test.ts` passes, plus the town, city and wards sweeps.
 Out of scope: new profiles.
+Attempt 1 (Sonnet, 132b92c + e005394, blocked) — start from that commit, don't redo it:
+- in: shared/civic.ts `placeCivic` (after markets in `finishTown`), lot claims (never market/parish lots; rich lots last), gate-site fallback to core lots nearest the envelope edge, `TownPlan.mint`, civic.test.ts, DECISIONS entries (areaM2 [VERIFY], lot claim, gate fallback). civic/town/city/wards/markets passed at 20 seeds before the rich-lot ordering
+- failing: wealth.test "city: rich lots carry merchant and courtyard houses" → courtyard 0 over 20 seeds; culture.test pins are stale (re-pin the 8 town/city/ward presets)
+- cause to fix first: 17d's courtyard rule (core `derive/rules.ts`) adds a 50% roll and a depth ≥ 26 m test that §6.6 doesn't have. Per §6.6 every lot meeting the merchant conditions and area ≥ 600 m² gets a courtyard house, falling back to a merchant house only when the court geometry fails. Remove the roll; keep a depth check only if the geometry needs it (say so in DECISIONS.md)
+- then measure on city 20 seeds: eligible courtyard lots (wealth ≥ 0.7, width ≥ 12, area ≥ 600) before and after `placeCivic`; if civic takes them all, make civic skip courtyard-eligible lots while other sites exist
+- don't weaken the §13 courtyard assertion. Done-check additionally: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/culture.test.ts` and core derive tests pass
 
 **Step 17f2 — Find and fix the city generation slowdown.**  model: sonnet · parallel-ok: no · depends: Step 17f
 Goal: city generation is back under the §13 Performance target (20 s median), or the cause is measured and reported.
