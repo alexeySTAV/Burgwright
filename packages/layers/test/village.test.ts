@@ -15,6 +15,8 @@ import { areaCentroid as centroidOf } from "@burgwright/core/geom";
 let ponds = 0;
 
 const SEEDS = Array.from({ length: Number(process.env["BURGWRIGHT_SWEEP_SEEDS"] ?? 20) }, (_, i) => `s${i}`);
+// Fords and ferries are rare per seed: the crossing assertion samples at least 6 seeds even at low SEEDS.
+const CROSSING_SEEDS = Array.from({ length: Math.max(SEEDS.length, 6) }, (_, i) => `s${i}`);
 
 function gen(preset: string, seed: string, params?: Json): Settlement {
   const r = generate({ preset, seed, ...(params !== undefined ? { params: params as { [k: string]: Json } } : {}) }, { registries: fullRegistries() });
@@ -112,6 +114,8 @@ test("presets hamlet, village, river-village × s0…s19 (river-village exercise
     const v = gen("village", seed);
     assertCount(v, 300);
     forms.add(Object.values(v.districts).some((d) => d.use === "green") ? "green" : "other");
+  }
+  for (const seed of CROSSING_SEEDS) {
     const rv = gen("river-village", seed);
     assertCount(rv, 300);
     for (const e of Object.values(rv.streetEdges)) if (e.crossing !== undefined) crossings[e.crossing.type]++;

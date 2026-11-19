@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// Seed gallery (M2 FR-82, dev only): every M2 preset (except ward-* until CP-M2a, and the smoke
+// Seed gallery (M2 FR-82, dev only): every M2 preset (including ward-*, and excluding the smoke
 // preset) × 6 seeds → spikes/M2/gallery/<preset>-<seed>.svg plus index.html. Files are written
 // atomically; SIGINT stops after the current file and exits 130 (M1 §9e).
-// Usage: npm run gallery -w @burgwright/layers [-- --presets a,b --seeds 6 --wards]
+// Usage: npm run gallery -w @burgwright/layers [-- --presets a,b --seeds 6]
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,6 @@ const opt = (k: string): string | undefined => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const seeds = Number(opt("seeds") ?? 6);
-const wards = args.includes("--wards");
 
 let stop = false;
 process.on("SIGINT", () => {
@@ -36,7 +35,7 @@ for (const [k, v] of defaultRegistries.invariants) reg.invariants.set(k, v);
 for (const [k, v] of defaultRegistries.operations) reg.operations.set(k, v);
 registerLayers(reg);
 const all = ["hamlet", "village", "river-village", "town", "walled-town", "river-town", "confluence-town", "port-town", "city", "ward-town", "ward-city"];
-const presets = (opt("presets")?.split(",") ?? all).filter((p) => reg.presets.has(p) && (wards || !p.startsWith("ward-")));
+const presets = (opt("presets")?.split(",") ?? all).filter((p) => reg.presets.has(p));
 mkdirSync(OUT, { recursive: true });
 
 interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; error?: string }
