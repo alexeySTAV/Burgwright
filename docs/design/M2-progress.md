@@ -222,3 +222,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: areaM2 justifications [VERIFY]; lot-claim and gate-fallback decision.
 - Diagnosis: courtyard houses are rare and chaotic (0.5 chance per eligible lot; lot ids shift when lots merge). Not confirmed whether civic consumed rich lots; no count measured.
 - Open: 1. Recommend a fix card: make the courtyard check robust (count eligible lots, or raise the chance) rather than tuning civic. Blocks the 17f done-check. 2. Then re-run culture.test and re-pin if hashes moved.
+
+## 17f (attempt 2) — Civic buildings — done — see commit
+- done-check (20 seeds, Node 22): civic (5), town (5 presets), city, wards, wealth (incl. courtyard assertion), culture (after re-pin of 8 presets) all pass; core tests 70 pass.
+- Root cause of 0 courtyards was larger than 17d's roll: derive `frameOf` took the single nearest edge as frontage (often a 4-8 m chamfer) so rich lots measured 6-10 m wide in derive while the test's frontage was ≥ 12 m. Now longest edge within 0.5 m of the street, width = extent along it. Roll and depth ≥ 26 test removed; side range depth capped at max(3.5, 0.3 × width). Measured city seeds 1-2: 12-eligible lots per seed, 1-2 courtyards per seed (rest merchant houses). DECISIONS.md has both entries.
+- Civic did not need to skip courtyard-eligible lots (not applied). Note: ~110 lots per city carry use civic with wealth ≥ 0.7 (wealth tag kept on civic lots).
+- Derive footprints changed for all organic town lots (frame width); the model JSON hash pins only moved from 17f ordering.
+- Open: none.
