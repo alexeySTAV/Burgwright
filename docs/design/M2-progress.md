@@ -126,4 +126,4 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - The gallery script's default skips ward-* unless `--wards` is passed; the script itself was not changed (its header comment still says "except ward-* until CP-M2a").
 - docs: packages/layers/README.md (new: presets, planner, WaterSpec, terrain input, roads, debug/gallery, tests); CONTRIBUTING "How to add a layer strategy" gained a layers-specific example (village.well) and rules.
 - note: `npm run check` cannot reach detlint/provenance while the 3-seed ford test fails, so they were run directly.
-- open for orchestrator: CP-M2b gallery review (spikes/M2/gallery/index.html) and the ford/ferry artefact at 3 seeds (passes at 20 seeds per the earlier sweep).
+- open for orchestrator: CP-M2b gallery review (spikes/M2/gallery/index.html) and the ford/ferry test, which fails at 3 seeds only (not re-run at 20 seeds here).
