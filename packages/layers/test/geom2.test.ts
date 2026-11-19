@@ -214,3 +214,16 @@ test("A* matches brute-force Dijkstra cost on random grids", () => {
     }
   }
 });
+
+// Step 14c regression (city s15): this difference made polygon-clipping loop forever on a fine snap
+// grid (a 0.2 m wedge between near-parallel edges from one vertex). It must return, quickly.
+test("difference: near-parallel edges from a shared vertex do not hang the clipper", { timeout: 20000 }, () => {
+  const pa: Polygon[] = [
+    { outer: [[5.4, 286.3], [12.9, 282.5], [15.8, 288.2], [9.5, 294.5]] },
+    { outer: [[11.6, 298.7], [14.2, 301.3], [19.6, 295.9], [19.7, 296.1], [18, 297.8], [20.3, 300.1], [13.8, 303]] },
+    { outer: [[17.3, 310.1], [24.9, 306.6], [25.1, 307], [17.5, 310.5]] },
+  ];
+  const b: Polygon = { outer: [[4.3, 299.5], [9.8, 296.9], [14.2, 301.3], [25.8, 289.7], [26.5, 289.3], [18, 297.8], [20.1, 299.9], [7.1, 305.8]] };
+  const r = difference(pa, b);
+  assert.ok(r.length >= 1);
+});

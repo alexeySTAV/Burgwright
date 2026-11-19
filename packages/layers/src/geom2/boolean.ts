@@ -137,7 +137,15 @@ function sortPolys(ps: Polygon[]): Polygon[] {
 
 /** Snap grids tried, in order, when polygon-clipping fails on near-degenerate input (a known
  *  0.15.x failure mode: "Unable to complete output ring"). Snapping is deterministic. */
-const SNAPS = [0, 1e-4, 1e-3, 1e-2, 0.05];
+const SNAPS = [0, 1e-4, 1e-3, 1e-2, 0.05, 0.2, 0.5, 1];
+
+const SHIFTS = [0, 1e-6, 1e-5];
+
+/** True when every coordinate already sits on the 0.1 m grid (up to float noise). */
+function onGrid(ms: PcMulti[]): boolean {
+  const on = (x: number): boolean => Math.abs(x * 10 - Math.round(x * 10)) < 1e-6;
+  return ms.every((m) => m.every((poly) => poly.every((ring) => ring.every((v) => on(v[0]) && on(v[1])))));
+}
 
 /** Diagnostics: how often a fallback was needed (read by tests and the gallery report). */
 export const booleanStats: { snapped: number; piecewise: number; dropped: number; onFail: ((kind: string, input: unknown) => void) | null } = { snapped: 0, piecewise: 0, dropped: 0, onFail: null };
@@ -147,14 +155,26 @@ function snapMulti(m: PcMulti, k: number): PcMulti {
   return m.map((poly) => poly.map((ring) => ring.map((v) => [Math.round(v[0] / k) * k, Math.round(v[1] / k) * k] as [number, number])));
 }
 
+function shiftMulti(m: PcMulti, d: number): PcMulti {
+  return m.map((poly) => poly.map((ring) => ring.map((v) => [v[0] + d, v[1] + d] as [number, number])));
+}
+
 function tryOp(op: (ms: PcMulti[]) => PcMulti, ms: PcMulti[]): PcMulti | null {
+  // An input already on the 0.1 m grid gains nothing from a fine snap (it only rewrites float noise,
+  // and the clipper then fails the same way or loops forever without an exception: city s15, step 14c,
+  // a 0.2 m wedge between two near-parallel edges from one vertex). Such inputs are instead shifted by a
+  // sub-millimetre offset (the result is re-quantized to 0.1 m anyway), then snapped coarsely.
+  const grid = onGrid(ms);
   for (const k of SNAPS) {
-    try {
-      const r = op(ms.map((m) => snapMulti(m, k)));
-      if (k !== 0) booleanStats.snapped++;
-      return r;
-    } catch {
-      // try the next snap grid
+    if (grid && k !== 0 && k < 0.1) continue;
+    for (const d of grid && k === 0 ? SHIFTS : [0]) {
+      try {
+        const r = op(ms.map((m) => snapMulti(d === 0 ? m : shiftMulti(m, d), k)));
+        if (k !== 0 || d !== 0) booleanStats.snapped++;
+        return r;
+      } catch {
+        // try the next shift / snap grid
+      }
     }
   }
   return null;
