@@ -1219,6 +1219,12 @@ Do:
 - test the §6.5.5 invariants over 20 seeds for town, city and ward-town
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts` passes (shape and lot-count criteria unchanged); `node packages/layers/scripts/timings.ts --presets city` median < 20 s, or the figure reported.
 Out of scope: building shapes (17d), markets, civic.
+Attempt 1 (Sonnet, bbbb5f0, progress entry "blocked") — start from that commit, don't redo it:
+- in: lots.ts `wealthAt`/`wealthWidth`, town.ts `wealthOf` per §6.5.5, tags, storeys, District.wealth; tuning `CORE_MEAN_W15` 0.18, `SUBURB_MEAN_W15` 0.05, `expectedWidth`; size/model mean lot area from the curve (210 m², measured ≈ 180 before and after); organic-streets growth `meanW` = core width + 0.5, rCore factor 1.3 → 1.38; wealth.test.ts (R_core proxy = 85th-percentile market distance; inner-sample floor relaxed 5 → 3, not re-run)
+- still failing at 20 seeds: city core median 0.67 (< 0.70), overall 0.64; confluence-town core 0.79 (< 0.80); ward-city s10 INV-05 lot overlaps water (wards uses builtAreaM2 × 1.15 directly, target area ≈ 12% smaller now — suspect)
+- agent's lead: suburb lots got narrower and spread outward; try a suburb width floor (≈ 8 m) or a higher `SUBURB_MEAN_W15`, then rCore. Measure one preset at 5 seeds per try (`BURGWRIGHT_SWEEP_SEEDS=5`), run the full 20-seed done-check once at the end
+- §13 thresholds are Alexey's: don't relax them; if they can't be met, stop and report the measured medians
+- then re-pin culture.test.ts hashes for the presets that changed, and run timings.ts
 
 **Step 17d — Merchant and courtyard houses.**  model: sonnet · parallel-ok: no · depends: Step 17c
 Goal: rich lots carry merchant houses and courtyard houses per §6.6.
