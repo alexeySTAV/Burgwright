@@ -6,7 +6,7 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Running:** card 17a (16a, 16c done; amendment 5 folded, card 17b2 added).
+- **Running:** card 17b (17a done bb13f27).
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
