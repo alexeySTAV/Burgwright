@@ -76,6 +76,46 @@ Same preset + seed + params + core version → byte-identical JSON, in any proce
 The runtime rejects output that breaks the contract (foreign ids, dangling references, invalid fields,
 protected demolition) with a `StrategyError`.
 
+**Layer strategies in `@burgwright/layers`** (M2) follow the same steps, with these locations. Example: a
+village strategy that adds a well-head landmark at the centre of the village.
+
+```ts
+// packages/layers/src/strategies/village-well.ts  (SPDX + Provenance header, as every source file)
+import type { LayerStrategy } from "@burgwright/core";
+import { checkAbort } from "../robust.ts";
+
+export const villageWell: LayerStrategy = {
+  id: "village.well",                                  // family.name
+  version: 1,
+  kind: "village",
+  params: { population: { type: "number", integer: true, min: 1, max: 5000 } },
+  generate(ctx) {
+    checkAbort(ctx.signal);                            // between phases; throws Aborted
+    const rng = ctx.rng("well");                       // derived sub-stream, never draw-order dependent
+    const at: [number, number] = [rng.float(-20, 20), rng.float(-20, 20)];
+    return {
+      entities: {
+        landmarks: [{ id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: "well", at, lot: null }],
+      },
+      demolish: [],
+    };
+  },
+};
+```
+
+Then:
+
+1. Register it in `registerLayers` (`packages/layers/src/index.ts`): `registerStrategy(villageWell, reg);`.
+2. Use it from a preset in `packages/layers/src/presets.ts` (`layers: [{ id, kind, strategy: "village.well", params }]`),
+   or from a request through the planner.
+3. Add `packages/layers/test/village-well.test.ts`: several seeds, zero invariant violations, and an assertion
+   that a `landmarks` entity of type `well` was produced. Use `reg` from `registerLayers`, never `defaultRegistries`.
+4. Run `npm run gallery -w @burgwright/layers -- --presets <your-preset>` to look at the output.
+
+Rules that apply to layer strategies in particular: the water base (`base.water`) is the only layer that may
+set `terrain`; village and town layers read the layers below through `ctx.below` and never change them; tuning
+constants live in `packages/layers/src/tuning.ts` with a comment that states the invariant each one keeps.
+
 ## How to write a plugin package
 
 Era layers and other extensions live in their own packages (M2: `@burgwright/layers`), never inside
