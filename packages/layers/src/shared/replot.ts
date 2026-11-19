@@ -110,7 +110,9 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   ranges.sort((p, q) => p[0] - q[0]);
   const n = perp(u);
   const blockPoly = c.blocks[base[0]!.block]!;
-  const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l));
+  const rb0 = runBox(base);
+  // Only lots near the run can matter (new lots stay within the base lots' bbox plus the 0.15 m shifts and gaps).
+  const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l) && near(rb0, lotBox(l)));
   // Lots the base cut already left touching (corner lots) keep that relation; the rest must stay clear.
   const closeTo = new Set(others.filter((o2) => base.some((b) => clash(b.poly, o2, 0.1))));
   const out: LotOut[] = [];
@@ -131,7 +133,7 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
       const clear = (q: Polygon | undefined): Polygon | undefined => {
         for (const o2 of others) {
           if (q === undefined) break;
-          if (closeTo.has(o2) ? polygonsOverlap(q, o2.poly) : clash(q, o2, 0.1)) q = difference(q, grow([o2.poly], 0.15)).filter((p) => touches(e, p)).sort((p, q2) => polygonArea(q2) - polygonArea(p))[0];
+          if (closeTo.has(o2) ? polygonsOverlap(q, o2.poly) : clash(q, o2, 0.1)) q = difference(q, grownOf(o2, 0.15)).filter((p) => touches(e, p)).sort((p, q2) => polygonArea(q2) - polygonArea(p))[0];
         }
         return q;
       };
@@ -163,13 +165,42 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   return out;
 }
 
+type Box = [number, number, number, number];
+const boxCache = new WeakMap<LotOut, Box>();
+function lotBox(l: LotOut): Box {
+  let b = boxCache.get(l);
+  if (b === undefined) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const v of l.poly.outer) { if (v[0] < b[0]) b[0] = v[0]; if (v[1] < b[1]) b[1] = v[1]; if (v[0] > b[2]) b[2] = v[0]; if (v[1] > b[3]) b[3] = v[1]; }
+    boxCache.set(l, b);
+  }
+  return b;
+}
+function runBox(base: readonly LotOut[]): Box {
+  const r: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const l of base) { const b = lotBox(l); r[0] = Math.min(r[0], b[0]); r[1] = Math.min(r[1], b[1]); r[2] = Math.max(r[2], b[2]); r[3] = Math.max(r[3], b[3]); }
+  return r;
+}
+const NEAR = 2;
+function near(a: Box, b: Box): boolean {
+  return b[0] <= a[2] + NEAR && b[2] >= a[0] - NEAR && b[1] <= a[3] + NEAR && b[3] >= a[1] - NEAR;
+}
+
 const grownCache = new WeakMap<LotOut, Map<number, Polygon[]>>();
 /** The polygon comes within `r` m of (or overlaps) lot `o`. */
-function clash(p: Polygon, o: LotOut, r: number): boolean {
-  if (polygonsOverlap(p, o.poly)) return true;
+function grownOf(o: LotOut, r: number): Polygon[] {
   const m = grownCache.get(o) ?? grownCache.set(o, new Map()).get(o)!;
-  const g = m.get(r) ?? m.set(r, grow([o.poly], r)).get(r)!;
-  return g.some((q) => polygonsOverlap(p, q));
+  return m.get(r) ?? m.set(r, grow([o.poly], r)).get(r)!;
+}
+function clash(p: Polygon, o: LotOut, r: number): boolean {
+  // The grown outline stays within r (round joins) of the lot's bbox: a polygon clear of that box cannot clash.
+  const ob = lotBox(o);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const v of p.outer) { if (v[0] < x0) x0 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[0] > x1) x1 = v[0]; if (v[1] > y1) y1 = v[1]; }
+  const pad = r + 0.5;
+  if (x0 > ob[2] + pad || x1 < ob[0] - pad || y0 > ob[3] + pad || y1 < ob[1] - pad) return false;
+  if (polygonsOverlap(p, o.poly)) return true;
+  return grownOf(o, r).some((q) => polygonsOverlap(p, q));
 }
 function shift(p: Polygon, u: Vec, d: number): Polygon {
   const mv = (r: Vec[]): Vec[] => r.map((v) => add(v, u, d));
