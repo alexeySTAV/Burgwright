@@ -223,6 +223,7 @@ None proposed. All four checkpoints are derived from Alexey's stated requirement
 1. **OQ-2, cultural range.** European urban forms by default. Should non-European morphologies (medina-style cores, East Asian grids) be first-class schema concepts now, or later layer strategies? Non-blocking if the layer model stays open; flag it in the data model doc.
 2. **OQ-3, default rendering style.** 19th-century engraved plan as the default and clean modern as the alternative? Non-blocking.
 3. **OQ-5, claude.ai storage.** One artifact per city vs one per campaign holding many cities. Recommendation: per campaign, cities keyed by FMG burg (map id + burg id); only edited cities stored. Non-blocking.
+4. **OQ-7, population across era layers** (raised 2026-11-20). A 1900 capital can reach ~1 000 000 people, while the medieval layer is capped at `ORGANIC_MAX_POPULATION` (80 000, measured in M2). Proposal: the planner takes a final population, a target year and flags (capital, port, industrial), and splits the population across era layers by a growth model (medieval core → planned extension → rail/industry/suburbs); each layer generates its share. Decide in the M3 design doc; check generation time at ~200k lots and ~20 km. Non-blocking for M2.
 
 ### Resolved by Alexey (2026-11-13)
 

@@ -26,6 +26,8 @@ try to rebuild the history of the milestone.
 - Do the step. Batch related edits and checks. Use Edit/Write for files, not heredoc scripts.
 - Run only the step's own tests while developing. Run the card's **done-check** command once at
   the end, sending output to a file and reading back a summary (`tail`, `grep`).
+- If you changed shared code (used by presets or modules outside your card), also run the 20-seed
+  sweeps of every preset that uses it once before handing back, and list them in your report.
 - For a long run, use a single blocking command with a timeout
   (`timeout 1200 npm run sweep > /tmp/s.log 2>&1; tail -20 /tmp/s.log`), not a background task
   plus polling.
