@@ -61,17 +61,24 @@ function frameOf(lot: Polygon, frontage: readonly Vec[]): Frame | null {
   const ring = lot.outer;
   const n = ring.length;
   if (n < 3) return null;
-  let best = 0;
-  let bestD = Infinity;
+  // The frontage edge: among the edges lying along the street (midpoint within 0.5 m of the
+  // nearest), the longest, so a short corner chamfer is never taken for the frontage.
+  const cand: { i: number; d: number; len: number }[] = [];
   for (let i = 0; i < n; i++) {
     const a = ring[i]!, b = ring[(i + 1) % n]!;
-    if (dist(a, b) < 2) continue;
+    const len = dist(a, b);
+    if (len < 2) continue;
     const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     let d = Infinity;
     for (let k = 1; k < frontage.length; k++) d = Math.min(d, distPointSegment(m, frontage[k - 1]!, frontage[k]!));
-    if (frontage.length < 2) d = -dist(a, b); // no street: use the longest edge
-    if (d < bestD - 1e-9) { bestD = d; best = i; }
+    if (frontage.length < 2) d = -len; // no street: use the longest edge
+    cand.push({ i, d, len });
   }
+  const minD = Math.min(...cand.map((c) => c.d));
+  const tol = frontage.length < 2 ? 1e-9 : 0.5;
+  let best = 0;
+  let bestLen = -1;
+  for (const c of cand) if (c.d <= minD + tol && c.len > bestLen + 1e-9) { best = c.i; bestLen = c.len; }
   const a = ring[best]!, b = ring[(best + 1) % n]!;
   const L = dist(a, b);
   if (L < 2) return null;
@@ -79,8 +86,17 @@ function frameOf(lot: Polygon, frontage: readonly Vec[]): Frame | null {
   const sg = isCCW(ring) ? 1 : -1;
   const nIn: Vec = [-u[1] * sg, u[0] * sg];
   let depth = 0;
-  for (const v of ring) depth = Math.max(depth, (v[0] - a[0]) * nIn[0] + (v[1] - a[1]) * nIn[1]);
-  return { o: a, u, n: nIn, width: L, depth };
+  let s0 = 0;
+  let s1 = L;
+  for (const v of ring) {
+    depth = Math.max(depth, (v[0] - a[0]) * nIn[0] + (v[1] - a[1]) * nIn[1]);
+    const sv = (v[0] - a[0]) * u[0] + (v[1] - a[1]) * u[1];
+    s0 = Math.min(s0, sv);
+    s1 = Math.max(s1, sv);
+  }
+  // Width is the lot's extent along the frontage direction: a lot whose street side bends over
+  // several edges is as wide as its frontage chord, not as its first edge.
+  return { o: [a[0] + u[0] * s0, a[1] + u[1] * s0], u, n: nIn, width: s1 - s0, depth };
 }
 
 const onOrIn = (v: Vec, lot: Polygon): boolean => pointInPolygon(v, lot) || [lot.outer, ...(lot.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
@@ -204,18 +220,19 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   const rich = lot.wealth !== undefined && lot.wealth >= WEALTH_MERCHANT && W >= MERCHANT_MIN_W && (lot.use === "residential" || lot.use === "commercial");
   if (rich) {
     const m = W - 1; // 0.5 m clear of the side boundaries
-    if (polygonArea(lot.area) >= COURTYARD_MIN_AREA && D >= 26 && rng.chance(0.5)) {
+    if (polygonArea(lot.area) >= COURTYARD_MIN_AREA) {
       // Courtyard house: front range, rear range and two side ranges around an open court. Tries
       // narrower enclosures (centred) when the lot's sides are skewed.
-      const df = rng.float(6.5, 9), dr = rng.float(5.5, 8), ts = rng.float(4.5, 6), extra = rng.float(0, 4);
+      const df = rng.float(6.5, 9), dr = rng.float(5.5, 8), ts0 = rng.float(4.5, 6), extra = rng.float(0, 4);
       for (let k = 0; k < 5; k++) {
         const mk = m * 0.92 ** k, s0 = 0.5 + (m - mk) / 2, t0 = 0.5 + k;
+        const ts = Math.min(ts0, Math.max(3.5, 0.3 * mk)); // side ranges thin enough to leave a court
         const cw = mk - 2 * ts;
         // Shortest court depth giving a court share ≥ COURT_MIN_SHARE (with 5% slack), then a little extra.
         const chMin = cw > COURT_MIN_SHARE * mk ? (COURT_MIN_SHARE * mk * (df + dr) * 1.05) / (cw - COURT_MIN_SHARE * mk) : Infinity;
         const ch = Math.max(6, chMin) + extra;
         const total = df + dr + ch;
-        if (cw < 5 || t0 + total > D - 1) break;
+              if (cw < 5 || t0 + total > D - 1) break;
         const mark = placed.length;
         const st = Math.max(1, storeys - 1);
         const ok = [
