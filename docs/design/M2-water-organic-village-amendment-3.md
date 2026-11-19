@@ -2,11 +2,11 @@
 skill: design-doc-amender-v2
 applies-to: "M2-water-organic-village.md"
 date: "2026-11-19"
-caller-mode: "orchestrator (Alexey away overnight; applies §13's own fallback rule; to be confirmed by Alexey)"
+caller-mode: "orchestrator (applies §13's own fallback rule); approved by Alexey 2026-11-20"
 change-count: 1
 cross-cutting-count: 1
 contradictions-found: 0
-open-questions-count: 1
+open-questions-count: 0
 ready-to-apply: true
 status: folded
 ---
@@ -38,6 +38,6 @@ None.
 ## 4. Downstream contracts
 None drafted (M3 presets take over above the cap, per §4).
 
-## 5. Open question (Alexey)
+## 5. Open question (Alexey) — resolved 2026-11-20: accept 80 000 for the medieval layer; larger cities via era layers (roadmap OQ-7, M3)
 1. Accept 80 000 as M2's ceiling (bigger cities wait for M3 presets or a redesign), or invest in
    ~3× faster generation to restore 150 000? Recommendation: accept.
