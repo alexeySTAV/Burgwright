@@ -13,19 +13,20 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 
 // river-town re-pinned in 17b (island moved into the town, island bridges).
 // walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
+// all organic town/city presets re-pinned in 17c (wealth-driven lots).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
   "village": "f9bae329ab453dc7",
   "river-village": "ef65063fb96eb62f",
-  "town": "54bef3d8a3ccb504",
-  "walled-town": "1d9430dd496c526a",
-  "river-town": "ca72fdd684fed9a6",
-  "confluence-town": "94e58b3503a9ae39",
-  "port-town": "1377a5a0e98e7939",
-  "city": "d120f83084afaa29",
-  "ward-town": "732bf7f5f5aabc07",
-  "ward-city": "249082c27e19b768",
+  "town": "8b67e7517e9f0b07",
+  "walled-town": "bc142c7884b229fe",
+  "river-town": "ba8ff39e8910b870",
+  "confluence-town": "ed3c5d9406fe3c08",
+  "port-town": "f6e999962dc7ebf6",
+  "city": "59d91d57ec021fc9",
+  "ward-town": "f5ac5298158920b1",
+  "ward-city": "4249e1fb5d5a78c6",
 };
 
 const hash = (preset: string, params?: object): string => {

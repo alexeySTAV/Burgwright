@@ -163,7 +163,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   // water inside it and on retries; stretched along the main approach axis.
   const coreShare = 1 - SUBURB_SHARE - (size.shanty / Math.max(1, size.total));
   // ×1.25: core lots are deepened to fill their blocks, so each takes more ground than the estimate.
-  let rCore = 1.38 * Math.sqrt((coreShare * size.builtAreaM2) / Math.PI) * (1 + 0.1 * attempt);
+  let rCore = 1.30 * Math.sqrt((coreShare * size.builtAreaM2) / Math.PI) * (1 + 0.1 * attempt);
   let dry = 0;
   for (let k = 0; k < 64; k++) {
     const q2 = add(market, dirOf((k * Math.PI) / 16), rCore * (0.3 + 0.7 * ((k % 4) + 1) / 4));

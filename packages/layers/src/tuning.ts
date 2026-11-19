@@ -94,3 +94,4 @@ export const expectedWidth = (meanW15: number): number => 5.5 + 14.5 * meanW15;
 export const WEALTH_BONUS = { market: 0.2, street: 0.15, waterfront: 0.1 } as const;
 /** Merchant-class threshold (§8.2): roughly the top 15–25% of core lots. [VERIFY] */
 export const WEALTH_MERCHANT = 0.7;
+export const SUBURB_WEALTH_FLOOR = 0;

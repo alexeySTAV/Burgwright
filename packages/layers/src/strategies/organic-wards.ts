@@ -102,7 +102,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   const market = chooseMarket(site, entries, p.port === true, 60, rng("market"), builtR);
   if (market === null) return fail("no market site");
   // 1. Patches on a golden-angle spiral, spacing growing outward; Voronoi; Lloyd on the inner cells.
-  const target = size.builtAreaM2 * (1.15 + 0.15 * attempt);
+  const target = size.builtAreaM2 * (1.31 + 0.15 * attempt);
   const nCity = Math.max(7, Math.round(target / WARD_AREA_M2));
   const nAll = Math.round(nCity * 2.2) + 8;
   const sr = rng("spiral");
@@ -190,8 +190,12 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     g.edge(nodeFor(ts[0]!), nodeFor(ts[1]!), [a, b], { cls: "lane", role: "growth", depth: 1 });
   }
   // The plaza: the central cell inset 3.5 m (its edges are the streets round it).
-  const plaza = insetConvex(plazaCell.poly, 3.5);
-  if (plaza === null) return fail("the central ward is too small for a plaza");
+  const plazaInset = insetConvex(plazaCell.poly, 3.5);
+  if (plazaInset === null) return fail("the central ward is too small for a plaza");
+  // The plaza keeps to dry land: a central cell the river cuts through loses its wet part (INV-05).
+  const plazaDry = waterCut.length > 0 ? difference(plazaInset, waterCut).sort((x, y) => polygonArea(y) - polygonArea(x))[0] : plazaInset;
+  if (plazaDry === undefined) return fail("the central ward is under water");
+  const plaza: Polygon = plazaDry;
   // A node on the plaza ring that has streets (the first corner may not be a graph node, which left the market node bare).
   const ringNode = plazaCell.poly.outer.map((v) => g.nodesNear(v, 0.5).find((n) => g.edgesAt(n).length > 0)).find((n) => n !== undefined);
   const marketNode = ringNode ?? g.node(plazaCell.poly.outer[0]!, "junction");

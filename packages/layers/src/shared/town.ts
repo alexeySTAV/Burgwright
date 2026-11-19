@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_WEALTH_FLOOR, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -114,7 +114,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     let nz = noiseCache.get(key);
     if (nz === undefined) { nz = rng("wealth", e.id, cell).float(-0.05, 0.05); noiseCache.set(key, nz); }
     w = Math.min(1, Math.max(0, w + nz));
-    if (env.rho(p) > 1) w = Math.min(w * 0.6, 0.5);
+    if (env.rho(p) > 1) w = Math.min(Math.max(w * 0.6, SUBURB_WEALTH_FLOOR), 0.5);
     return Math.round(w * 100) / 100;
   };
   const dims = (e: GEdge, at: Vec): LotDims | null => {
