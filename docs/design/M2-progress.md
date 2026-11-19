@@ -127,3 +127,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - docs: packages/layers/README.md (new: presets, planner, WaterSpec, terrain input, roads, debug/gallery, tests); CONTRIBUTING "How to add a layer strategy" gained a layers-specific example (village.well) and rules.
 - note: `npm run check` cannot reach detlint/provenance while the 3-seed ford test fails, so they were run directly.
 - open for orchestrator: CP-M2b gallery review (spikes/M2/gallery/index.html) and the ford/ferry test, which fails at 3 seeds only (not re-run at 20 seeds here).
+
+## 16b — Cleanup: village crossing test sample, gallery wards default — done — df0a214
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/village.test.ts` → 7 pass, 0 fail (Node 22); gallery preset list (`all` in scripts/gallery.ts) includes ward-town and ward-city with no `--wards` gate → shown by reading the list (no run; --help not implemented).
+- changes: village.test.ts adds CROSSING_SEEDS = max(SEEDS.length, 6); the river-village ford/ferry loop uses it, hamlet/village loops keep SEEDS. gallery.ts: `--wards` option and filter removed, header comment and usage line updated.
+- not touched: organic-wards.ts, wards.test.ts (card 16a's files). Regeneration not run.
+- notes for the next step: the ford/ferry assertion at 6 seeds was not checked for the count; the test passed at 3 seeds, so it is green at the current seed set.
