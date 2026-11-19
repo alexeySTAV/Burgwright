@@ -102,7 +102,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   const market = chooseMarket(site, entries, p.port === true, 60, rng("market"), builtR);
   if (market === null) return fail("no market site");
   // 1. Patches on a golden-angle spiral, spacing growing outward; Voronoi; Lloyd on the inner cells.
-  const target = size.builtAreaM2 * (1.31 + 0.15 * attempt);
+  const target = size.builtAreaM2 * (1.15 + 0.15 * attempt);
   const nCity = Math.max(7, Math.round(target / WARD_AREA_M2));
   const nAll = Math.round(nCity * 2.2) + 8;
   const sr = rng("spiral");
