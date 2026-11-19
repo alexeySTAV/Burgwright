@@ -145,3 +145,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Fix: organic-wards.ts main-street walk now also upgrades edges with role crossing and no crossing field (the bridgehead edges 16a retagged) to street/6 m/role main; bridge edges untouched.
 - Test caveat: the model has no route field, so "main street over a bridge" is approximated: a bridge with a non-lane/path, non-crossing edge at one end must have one at the other; count of such bridges must be >0 (it is). Not checked that the test fails without the fix.
 - Gallery not regenerated.
+
+## 17a — Culture profiles, output unchanged — done — bb13f27
+- done-check: `node --test packages/layers/test/culture.test.ts` → 4 pass (hashes of all 12 presets, seed s1, equal to pre-card); `BURGWRIGHT_SWEEP_SEEDS=3 npm test` → one failure, the known 3-seed ward-city "river is bridged in most seeds (2/3)" (ceil(3*0.75)=3; s2 has no bridge by design); typecheck clean.
+- New: packages/layers/src/culture/{profile,western-european,index}.ts (`cultureProfile`, `cultureIds`, `requireCulture`, exported from the package index). Town/village params gain `culture`, `capital`, `mint` (carried only). Unknown culture → FeatureRefused "invalid-params: unknown culture ... known: ..." in all three strategies; planner refuses it too and routes the three fields (mint = mint ?? capital, set only when given).
+- Profile name lists hold full names ("St Mary's Church"), same order as before (determinism). `TownPlan.culture` is now required. Naming a culture explicitly changes the echoed layer params (so the hash), not the landmarks.
+- Civic `areaM2` values and `streets` lists are placeholders per §6.8 (areas are my guess, VERIFY in 17e); nothing reads `civic`, `marketGoods`, `streets` yet.
+- Street-name pool, "Bridge" street naming and the 'The Castle'/'Market Place' strings: the latter three moved to the profile; STREET_NAMES stays in shared/town.ts.
