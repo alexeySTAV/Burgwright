@@ -990,6 +990,27 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` exits 0 on both; gallery index lists all 11 presets.
 Out of scope: setting M2 done (the orchestrator does that after CP-M2b).
 
+**Step 16a — Ward-city bridges must lead somewhere.**  model: sonnet · parallel-ok: yes · depends: Step 15
+Goal: every bridge in organic.wards joins street nodes that continue on both banks; no bridge ends in open land.
+Read: §6.5.2, §6.4 (crossings), INV-07
+Files: packages/layers/src/strategies/organic-wards.ts, packages/layers/test/wards.test.ts
+Do:
+- CP-M2b finding (Alexey, gallery ward-city s0 and s1): bridges lead to bare land with no road or lots. Step 12 creates bridges from Voronoi edges that cross the river, between their two land-side street nodes. Find why a far-bank end is left without streets: pruned later, outside the town, or never grown
+- either keep the far-bank streets (and lots, if within the town) or don't build that bridge; the bridge cap and "nearest the market first" still apply
+- add a wards.test.ts assertion: each bridge's endpoints have street degree ≥ 2 beyond the bridge, or one end touches the frame edge
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts` passes with the new assertion; if shared code changed, the sweeps of its other users too.
+Out of scope: other presets, shapes.
+
+**Step 16b — Cleanup: village crossing test sample, gallery wards default.**  model: haiku · parallel-ok: yes · depends: Step 15
+Goal: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` is clean, and the gallery includes ward-* by default.
+Read: §13 (village crossings), FR-82
+Files: packages/layers/test/village.test.ts, packages/layers/scripts/gallery.ts
+Do:
+- the river-village ford/ferry assertion samples max(SEEDS.length, 6) seeds (at 3 seeds it saw 1 ferry, 0 fords); other assertions keep SEEDS
+- gallery.ts includes ward-* by default (drop the `--wards` requirement) and its stale header comment ("except ward-* until CP-M2a") is updated
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/village.test.ts` passes, and `node packages/layers/scripts/gallery.ts --help` (or reading the preset list) shows ward-* included.
+Out of scope: regenerating the gallery.
+
 **CP-M2b — Final gallery review.** After Step 15. The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
