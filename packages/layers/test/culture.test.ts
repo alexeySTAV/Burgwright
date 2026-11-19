@@ -15,19 +15,20 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
 // all organic town/city presets re-pinned in 17c3 (wealth re-plots lots after selection).
 // confluence-town, city, ward-city re-pinned in 17e (secondary markets).
+// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in 17f (civic buildings).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
   "village": "f9bae329ab453dc7",
   "river-village": "ef65063fb96eb62f",
-  "town": "f962678bb884d0f5",
-  "walled-town": "d81427d2be6d87e6",
-  "river-town": "fa91193843221202",
-  "confluence-town": "cdf216eebc5a5a04",
-  "port-town": "ed75ae5d4efad151",
-  "city": "2ae1dc18bf09a1dd",
-  "ward-town": "c8ec63baebef6026",
-  "ward-city": "b8025f122c322404",
+  "town": "d713ca13113f448d",
+  "walled-town": "54f1e1bc1d01097e",
+  "river-town": "083a63513a5e0b26",
+  "confluence-town": "2bc5ef92c5134220",
+  "port-town": "2f2c524ab3152827",
+  "city": "fa2b531dd2ee6e20",
+  "ward-town": "377f1b7bc226b70b",
+  "ward-city": "c80716dc2d818795",
 };
 
 const hash = (preset: string, params?: object): string => {

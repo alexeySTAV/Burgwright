@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M2 Step 17f: civic buildings (§6.5.6, FR-42, §13 Civic): the city has a townhall, guildhall,
+// bishops-palace, hospital and almshouse; the port-town a customhouse; `mint` follows the layer param
+// (a capital's default is the planner's); no rule fires below its population or without its precondition.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { polygonArea } from "@burgwright/core/geom";
+import type { Settlement } from "@burgwright/core";
+import { SEEDS, gen } from "./sweep.ts";
+import { westernEuropean } from "../src/culture/western-european.ts";
+
+const rules = new Map(westernEuropean.civic.map((r) => [r.type, r]));
+const types = new Set(rules.keys());
+const civics = (m: Settlement) => Object.values(m.landmarks).filter((l) => types.has(l.type));
+const count = (m: Settlement, t: string) => civics(m).filter((l) => l.type === t).length;
+
+function check(preset: string, seed: string, m: Settlement, P: number, port: boolean, mint: boolean, got: Map<string, number>): void {
+  for (const l of civics(m)) {
+    const r = rules.get(l.type)!;
+    got.set(l.type, (got.get(l.type) ?? 0) + 1);
+    assert.ok(P >= r.minPopulation, `${preset} ${seed}: ${l.type} below its population`);
+    if (r.requires?.includes("port")) assert.ok(port, `${preset} ${seed}: ${l.type} without port`);
+    if (r.requires?.includes("mint")) assert.ok(mint, `${preset} ${seed}: ${l.type} without mint`);
+    assert.ok(l.footprint !== undefined && l.lot !== undefined && l.lot !== null, `${preset} ${seed}: ${l.type} footprint/lot`);
+    assert.equal(m.lots[l.lot!]!.use, r.use, `${preset} ${seed}: ${l.type} lot use`);
+    assert.ok(polygonArea(m.lots[l.lot!]!.area) >= r.areaM2[0] * 0.7 && polygonArea(m.lots[l.lot!]!.area) <= r.areaM2[1] * 1.35, `${preset} ${seed}: ${l.type} area`);
+    assert.equal(Object.values(m.buildings).filter((b) => b.lot === l.lot).length, 0, `${preset} ${seed}: ${l.type} has derived buildings`);
+  }
+  for (const t of types) assert.ok(count(m, t) <= 1, `${preset} ${seed}: ${count(m, t)} ${t}`);
+}
+
+for (const [preset, P, port] of [["city", 40000, false], ["ward-city", 40000, false], ["port-town", 10000, true], ["town", 4000, false]] as const) {
+  test(`${preset} × ${SEEDS.length}: civic set by population and precondition`, () => {
+    const got = new Map<string, number>();
+    for (const seed of SEEDS) check(preset, seed, gen(preset, seed), P, port, false, got);
+    const need = preset === "port-town" ? ["customhouse", "townhall", "hospital", "almshouse"] : preset === "town" ? ["townhall", "hospital"] : ["townhall", "guildhall", "hospital", "almshouse", "bishops-palace"];
+    for (const t of need) assert.ok((got.get(t) ?? 0) >= SEEDS.length * 0.7, `${preset}: ${t} in ${got.get(t) ?? 0}/${SEEDS.length} seeds`);
+    if (preset === "city") assert.ok((got.get("customhouse") ?? 0) === 0 && !got.has("mint"));
+    if (preset === "town") for (const t of ["guildhall", "almshouse"]) assert.ok(!got.has(t), `town has ${t}`);
+  });
+}
+
+test("mint follows the mint param: capital with mint false has none, mint true on a non-capital has one", () => {
+  let withMint = 0, without = 0;
+  for (const seed of SEEDS) {
+    const a = gen("town", seed, { town: { capital: true, mint: false } });
+    check("town", seed, a, 4000, false, false, new Map());
+    without += count(a, "mint");
+    const b = gen("town", seed, { town: { mint: true } });
+    check("town", seed, b, 4000, false, true, new Map());
+    withMint += count(b, "mint");
+  }
+  assert.equal(without, 0);
+  assert.ok(withMint >= SEEDS.length * 0.7, `mint in ${withMint}/${SEEDS.length}`);
+});

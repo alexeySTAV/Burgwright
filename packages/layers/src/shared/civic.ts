@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Civic buildings (M2 §6.5.6, FR-42): the culture profile's civic rules, applied in list order. Each takes
+// 1-3 adjacent lots on one frontage (merged into their convex hull when more than one) with a footprint.
+import { areaCentroid, dist, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import type { Rng } from "@burgwright/core";
+import { convexHull } from "../geom2/util.ts";
+import { intersectionArea } from "../geom2/boolean.ts";
+import { WEALTH_MERCHANT } from "../tuning.ts";
+import type { CultureProfile } from "../culture/index.ts";
+import type { StreetGraph } from "./graph.ts";
+import { footprintIn } from "./landmarks.ts";
+import type { LotOut } from "./lots.ts";
+import type { Site } from "./site.ts";
+
+export type CivicRule = CultureProfile["civic"][number];
+export interface CivicPlacement { rule: CivicRule; name: string; poly: Polygon; footprint: Polygon; from: LotOut[]; edge: number; block: number }
+
+export interface CivicInput {
+  g: StreetGraph;
+  site: Site;
+  culture: CultureProfile;
+  population: number;
+  port: boolean;
+  majorWorship: Vec | null;
+  mint: boolean;
+  market: Vec;
+  /** Lots a civic site may take (strip lots with no market or parish use). */
+  free: readonly LotOut[];
+  others: readonly Polygon[];
+  blocks: readonly Polygon[];
+  /** Gate positions (walled) or approach entry points (unwalled). */
+  gates: readonly Vec[];
+  isCore(p: Vec): boolean;
+  rho(p: Vec): number;
+  rng: Rng;
+  skip(rule: CivicRule, why: string): void;
+}
+
+const AREA_SLACK = 0.75;
+const RICH = WEALTH_MERCHANT;
+
+export function placeCivic(inp: CivicInput): CivicPlacement[] {
+  const { g, site } = inp;
+  const out: CivicPlacement[] = [];
+  const taken = new Set<LotOut>();
+  const cent = new Map(inp.free.map((l) => [l, areaCentroid(l.poly)] as const));
+  const paths = g.live().map((e) => e.path);
+  const waterCut = site.waterCut();
+
+  const build = (seed: LotOut, area: [number, number]): { poly: Polygon; from: LotOut[] } | null => {
+    const sc = cent.get(seed)!;
+    const mates = inp.free.filter((l) => !taken.has(l) && l !== seed && l.block === seed.block && l.edge === seed.edge && dist(cent.get(l)!, sc) <= 60)
+      .sort((a, b) => dist(cent.get(a)!, sc) - dist(cent.get(b)!, sc));
+    const from = [seed];
+    for (let k = 0; ; k++) {
+      const poly: Polygon = from.length === 1 ? seed.poly : { outer: convexHull(from.flatMap((l) => l.poly.outer)) };
+      const a = polygonArea(poly);
+      if (a >= area[0] * AREA_SLACK) {
+        if (a > area[1] * 1.3) return null;
+        if (from.length === 1) return { poly, from };
+        const fromSet = new Set(from);
+        if (intersectionArea(inp.blocks[seed.block]!, poly) < a - 0.05) return null;
+        if (inp.others.some((o) => polygonsOverlap(o, poly) && intersectionArea(o, poly) > 0.2)) return null;
+        if (inp.free.some((l) => !fromSet.has(l) && polygonsOverlap(l.poly, poly) && intersectionArea(l.poly, poly) > 0.2)) return null;
+        if (waterCut.some((w) => polygonsOverlap(w, poly) && intersectionArea(w, poly) > 0.05)) return null;
+        if (paths.some((p) => polylineIntersectsPolygonInterior(p, poly))) return null;
+        return { poly, from };
+      }
+      if (from.length >= 3 || mates[k] === undefined) return null;
+      from.push(mates[k]!);
+    }
+  };
+
+  const byDist = (pt: Vec, within: number): LotOut[] =>
+    inp.free.filter((l) => dist(cent.get(l)!, pt) <= within).sort((a, b) => dist(cent.get(a)!, pt) - dist(cent.get(b)!, pt));
+  const nearEdge = (): LotOut[] => inp.free.filter((l) => inp.isCore(cent.get(l)!)).sort((a, b) => Math.abs(1 - inp.rho(cent.get(a)!)) - Math.abs(1 - inp.rho(cent.get(b)!)));
+  const candidates = (rule: CivicRule): LotOut[] => {
+    switch (rule.site) {
+      case "market": return byDist(inp.market, 250);
+      case "cathedral": return inp.majorWorship === null ? [] : byDist(inp.majorWorship, 250);
+      case "gate": return [...inp.gates.flatMap((p) => byDist(p, 120)), ...nearEdge()];
+      case "quay": return inp.free.filter((l) => g.edges[l.edge]!.role === "quay").sort((a, b) => dist(cent.get(a)!, inp.market) - dist(cent.get(b)!, inp.market));
+      case "edge": return nearEdge();
+      case "core": return inp.rng.shuffle(inp.free.filter((l) => inp.isCore(cent.get(l)!)));
+    }
+  };
+  const saints = inp.culture.worship.minor.names.map((n) => /^(.*?)'s /.exec(n)?.[1]).filter((s): s is string => s !== undefined);
+
+  for (const rule of inp.culture.civic) {
+    if (inp.population < rule.minPopulation) continue;
+    const req = rule.requires ?? [];
+    const missing = req.find((r) => (r === "port" ? !inp.port : r === "major-worship" ? inp.majorWorship === null : !inp.mint));
+    if (missing !== undefined) continue;
+    let done = false;
+    // Rich lots (merchant and courtyard houses, FR-40) are the last resort for a civic site.
+    const cands = candidates(rule);
+    const order = [...cands.filter((l) => (l.wealth ?? 0) < RICH), ...cands.filter((l) => (l.wealth ?? 0) >= RICH)];
+    for (const l of order) {
+      if (taken.has(l)) continue;
+      const b = build(l, rule.areaM2);
+      if (b === null) continue;
+      const a = polygonArea(b.poly);
+      const w = Math.sqrt(a * 0.6) * 1.4;
+      const fp = footprintIn(b.poly, g.edges[l.edge]!.path, [w, w / 2], 2);
+      if (fp === null) continue;
+      b.from.forEach((x) => taken.add(x));
+      const name = rule.name.includes("St X's") && saints.length > 0 ? rule.name.replace("St X's", `${saints[inp.rng.int(0, saints.length - 1)]!}'s`) : rule.name;
+      out.push({ rule, name, poly: b.poly, footprint: fp, from: b.from, edge: l.edge, block: l.block });
+      done = true;
+      break;
+    }
+    if (!done) inp.skip(rule, "no free site");
+  }
+  return out;
+}

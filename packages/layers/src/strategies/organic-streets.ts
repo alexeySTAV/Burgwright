@@ -345,7 +345,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   return finishTown(ctx, site, g, {
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
+    shanty: p.shanty === true, port: p.port === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
   });
 }
 

@@ -352,7 +352,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius: env.rCore,
     growthRadius: env.rCore * (1 + SUBURB_ARM_RCORE) + 100, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)),
+    shanty: p.shanty === true, port: p.port === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)),
     wallRing, blockUse: wardOf,
   });
 }
