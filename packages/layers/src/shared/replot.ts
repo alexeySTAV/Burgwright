@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Wealth re-plotting (M2 §6.5.5, amendment 6). Lots are cut and selected at the base width; after
+// selection each frontage run (adjacent kept lots of one block, frontage edge and zone) is re-cut
+// at the wealth width, so rich frontage becomes wide burgage plots and poor frontage narrow ones,
+// while the selected land (and the run's frontage) stays the same. A run whose re-cut fails any
+// geometry check keeps its base lots.
+import type { Rng } from "@burgwright/core";
+import { areaCentroid, dist, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { contained, despike, difference, intersectConvex, intersection, union } from "../geom2/boolean.ts";
+import { grow } from "../geom2/buffer.ts";
+import { add, perp } from "../geom2/util.ts";
+import type { GEdge } from "./graph.ts";
+import { fitInside, touches, wealthWidth } from "./lots.ts";
+import type { LotOut } from "./lots.ts";
+
+export const REPLOT_MIN_WIDTH = 5.5;
+
+export interface ReplotCtx {
+  edges: readonly GEdge[];
+  blocks: readonly Polygon[];
+  /** Zone key of a lot centroid (runs never cross zones). */
+  zone(p: Vec): string;
+  /** Wealth at a frontage point on edge `e`, in a 20 m `cell` along the run. */
+  wealthAt(p: Vec, e: GEdge, cell: number): number;
+  market: Vec;
+  /** Stream for a run, keyed by the index of its first base lot. */
+  rngFor(firstBase: number): Rng;
+  /** Every lot of the town that is not being re-cut (yards, shanty), for overlap checks. */
+  fixed: readonly LotOut[];
+}
+
+const EPS = 1e-6;
+
+/** Re-plots the kept strip lots `idx` (indices into `lots`); returns the new lot list in frontage order. */
+export function replot(lots: readonly LotOut[], idx: readonly number[], c: ReplotCtx): LotOut[] {
+  // Group into runs.
+  const groups = new Map<string, number[]>();
+  for (const i of idx) {
+    const l = lots[i]!;
+    if (l.chord === undefined) continue;
+    const k = `${l.block}:${l.chord.run}:${l.edge}:${c.zone(areaCentroid(l.poly))}`;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(i);
+  }
+  const runs: number[][] = [];
+  for (const m of groups.values()) {
+    m.sort((a, b) => lots[a]!.chord!.x0 - lots[b]!.chord!.x0);
+    let cur: number[] = [];
+    for (const i of m) {
+      if (cur.length > 0 && Math.abs(lots[i]!.chord!.x0 - lots[cur[cur.length - 1]!]!.chord!.x1) > EPS) { runs.push(cur); cur = []; }
+      cur.push(i);
+    }
+    if (cur.length > 0) runs.push(cur);
+  }
+  const byBlock = new Map<number, LotOut[]>();
+  for (const i of idx) (byBlock.get(lots[i]!.block) ?? byBlock.set(lots[i]!.block, []).get(lots[i]!.block)!).push(lots[i]!);
+  for (const l of c.fixed) (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
+
+  const replaced = new Map<number, LotOut[]>(); // first base index of a run -> its new lots
+  const skipped = new Set<number>();
+  for (const run of runs) {
+    const out = replotRun(lots, run, c, byBlock);
+    for (const i of run) skipped.add(i);
+    replaced.set(run[0]!, out);
+    // Later runs of the block see the new lots, not the base ones.
+    const blk = lots[run[0]!]!.block;
+    const mine = new Set(run.map((i) => lots[i]!));
+    byBlock.set(blk, [...(byBlock.get(blk) ?? []).filter((l) => !mine.has(l)), ...out]);
+  }
+  const res: LotOut[] = [];
+  for (const i of idx) {
+    const r = replaced.get(i);
+    if (r !== undefined) res.push(...r);
+    else if (!skipped.has(i)) {
+      const l = lots[i]!;
+      res.push({ ...l, wealth: c.wealthAt(areaCentroid(l.poly), c.edges[l.edge]!, 0) });
+    }
+  }
+  return res;
+}
+
+function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock: Map<number, LotOut[]>): LotOut[] {
+  const base = run.map((i) => lots[i]!);
+  const e = c.edges[base[0]!.edge]!;
+  const ch = base[0]!.chord!;
+  const { o, u } = ch;
+  const xa = ch.x0, xb = base[base.length - 1]!.chord!.x1;
+  const L = xb - xa;
+  const at = (x: number): Vec => add(o, u, x);
+  const keep = (): LotOut[] => base.map((l) => {
+    const mid = (l.chord!.x0 + l.chord!.x1) / 2;
+    return { ...l, wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)) };
+  });
+  if (L < REPLOT_MIN_WIDTH) return keep();
+  // Walk from the end nearer the market.
+  const forward = dist(at(xa), c.market) <= dist(at(xb), c.market);
+  const rng = c.rngFor(run[0]!);
+  const ranges: [number, number][] = [];
+  let s = 0;
+  for (let guard = 0; guard < 10_000 && s < L - EPS; guard++) {
+    const x = forward ? xa + s : xb - s;
+    const w = wealthWidth(c.wealthAt(at(x), e, Math.floor(s / 20))) + rng.float(-1, 1);
+    let take = Math.max(REPLOT_MIN_WIDTH, w);
+    if (L - (s + take) < REPLOT_MIN_WIDTH) take = L - s;
+    ranges.push(forward ? [xa + s, xa + s + take] : [xb - s - take, xb - s]);
+    s += take;
+  }
+  ranges.sort((p, q) => p[0] - q[0]);
+  const n = perp(u);
+  const blockPoly = c.blocks[base[0]!.block]!;
+  const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l));
+  // Lots the base cut already left touching (corner lots) keep that relation; the rest must stay clear.
+  const closeTo = new Set(others.filter((o2) => base.some((b) => clash(b.poly, o2, 0.1))));
+  const out: LotOut[] = [];
+  for (const [ra, rb] of ranges) {
+    const covered = base.filter((l) => l.chord!.x1 > ra + EPS && l.chord!.x0 < rb - EPS);
+    let poly: Polygon | undefined;
+    if (covered.length === 1 && Math.abs(covered[0]!.chord!.x0 - ra) < EPS && Math.abs(covered[0]!.chord!.x1 - rb) < EPS) poly = covered[0]!.poly;
+    else {
+      const band: Vec[] = [add(add(o, u, ra + 0.1), n, -500), add(add(o, u, rb - 0.1), n, -500), add(add(o, u, rb - 0.1), n, 500), add(add(o, u, ra + 0.1), n, 500)];
+      let region: Polygon[] = covered.map((l) => l.poly);
+      if (covered.length > 1) {
+        region = union(...covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, 0.15)] : []), ...(k > 0 ? [shift(l.poly, u, -0.15)] : [])]));
+        region = region.flatMap((p) => intersection(p, blockPoly));
+        for (const o2 of others) { if (region.length === 0) break; if (region.some((p) => polygonsOverlap(p, o2.poly))) region = difference(region, o2.poly); }
+      }
+      const pieces = region.flatMap((p) => intersectConvex(p, band)).filter((p) => touches(e, p)).sort((p, q) => polygonArea(q) - polygonArea(p));
+      let best = pieces[0];
+      const clear = (q: Polygon | undefined): Polygon | undefined => {
+        for (const o2 of others) {
+          if (q === undefined) break;
+          if (closeTo.has(o2) ? polygonsOverlap(q, o2.poly) : clash(q, o2, 0.1)) q = difference(q, grow([o2.poly], 0.15)).filter((p) => touches(e, p)).sort((p, q2) => polygonArea(q2) - polygonArea(p))[0];
+        }
+        return q;
+      };
+      if (best !== undefined) best = clear(best);
+      if (best === undefined) return keep();
+      const ring = despike(best.outer, 0.05) as Vec[];
+      let cand: Polygon | undefined = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
+      // Re-quantize onto the model grid last, as the base cut does, so rounding cannot make neighbours overlap (INV-L1).
+      cand = cand.outer.length >= 3 ? fitInside(cand, blockPoly, e) : undefined;
+      if (cand === undefined || cand.outer.length < 3 || !isSimplePolygon(cand) || !touches(e, cand) || !contained(cand, blockPoly)) return keep();
+      poly = cand;
+    }
+    const mid = (ra + rb) / 2;
+    out.push({ poly, block: base[0]!.block, edge: base[0]!.edge, kind: "strip", frontM: rb - ra, at: at(ra + 0.1), wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)), chord: { run: ch.run, o, u, x0: ra, x1: rb } });
+  }
+  // Checks: no overlaps among the new lots or with the block's other lots; land conserved.
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) if (polygonsOverlap(out[i]!.poly, out[j]!.poly)) return keep();
+    for (const o2 of others) if (closeTo.has(o2) ? polygonsOverlap(out[i]!.poly, o2.poly) : clash(out[i]!.poly, o2, 0.05)) return keep();
+  }
+  // As the model will hold them (coordinates rounded): still no overlap (INV-L1)?
+  const qOut = out.map((l) => qPolygon(l.poly));
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) if (polygonsOverlap(qOut[i]!, qOut[j]!)) return keep();
+    for (const o2 of others) if (polygonsOverlap(qOut[i]!, qPolygon(o2.poly))) return keep();
+  }
+  const area = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + polygonArea(l.poly), 0);
+  if (area(out) < 0.8 * area(base)) return keep();
+  return out;
+}
+
+const grownCache = new WeakMap<LotOut, Map<number, Polygon[]>>();
+/** The polygon comes within `r` m of (or overlaps) lot `o`. */
+function clash(p: Polygon, o: LotOut, r: number): boolean {
+  if (polygonsOverlap(p, o.poly)) return true;
+  const m = grownCache.get(o) ?? grownCache.set(o, new Map()).get(o)!;
+  const g = m.get(r) ?? m.set(r, grow([o.poly], r)).get(r)!;
+  return g.some((q) => polygonsOverlap(p, q));
+}
+function shift(p: Polygon, u: Vec, d: number): Polygon {
+  const mv = (r: Vec[]): Vec[] => r.map((v) => add(v, u, d));
+  return p.holes !== undefined ? { outer: mv(p.outer), holes: p.holes.map(mv) } : { outer: mv(p.outer) };
+}

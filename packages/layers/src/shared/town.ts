@@ -13,7 +13,8 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_WEALTH_FLOOR, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { replot } from "./replot.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -114,16 +115,15 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     let nz = noiseCache.get(key);
     if (nz === undefined) { nz = rng("wealth", e.id, cell).float(-0.05, 0.05); noiseCache.set(key, nz); }
     w = Math.min(1, Math.max(0, w + nz));
-    if (env.rho(p) > 1) w = Math.min(Math.max(w * 0.6, SUBURB_WEALTH_FLOOR), 0.5);
+    if (env.rho(p) > 1) w = Math.min(w * 0.6, 0.5);
     return Math.round(w * 100) / 100;
   };
   const dims = (e: GEdge, at: Vec): LotDims | null => {
     if (e.role === "plaza") return null;
-    const wealthAt = (p: Vec, cell: number): number => wealthOf(p, e, cell);
-    if (e.role === "quay") return { width: [5.5, 20], depth: [15, 30], wealthAt };
+    if (e.role === "quay") return { width: [8, 14], depth: [15, 30] };
     // Outside the envelope, lots only along approach roads, at most an arm's length (amendment 1).
     if (env.beyond(at) > 0 && (!(e.role === "approach" || e.role === "main") || env.beyond(at) > armM)) return null;
-    return env.rho(at) <= 1 ? { width: [5.5, 20], depth: LOT_DIMS.core.depth, fillTo: 60, wealthAt } : { width: [5.5, 20], depth: LOT_DIMS.suburb.depth, wealthAt };
+    return env.rho(at) <= 1 ? { width: LOT_DIMS.core.width, depth: LOT_DIMS.core.depth, fillTo: 60 } : { width: LOT_DIMS.suburb.width, depth: LOT_DIMS.suburb.depth };
   };
   const lots = subdivide(g, blocks, dims, (i) => rng("lots", i), true);
   phase(ctx, "lots", { candidates: lots.length });
@@ -295,8 +295,15 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
   dropOrphanCrossings(g);
+  // Wealth re-plotting (§6.5.5, amendment 6): the kept lots are re-cut within their frontage runs.
+  const keptLots = replot(lots, kept, {
+    edges: g.edges, blocks, zone: (p) => (isCore(p) ? "core" : "suburb"), wealthAt: wealthOf, market: plan.market,
+    rngFor: (first) => rng("replot", first), fixed: [...yards.map((i) => lots[i]!), ...shanty],
+  });
+  const keptSet = new Set(kept.map((i) => lots[i]!));
+  allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.
-  const keptLots = kept.map((i) => lots[i]!);
+  const nonResNow = Math.round((nonResSlots * keptLots.length) / Math.max(1, kept.length));
   const lotUse = new Map<LotOut, string>();
   const parishCount = Math.min(nonResSlots, Math.max(0, Math.floor(plan.population / PARISH_POPULATION) - 1));
   const parishFoot = new Map<LotOut, Polygon>();
@@ -317,8 +324,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     churchPts.push(areaCentroid(best.poly));
   }
   const byMarket = [...keptLots].sort((a, b) => dist(areaCentroid(a.poly), plan.market) - dist(areaCentroid(b.poly), plan.market));
-  let slots = nonResSlots - lotUse.size;
-  let civicLeft = Math.min(slots, Math.max(1, Math.round(nonResSlots * 0.15)));
+  let slots = nonResNow - lotUse.size;
+  let civicLeft = Math.min(slots, Math.max(1, Math.round(nonResNow * 0.15)));
   for (const l of byMarket) {
     if (civicLeft <= 0 || slots <= 0) break;
     if (!lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; }

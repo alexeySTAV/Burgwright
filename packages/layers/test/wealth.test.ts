@@ -7,27 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { areaCentroid } from "@burgwright/core/geom";
 import type { Settlement } from "@burgwright/core";
-import { SEEDS, gen } from "./sweep.ts";
+import { SEEDS, frontageOf, gen } from "./sweep.ts";
 
 const mean = (a: number[]): number => a.reduce((s, x) => s + x, 0) / a.length;
-
-/** Short side of the smallest edge-aligned bounding box: the frontage of a strip lot. */
-function minWidth(ring: readonly (readonly [number, number])[]): number {
-  let best = Infinity;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (L < 1e-9) continue;
-    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
-    let lo = Infinity, hi = -Infinity, lo2 = Infinity, hi2 = -Infinity;
-    for (const p of ring) {
-      const x = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy, y = -(p[0] - a[0]) * uy + (p[1] - a[1]) * ux;
-      lo = Math.min(lo, x); hi = Math.max(hi, x); lo2 = Math.min(lo2, y); hi2 = Math.max(hi2, y);
-    }
-    if ((hi - lo) * (hi2 - lo2) < best * best * 4) best = Math.min(hi - lo, hi2 - lo2, best === Infinity ? Infinity : best);
-  }
-  return best;
-}
 
 function lotsOf(m: Settlement) {
   const market = Object.values(m.landmarks).find((l) => l.type === "market")!.at;
@@ -38,7 +20,7 @@ function lotsOf(m: Settlement) {
     const c = areaCentroid(lot.area);
     const dist = Math.hypot(c[0] - market[0], c[1] - market[1]);
     const use = m.districts[m.blocks[lot.block]?.district ?? ""]?.use ?? "";
-    out.push({ w: tag === undefined ? NaN : Number(tag), d: dist, front: minWidth(lot.area.outer), storeys: lot.storeys, use: lot.use, informal: lot.tags?.["informal"] === "1", core: use === "core" || use === "market" || use === "waterfront", lotId: lot.id });
+    out.push({ w: tag === undefined ? NaN : Number(tag), d: dist, front: frontageOf(m, lot), storeys: lot.storeys, use: lot.use, informal: lot.tags?.["informal"] === "1", core: use === "core" || use === "market" || use === "waterfront", lotId: lot.id });
   }
   return out;
 }

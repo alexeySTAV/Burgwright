@@ -26,7 +26,7 @@ import type { Site } from "../shared/site.ts";
 import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, CORE_MEAN_W15, expectedWidth, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
@@ -163,7 +163,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   // water inside it and on retries; stretched along the main approach axis.
   const coreShare = 1 - SUBURB_SHARE - (size.shanty / Math.max(1, size.total));
   // ×1.25: core lots are deepened to fill their blocks, so each takes more ground than the estimate.
-  let rCore = 1.30 * Math.sqrt((coreShare * size.builtAreaM2) / Math.PI) * (1 + 0.1 * attempt);
+  let rCore = 1.3 * Math.sqrt((coreShare * size.builtAreaM2) / Math.PI) * (1 + 0.1 * attempt);
   let dry = 0;
   for (let k = 0; k < 64; k++) {
     const q2 = add(market, dirOf((k * Math.PI) / 16), rCore * (0.3 + 0.7 * ((k % 4) + 1) / 4));
@@ -333,7 +333,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   water.addAll(site.water.pieces.map((w) => w.poly));
   for (const r of reserved.polys) water.add(r);
   const N = (size.residential + size.nonResidential) * (1 - SUBURB_SHARE);
-  const meanW = expectedWidth(CORE_MEAN_W15) + 0.5;
+  const meanW = 0.6 * (LOT_DIMS.core.width[0] + LOT_DIMS.core.width[1]) / 2 + 0.4 * (LOT_DIMS.suburb.width[0] + LOT_DIMS.suburb.width[1]) / 2;
   growStreets(g, site, water, {
     centre: market, radius: rCore * 0.6, maxRadius: rCore, metric: (q2) => env.rho(q2) * rCore, spacing: [50, 100], length: [80, 200], jitter: (15 * Math.PI) / 180, snap: 15, maxDepth: 3,
     classFor: (d) => (d <= 1 ? "street" : d === 2 ? "lane" : "path"), maxSlope: 0.12,

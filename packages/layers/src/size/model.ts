@@ -4,7 +4,7 @@
 // The size model (M2 FR-20, §8.2): population, form → households, target lot counts by type, lot
 // dimensions, storeys and the built-area estimate that sizes the frame and the growth radius.
 import {
-  BUILT_FRACTION, CORE_HOUSEHOLD_SHARE, CORE_MEAN_W15, SUBURB_MEAN_W15, expectedWidth, HOUSEHOLD_SIZE, HOUSEHOLDS_PER_LOT, LOT_DIMS, NON_RESIDENTIAL_SHARE, SHANTY_HOUSEHOLDS_PER_LOT,
+  BUILT_FRACTION, CORE_HOUSEHOLD_SHARE, HOUSEHOLD_SIZE, HOUSEHOLDS_PER_LOT, LOT_DIMS, NON_RESIDENTIAL_SHARE, SHANTY_HOUSEHOLDS_PER_LOT,
   SHANTY_SHARE, VILLAGE_CHURCH_POPULATION, VILLAGE_FARM_SHARE,
 } from "../tuning.ts";
 
@@ -55,8 +55,7 @@ export function sizePlan(population: number, form: "village" | "town", opts: { s
   const residential = Math.max(1, Math.round(mainHh * (CORE_HOUSEHOLD_SHARE / HOUSEHOLDS_PER_LOT.core + (1 - CORE_HOUSEHOLD_SHARE) / HOUSEHOLDS_PER_LOT.suburb)));
   const shanty = Math.round(shantyHh / SHANTY_HOUSEHOLDS_PER_LOT);
   const nonResidential = Math.round(((residential + shanty) * NON_RESIDENTIAL_SHARE) / (1 - NON_RESIDENTIAL_SHARE));
-  // Mean lot area under the wealth width curve (§6.5.5): expected width × mean depth.
-  const meanLotAreaM2 = CORE_HOUSEHOLD_SHARE * expectedWidth(CORE_MEAN_W15) * mid(LOT_DIMS.core.depth) + (1 - CORE_HOUSEHOLD_SHARE) * expectedWidth(SUBURB_MEAN_W15) * mid(LOT_DIMS.suburb.depth);
+  const meanLotAreaM2 = CORE_HOUSEHOLD_SHARE * area(LOT_DIMS.core) + (1 - CORE_HOUSEHOLD_SHARE) * area(LOT_DIMS.suburb);
   const total = residential + shanty + nonResidential;
   const builtAreaM2 = ((residential + nonResidential) * meanLotAreaM2 + shanty * area(LOT_DIMS.shanty)) / BUILT_FRACTION;
   return {
