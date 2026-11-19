@@ -59,3 +59,42 @@ test("derived footprints: inside the lot, non-overlapping, ≥ 12 m², quantized
   assert.ok((seen["agricultural"] ?? 0) > 500 && (seen["residential"] ?? 0) > 500 && (seen["outbuilding"] ?? 0) > 50, JSON.stringify(seen));
   assert.ok(narrow > 100);
 });
+
+/** Court share of a courtyard house (4 ranges): the enclosure is the bounding rectangle in the front range's frame. */
+function courtShare(fs: { footprint: Polygon }[]): number {
+  const a = fs[0]!.footprint.outer;
+  const L = Math.hypot(a[1]![0] - a[0]![0], a[1]![1] - a[0]![1]);
+  const u: Vec = [(a[1]![0] - a[0]![0]) / L, (a[1]![1] - a[0]![1]) / L];
+  const n: Vec = [-u[1], u[0]];
+  let s0 = Infinity, s1 = -Infinity, t0 = Infinity, t1 = -Infinity;
+  for (const f of fs) for (const v of f.footprint.outer) {
+    const s = v[0] * u[0] + v[1] * u[1], t = v[0] * n[0] + v[1] * n[1];
+    s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t);
+  }
+  const encl = (s1 - s0) * (t1 - t0);
+  return (encl - fs.reduce((x, f) => x + polygonArea(f.footprint), 0)) / encl;
+}
+
+test("merchant and courtyard houses (wealth ≥ WEALTH_MERCHANT): valid footprints, court ≥ 25%, poor lots unchanged", () => {
+  const rnd = lcg(77);
+  let merchant = 0, courtyard = 0, rich = 0;
+  for (let i = 0; i < 3000; i++) {
+    const lot = randomLot(rnd);
+    if (!isSimplePolygon(lot.area) || (lot.use !== "residential" && lot.use !== "commercial")) continue;
+    const base = { area: lot.area, use: lot.use, density: 0.5, frontage: lot.frontage };
+    const rng = (): ReturnType<typeof streamFor> => streamFor("seed", "buildings", `r${i}`);
+    // Lots without the tag, or below the threshold, are unchanged.
+    assert.deepEqual(deriveFootprints({ ...base, wealth: 0.5 }, rng()), deriveFootprints(base, rng()));
+    const fs = deriveFootprints({ ...base, wealth: 0.8 }, rng());
+    assert.deepEqual(deriveFootprints({ ...base, wealth: 0.8 }, rng()), fs, "deterministic");
+    for (const f of fs) {
+      assert.ok(isSimplePolygon(f.footprint) && polygonArea(f.footprint) >= MIN_FOOTPRINT_M2 - 1e-9 && insideLot(f.footprint.outer, lot.area));
+    }
+    for (let a = 0; a < fs.length; a++) for (let b = a + 1; b < fs.length; b++) assert.ok(!polygonsOverlap(fs[a]!.footprint, fs[b]!.footprint), `lot ${i}: overlap`);
+    const w = Math.hypot(lot.frontage[1]![0] - lot.frontage[0]![0], lot.frontage[1]![1] - lot.frontage[0]![1]) - 10;
+    if (w >= 12 && fs.length > 0) rich++;
+    if (fs.length === 4) { courtyard++; assert.ok(courtShare(fs) >= 0.25 - 1e-6, `lot ${i}: court ${courtShare(fs)}`); }
+    else if (fs.length >= 1 && w >= 12) merchant++;
+  }
+  assert.ok(rich > 200 && merchant > 100 && courtyard >= 3, `rich ${rich} merchant ${merchant} courtyard ${courtyard}`);
+});

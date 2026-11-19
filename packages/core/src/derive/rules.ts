@@ -20,6 +20,8 @@ export interface DeriveInput {
   use: string;
   density: number;
   storeys?: number;
+  /** Lot tag `wealth` (0–1), when present; ≥ WEALTH_MERCHANT selects merchant and courtyard houses (§6.6). */
+  wealth?: number;
   /** The frontage street edge's polyline. */
   frontage: readonly Vec[];
 }
@@ -34,6 +36,14 @@ export interface Footprint {
 export const MIN_FOOTPRINT_M2 = 12;
 /** Lots narrower than this get a terraced front building (§6.6). */
 export const NARROW_LOT_M = 14;
+
+/** Mirror of WEALTH_MERCHANT in packages/layers/src/tuning.ts (core must not import layers); keep in sync. */
+export const WEALTH_MERCHANT = 0.7;
+/** Merchant houses need a lot at least this wide (m); courtyard houses also this much area (m², §6.6). */
+export const MERCHANT_MIN_W = 12;
+export const COURTYARD_MIN_AREA = 600;
+/** The court is at least this share of the enclosed area (§6.6). */
+export const COURT_MIN_SHARE = 0.25;
 
 const NO_BUILDINGS = new Set(["open", "yard"]);
 
@@ -189,6 +199,43 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
       const sw = rng.float(4, 6), sd = rng.float(4, 6);
       tryRect(rng.float(1, Math.max(1, W - sw - 1)), sw, rng.float(back, Math.max(back, D - sd - 2)), sd, 1, "agricultural", false);
     }
+    return out;
+  }
+  const rich = lot.wealth !== undefined && lot.wealth >= WEALTH_MERCHANT && W >= MERCHANT_MIN_W && (lot.use === "residential" || lot.use === "commercial");
+  if (rich) {
+    const m = W - 1; // 0.5 m clear of the side boundaries
+    if (polygonArea(lot.area) >= COURTYARD_MIN_AREA && D >= 26 && rng.chance(0.5)) {
+      // Courtyard house: front range, rear range and two side ranges around an open court. Tries
+      // narrower enclosures (centred) when the lot's sides are skewed.
+      const df = rng.float(6.5, 9), dr = rng.float(5.5, 8), ts = rng.float(4.5, 6), extra = rng.float(0, 4);
+      for (let k = 0; k < 5; k++) {
+        const mk = m * 0.92 ** k, s0 = 0.5 + (m - mk) / 2, t0 = 0.5 + k;
+        const cw = mk - 2 * ts;
+        // Shortest court depth giving a court share ≥ COURT_MIN_SHARE (with 5% slack), then a little extra.
+        const chMin = cw > COURT_MIN_SHARE * mk ? (COURT_MIN_SHARE * mk * (df + dr) * 1.05) / (cw - COURT_MIN_SHARE * mk) : Infinity;
+        const ch = Math.max(6, chMin) + extra;
+        const total = df + dr + ch;
+        if (cw < 5 || t0 + total > D - 1) break;
+        const mark = placed.length;
+        const st = Math.max(1, storeys - 1);
+        const ok = [
+          accept(rect(f, s0, s0 + mk, t0, t0 + df), storeys, lot.use),
+          accept(rect(f, s0, s0 + mk, t0 + total - dr, t0 + total), st, lot.use),
+          accept(rect(f, s0, s0 + ts, t0 + df, t0 + total - dr), st, lot.use),
+          accept(rect(f, s0 + mk - ts, s0 + mk, t0 + df, t0 + total - dr), st, lot.use),
+        ];
+        if (ok.every(Boolean)) return out;
+        placed.length = mark;
+        out.length = mark;
+      }
+    }
+    // Merchant house: front range across the full width, plus a rear warehouse or wing.
+    const d = Math.min(0.6 * D, rng.float(12, 18));
+    if (!tryRect(0.5, m, 0.5, d, storeys, lot.use)) tryRect(1, W - 2, 0.5, d * 0.6, storeys, lot.use);
+    const ww = m * rng.float(0.4, 0.8);
+    const wd = Math.min(D - d - 3, rng.float(8, 16));
+    const warehouse = rng.chance(0.5);
+    if (wd > 4) tryRect(rng.chance(0.5) ? 0.5 : W - ww - 0.5, ww, d + 1.5, wd, warehouse ? 1 : Math.max(1, storeys - 1), warehouse ? "warehouse" : lot.use, false);
     return out;
   }
   if (W < NARROW_LOT_M) {

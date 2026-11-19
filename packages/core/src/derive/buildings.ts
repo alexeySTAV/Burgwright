@@ -43,6 +43,6 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
   }
   const frontage = Object.hasOwn(model.streetEdges, lot.frontage) ? model.streetEdges[lot.frontage]!.path : [];
   const rng = streamFor(model.seed, "buildings", lotId);
-  const input = { area: lot.area as Polygon, use: lot.use, density: lot.density, frontage: frontage as never, ...(lot.storeys !== undefined ? { storeys: lot.storeys } : {}) };
+  const input = { area: lot.area as Polygon, use: lot.use, density: lot.density, frontage: frontage as never, ...(Number.isFinite(Number(lot.tags?.["wealth"] ?? NaN)) ? { wealth: Number(lot.tags!["wealth"]) } : {}), ...(lot.storeys !== undefined ? { storeys: lot.storeys } : {}) };
   return deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
 }

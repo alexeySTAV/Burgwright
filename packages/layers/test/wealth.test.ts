@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { areaCentroid } from "@burgwright/core/geom";
+import { deriveBuildings } from "@burgwright/core";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, frontageOf, gen } from "./sweep.ts";
 
@@ -71,4 +72,19 @@ test("village: no wealth tags", () => {
   assert.ok(Object.values(m.lots).length > 5);
   assert.ok(Object.values(m.lots).every((l) => l.tags?.["wealth"] === undefined));
   assert.ok(Object.values(m.districts).every((d) => d.wealth === undefined));
+});
+
+test("city: rich lots carry merchant and courtyard houses (FR-40)", () => {
+  let courtyard = 0, merchant = 0;
+  for (const seed of SEEDS) {
+    const m = gen("city", seed);
+    for (const lot of Object.values(m.lots)) {
+      if (Number(lot.tags?.["wealth"] ?? 0) < 0.7 || (lot.use !== "residential" && lot.use !== "commercial")) continue;
+      const bs = deriveBuildings(m, lot.id);
+      if (bs.length === 4) courtyard++;
+      else if (bs.length >= 1 && frontageOf(m, lot) >= 12) merchant++;
+    }
+  }
+  assert.ok(merchant > 0, `merchant ${merchant}`);
+  assert.ok(courtyard >= 1, `courtyard ${courtyard}`);
 });
