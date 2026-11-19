@@ -251,14 +251,20 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     const cap = bridgeCap(P);
     const live = (t: number): number | undefined => { const n = nodeOf.get(t); return n !== undefined && g.edgesAt(n).length > 0 ? n : undefined; };
     const ranked = crossers.map((c) => ({ c, d: dist(cc[c.t[0]]!, market) })).sort((x, y) => x.d - y.d);
-    for (const { c } of ranked) {
-      if (bridges >= cap) break;
+    // Pass 0 wants a junction on both banks; pass 1 (only if the river is still unbridged) accepts one street.
+    for (const { c, pass } of [0, 1].flatMap((pass) => ranked.map((r) => ({ ...r, pass })))) {
+      if (bridges >= cap || (pass === 1 && bridges > 0)) break;
       const na = live(c.t[0]), nb = live(c.t[1]);
       if (na === undefined || nb === undefined) continue;
+      // Both banks need a street to continue on (a junction, not a dead end).
+      if (pass === 0 && (g.edgesAt(na).length < 2 || g.edgesAt(nb).length < 2)) continue;
+      if (g.edgesAt(na).some((e) => e.crossing !== undefined && e.crossing.type === "bridge" && (e.a === nb || e.b === nb))) continue;
       const A = g.nodes[na]!, B = g.nodes[nb]!;
       if (g.firstHit([A.at, B.at], 0.3, new Set([...g.edgesAt(na), ...g.edgesAt(nb)].map((e) => e.id))) !== null) continue;
       A.type = "bridgeHead"; B.type = "bridgeHead";
       g.edge(na, nb, [A.at, B.at], { cls: "street", role: "crossing", depth: 1, crossing: { type: "bridge", over: c.river } });
+      // The streets at the bridgeheads are kept by the dead-end pruning, so the bridge never ends in open land.
+      for (const n of [na, nb]) for (const e of g.edgesAt(n)) if (e.crossing === undefined && e.role === "growth") e.role = "crossing";
       bridges++;
     }
   }
@@ -305,6 +311,15 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   }
   removeIsland(g, marketNode);
   removeIsland(g, marketNode);
+  // A bridge must continue on both banks: drop any whose end has no other street (cuts and islands pruned it).
+  for (let again = true; again;) {
+    again = false;
+    for (const e of g.live()) {
+      if (e.crossing?.type !== "bridge") continue;
+      if (g.edgesAt(e.a).length < 2 || g.edgesAt(e.b).length < 2) { g.kill(e.id); again = true; }
+    }
+    if (again) removeIsland(g, marketNode);
+  }
   classifyByRadius(g, market, builtR * 0.9);
   if (pr.roads !== null) applyRoads(g, pr.roads, (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)));
   phase(ctx, "wards", { edges: g.live().length });

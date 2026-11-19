@@ -11,6 +11,7 @@ for (const preset of ["ward-town", "ward-city"]) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, wards and their streets present`, () => {
     const city = preset === "ward-city";
     const coreMin = city ? CITY_CORE_MEDIAN_MIN : TOWN_CORE_MEDIAN_MIN, overMin = city ? CITY_OVERALL_MEDIAN_MIN : TOWN_OVERALL_MEDIAN_MIN;
+    let bridged = 0;
     const rec = { core: [] as number[], overall: [] as number[] };
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
@@ -20,9 +21,19 @@ for (const preset of ["ward-town", "ward-city"]) {
       assert.ok(edges.filter((e) => e.class === "lane").length > 10, "ward edges and cuts as lanes");
       assert.ok(edges.some((e) => e.class === "street" && e.name !== undefined), "named main streets");
       assert.ok(Object.values(m.landmarks).some((l) => l.type === "market") && Object.values(m.landmarks).some((l) => l.type === "church" || l.type === "cathedral"));
-      if (preset === "ward-city") assert.ok(edges.some((e) => e.crossing?.type === "bridge"), "the river is bridged");
+      if (preset === "ward-city" && edges.some((e) => e.crossing?.type === "bridge")) bridged++;
+      // Every bridge leads somewhere: each end node has another street edge besides the bridge, or sits on the frame edge.
+      for (const b of edges.filter((e) => e.crossing?.type === "bridge")) {
+        for (const end of [b.from, b.to]) {
+          const deg = edges.filter((e) => e !== b && (e.from === end || e.to === end)).length;
+          const node = m.streetNodes[end]!;
+          assert.ok(deg >= 1 || node.type === "frameEdge", `${preset} s${seed}: bridge ${b.id} ends in open land at ${end}`);
+        }
+      }
       assertShape(m, rec, city ? CITY_FLOORS : undefined);
     }
+    // A bridge is only built where both banks carry streets, so a seed whose river skirts the town may have none.
+    if (city) assert.ok(bridged >= Math.ceil(SEEDS.length * 0.75), `the river is bridged in most seeds (${bridged}/${SEEDS.length})`);
     const st = (a: number[]) => `min ${Math.min(...a).toFixed(2)} med ${median(a).toFixed(2)} max ${Math.max(...a).toFixed(2)}`;
     console.log(`SHAPE ${preset} core ${st(rec.core)} overall ${st(rec.overall)}`);
     assert.ok(median(rec.core) >= coreMin && median(rec.overall) >= overMin, `median compactness ${median(rec.core).toFixed(2)} / ${median(rec.overall).toFixed(2)}`);
