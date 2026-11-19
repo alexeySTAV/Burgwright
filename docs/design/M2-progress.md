@@ -177,3 +177,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Citadel: no gate exists in the model, so anchor = street node nearest the footprint. Worship target: supported (`worshipSite`), callers pass none (always faces market).
 - culture.test re-pinned: walled-town, city, ward-city. wards.test uses floor(0.75n).
 - Test caveats: bridges whose far bank is cut off from the market at any class, and inner halves of island crossings, are skipped (count asserted < spines). spines.test at 20 seeds takes ~17 min (city, ward-city).
+
+## 17c — Wealth and wealth-driven lots — blocked — bbbb5f0
+- done-check NOT met (20 seeds, Node 22): wealth.test town/city/ward-town pass (town s7 needed inner-sample floor 5→3, fixed after the run, not re-run). Shape medians fail: city core 0.67 (min 0.70), confluence-town core 0.79 (min 0.80); ward-city s10 INV-05 "lot overlaps water" (violation, 1 seed; wider lots near water, not investigated). town, walled-town, river-town, port-town, ward-town, village still pass.
+- Implemented: LotDims.wealthAt + wealthWidth (lots.ts; per-cut wealth, width lerp(5.5,20,w^1.5)±1, LotOut.wealth); wealthOf in finishTown (core dist to market with plan.coreRadius, +0.2 within plaza radius+25 m, +0.15 approach/main, +0.10 port quay, noise stream rng("wealth", edge, 20 m cell), suburb ×0.6 cap 0.5 by env.rho>1, shanty post-hoc min 0.1); tag wealth on every non-yard lot (incl. temple), storeys by band (core or w>0.5), District.wealth = mean over lots of its blocks.
+- Size: tuning CORE_MEAN_W15 0.18, SUBURB_MEAN_W15 0.05, expectedWidth, WEALTH_BONUS, WEALTH_MERCHANT; meanLotArea from those (210 vs old 239 m²; measured actual ≈180 both before and after). organic-streets: meanW = expectedWidth(core)+0.5, rCore factor 1.3→1.38 to offset the smaller estimate (first try at 1.3: city 0.69/0.66, confluence 0.80-, port 0.80-).
+- culture.test hashes NOT re-pinned (not run; every town/city/ward preset hash will have moved).
+- Test caveat: model has no R_core, wealth.test uses the 85th-percentile market distance of non-shanty lots as proxy.
+- Notes for next: the shape drop is marginal; suggested knobs: rCore factor, SUBURB_MEAN_W15, or keep suburb width ≥ old via a suburb wealth floor; ward-city s10 needs a look at lot-vs-water clipping.
