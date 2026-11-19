@@ -979,15 +979,15 @@ Do:
 Done-check: 20-seed city.test.ts, town.test.ts and wards.test.ts pass (one blocking command at the end); `node packages/layers/scripts/timings.ts` reports city median < 20 s on a quiet machine.
 Out of scope: thresholds, other presets' shapes.
 
-**Step 15 — Regenerate gallery and write docs.**  model: haiku · parallel-ok: no · depends: Step 14b
+**Step 15 — Regenerate gallery and write docs.**  model: haiku · parallel-ok: no · depends: Step 14c
 Goal: the gallery covers every preset and the layers package is documented.
 Read: FR-82, §7.1–7.3
 Files: packages/layers/README.md, CONTRIBUTING.md, spikes/M2/gallery/index.html
 Do:
 - `npm run gallery -w @burgwright/layers` (all presets × 6 seeds, ward-* included)
 - README: presets, planner, WaterSpec, roads/terrain inputs; CONTRIBUTING "adding a layer strategy" example
-- run `npm run check` on Node 22 (~/.cache/burgwright-node22/node-v22.23.5-linux-x64/bin) and 26
-Done-check: `npm run check` exits 0 on both; gallery index lists all 11 presets.
+- run `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` on Node 22 (~/.cache/burgwright-node22/node-v22.23.5-linux-x64/bin) and 26 (the 20-seed sweeps were verified by the orchestrator at e9a1e6e; a 20-seed `npm test` takes > 2 h on this machine)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` exits 0 on both; gallery index lists all 11 presets.
 Out of scope: setting M2 done (the orchestrator does that after CP-M2b).
 
 **CP-M2b — Final gallery review.** After Step 15. The orchestrator puts spikes/M2/gallery/index.html,
