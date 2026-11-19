@@ -12,19 +12,20 @@ import { M2_PRESETS } from "../src/presets.ts";
 import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 
 // river-town re-pinned in 17b (island moved into the town, island bridges).
+// walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
   "village": "f9bae329ab453dc7",
   "river-village": "ef65063fb96eb62f",
   "town": "54bef3d8a3ccb504",
-  "walled-town": "065b095537752afa",
+  "walled-town": "1d9430dd496c526a",
   "river-town": "ca72fdd684fed9a6",
   "confluence-town": "94e58b3503a9ae39",
   "port-town": "1377a5a0e98e7939",
-  "city": "b1217f692fa40cb9",
+  "city": "d120f83084afaa29",
   "ward-town": "732bf7f5f5aabc07",
-  "ward-city": "9a1bcbef1bc8b084",
+  "ward-city": "249082c27e19b768",
 };
 
 const hash = (preset: string, params?: object): string => {

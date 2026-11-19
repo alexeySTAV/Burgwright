@@ -19,6 +19,7 @@ import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
 import type { CultureProfile } from "../culture/index.ts";
 import { addExtraBridges } from "./crossings.ts";
+import { addSpines } from "./spines.ts";
 import { districtsFromLots } from "./districts.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { footprintIn } from "./landmarks.ts";
@@ -60,6 +61,8 @@ export interface TownPlan {
   wallRing?: Vec[];
   /** District use for a block from its strategy (wards), or null for the default rules. */
   blockUse?(centroid: Vec): string | null;
+  /** Inside the town for the spines' far-bank continuation (wards: the city patches); default the core envelope. */
+  inTown?(p: Vec): boolean;
 }
 
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
@@ -78,6 +81,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   dropOrphanCrossings(g);
   addExtraBridges(g, site, bridgeCap(plan.population), plan.clearance);
   phase(ctx, "bridges+quays", {});
+  // Spines (§6.5.7) once the extra bridges are in; wards also ran them before the ward cuts, so this pass only adds what the later bridges made reachable.
+  {
+    const sp = addSpines(g, { market: plan.market, marketNode: plan.marketNode, culture: plan.culture, inTown: plan.inTown ?? ((p) => plan.envelope.rho(p) <= 1), citadel: plan.citadel?.poly ?? null, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    phase(ctx, "spines", { ...sp });
+  }
   checkAbort(ctx.signal);
   const waterCut = site.waterCut();
   const coreDepth = LOT_DIMS.core.depth[1];

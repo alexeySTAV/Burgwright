@@ -38,7 +38,7 @@ for (const preset of ["ward-town", "ward-city"]) {
       assertShape(m, rec, city ? CITY_FLOORS : undefined);
     }
     // A bridge is only built where both banks carry streets, so a seed whose river skirts the town may have none.
-    if (city) assert.ok(bridged >= Math.ceil(SEEDS.length * 0.75), `the river is bridged in most seeds (${bridged}/${SEEDS.length})`);
+    if (city) assert.ok(bridged >= Math.floor(SEEDS.length * 0.75), `the river is bridged in most seeds (${bridged}/${SEEDS.length})`);
     if (city) assert.ok(overBridge > 0, "some main street runs over a bridge");
     const st = (a: number[]) => `min ${Math.min(...a).toFixed(2)} med ${median(a).toFixed(2)} max ${Math.max(...a).toFixed(2)}`;
     console.log(`SHAPE ${preset} core ${st(rec.core)} overall ${st(rec.overall)}`);

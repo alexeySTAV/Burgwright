@@ -28,6 +28,7 @@ import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
 import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
+import { addSpines } from "../shared/spines.ts";
 import { removeIsland } from "../shared/walls.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
 import { CATHEDRAL_POPULATION, bridgeCap, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
@@ -191,7 +192,9 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   // The plaza: the central cell inset 3.5 m (its edges are the streets round it).
   const plaza = insetConvex(plazaCell.poly, 3.5);
   if (plaza === null) return fail("the central ward is too small for a plaza");
-  const marketNode = g.nodesNear(plazaCell.poly.outer[0]!, 0.5)[0] ?? g.node(plazaCell.poly.outer[0]!, "junction");
+  // A node on the plaza ring that has streets (the first corner may not be a graph node, which left the market node bare).
+  const ringNode = plazaCell.poly.outer.map((v) => g.nodesNear(v, 0.5).find((n) => g.edgesAt(n).length > 0)).find((n) => n !== undefined);
+  const marketNode = ringNode ?? g.node(plazaCell.poly.outer[0]!, "junction");
   // The streets round the plaza are full streets (the plaza lot fronts them).
   for (const e of g.live()) if (e.path.every((v) => plazaCell.poly.outer.some((w) => dist(v, w) < 0.5))) { e.cls = "street"; e.width = 6; e.role = "plaza"; }
   // Church: a site in the neighbour cell beside the plaza; citadel: an outer city cell on high ground.
@@ -283,6 +286,10 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
       n = next.a === n ? next.b : next.a;
     }
   }
+  {
+    const sp = addSpines(g, { market, marketNode, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)), citadel: citadel?.poly ?? null, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    phase(ctx, "spines", { ...sp });
+  }
   phase(ctx, "streets", { edges: g.live().length });
   checkAbort(ctx.signal);
   // 5. Ward interiors: cut each ward along its long axis (±20°) until the pieces are under the block
@@ -341,7 +348,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius: env.rCore,
     growthRadius: env.rCore * (1 + SUBURB_ARM_RCORE) + 100, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
+    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)),
     wallRing, blockUse: wardOf,
   });
 }
