@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -383,6 +383,9 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-43 [REQUIRED] — Culture profiles [Amendment 4] (§6.8): param `culture` (town and village
   layers; default `western-european`). An unknown culture is refused (`invalid-params`, message lists
   the known profiles).
+- FR-44 [REQUIRED] — Main-street spines [Amendment 5] (§6.5.7): in both town strategies, every
+  bridge, the citadel and an off-market major place of worship are joined to the main market by
+  main streets, named from the culture profile.
 
 ### Building derivation
 - FR-40 [REQUIRED] — Replace `derive/placeholder.ts` with real derivation (§6.6): row houses with
@@ -575,7 +578,8 @@ fan (FR-84). [Amendment 1]
    subject to slope < 5%, dry land, at least 30 m from water, and (for ports) at most 150 m from a
    quayable bank. Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
    citadel footprint.
-3. **Main streets.** The approach routes inside R, joined at the plaza.
+3. **Main streets.** The approach routes inside R, joined at the plaza. Spines (§6.5.7) are added
+   after step 7. [Amendment 5]
 4. **Envelope** [Amendment 1]. The core fills a compact, irregular blob around the market: polar
    radius r(θ) = R_core · (1 + 0.18 · fbm(θ)) (2–3 octaves of periodic value noise), stretched
    1.0–1.4× along the main approach axis, minus water and slopes > 12%. R_core comes from the
@@ -596,12 +600,14 @@ fan (FR-84). [Amendment 1]
    [Amendment 2] A suburb lot lies within 0.5 × R_core of an already selected core lot. Lot
    selection is smoothed: a kept lot with fewer than `SPARSE_NEIGHBOURS` (10) kept lots within 50 m
    is dropped and the selection re-run (at most 6 times).
-7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33.
+7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33. Then the
+   main-street spines (§6.5.7). [Amendment 5]
 8. **Blocks and lots** (FR-32). Lot depth is 25–60 m in the core, shallower in suburbs. Frontage
    width comes from wealth (§6.5.5), computed per frontage segment before subdivision. [Amendment 4]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. Then remove streets left with no lots and no through role (approach routes are kept).
+   ±10% of N. Then remove streets left with no lots and no through role (approach routes and main streets,
+   spines included, are kept). [Amendment 5]
 10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
     FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
 
@@ -616,7 +622,8 @@ fan (FR-84). [Amendment 1]
 3. **Wall.** The outline of the city patches, open at water. Gates go on wall vertices where outer
    roads arrive.
 4. **Streets.** Main streets are shortest paths on the patch-edge graph from each gate to the plaza.
-   Outer roads run from the gates to approach entries via §6.3.
+   Outer roads run from the gates to approach entries via §6.3. After the bridges, the main-street
+   spines (§6.5.7) are added, before the ward interiors are cut. [Amendment 5]
 5. **Ward interiors.** Recursively split each patch polygon by a line near its longest axis (±20°)
    until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
 6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
@@ -689,6 +696,30 @@ The village church's `type` and name come from the culture profile's `village` w
   lot `use` from the rule, a landmark of the rule's `type` with a footprint (no derived buildings
   under it) and a name from the profile. A rule with no free site is skipped and logged at INFO.
 
+#### 6.5.7 Main-street spines [Amendment 5]
+Both town strategies, not villages. A spine joins a landmark that draws traffic to the main market
+as a main street.
+- **Targets**, in this order: each bridge, nearest the market first (ties by edge id; an island
+  crossing, i.e. two bridges and the island junction, counts as one target); then the citadel, if
+  any; then the major place of worship, **only if its site does not face the main market** (today
+  it always does, so this target is empty).
+- **Anchor.** For a bridge, the bridgehead farther from the market, so the path runs over the
+  bridge. For the citadel, its gate if its wall has one, else the street node nearest its footprint.
+  For worship, the street node nearest its site.
+- **Path.** The shortest path by length on the current street graph from the anchor to the main
+  market node, over existing edges only. It stops early at the first node already on an approach
+  route or main street. For a bridge, it also continues past the far bridgehead to the nearest
+  approach route or main street on that bank within the town (core envelope or city patches), if
+  there is one; otherwise it ends at the bridgehead.
+- **Upgrade.** Every edge on the path without a `crossing` becomes role `main` and class `street`,
+  at the main-street width (unless its class is already `street` or wider, which is kept). Edges with
+  a `crossing` (the bridge itself) keep their class and width. No edge is added, and no wall crossing
+  is created, so FR-33's gates are unaffected.
+- **Names.** Edges that already have a `name` keep it. The rest take the profile's
+  `streets.<kind>[k]`, where k is the 0-based index of the spine among targets of that kind. Past
+  the end of the list they stay unnamed.
+- A target with no path (unreachable) is skipped and logged at DEBUG.
+
 ### 6.6 Building derivation (core `derive/`)
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
@@ -736,6 +767,7 @@ interface CultureProfile {
   id: string;
   worship: Record<"principal" | "major" | "minor" | "village", { type: string; names: string[] }>;
   names: { market: string; castle: string; marketCross: string };
+  streets: { bridge: string[]; castle: string[]; worship: string[] };   // spine names, §6.5.7 [Amendment 5]
   marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
   civic: { type: string; use: "civic" | "religious"; minPopulation: number;
            site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
@@ -746,7 +778,9 @@ function cultureProfile(id: string): CultureProfile | undefined;   // registry, 
 ```
 `western-european` (the default): worship principal/major/minor/village = `church`/`cathedral`/
 `church`/`church`, names as today ("Cathedral Church of St Mary", "St X's Church" from the current
-list); market names as today ("Market Place", "Market Cross"), castle "The Castle"; goods
+list); market names as today ("Market Place", "Market Cross"), castle "The Castle"; spine streets
+bridge "Bridge Street", "Bridgegate", "Bridge End", castle "Castle Street", worship "Minster
+Street" [Amendment 5]; goods
 fish/cattle/hay/corn. Civic set [all VERIFY]:
 
 | type | use | min P | site | requires | name |
@@ -1162,7 +1196,18 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/water.test.ts packages/layers/test/town.test.ts` passes; plus city and wards sweeps if shared crossing code changed.
 Out of scope: wealth, markets.
 
-**Step 17c — Wealth and wealth-driven lots.**  model: sonnet (opus after two failures) · parallel-ok: no · depends: Step 17b
+**Step 17b2 — Main-street spines to bridges, the castle and an off-market cathedral.**  model: sonnet · parallel-ok: no · depends: Step 17b
+Goal: in both town strategies, every bridge and the citadel reach the main market along main streets named from the culture profile.
+Read: §6.5.7, FR-44, §6.5.1 (steps 3, 7, 9), §6.5.2 (step 4), §6.8 (interface, `western-european`), §13 (Spines)
+Files: packages/layers/src/shared/spines.ts (new), src/strategies/{organic-streets,organic-wards}.ts, src/culture/** (the `streets` field), test/spines.test.ts (new)
+Do:
+- add `streets` to `CultureProfile` and to `western-european` per §6.8
+- one shared `addSpines(g, …)` per §6.5.7, called in `organic.streets` after step 7 (crossings) and in `organic.wards` after the bridges and the gate→plaza walk, before the ward cuts
+- test per §13 Spines; count bridge and citadel spines over all seeds and fail on 0
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/spines.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts` passes (shared code: AGENTS.md step 5).
+Out of scope: wealth, markets, civic; new street edges.
+
+**Step 17c — Wealth and wealth-driven lots.**  model: sonnet (opus after two failures) · parallel-ok: no · depends: Step 17b2
 Goal: every town lot has a wealth value that sets its frontage width and storeys, with a clear centre-to-edge gradient.
 Read: §6.5.5, FR-41, FR-32, §6.5.1 (steps 8, 10), §6.5.2 (step 6), §8.2, §13 (Wealth, Shape, Performance)
 Files: packages/layers/src/shared/{lots,town,districts}.ts, src/strategies/{organic-streets,organic-wards}.ts, src/size/**, src/tuning.ts, test/wealth.test.ts (new)
@@ -1210,7 +1255,7 @@ Read: FR-82, §6.5.4–§6.5.6, §6.8, §7.1
 Files: packages/layers/README.md, spikes/M2/gallery/index.html
 Do:
 - `npm run gallery -w @burgwright/layers`
-- README: culture profiles (and how to add one), wealth, markets, civic buildings, `culture`/`capital`/`mint`
+- README: culture profiles (and how to add one), main-street spines, wealth, markets, civic buildings, `culture`/`capital`/`mint`
 - `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` on Node 22 and 26
 Done-check: the check exits 0 on both; the gallery lists all 11 presets.
 Out of scope: setting M2 done.
@@ -1280,6 +1325,11 @@ the orchestrator.
   rule fires below its population or without its precondition.
 - Islands: in river-town the island lies within `ISLAND_TOWN_REACH` of the frame centre in ≥ 80% of
   seeds, and a crossing uses an island in ≥ 50% of seeds.
+- Spines [Amendment 5] (20 seeds; town, river-town, walled-town, city, ward-town, ward-city): from
+  each bridge's far bridgehead and from the citadel's anchor, a path of `street`-class-or-wider
+  edges (plus the bridge) reaches the main market. The test counts bridge spines and citadel
+  spines over all seeds and fails if either count is 0. The ward-city sweep has at least one
+  street named "Bridge Street".
 
 **Performance** (median of 5 on the dev machine, Node 26; all [OVERRIDE IF NEEDED])
 - hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 20 s;

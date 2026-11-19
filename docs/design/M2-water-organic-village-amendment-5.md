@@ -11,7 +11,7 @@ open-questions-count: 0
 reissue-count: 3
 downstream-docs-count: 0
 ready-to-apply: true
-status: proposed
+status: folded
 ---
 
 # M2 amendment 5: main-street spines to bridges, the castle and an off-market cathedral
