@@ -965,14 +965,19 @@ Done-check: `node packages/layers/scripts/timings.ts` reports city median < 20 s
 Out of scope: changing shapes.
 
 **Step 14c — Fix the city s15 stall.**  model: sonnet · parallel-ok: no · depends: Step 14b
-Goal: `generate({ preset: "city", seed: "s15" })` finishes within the §13 city budget, and the 20-seed city sweep completes.
-Read: §13 (Performance), §9b
-Files: packages/layers/src/** (only where the stall is), packages/layers/test/city.test.ts (only to add a regression guard)
+Goal: `generate({ preset: "city", seed: "s15" })` finishes within the §13 city budget, and the 20-seed city sweep passes with the §13 Shape thresholds unchanged.
+Read: §13 (Performance, Shape), §9b
+Files: packages/layers/src/geom2/boolean.ts, packages/layers/test/geom2.test.ts, packages/layers/src/shared/{town,lots}.ts and src/strategies/organic-streets.ts (s15 shape only), DECISIONS.md
+State left by the first attempt (uncommitted in the tree; repro in `.test-build/prof/last.json`):
+- Cause: `polygon-clipping` loops forever in its sweep line on a tiny `difference` (3 lot pieces minus one 8-vertex operand on the 0.1 m grid). Two edges leave the shared vertex (18, 297.8) at near-parallel angles, forming a 0.2 m wedge. k=0 throws "Unable to find segment"; `tryOp`'s fine snaps (1e-4…0.05) then only change float noise on a 0.1 m grid and hang.
+- Fix in the tree: for on-grid inputs, `tryOp` skips the fine snaps, retries with a uniform sub-mm shift (`SHIFTS = [0, 1e-6, 1e-5]`), and only then uses the coarse snaps (`SNAPS` extended to 0.2, 0.5, 1). It comes with a geom2 regression test with a 20 s timeout. Rejected variants: dropping the fine snaps entirely broke ward-city s5 (INV-05), `toFixed` rounding hung town and wards, and a 0.5 snap gave an INV-L1 overlap on s15.
+- With the fix, town and wards pass at 20 seeds. City s15 fails "overall compactness 0.49" against the 0.5 per-seed city floor.
 Do:
-- find where s15 stalls (after Step 14b, 43e280d; 19 other city seeds finish in 35–47 s with three running at once). Likely candidates are 14b's changes: `differenceEach` skipping operands in shared/lots.ts, the convex fast paths in geom2/boolean.ts and buffer.ts, and the rCore yield 1.3 in organic-streets.ts
-- fix the cause, not the symptom (no seed special-cases). A per-call iteration guard that fails loudly, naming itself, is fine as a backstop
-Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/city.test.ts` passes within 15 min, and `node packages/layers/scripts/timings.ts` still reports a city median < 20 s.
-Out of scope: shapes, other presets.
+- check the regression test fails or hangs without the fix; keep `onGrid` cheap (only after k=0 fails) so the city median stays < 20 s
+- bring s15 overall compactness to ≥ 0.5 through generation (e.g. selection smoothing, suburb or shanty placement), not by changing thresholds, exempting seeds, or special-casing s15. If you can't without breaking other seeds, stop and report the measured values. The threshold decision is Alexey's
+- log the snap/shift policy in DECISIONS.md
+Done-check: 20-seed city.test.ts, town.test.ts and wards.test.ts pass (one blocking command at the end); `node packages/layers/scripts/timings.ts` reports city median < 20 s on a quiet machine.
+Out of scope: thresholds, other presets' shapes.
 
 **Step 15 — Regenerate gallery and write docs.**  model: haiku · parallel-ok: no · depends: Step 14b
 Goal: the gallery covers every preset and the layers package is documented.
