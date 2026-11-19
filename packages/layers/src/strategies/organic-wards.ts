@@ -26,6 +26,7 @@ import { nodeDistances } from "../shared/prune.ts";
 import { applyRoads, givenEntries, parseRoads } from "../shared/roads.ts";
 import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
+import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
 import { removeIsland } from "../shared/walls.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
@@ -46,6 +47,7 @@ export const organicWards: LayerStrategy = {
     return runStrategy(ctx, "organic.wards", (run) => {
       const p = ctx.layer.params as unknown as TownParams;
       if (p.farms === true) ctx.log.info("farms requested but fields are not generated (deferred)", { layer: ctx.layer.id, tag: "farms=requested" });
+      requireCulture(p.culture);
       const site = makeSite(ctx);
       const size = sizePlan(p.population, "town", { shanty: p.shanty === true });
       if (frameSide(size.builtDiameterM) > site.side * 1.25) throw new FeatureRefused("town", `population ${p.population} does not fit a ${site.side} m frame; use planSettlement to size the frame`);
@@ -339,7 +341,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius: env.rCore,
     growthRadius: env.rCore * (1 + SUBURB_ARM_RCORE) + 100, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7,
+    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
     wallRing, blockUse: wardOf,
   });
 }

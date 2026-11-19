@@ -23,6 +23,7 @@ import { CLASS_WIDTH } from "../shared/graph.ts";
 import { Obstacles } from "../shared/obstacles.ts";
 import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
+import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
 import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
@@ -39,6 +40,9 @@ export interface TownParams {
   farms?: boolean;
   approaches?: number;
   roads?: Json;
+  culture?: string;
+  capital?: boolean;
+  mint?: boolean;
 }
 
 export const TOWN_PARAMS = {
@@ -53,6 +57,9 @@ export const TOWN_PARAMS = {
   farms: { type: "boolean", optional: true, doc: "Fields requested: recorded only (FR-61)." },
   approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default 2 + 1 per river); ignored when roads is given." },
   roads: { type: "json", optional: true, doc: "[{ dir, class?, name? }] (≤ 8): approach roads fixed by the caller (dir in CityParams units; class highway | road | track)." },
+  culture: { type: "string", minLength: 1, maxLength: 64, optional: true, doc: 'Culture profile id (default "western-european"); unknown ids are refused (§6.8).' },
+  capital: { type: "boolean", optional: true, doc: "A capital (default false); carried, used by civic rules." },
+  mint: { type: "boolean", optional: true, doc: "A mint (default = capital); carried, used by civic rules." },
 } as const;
 
 export const organicStreets: LayerStrategy = {
@@ -64,6 +71,7 @@ export const organicStreets: LayerStrategy = {
     return runStrategy(ctx, "organic.streets", (run) => {
       const p = ctx.layer.params as unknown as TownParams;
       if (p.farms === true) ctx.log.info("farms requested but fields are not generated (deferred)", { layer: ctx.layer.id, tag: "farms=requested" });
+      requireCulture(p.culture);
       const site = makeSite(ctx);
       const size = sizePlan(p.population, "town", { shanty: p.shanty === true });
       if (frameSide(size.builtDiameterM) > site.side * 1.25) throw new FeatureRefused("town", `population ${p.population} does not fit a ${site.side} m frame; use planSettlement to size the frame`);
@@ -337,7 +345,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   return finishTown(ctx, site, g, {
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7,
+    shanty: p.shanty === true, port: p.port === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
   });
 }
 

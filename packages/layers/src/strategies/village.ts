@@ -33,6 +33,7 @@ import { insideOut, pruneStreets } from "../shared/prune.ts";
 import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
+import { requireCulture } from "../culture/index.ts";
 import { LOT_DIMS, VILLAGE_CHURCH_POPULATION } from "../tuning.ts";
 
 export type VillageForm = "hamlet" | "street" | "cluster" | "green" | "scattered";
@@ -43,9 +44,11 @@ interface Params {
   farms?: boolean;
   approaches?: number;
   roads?: Json;
+  culture?: string;
+  capital?: boolean;
+  mint?: boolean;
 }
 
-const CHURCH_NAMES = ["St Mary", "St Andrew", "St Michael", "All Saints", "St Peter", "St Lawrence", "Holy Trinity", "St Giles", "St Margaret", "St John"];
 const ROAD_NAMES = ["Town Street", "Main Street", "Church Lane", "Mill Lane", "Green Lane", "Back Lane", "Long Lane", "Watery Lane", "Moor Lane", "Holloway"];
 
 export const villageForms: LayerStrategy = {
@@ -58,11 +61,15 @@ export const villageForms: LayerStrategy = {
     farms: { type: "boolean", optional: true, doc: "Fields requested: recorded only (fields are a later milestone, FR-61)." },
     approaches: { type: "number", integer: true, min: 1, max: 6, optional: true, doc: "Roads arriving from the frame edges (default by form, +1 per river); ignored when roads is given." },
     roads: { type: "json", optional: true, doc: "[{ dir, class?, name? }] (≤ 8): approach roads fixed by the caller (dir in CityParams units; class highway | road | track)." },
+    culture: { type: "string", minLength: 1, maxLength: 64, optional: true, doc: 'Culture profile id (default "western-european"); unknown ids are refused (§6.8).' },
+    capital: { type: "boolean", optional: true, doc: "A capital (default false); carried, used by civic rules." },
+    mint: { type: "boolean", optional: true, doc: "A mint (default = capital); carried, used by civic rules." },
   },
   generate(ctx) {
     return runStrategy(ctx, "village.forms", (run) => {
       const p = ctx.layer.params as unknown as Params;
       if (p.farms === true) ctx.log.info("farms requested but fields are not generated (deferred)", { layer: ctx.layer.id, tag: "farms=requested" });
+      requireCulture(p.culture);
       const site = makeSite(ctx);
       const size = sizePlan(p.population, "village");
       if (frameSide(size.builtDiameterM) > site.side * 1.25) {
@@ -139,6 +146,7 @@ interface Built {
 function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageForm, attempt: number): LayerOutput | AttemptFailure {
   const rng = (...path: (string | number)[]): Rng => ctx.rng("village", attempt, ...path);
   const size = sizePlan(p.population, "village");
+  const worship = requireCulture(p.culture).worship.village;
   const church = form !== "hamlet" && p.population >= VILLAGE_CHURCH_POPULATION;
   const want = size.farm + size.residential + (church ? 1 : 0);
   const rivers = site.water.bodies.filter((w) => w.type === "river").length;
@@ -258,8 +266,8 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   if (church && churchFoot !== null) {
     const lotId = a.lotId.get(chosen.indexOf(churchLot))!;
     landmarks.push({
-      id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: "church", protected: true,
-      name: `${nameRng.pick(CHURCH_NAMES)}'s Church`, at: qVec(areaCentroid(churchFoot)), footprint: churchFoot, lot: lotId, tags: { rank: "parish" },
+      id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: worship.type, protected: true,
+      name: nameRng.pick(worship.names), at: qVec(areaCentroid(churchFoot)), footprint: churchFoot, lot: lotId, tags: { rank: "parish" },
     });
   }
   const wellAt = findDry(site, b.focus, g, b.green?.pond != null ? [b.green.pond] : []);

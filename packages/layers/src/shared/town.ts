@@ -17,6 +17,7 @@ import { LOT_DIMS, PARISH_POPULATION, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBUR
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
+import type { CultureProfile } from "../culture/index.ts";
 import { addExtraBridges } from "./crossings.ts";
 import { districtsFromLots } from "./districts.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
@@ -38,6 +39,8 @@ export interface TownPlan {
   marketNode: number;
   plaza: Polygon | null;
   temple: { poly: Polygon; type: "church" | "cathedral" } | null;
+  /** The culture profile landmark types and names come from (§6.8). */
+  culture: CultureProfile;
   citadel: { poly: Polygon; inside: boolean } | null;
   coreRadius: number;
   /** Beyond this distance from the market, highways carry no lots (only the shantytown). */
@@ -62,8 +65,6 @@ export interface TownPlan {
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
   "Silver Street", "Sheep Street", "Tanners Row", "Fish Row", "Water Lane", "Friar Lane", "Pudding Lane", "Cheapside", "Shambles", "Goose Lane",
   "Cornhill", "Pepper Lane", "Smith Street", "Wool Street", "Gold Street", "Horse Fair", "Hay Lane", "Priory Lane", "Kings Street", "Queen Street"];
-const PARISH_NAMES = ["St Mary", "St Peter", "St Paul", "St Michael", "St Nicholas", "St Martin", "St Giles", "St Andrew", "All Saints", "St Laurence",
-  "St Botolph", "St Clement", "St Helen", "St Margaret", "St John", "Holy Cross", "St Swithin", "St Olave", "St Mildred", "St Bride"];
 
 export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: TownPlan): LayerOutput | AttemptFailure {
   const rng = plan.rng;
@@ -317,7 +318,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const keep = new Set(special.map((s) => s.block));
   const a = assemble(ctx.ids, ctx.layer.id, g, allBlocks, lotsOut, (l, i) => {
     const sp = specialLot.get(i);
-    if (sp === "plaza") return { use: "open", density: 0, name: "Market Place" };
+    if (sp === "plaza") return { use: "open", density: 0, name: plan.culture.names.market };
     if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1 };
     if (l.kind === "yard") return { use: "yard", density: 0 };
     if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1" } };
@@ -335,7 +336,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   for (const e of a.edges) {
     const ge = graphOf.get(e.id)!;
     if (ge.name !== undefined) { e.name = ge.name; continue; }
-    if (ge.role === "plaza") { e.name = "Market Place"; continue; }
+    if (ge.role === "plaza") { e.name = plan.culture.names.market; continue; }
     if (ge.crossing !== undefined) { if (ge.crossing.type === "bridge") e.name = `${pool[0]!.split(" ")[0]} Bridge`; continue; }
     if (ge.route !== undefined) {
       if (!byRoute.has(ge.route)) byRoute.set(ge.route, pool[pi++ % pool.length]!);
@@ -348,20 +349,21 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   for (const s of special) {
     const lotIdx = [...specialLot].find(([, k]) => k === s.kind)?.[0];
     const lotId = lotIdx !== undefined ? a.lotId.get(lotIdx)! : null;
-    if (s.kind === "plaza") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: "Market Cross", at: qVec(areaCentroid(plan.plaza!)), lot: lotId });
+    if (s.kind === "plaza") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: plan.culture.names.marketCross, at: qVec(areaCentroid(plan.plaza!)), lot: lotId });
     if (s.kind === "temple") {
       const t = plan.temple!;
+      const w = t.type === "cathedral" ? plan.culture.worship.major : plan.culture.worship.principal;
       const fp = shrinkRect(t.poly, 3);
-      landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: t.type, protected: true, name: t.type === "cathedral" ? "Cathedral Church of St Mary" : `${nameRng.pick(PARISH_NAMES)}'s Church`, at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish" } });
+      landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: w.type, protected: true, name: t.type === "cathedral" ? w.names[0]! : nameRng.pick(w.names), at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish" } });
     }
-    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: "The Castle", at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null });
+    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null });
   }
-  const parishNames = nameRng.shuffle(PARISH_NAMES);
+  const parishNames = nameRng.shuffle(plan.culture.worship.minor.names);
   let pn = 0;
   allLots.forEach((l, i) => {
     if (lotUse.get(l) !== "religious") return;
     const fp = parishFoot.get(l);
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "church", protected: true, name: `${parishNames[pn++ % parishNames.length]}'s Church`, at: qVec(areaCentroid(fp ?? l.poly)), ...(fp !== undefined ? { footprint: fp } : {}), lot: a.lotId.get(i)!, tags: { rank: "parish" } });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: plan.culture.worship.minor.type, protected: true, name: parishNames[pn++ % parishNames.length]!, at: qVec(areaCentroid(fp ?? l.poly)), ...(fp !== undefined ? { footprint: fp } : {}), lot: a.lotId.get(i)!, tags: { rank: "parish" } });
   });
   // Walls and gates.
   const wallEnts: Wall[] = [];

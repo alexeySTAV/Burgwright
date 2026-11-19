@@ -16,6 +16,8 @@ import { LOT_INVARIANTS } from "./shared/invariants.ts";
 export { setLayersClock } from "./robust.ts";
 export type { WaterSpec } from "./water/spec.ts";
 export type { TerrainInput } from "./water/terrain-input.ts";
+export { cultureProfile, cultureIds } from "./culture/index.ts";
+export type { CultureProfile } from "./culture/index.ts";
 export { planSettlement } from "./planner/plan.ts";
 export { planFromCityParams } from "./planner/cityparams.ts";
 export type { CityParamsV1 } from "./planner/cityparams.ts";

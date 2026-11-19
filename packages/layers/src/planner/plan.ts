@@ -3,6 +3,7 @@
 //
 // planSettlement (M2 FR-70, §7.1): a SettlementRequest → GenerateInput (preset, frame, layer params).
 // Input is untrusted (§9d): every field is checked, bounded, and refused with invalid-params naming it.
+import { cultureIds, cultureProfile } from "../culture/index.ts";
 import type { GenerateInput, Json, Refusal } from "@burgwright/core";
 import { ORGANIC_MAX_POPULATION, VILLAGE_MAX_POPULATION } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
@@ -33,12 +34,18 @@ export interface SettlementRequest {
   /** External terrain (FR-85): a height grid or slope hints. */
   terrain?: TerrainInput;
   era?: { from: number; to?: number };
+  /** Culture profile id (default "western-european"; §6.8). */
+  culture?: string;
+  /** A capital (default false); carried to the layer. */
+  capital?: boolean;
+  /** A mint (default = capital); carried to the layer. */
+  mint?: boolean;
 }
 
 export type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms", "approaches", "roads", "terrain", "era"];
+const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms", "approaches", "roads", "terrain", "era", "culture", "capital", "mint"];
 const BOOLS = ["citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms"] as const;
 
 export function planSettlement(req: SettlementRequest): PlanResult {
@@ -60,6 +67,9 @@ export function planSettlement(req: SettlementRequest): PlanResult {
   const walls = r["walls"] ?? "none";
   if (!["none", "wall", "auto"].includes(walls as string)) bad("walls", 'must be "none", "wall" or "auto"');
   for (const b of BOOLS) if (r[b] !== undefined && typeof r[b] !== "boolean") bad(b, `${b} must be a boolean`);
+  const cu = r["culture"];
+  if (cu !== undefined && (typeof cu !== "string" || cultureProfile(cu) === undefined)) bad("culture", `unknown culture; known: ${cultureIds().join(", ")}`);
+  for (const b of ["capital", "mint"]) if (r[b] !== undefined && typeof r[b] !== "boolean") bad(b, `${b} must be a boolean`);
   const ap = r["approaches"];
   if (ap !== undefined && (typeof ap !== "number" || !Number.isSafeInteger(ap) || ap < 1 || ap > 6)) bad("approaches", "approaches must be an integer in 1..6");
   const era = r["era"];
@@ -107,6 +117,9 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     layer["farms"] = true;
     notes.push("farms: recorded only — fields and farmland are not generated yet (deferred, FR-61)");
   }
+  if (typeof cu === "string") layer["culture"] = cu;
+  if (r["capital"] !== undefined) layer["capital"] = r["capital"] as boolean;
+  if ((r["mint"] ?? r["capital"]) !== undefined) layer["mint"] = (r["mint"] ?? r["capital"]) as boolean;
   let preset: string;
   let layerId: string;
   if (isVillage) {

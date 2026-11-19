@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M2 Step 17a: culture profiles. western-european reproduces the pre-profile output byte-for-byte
+// (hashes recorded before the refactor, seed s1); an unknown culture is refused naming the known ones.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { generate } from "@burgwright/core";
+import { fullRegistries } from "./helpers.ts";
+import { M2_PRESETS } from "../src/presets.ts";
+import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
+
+const BEFORE: Record<string, string> = {
+  "m2-smoke": "2073d7113a6208a3",
+  "hamlet": "5fff87afd7ba79c2",
+  "village": "f9bae329ab453dc7",
+  "river-village": "ef65063fb96eb62f",
+  "town": "54bef3d8a3ccb504",
+  "walled-town": "065b095537752afa",
+  "river-town": "1f39900b411f454f",
+  "confluence-town": "94e58b3503a9ae39",
+  "port-town": "1377a5a0e98e7939",
+  "city": "b1217f692fa40cb9",
+  "ward-town": "732bf7f5f5aabc07",
+  "ward-city": "9a1bcbef1bc8b084",
+};
+
+const hash = (preset: string, params?: object): string => {
+  const r = generate({ preset, seed: "s1", ...(params !== undefined ? { params: params as never } : {}) }, { registries: fullRegistries() });
+  assert.equal(r.ok, true, preset);
+  return r.ok ? createHash("sha256").update(JSON.stringify(r.model)).digest("hex").slice(0, 16) : "";
+};
+
+test("every preset's output hash is unchanged by the culture refactor", () => {
+  assert.deepEqual(M2_PRESETS.map((p) => p.id).sort(), Object.keys(BEFORE).sort());
+  for (const p of M2_PRESETS) assert.equal(hash(p.id), BEFORE[p.id], p.id);
+});
+
+test("naming culture explicitly equals the default; landmarks of each kind are exercised", () => {
+  const lm = (params?: object): string => {
+    const g = generate({ preset: "town", seed: "s1", ...(params !== undefined ? { params: params as never } : {}) }, { registries: fullRegistries() });
+    assert.ok(g.ok);
+    return g.ok ? JSON.stringify(g.model.landmarks) : "";
+  };
+  // The explicit id is echoed in the layer params, but landmarks (types, names, places) are identical.
+  assert.equal(lm({ town: { population: 4000, walls: "none", culture: "western-european" } }), lm({ town: { population: 4000, walls: "none" } }));
+  const r = generate({ preset: "city", seed: "s1" }, { registries: fullRegistries() });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  const types = new Set(Object.values(r.model.landmarks).map((l) => l.type));
+  for (const t of ["market", "church", "cathedral"]) assert.ok(types.has(t), `landmark ${t} exercised`);
+});
+
+test("registry: sorted ids, lookup, unknown refused with the known ids", () => {
+  assert.deepEqual(cultureIds(), [...cultureIds()].sort());
+  assert.equal(cultureProfile("western-european")?.worship.village.type, "church");
+  assert.equal(cultureProfile("nope"), undefined);
+  for (const [preset, layer] of [["village", "village"], ["town", "town"], ["ward-town", "town"]] as const) {
+    const r = generate({ preset, seed: "s1", params: { [layer]: { population: preset === "village" ? 300 : 4000, culture: "nope" } } }, { registries: fullRegistries() });
+    assert.equal(r.ok, false, preset);
+    assert.match(JSON.stringify(!r.ok && r.refusals), /invalid-params.*nope.*western-european/, preset);
+  }
+});
+
+test("planner routes culture, capital and mint; mint defaults to capital; unknown culture refused", () => {
+  const ok = planSettlement({ seed: "x", population: 4000, culture: "western-european", capital: true });
+  assert.ok(ok.ok);
+  if (ok.ok) assert.deepEqual([ok.input.params!["town"]!["culture" as never], ok.input.params!["town"]!["capital" as never], ok.input.params!["town"]!["mint" as never]], ["western-european", true, true]);
+  const v = planSettlement({ seed: "x", population: 300, capital: true, mint: false });
+  assert.ok(v.ok);
+  if (v.ok) assert.deepEqual([v.input.params!["village"]!["capital" as never], v.input.params!["village"]!["mint" as never]], [true, false]);
+  const bad = planSettlement({ seed: "x", population: 4000, culture: "nope" });
+  assert.equal(bad.ok, false);
+  assert.match(JSON.stringify(!bad.ok && bad.refusals), /invalid-params.*western-european/);
+});
