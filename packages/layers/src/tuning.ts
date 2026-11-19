@@ -75,3 +75,9 @@ export const SHANTY_HOUSEHOLDS_PER_LOT = 1;
 /** Kept town lots need at least this many kept neighbours within 50 m, else they are dropped as comb tips
  *  or strays (amendment 1: compact cores). Invariant: raising it tightens the outline, lowers lot yield. */
 export const SPARSE_NEIGHBOURS = 10;
+
+/** The first island is placed at the eligible reach nearest the frame centre if within this share of
+ *  the frame side of it (§6.2 step 5). */
+export const ISLAND_TOWN_REACH = 0.15;
+/** A crossing via an island wins when its wider span is at most this × the narrowest plain site (§6.4). */
+export const ISLAND_SPAN_SLACK = 1.2;

@@ -5,6 +5,7 @@
 // confluences and islands), a harbour basin, and a coarse height map consistent with them. Each
 // feature is placed with up to MAX_ATTEMPTS deterministic attempts (attempt index in the stream
 // path); a feature that cannot be placed refuses the strategy, naming it.
+import { ISLAND_TOWN_REACH } from "../tuning.ts";
 import type { Json, LayerContext, LayerStrategy, Rng, Terrain, WaterBody } from "@burgwright/core";
 import {
   dist, distPolylineRing, isCCW, lineRectParams, pointInPolygon, pointStrictlyInPolygon, polylineIntersectsPolygonInterior,
@@ -399,7 +400,13 @@ function placeRiver(
       if (w >= 30 && s > 4 * w && total - s > 4 * w) cands.push(s);
     }
     const lenses: Polygon[] = [];
-    for (const s of rng.shuffle(cands)) {
+    // The first island goes to the eligible reach nearest the frame centre, if within ISLAND_TOWN_REACH.
+    const ctr: Vec = [(f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2];
+    const dc = (s: number): number => dist(pointAt(cl, s, cum).pt, ctr);
+    const order = rng.shuffle(cands);
+    const nearest = cands.reduce<number | null>((b, s) => (b === null || dc(s) < dc(b) - 1e-9 ? s : b), null);
+    if (nearest !== null && dc(nearest) <= ISLAND_TOWN_REACH * (f.maxX - f.minX)) order.unshift(nearest);
+    for (const s of order) {
       if (lenses.length >= rs.islands) break;
       const { pt, dir } = pointAt(cl, s, cum);
       const w = W * (0.6 + (endF - 0.6) * (s / total));

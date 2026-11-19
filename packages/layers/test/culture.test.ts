@@ -11,6 +11,7 @@ import { fullRegistries } from "./helpers.ts";
 import { M2_PRESETS } from "../src/presets.ts";
 import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 
+// river-town re-pinned in 17b (island moved into the town, island bridges).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
@@ -18,7 +19,7 @@ const BEFORE: Record<string, string> = {
   "river-village": "ef65063fb96eb62f",
   "town": "54bef3d8a3ccb504",
   "walled-town": "065b095537752afa",
-  "river-town": "1f39900b411f454f",
+  "river-town": "ca72fdd684fed9a6",
   "confluence-town": "94e58b3503a9ae39",
   "port-town": "1377a5a0e98e7939",
   "city": "b1217f692fa40cb9",

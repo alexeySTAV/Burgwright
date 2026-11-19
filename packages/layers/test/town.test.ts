@@ -49,3 +49,28 @@ for (const [preset, check] of TOWN_CHECKS) {
     assert.ok(median(rec.overall) >= OVERALL_MEDIAN_MIN, `median overall compactness ${median(rec.overall).toFixed(2)}`);
   });
 }
+
+test(`river-town × ${SEEDS.length} seeds: the island sits in the town's reach and a bridge steps on it`, () => {
+  let near = 0, via = 0;
+  for (const seed of SEEDS) {
+    const m = gen("river-town", seed);
+    const holes = Object.values(m.water).flatMap((w) => w.area.flatMap((p) => p.holes ?? []));
+    assert.ok(holes.length >= 1, "an island exists");
+    const f = m.frame;
+    const c = [(f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2];
+    const side = f.maxX - f.minX;
+    const d = Math.min(...holes.map((h) => {
+      const x = h.reduce((s, v) => s + v[0], 0) / h.length, y = h.reduce((s, v) => s + v[1], 0) / h.length;
+      return Math.hypot(x - c[0]!, y - c[1]!);
+    }));
+    if (d <= 0.15 * side) near++;
+    // A crossing via an island: a junction node with exactly two bridge edges.
+    const bridges = Object.values(m.streetEdges).filter((e) => e.crossing?.type === "bridge");
+    const count = new Map<string, number>();
+    for (const e of bridges) for (const n of [e.from, e.to]) count.set(String(n), (count.get(String(n)) ?? 0) + 1);
+    const junctions = [...count].filter(([n, k]) => k === 2 && m.streetNodes[n as never]?.type === "junction");
+    if (junctions.length > 0) via++;
+  }
+  assert.ok(near >= Math.ceil(0.8 * SEEDS.length), `island in reach in ${near}/${SEEDS.length}`);
+  assert.ok(via >= Math.ceil(0.5 * SEEDS.length), `crossing via island in ${via}/${SEEDS.length}`);
+});
