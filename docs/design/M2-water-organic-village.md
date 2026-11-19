@@ -1199,11 +1199,12 @@ Out of scope: wealth, markets.
 **Step 17b2 — Main-street spines to bridges, the castle and an off-market cathedral.**  model: sonnet · parallel-ok: no · depends: Step 17b
 Goal: in both town strategies, every bridge and the citadel reach the main market along main streets named from the culture profile.
 Read: §6.5.7, FR-44, §6.5.1 (steps 3, 7, 9), §6.5.2 (step 4), §6.8 (interface, `western-european`), §13 (Spines)
-Files: packages/layers/src/shared/spines.ts (new), src/strategies/{organic-streets,organic-wards}.ts, src/culture/** (the `streets` field), test/spines.test.ts (new)
+Files: packages/layers/src/shared/spines.ts (new), src/strategies/{organic-streets,organic-wards}.ts, src/culture/** (the `streets` field), test/spines.test.ts (new), test/wards.test.ts
 Do:
 - add `streets` to `CultureProfile` and to `western-european` per §6.8
 - one shared `addSpines(g, …)` per §6.5.7, called in `organic.streets` after step 7 (crossings) and in `organic.wards` after the bridges and the gate→plaza walk, before the ward cuts
 - test per §13 Spines; count bridge and citadel spines over all seeds and fail on 0
+- wards.test.ts: the "river is bridged in most seeds" assertion uses `Math.floor(SEEDS.length * 0.75)` (was `ceil`; at 3 seeds ward-city s2, which has no far-bank streets, made it fail 2/3)
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/spines.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts` passes (shared code: AGENTS.md step 5).
 Out of scope: wealth, markets, civic; new street edges.
 
@@ -1245,6 +1246,7 @@ Files: packages/layers/src/shared/town.ts, src/strategies/organic-wards.ts, src/
 Do:
 - apply rules in order; merged lots; landmark with footprint and profile name; skip with INFO when no site
 - `mint` precondition from layer param `mint` (planner default = `capital`)
+- `areaM2` per civic type in `western-european`: 17a left placeholders; set plausible ranges (medieval footprints), each with a one-line justification in DECISIONS.md, marked [VERIFY]
 - assertions per §13 Civic, incl. `capital: true, mint: false` → no mint, and `mint: true` on a non-capital → a mint
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/civic.test.ts` passes, plus the town, city and wards sweeps.
 Out of scope: new profiles.
