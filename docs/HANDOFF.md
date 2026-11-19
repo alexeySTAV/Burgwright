@@ -1,34 +1,32 @@
-# Handoff — 2026-11-19
+# Handoff — 2026-11-20
 
 Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-progress.md`.
 
 ## Where things stand
-- **M1** (headless core): `done`, amendments 1–4 folded in. Node 22 + 26 green.
-- **M2** (water, towns, villages): Steps 1–11 committed. Amendment 1 (Alexey's CP-M2a review:
-  compact towns, ring walls, irregular villages, external roads/terrain) is folded into the doc.
-  ~36 files of **uncommitted, unverified WIP** from the paused milestone agent sit in the tree
-  (amendment-1 fixes plus early parts of steps 12–14). That agent (`af6b3a6d`) is retired —
-  never resume it.
-- **Process**: AGD revision installed (`CLAUDE.md`, `AGENTS.md`, `.claude/agents/step-implementer.md`,
-  `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`). One fresh `step-implementer` per step card; state lives in
-  git + `docs/design/<Mx>-progress.md`.
+- **M1**: `done`.
+- **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
+  80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
+- **Running at handoff:** card 16a (ward-city bridges to nowhere), on a fresh Sonnet agent.
+  If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
-Dispatch M2 §10 cards in order, each to a fresh `step-implementer`, the card verbatim plus the
-doc and progress paths: **11b-0** (baseline commit of the WIP) → 11b-1 towns → 11b-2 villages →
-11b-3 inputs → 12 wards → 13 CityParams → 14a rebind → 14b city perf → 15 gallery + docs (haiku)
-→ **CP-M2b** (Alexey reviews the gallery; then set M2 `done`).
-All cards are Sonnet except 15 (Haiku); escalate a card to Opus only after two Sonnet failures.
+Dispatch §10 cards 17a → 17b → 17c → 17d → 17e → 17f → 17g, each verbatim to a fresh
+`step-implementer` (Sonnet; 17g Haiku; 17c to Opus after two Sonnet failures). Then the CP-M2b
+re-review with Alexey (regenerated gallery), then set M2 `done`.
 
-After the first card: `python3 -I tools/usage_report.py ~/.claude/projects/-home-alexey-probe-Burgwright/<session>/subagents/agent-<id>.jsonl`
-— confirm Sonnet and context per turn well under 150k.
+## Rules learned this round
+- The orchestrator doesn't debug: a failure that needs diagnosis becomes a fix card in §10.
+- A 20-seed `npm test` takes > 2 h on this machine: run layers test files one by one (`xargs -P3`),
+  logs in `.test-build/orch/`.
+- City timing is judged on the quiet-machine figure (14b: 16.9 s), per Alexey.
+- Skill lessons go in `docs/skill-revision-notes.md`.
 
 ## Pending for Alexey
-- CP-M2b gallery review (after card 15).
-- Later, FMG side: CityParams v2 (road bearings, river flow direction) — not needed for M2.
+- CP-M2b re-review after 17g.
+- Roadmap OQ-7 (population across era layers) — decide in the M3 doc.
+- FMG side later: CityParams v2 (road bearings, river flow, culture, capital, mint).
 - No unattended resumes across usage windows unless he asks.
 
 ## Useful paths
 - Node 22: `~/.cache/burgwright-node22/node-v22.23.5-linux-x64/bin`
 - Gallery: `spikes/M2/gallery/index.html` (`npm run gallery -w @burgwright/layers`)
-- Evidence bundle from the token analysis: `~/token-usage-evidence/`
