@@ -139,3 +139,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Cause: bridges were made between any two street nodes with >=1 edge; the dead-end pruning in finishTown (pruneStreets) then ate the far-bank streets, leaving the bridge in open land. Fix (organic-wards.ts only, no shared code): prefer bridge ends that are junctions (>=2 edges), fall back to one-edge ends only if the river is otherwise unbridged, and mark the street edges at each bridgehead role "crossing" so the pruning keeps them.
 - Test: every bridge end has another street edge or is a frameEdge. "River is bridged" is now >=75% of seeds: ward-city s2 has no far-bank streets at all (town on one bank), so it has no bridge by design ("don't build that bridge").
 - Caveat: a bridgehead may be a one-edge stub; lots beyond are not forced. Bridgehead edges lose the later "main street" upgrade. Gallery not regenerated.
+
+## 16c — Bridge-end streets can still become main streets — done — 77163c2
+- done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts (Node 22) → 2 pass, 0 fail; ward-city shape core med 0.90 min 0.78.
+- Fix: organic-wards.ts main-street walk now also upgrades edges with role crossing and no crossing field (the bridgehead edges 16a retagged) to street/6 m/role main; bridge edges untouched.
+- Test caveat: the model has no route field, so "main street over a bridge" is approximated: a bridge with a non-lane/path, non-crossing edge at one end must have one at the other; count of such bridges must be >0 (it is). Not checked that the test fails without the fix.
+- Gallery not regenerated.
