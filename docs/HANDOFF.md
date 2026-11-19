@@ -6,11 +6,11 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Running:** card 17f2 (perf; Sonnet attempt 1; Opus allowed after two Sonnet failures, one-time). 17f done (6779a23).
+- **Running:** card 17f3 (re-plot geometry; 17f2 found re-plot = 18.9 s of ~40 s city). Perf Opus exception applies after two Sonnet failures. City target loosening = Alexey.
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
-Dispatch §10 cards 17a → 17b → 17b2 → 17c3 → 17d → 17e → 17f → 17f2 (perf) → 17g, each verbatim to a fresh
+Dispatch §10 cards 17a → 17b → 17b2 → 17c3 → 17d → 17e → 17f → 17f2 → 17f3 (perf) → 17g, each verbatim to a fresh
 `step-implementer` (Sonnet; 17g Haiku; 17c to Opus after two Sonnet failures). Then the CP-M2b
 re-review with Alexey (regenerated gallery), then set M2 `done`.
 
