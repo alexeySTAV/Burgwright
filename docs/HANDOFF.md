@@ -6,11 +6,11 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Running:** card 17d (17c3 done). Open with Alexey: city timing 46 s vs 20 s target. CP-M2b: check river-town s6 far-bank bridge.
+- **Running:** card 17d (17c3 done). City timing 46 s → card 17f2; if unfixable Alexey loosens target for cities only. CP-M2b: check river-town s6 far-bank bridge.
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
-Dispatch §10 cards 17a → 17b → 17b2 → 17c3 → 17d → 17e → 17f → 17g, each verbatim to a fresh
+Dispatch §10 cards 17a → 17b → 17b2 → 17c3 → 17d → 17e → 17f → 17f2 (perf) → 17g, each verbatim to a fresh
 `step-implementer` (Sonnet; 17g Haiku; 17c to Opus after two Sonnet failures). Then the CP-M2b
 re-review with Alexey (regenerated gallery), then set M2 `done`.
 
