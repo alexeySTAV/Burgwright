@@ -201,3 +201,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - FR-21: sweep.ts `lotAccuracy` counts town residential lots as frontage per zone / zone mean LOT_DIMS width (zone from district use, shanty from tag); wealth.test measures frontage with `frontageOf` (was min-bbox width, which understated it). culture.test re-pinned (all organic town/city presets).
 - Margin note: top/bottom decile frontage ratio is 1.5-1.9 per seed (threshold 1.5), limited by short runs; thin.
 - Open: 1. timing 46 s vs 20 s target persists on an idle machine; recommend Alexey decide whether to relax it or schedule a perf card. Blocks nothing.
+
+## 17d — Merchant and courtyard houses — done — fb13687
+- done-check (Node 22): core tests (70) pass incl. derive.test.ts; `BURGWRIGHT_SWEEP_SEEDS=20 wealth.test.ts` 5/5 pass. Extra: village.test + water.test at 20 seeds: 20/20 pass (no 17c3 regressions).
+- DeriveInput gains `wealth?`; deriveBuildings reads lot tag `wealth`. rules.ts mirrors WEALTH_MERCHANT 0.7 (comment names layers/tuning.ts). Rich = wealth ≥ 0.7, width ≥ 12, residential/commercial; unchanged otherwise.
+- Courtyard needs area ≥ 600 m², depth ≥ 26 and rng.chance(0.5); 4 ranges, court depth sized so share ≥ 25% (5% slack); tries up to 5 narrower/inset enclosures, else falls back to merchant house (front range + rear warehouse (use "warehouse") or wing).
+- Test: derive.test random-lot property (≥3 courtyards of 3000 lots, rare because lots are skewed/narrow); wealth.test city: ≥1 merchant and ≥1 courtyard house over 20 seeds. Courtyard detection = 4 footprints.
+- Decisions: none needing DECISIONS.md. New building use value "warehouse" appears in footprints.
