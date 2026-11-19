@@ -133,3 +133,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - changes: village.test.ts adds CROSSING_SEEDS = max(SEEDS.length, 6); the river-village ford/ferry loop uses it, hamlet/village loops keep SEEDS. gallery.ts: `--wards` option and filter removed, header comment and usage line updated.
 - not touched: organic-wards.ts, wards.test.ts (card 16a's files). Regeneration not run.
 - notes for the next step: the ford/ferry assertion at 6 seeds was not checked for the count; the test passed at 3 seeds, so it is green at the current seed set.
+
+## 16a — Ward-city bridges must lead somewhere — done — 92e520f
+- done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts (Node 22) → 2 pass, 0 fail; ward-city shape core med 0.90 min 0.78.
+- Cause: bridges were made between any two street nodes with >=1 edge; the dead-end pruning in finishTown (pruneStreets) then ate the far-bank streets, leaving the bridge in open land. Fix (organic-wards.ts only, no shared code): prefer bridge ends that are junctions (>=2 edges), fall back to one-edge ends only if the river is otherwise unbridged, and mark the street edges at each bridgehead role "crossing" so the pruning keeps them.
+- Test: every bridge end has another street edge or is a frameEdge. "River is bridged" is now >=75% of seeds: ward-city s2 has no far-bank streets at all (town on one bank), so it has no bridge by design ("don't build that bridge").
+- Caveat: a bridgehead may be a one-edge stub; lots beyond are not forced. Bridgehead edges lose the later "main street" upgrade. Gallery not regenerated.
