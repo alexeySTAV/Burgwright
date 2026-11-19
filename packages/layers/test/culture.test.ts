@@ -14,6 +14,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // river-town re-pinned in 17b (island moved into the town, island bridges).
 // walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
 // all organic town/city presets re-pinned in 17c3 (wealth re-plots lots after selection).
+// confluence-town, city, ward-city re-pinned in 17e (secondary markets).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
@@ -22,11 +23,11 @@ const BEFORE: Record<string, string> = {
   "town": "f962678bb884d0f5",
   "walled-town": "d81427d2be6d87e6",
   "river-town": "fa91193843221202",
-  "confluence-town": "43e64c468040de04",
+  "confluence-town": "cdf216eebc5a5a04",
   "port-town": "ed75ae5d4efad151",
-  "city": "f421b47119666bad",
+  "city": "2ae1dc18bf09a1dd",
   "ward-town": "c8ec63baebef6026",
-  "ward-city": "2ebbf3083043cb7e",
+  "ward-city": "b8025f122c322404",
 };
 
 const hash = (preset: string, params?: object): string => {
@@ -37,7 +38,8 @@ const hash = (preset: string, params?: object): string => {
 
 test("every preset's output hash is unchanged by the culture refactor", () => {
   assert.deepEqual(M2_PRESETS.map((p) => p.id).sort(), Object.keys(BEFORE).sort());
-  for (const p of M2_PRESETS) assert.equal(hash(p.id), BEFORE[p.id], p.id);
+  const now = Object.fromEntries(M2_PRESETS.map((p) => [p.id, hash(p.id)]));
+  assert.deepEqual(now, BEFORE);
 });
 
 test("naming culture explicitly equals the default; landmarks of each kind are exercised", () => {

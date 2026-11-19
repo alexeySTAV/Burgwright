@@ -87,3 +87,11 @@ export const ISLAND_SPAN_SLACK = 1.2;
 export const WEALTH_BONUS = { market: 0.2, street: 0.15, waterfront: 0.1 } as const;
 /** Merchant-class threshold (§8.2): roughly the top 15–25% of core lots. [VERIFY] */
 export const WEALTH_MERCHANT = 0.7;
+
+/** One extra market per this many people (§6.5.4, FR-35): a pre-industrial market served ~10–15k. [VERIFY] */
+export const MARKET_EXTRA_POPULATION = 12_000;
+/** Markets keep this far apart (m), the main market included; a fish market lies within MARKET_WATER_REACH of water. */
+export const MARKET_SPACING = 250;
+export const MARKET_WATER_REACH = 150;
+/** A secondary market's merged lot area (m²). */
+export const MARKET_AREA: readonly [number, number] = [600, 1500];

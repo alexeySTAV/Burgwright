@@ -13,8 +13,10 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
 import { replot } from "./replot.ts";
+import { placeMarkets } from "./markets.ts";
+import type { MarketPlacement } from "./markets.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -337,6 +339,37 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     lotUse.set(l, "commercial");
     slots--;
   }
+  // Secondary markets (§6.5.4): typed open lots at the waterfront and at the gates / approach entries.
+  const marketLot = new Map<LotOut, MarketPlacement>();
+  {
+    const free = keptLots.filter((l) => l.kind === "strip" && !lotUse.has(l));
+    const freeSet = new Set(free);
+    let sites: Vec[];
+    if (walls.length > 0) sites = collectGates(g, walls).map((gt) => g.nodes[gt.node]!.at);
+    else {
+      const best = new Map<number, { p: Vec; d: number }>();
+      for (const e of g.live()) {
+        if (e.route === undefined || e.crossing !== undefined || (e.role !== "approach" && e.role !== "main")) continue;
+        for (const p of e.path) {
+          const d = Math.abs(env.rho(p) - 1);
+          if (d < (best.get(e.route)?.d ?? Infinity)) best.set(e.route, { p, d });
+        }
+      }
+      sites = [...best].sort((x, y) => x[0] - y[0]).map(([, v]) => v.p);
+    }
+    const placed = placeMarkets({
+      count: Math.floor(plan.population / MARKET_EXTRA_POPULATION), g, site, culture: plan.culture, market: plan.market, free,
+      others: [...allLots.filter((l) => !freeSet.has(l)).map((l) => l.poly), ...plan.reservedPolys], sites, rng: rng("markets"), blocks: [...blocks, ...extraBlocks],
+    });
+    for (const pl of placed) {
+      const base = pl.from[0]!;
+      const merged: LotOut = { poly: pl.poly, block: pl.block, edge: pl.edge, kind: "strip", frontM: pl.from.reduce((a, l) => a + l.frontM, 0), at: base.at, wealth: Math.max(...pl.from.map((l) => l.wealth ?? 0)) };
+      const gone = new Set(pl.from);
+      allLots = [...allLots.filter((l) => !gone.has(l)), merged];
+      marketLot.set(merged, pl);
+    }
+    phase(ctx, "markets", { wanted: Math.floor(plan.population / MARKET_EXTRA_POPULATION), placed: placed.length });
+  }
   // Assemble.
   const allBlocks = [...blocks, ...extraBlocks];
   const lotsOut: LotOut[] = [...allLots];
@@ -355,6 +388,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (sp === "plaza") return { use: "open", density: 0, name: plan.culture.names.market };
     if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1, tags: { wealth: wealthTag(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0)) } };
     if (l.kind === "yard") return { use: "yard", density: 0 };
+    const mk = marketLot.get(l);
+    if (mk !== undefined) return { use: "open", density: 0, name: mk.name, tags: { wealth: wealthTag(l.wealth ?? 0) } };
     const wl = l.wealth ?? 0;
     if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1", wealth: wealthTag(wl) } };
     const core = isCore(areaCentroid(l.poly));
@@ -394,6 +429,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     }
     if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null });
   }
+  allLots.forEach((l, i) => {
+    const mk = marketLot.get(l);
+    if (mk === undefined) return;
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i)!, tags: { goods: mk.goods } });
+  });
   const parishNames = nameRng.shuffle(plan.culture.worship.minor.names);
   let pn = 0;
   allLots.forEach((l, i) => {
