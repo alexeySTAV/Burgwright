@@ -160,3 +160,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Island crossing only happens within the usual ±search window; seeds where the approach crosses far from the island use a plain bridge (8/20).
 - river-town hash at s1 changed (expected); culture.test BEFORE re-pinned.
 - Wards (organic-wards.ts) has its own bridge code: not island-aware, untouched (preset ward-* has no islands).
+
+## 17b — Islands in the town's reach, island bridges — done — 50284e2
+- done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test water, town, city, wards, village .test.ts (Node 22) → 29 pass, 0 fail; culture.test 4 pass; typecheck clean. River-town: island in reach 20/20 seeds (asserted ≥80%), crossing via island 12/20 (asserted ≥50%).
+- base-water: the first island goes to the eligible reach nearest the frame centre if within ISLAND_TOWN_REACH (0.15 × side); the others as before. tuning: ISLAND_TOWN_REACH, ISLAND_SPAN_SLACK (1.2).
+- crossings.ts: measureSite handles a line over an island (CrossingSite.island = junction point, widthM = wider span); chooseSite(…, islands) prefers it within 1.2 × the narrowest plain site, only when a bridge is allowed (population ≥ BRIDGE_MIN and cap not reached, span ≤ 400). approach.ts: CrossingRecord.edges (1 or 2), two bridge edges joined by a "junction" node. countBridges() counts the pair once (addExtraBridges uses it).
+- Island crossing only happens within the usual search window; seeds where the approach crosses far from the island use a plain bridge (8/20).
+- river-town hash at s1 changed (expected); culture.test BEFORE re-pinned.
+- Wards (organic-wards.ts) has its own bridge code: not island-aware, untouched (ward-* presets have no islands).
