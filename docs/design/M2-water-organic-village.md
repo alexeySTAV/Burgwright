@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -332,7 +332,9 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
   (residential, farm, non-residential), the lot dimension ranges, storeys and the built-area estimate
   (§8.2).
 - FR-21 [REQUIRED] — Generated residential plus farm lot counts fall within ±10% of the target. A
-  test asserts this for every preset and seed.
+  test asserts this for every preset and seed. In towns, residential lots are counted in **base-plot
+  equivalents**: the summed frontage width of residential lots per zone (core, suburb, shanty)
+  divided by that zone's mean `LOT_DIMS` width. Re-plotting conserves frontage. [Amendment 6]
 
 ### Shared settlement machinery
 - FR-30 [REQUIRED] — Approach routing: entry points on non-sea frame edges, spaced at least 60°
@@ -344,8 +346,9 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
   frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
   then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
-  its lot depth gets a lane inserted before it is subdivided. Lot frontage width depends on lot
-  wealth (§6.5.5); the depth rule is unchanged. [Amendment 4]
+  its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
+  final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
+  unchanged. [Amendments 4, 6]
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth, roughly convex
   ring around the **core** (convex hull of core lots, offset outward 15 m, simplified to 8–20
@@ -602,12 +605,14 @@ fan (FR-84). [Amendment 1]
    is dropped and the selection re-run (at most 6 times).
 7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33. Then the
    main-street spines (§6.5.7). [Amendment 5]
-8. **Blocks and lots** (FR-32). Lot depth is 25–60 m in the core, shallower in suburbs. Frontage
-   width comes from wealth (§6.5.5), computed per frontage segment before subdivision. [Amendment 4]
+8. **Blocks and lots** (FR-32). Lot depth is 25–60 m in the core, shallower in suburbs. Lots are cut
+   at the base width (`LOT_DIMS`), as before amendment 4; wealth re-plots them after step 9
+   (§6.5.5). [Amendment 6]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
    ±10% of N. Then remove streets left with no lots and no through role (approach routes and main streets,
-   spines included, are kept). [Amendment 5]
+   spines included, are kept). [Amendment 5] Then wealth re-plotting (§6.5.5) runs on the kept
+   lots. [Amendment 6]
 10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
     FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
 
@@ -628,7 +633,8 @@ fan (FR-84). [Amendment 1]
    until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
 6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
    district `use`. Secondary markets and civic buildings take cells or lots per §6.5.4 and §6.5.6;
-   wealth per §6.5.5 uses distance from the plaza cell. [Amendment 4]
+   wealth per §6.5.5 uses distance from the plaza cell; re-plotting runs after lot selection.
+   [Amendments 4, 6]
 
 #### 6.5.3 `village.forms`
 All village lots are `agricultural`, except the church lot (`religious`), the green (`open`) and
@@ -679,8 +685,17 @@ The village church's `type` and name come from the culture profile's `village` w
   main market, plus bonuses: +0.20 facing a market, +0.15 on an approach/main street, +0.10 on the
   waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
   [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
-- Frontage width: `width = lerp(5.5, 20, w^1.5) ± 1 m` (rich ≈ 12–20 m: merged burgage plots;
-  poor ≈ 5.5–8 m).
+- **Re-plotting** [Amendment 6]. Lots are cut and selected at the base width. After pruning, each
+  **frontage run** is re-cut. A run is a maximal sequence of adjacent kept residential lots in one
+  block, on the same frontage edge and in the same zone. It ends at any non-residential, open,
+  market, civic, religious or yard lot. Walk the run along its frontage from the end nearer the
+  market. Each new lot takes the target width `lerp(5.5, 20, w^1.5) ± 1 m`, with w the wealth at
+  the current frontage point and the ±1 m from stream `[seed, layer, "replot", first base lot id]`.
+  Cut lines are perpendicular to the frontage across the run's union. A remainder under 5.5 m joins
+  the previous lot. A run shorter than 5.5 m stays one lot. The union of a run's lots, and so the
+  selected land, is unchanged. Wealth tags are re-evaluated at each new lot's frontage midpoint.
+  New lots take ids in frontage order, as lots do today. Rich ≈ 12–20 m (merged burgage plots);
+  poor ≈ 5.5–8 m.
 - Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1.
 - Invariant: the mean wealth of lots within 0.3 R_core exceeds that beyond 0.7 R_core by ≥ 0.3, and
   the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile.
@@ -922,7 +937,7 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
 | farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
 | non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
-| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area under the wealth width curve (§6.5.5), i.e. expected width × mean depth [Amendment 4] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area at the base width (`LOT_DIMS`), since re-plotting conserves area [Amendment 6] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
@@ -1209,7 +1224,7 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/spines.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts` passes (shared code: AGENTS.md step 5).
 Out of scope: wealth, markets, civic; new street edges.
 
-**Step 17c — Wealth and wealth-driven lots.**  model: sonnet (opus after two failures) · parallel-ok: no · depends: Step 17b2
+**Step 17c — Wealth and wealth-driven lots** (blocked after two attempts; superseded by Step 17c3, amendment 6).  model: sonnet (opus after two failures) · parallel-ok: no · depends: Step 17b2
 Goal: every town lot has a wealth value that sets its frontage width and storeys, with a clear centre-to-edge gradient.
 Read: §6.5.5, FR-41, FR-32, §6.5.1 (steps 8, 10), §6.5.2 (step 6), §8.2, §13 (Wealth, Shape, Performance)
 Files: packages/layers/src/shared/{lots,town,districts}.ts, src/strategies/{organic-streets,organic-wards}.ts, src/size/**, src/tuning.ts, test/wealth.test.ts (new)
@@ -1226,7 +1241,19 @@ Attempt 1 (Sonnet, bbbb5f0, progress entry "blocked") — start from that commit
 - §13 thresholds are Alexey's: don't relax them; if they can't be met, stop and report the measured medians
 - then re-pin culture.test.ts hashes for the presets that changed, and run timings.ts
 
-**Step 17d — Merchant and courtyard houses.**  model: sonnet · parallel-ok: no · depends: Step 17c
+**Step 17c3 — Wealth re-plots lots after selection (delta on 17c).**  model: sonnet · parallel-ok: no · depends: Step 17b2
+Goal: town lots carry wealth, widths and storeys per §6.5.5, and every §13 Shape threshold passes, because selection is the same as before 17c.
+Read: §6.5.5, §6.5.1 (steps 8, 9), §6.5.2 (step 6), FR-21, FR-32, FR-41, §8.2 (built-area estimate), §13 (Wealth, Shape, Performance)
+Files: packages/layers/src/shared/{lots,town,replot}.ts (replot new), src/strategies/{organic-streets,organic-wards}.ts, src/size/model.ts, src/tuning.ts, test/wealth.test.ts, test/culture.test.ts, the FR-21 count test
+Do:
+- keep from the 17c attempts: `wealthOf` and its bonuses and noise, `wealth` tags, storeys, `District.wealth`, the wards plaza clip to its largest dry piece, wealth.test.ts
+- revert the selection and sizing tuning to its values at df7e479: lot cutting at `LOT_DIMS` width (no `wealthAt` at subdivision), the size/model mean lot area, the organic-streets rCore factor and growth `meanW`, the wards built-area factor. Drop `SUBURB_WEALTH_FLOOR` and `CORE_MEAN_W15`/`SUBURB_MEAN_W15` if they become unused
+- implement re-plotting per §6.5.5 after pruning (both strategies), and FR-21 counting in base-plot equivalents
+- re-pin culture.test.ts hashes for changed presets
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts packages/layers/test/culture.test.ts` passes, run once at the end as one blocking command (~35 min); `node packages/layers/scripts/timings.ts --presets city`: report the median and the load average (`uptime`) next to it.
+Out of scope: building shapes (17d), markets, civic; changing any §13 threshold (if one can't be met, stop and report the measured medians).
+
+**Step 17d — Merchant and courtyard houses.**  model: sonnet · parallel-ok: no · depends: Step 17c3
 Goal: rich lots carry merchant houses and courtyard houses per §6.6.
 Read: §6.6, FR-40, FR-19 (Consumed contracts: Buildings)
 Files: packages/core/src/derive/{rules,buildings}.ts, packages/core/test/derive*.test.ts, packages/layers/test/wealth.test.ts
