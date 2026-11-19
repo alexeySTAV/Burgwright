@@ -964,6 +964,16 @@ Do:
 Done-check: `node packages/layers/scripts/timings.ts` reports city median < 20 s (or the card reports the best measured figure as an open question).
 Out of scope: changing shapes.
 
+**Step 14c — Fix the city s15 stall.**  model: sonnet · parallel-ok: no · depends: Step 14b
+Goal: `generate({ preset: "city", seed: "s15" })` finishes within the §13 city budget, and the 20-seed city sweep completes.
+Read: §13 (Performance), §9b
+Files: packages/layers/src/** (only where the stall is), packages/layers/test/city.test.ts (only to add a regression guard)
+Do:
+- find where s15 stalls (after Step 14b, 43e280d; 19 other city seeds finish in 35–47 s with three running at once). Likely candidates are 14b's changes: `differenceEach` skipping operands in shared/lots.ts, the convex fast paths in geom2/boolean.ts and buffer.ts, and the rCore yield 1.3 in organic-streets.ts
+- fix the cause, not the symptom (no seed special-cases). A per-call iteration guard that fails loudly, naming itself, is fine as a backstop
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/city.test.ts` passes within 15 min, and `node packages/layers/scripts/timings.ts` still reports a city median < 20 s.
+Out of scope: shapes, other presets.
+
 **Step 15 — Regenerate gallery and write docs.**  model: haiku · parallel-ok: no · depends: Step 14b
 Goal: the gallery covers every preset and the layers package is documented.
 Read: FR-82, §7.1–7.3
