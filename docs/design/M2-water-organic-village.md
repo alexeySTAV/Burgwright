@@ -1305,7 +1305,18 @@ Do:
 Done-check: `node packages/layers/scripts/timings.ts --presets city` median < 20 s with `uptime` load < 1.5, or a per-phase table before/after with the cause named; tests touched by the change pass at 20 seeds.
 Out of scope: changing the §13 target; ward-city unless the same cause applies.
 
-**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f2
+**Step 17f3 — Make wealth re-plotting cheap.**  model: sonnet · parallel-ok: no · depends: Step 17f2
+Goal: city generation median ≤ 25 s (target 20 s) by re-implementing re-plotting's geometry; §6.5.5 behaviour unchanged, output may change.
+Read: §6.5.5 (Re-plotting), §13 (Performance, Shape, Wealth), INV-L1, INV-L2
+Files: packages/layers/src/shared/replot.ts, packages/layers/test/culture.test.ts (re-pin)
+Do:
+- 17f2 findings (profile, city s0): replot 18.9 s of ~40 s (subdivide 11.4, the rest < 2 each); about half is polygon-clipping difference/union/intersection per re-cut range, about 20% GC. 17f2's output-neutral fixes (bbox neighbour filter, `clash()` prefilter, cached grown outlines) are in; window-clipping the block to the run first gave 34 s (output changes)
+- base lots in a run are strips perpendicular to one frontage chord: re-cut with half-plane cuts (`intersectConvex` or a strip-splitting routine) on the run's strips, merging by concatenation of adjacent strips, instead of general boolean ops on the run's union; use polygon-clipping only for non-convex leftovers
+- keep the §6.5.5 rules and the geometry fallback (a run whose re-cut fails keeps its base lots); report the fallback share before/after
+Done-check: `node packages/layers/scripts/timings.ts --presets city` median ≤ 25 s, reported with `uptime`; `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts packages/layers/test/civic.test.ts packages/layers/test/markets.test.ts` passes in one run, then culture.test.ts after re-pinning.
+Out of scope: changing §6.5.5 or the §13 target; subdivision speed.
+
+**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f3
 Goal: the gallery shows the townscape changes and the README documents them.
 Read: FR-82, §6.5.4–§6.5.6, §6.8, §7.1
 Files: packages/layers/README.md, spikes/M2/gallery/index.html
