@@ -78,12 +78,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - The village tests already contained the FR-84 assertions (knot ≥ 0.60 on the 75% nearest the church, no symmetric fan, pond/green not circle, river-village fords+ferries, 0 bridges at P 300); no thresholds changed, no source changes needed. The 11b-1 re-seeding did not break villages.
 - note: with BURGWRIGHT_SWEEP_SEEDS=3 the last test fails (ford count 0 in 3 seeds); it is a small-sample artefact, passes at 20.
 
-## 11b-3 — Accept external roads, terrain and era — done — (see commit)
+## 11b-3 — Accept external roads, terrain and era — done — 70e77df
 - done-check: `node --test inputs.test.ts water.test.ts` → 18 pass, 0 fail (Node 22); grep "test\." in invariants.ts → none; typecheck clean.
 - Implementation (roads, terrain-input, plan era routing, INV-L1/L2 without exemption) already existed from the baseline; this step only added FR-85 tests to inputs.test.ts: sea-edge relocation (coast NE cov 0.1, road 0.1 → entry moved along the edge), refusal naming the road (coast N, road N), water spec wins over a flat given grid with INFO `maxChangeM` logged.
 - note: with a coast, a single given road still shows a second frame-edge entry in villages (village street form); not investigated.
 
-## 12 — Finish and verify organic.wards — done — (see commit)
+## 12 — Finish and verify organic.wards — done — 70e77df
 - done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wards.test.ts` → 2 pass, 0 fail (Node 22, ~8 min); typecheck clean.
 - Fixes: (1) ward streets: second `removeIsland` after the ward cuts (2-node disconnected component, INV-07); (2) river bridges: Voronoi edges that ran across a river are recorded and become bridges between their two land-side street nodes (≤ bridgeCap, nearest the market first, before the first removeIsland so the far bank is not dropped as an island); before this 9 of 20 city seeds had no bridge; (3) shared/lots.ts `differenceEach`: polygon-clipping looped forever on a many-operand `difference` of 0.2 m-apart lots (ward-city s11), so lot/yard differences are now applied one operand at a time. Village/town/water tests at 3 seeds still pass (except the known 3-seed ford artefact); full town/city sweeps not re-run after (3).
 - test/wards.test.ts uses TOWN_* for ward-town, CITY_* + CITY_FLOORS for ward-city; prints a `SHAPE` line.
@@ -208,3 +208,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Courtyard needs area ≥ 600 m², depth ≥ 26 and rng.chance(0.5); 4 ranges, court depth sized so share ≥ 25% (5% slack); tries up to 5 narrower/inset enclosures, else falls back to merchant house (front range + rear warehouse (use "warehouse") or wing).
 - Test: derive.test random-lot property (≥3 courtyards of 3000 lots, rare because lots are skewed/narrow); wealth.test city: ≥1 merchant and ≥1 courtyard house over 20 seeds. Courtyard detection = 4 footprints.
 - Decisions: none needing DECISIONS.md. New building use value "warehouse" appears in footprints.
+
+## 17e — Secondary markets — done — 70e77df
+- done-check (20 seeds, Node 22): markets (city 4 incl. fish, town 1), town (all 5 presets), city, wards, culture tests all pass; markets runs in the same invocation as the rest (the whole batch ~1 h).
+- New shared/markets.ts `placeMarkets`, called in finishTown after uses are assigned (so wards use it too): count floor(P/MARKET_EXTRA_POPULATION); fish first at the waterfront (lots within 150 m of water, quay edges first, nearest the market), then goods cycling cattle/hay/corn at gates (walled: collectGates positions) or at each approach route's point nearest rho=1 (unwalled); ≥250 m from every market incl. the main one.
+- Merge = convex hull of one frontage run's free lots (same block and edge, nearest first) until area ≥ 600; rejected unless ≤ 1 500 m², inside its block, no overlap with other lots, water or streets. A failed site is skipped (fewer markets); none asserted below the city's 4.
+- Landmark `market` tag goods, name from profile marketGoods; lot `open`, wealth tag kept. Tuning: MARKET_EXTRA_POPULATION, MARKET_SPACING, MARKET_WATER_REACH, MARKET_AREA.
+- culture.test re-pinned: confluence-town, city, ward-city (the test now compares all hashes at once). ward-city not asserted by markets.test (wards test covers validity).
