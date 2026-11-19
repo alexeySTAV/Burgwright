@@ -229,3 +229,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Civic did not need to skip courtyard-eligible lots (not applied). Note: ~110 lots per city carry use civic with wealth ≥ 0.7 (wealth tag kept on civic lots).
 - Derive footprints changed for all organic town lots (frame width); the model JSON hash pins only moved from 17f ordering.
 - Open: none.
+
+## 17f2 — City generation slowdown — blocked (cause named, target not met) — 60b00b8
+- done-check: city s0 generate: 43e280d 19.7 s (load 2.3), HEAD before 17f2 ~46 s, after ~39-41 s (load 1.5-1.7; 5-10% gain). Target 20 s NOT met. Profile of finishTown (s0, --cpu-prof, seconds): subdivide 11.4 (old 11.4), districts 1.6 (1.5), blocks 1.0 (1.0), civic 0.15, markets 0.09, replot 18.9 (not in old). So the whole regression is shared/replot.ts (§6.5.5), about half polygon-clipping (difference/union/intersection per re-cut range) and 20% GC.
+- Changed (output unchanged, s0 hash 745d08e4f07e9287 same, culture.test passes): replot keeps only block neighbours near the run's bbox; clash() bbox prefilter; grown outlines cached for 0.15 too.
+- Tried and reverted: clipping the block to the run window before intersecting (34 s, -15%) changes output hash (needs re-pin + sweeps); not applied.
+- village.test 20 seeds: 7 pass, 0 fail.
+- open: 1. Decide: loosen city target (~40 s), or approve an output-changing speed-up card for replot (window-clip block, replace polygon-clipping by convex cuts for single-run strips; est. 34 s or lower, needs re-pin).
