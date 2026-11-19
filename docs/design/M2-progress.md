@@ -168,3 +168,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Island crossing only happens within the usual search window; seeds where the approach crosses far from the island use a plain bridge (8/20).
 - river-town hash at s1 changed (expected); culture.test BEFORE re-pinned.
 - Wards (organic-wards.ts) has its own bridge code: not island-aware, untouched (ward-* presets have no islands).
+
+## 17b2 — Main-street spines to bridges, the castle and an off-market cathedral — done — 6ff264a
+- done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test spines, town, city, wards (+ culture, water, village) .test.ts (Node 22) → 34 pass, 0 fail.
+- New shared/spines.ts `addSpines`; called in finishTown after addExtraBridges (so streets: after crossings, before blocks; geometry unchanged by class change) and in wards before the ward cuts (finishTown runs it again for later bridges). `TownPlan.inTown?` (wards: city patches). `streets` was already in the profile (17a).
+- Bug fixed in organic-wards: `marketNode` was a bare, edgeless node (plaza cell corner 0 was not a graph node), so the gate→plaza "main street" walk never upgraded anything. Now a plaza-ring node with edges. ward-city hash moved; ward-* shape tests still pass.
+- Far bridgehead = the end with no way to the market except over the bridge (not plain Euclid; river bends put the farther end on the market's bank). Spine = bridge + near-end path to first route node/plaza; plus far-bank continuation within the town. Plaza-role nodes count as "the market".
+- Citadel: no gate exists in the model, so anchor = street node nearest the footprint. Worship target: supported (`worshipSite`), callers pass none (always faces market).
+- culture.test re-pinned: walled-town, city, ward-city. wards.test uses floor(0.75n).
+- Test caveats: bridges whose far bank is cut off from the market at any class, and inner halves of island crossings, are skipped (count asserted < spines). spines.test at 20 seeds takes ~17 min (city, ward-city).
