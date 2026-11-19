@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -703,11 +703,12 @@ as a main street.
   crossing, i.e. two bridges and the island junction, counts as one target); then the citadel, if
   any; then the major place of worship, **only if its site does not face the main market** (today
   it always does, so this target is empty).
-- **Anchor.** For a bridge, the bridgehead farther from the market, so the path runs over the
-  bridge. For the citadel, its gate if its wall has one, else the street node nearest its footprint.
+- **Anchor.** For a bridge, its far bridgehead: the end that cannot reach the market without
+  crossing the bridge (not the Euclid-farther end, which at river bends can lie on the market's bank).
+  For the citadel, the street node nearest its footprint (the model has no citadel gate).
   For worship, the street node nearest its site.
 - **Path.** The shortest path by length on the current street graph from the anchor to the main
-  market node, over existing edges only. It stops early at the first node already on an approach
+  market (any node on a `plaza`-role edge, or the market node), over existing edges only. It stops early at the first node already on an approach
   route or main street. For a bridge, it also continues past the far bridgehead to the nearest
   approach route or main street on that bank within the town (core envelope or city patches), if
   there is one; otherwise it ends at the bridgehead.
@@ -715,7 +716,7 @@ as a main street.
   at the main-street width (unless its class is already `street` or wider, which is kept). Edges with
   a `crossing` (the bridge itself) keep their class and width. No edge is added, and no wall crossing
   is created, so FR-33's gates are unaffected.
-- **Names.** Edges that already have a `name` keep it. The rest take the profile's
+- **Names.** Edges that already have a `name` keep it, and crossing edges are never renamed. The rest take the profile's
   `streets.<kind>[k]`, where k is the 0-based index of the spine among targets of that kind. Past
   the end of the list they stay unnamed.
 - A target with no path (unreachable) is skipped and logged at DEBUG.
