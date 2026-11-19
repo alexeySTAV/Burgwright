@@ -11,7 +11,7 @@ for (const preset of ["ward-town", "ward-city"]) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, wards and their streets present`, () => {
     const city = preset === "ward-city";
     const coreMin = city ? CITY_CORE_MEDIAN_MIN : TOWN_CORE_MEDIAN_MIN, overMin = city ? CITY_OVERALL_MEDIAN_MIN : TOWN_OVERALL_MEDIAN_MIN;
-    let bridged = 0;
+    let bridged = 0, overBridge = 0;
     const rec = { core: [] as number[], overall: [] as number[] };
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
@@ -30,10 +30,16 @@ for (const preset of ["ward-town", "ward-city"]) {
           assert.ok(deg >= 1 || node.type === "frameEdge", `${preset} s${seed}: bridge ${b.id} ends in open land at ${end}`);
         }
       }
+      // A main street that runs over a bridge is street class end to end: a bridge with a street-or-wider edge at one end has one at the other (no lane at a bridgehead).
+      for (const b of edges.filter((e) => e.crossing?.type === "bridge")) {
+        const wide = [b.from, b.to].map((end) => edges.some((e) => e !== b && e.crossing === undefined && (e.from === end || e.to === end) && e.class !== "lane" && e.class !== "path"));
+        if (wide[0] || wide[1]) { overBridge++; assert.ok(wide[0] && wide[1], `${preset} s${seed}: bridge ${b.id} has a lane at a bridgehead of its main street`); }
+      }
       assertShape(m, rec, city ? CITY_FLOORS : undefined);
     }
     // A bridge is only built where both banks carry streets, so a seed whose river skirts the town may have none.
     if (city) assert.ok(bridged >= Math.ceil(SEEDS.length * 0.75), `the river is bridged in most seeds (${bridged}/${SEEDS.length})`);
+    if (city) assert.ok(overBridge > 0, "some main street runs over a bridge");
     const st = (a: number[]) => `min ${Math.min(...a).toFixed(2)} med ${median(a).toFixed(2)} max ${Math.max(...a).toFixed(2)}`;
     console.log(`SHAPE ${preset} core ${st(rec.core)} overall ${st(rec.overall)}`);
     assert.ok(median(rec.core) >= coreMin && median(rec.overall) >= overMin, `median compactness ${median(rec.core).toFixed(2)} / ${median(rec.overall).toFixed(2)}`);

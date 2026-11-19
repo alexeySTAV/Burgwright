@@ -277,7 +277,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     for (let guard = 0; guard < 500 && n !== marketNode; guard++) {
       const next = g.edgesAt(n).filter((x) => (dmarket.get(x.a === n ? x.b : x.a) ?? Infinity) < (dmarket.get(n) ?? Infinity)).sort((x, y) => x.id - y.id)[0];
       if (next === undefined) break;
-      if (next.role === "growth") { next.cls = "street"; next.width = 6; next.role = "main"; next.route = e.route ?? 0; }
+      if (next.role === "growth" || (next.role === "crossing" && next.crossing === undefined)) { next.cls = "street"; next.width = 6; next.role = "main"; next.route = e.route ?? 0; }
       n = next.a === n ? next.b : next.a;
     }
   }
