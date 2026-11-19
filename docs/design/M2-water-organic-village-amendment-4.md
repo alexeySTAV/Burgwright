@@ -7,9 +7,9 @@ change-count: 6
 cross-cutting-count: 5
 contradictions-found: 2
 contradictions-resolved: 2
-open-questions-count: 2
+open-questions-count: 0
 ready-to-apply: true
-status: draft — awaiting Alexey's approval
+status: folded
 ---
 
 # M2 — Amendment 4 (CP-M2b: townscape — islands, culture profile, markets, wealth, civic buildings)
@@ -36,7 +36,7 @@ dispatched, not part of this amendment).
      derivation draws merchant/courtyard houses on rich lots.
 [C5] CROSS-CUTTING / new entity kind (landmark types) — civic buildings from the profile by population,
      site and preconditions (town hall, guildhall, bishop's palace, hospital, custom house, almshouse,
-     school, mint). New SettlementRequest.capital.
+     mint). New SettlementRequest.capital and .mint (mint defaults to capital).
 [C6] ADDITIVE — §13 kind assertions and gallery checks for C1–C5.
 ```
 
@@ -144,7 +144,7 @@ dispatched, not part of this amendment).
 >   marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
 >   civic: { type: string; use: "civic" | "religious"; minPopulation: number;
 >            site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
->            requires?: ("port" | "major-worship" | "capital" | "era>=1750")[];
+>            requires?: ("port" | "major-worship" | "mint")[];
 >            areaM2: [number, number]; name: string }[];
 > }
 > function cultureProfile(id: string): CultureProfile | undefined;   // registry, sorted ids
@@ -162,19 +162,19 @@ dispatched, not part of this amendment).
 > | `hospital` | civic | 3 000 | gate | | St X's Hospital |
 > | `customhouse` | civic | — | quay | port | Custom House |
 > | `almshouse` | civic | 5 000 | edge | | Almshouses |
-> | `school` | civic | 3 000 | core | era>=1750 | Grammar School |
-> | `mint` | civic | — | core | capital | The Mint |
+> | `mint` | civic | — | core | mint | The Mint |
 >
 > Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
 > profiles (e.g. by district) are roadmap OQ-2, not M2.
 
 **P13 — §7.1 SettlementRequest (add fields)**
 > `culture?: string; // default "western-european" [Amendment 4]`
-> `capital?: boolean; // enables capital-only civic rules (mint) [Amendment 4]`
-> Routing: both go to the town (or village) layer params. Refusal: unknown culture.
+> `capital?: boolean; // default false [Amendment 4]`
+> `mint?: boolean;    // default = capital; true for a mint town (e.g. near gold mines) [Amendment 4]`
+> Routing: all three go to the town (or village) layer params; the planner resolves `mint` = `mint ?? capital`. Refusal: unknown culture.
 
 **P14 — §6.7 CityParams (add row)**
-> | (none) | `culture`, `capital` — not in CityParams v1; default culture, `capital` false. Listed for
+> | (none) | `culture`, `capital`, `mint` — not in CityParams v1; default culture, `capital` and `mint` false. Listed for
 > CityParams v2 (with road bearings and river flow). [Amendment 4] |
 
 **P15 — §8 Data model**
@@ -182,7 +182,7 @@ dispatched, not part of this amendment).
 > §8.1 Tags in use: add lots `wealth=<0.00–1.00>`; landmarks `goods=fish|cattle|hay|corn`,
 > `rank=cathedral|parish` unchanged (meaning major/minor in the profile).
 > Landmark `type` values: add `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`,
-> `almshouse`, `school`, `mint` (plus whatever a profile names).
+> `almshouse`, `mint` (plus whatever a profile names).
 > §8.2 size model: built-area estimate uses the mean lot area **under the wealth width curve**
 > (expected width × mean depth), not a fixed lot width.
 > New constants (tuning.ts, VERIFY): `MARKET_EXTRA_POPULATION` 12 000 (a pre-industrial market served
@@ -203,7 +203,8 @@ dispatched, not part of this amendment).
 > - Wealth (towns and city, 20 seeds): the §6.5.5 invariants hold; the city has ≥ 1 courtyard house.
 > - Markets: city (P 40 000) has 4 markets including a `fish` market; town (P 4 000) has 1.
 > - Civic: city has townhall, guildhall, bishops-palace, hospital, almshouse; port-town has a
->   customhouse; no rule fires below its population.
+>   customhouse; a town with `mint: true` has a mint, with `capital: true, mint: false` none; no rule
+>   fires below its population or without its precondition.
 > - Islands: in river-town, the island lies within `ISLAND_TOWN_REACH` of the frame centre in ≥ 80% of
 >   seeds and at least one crossing uses an island in ≥ 50% of seeds [VERIFY].
 > - All §13 Shape, performance and lot-count criteria still hold.
@@ -230,7 +231,7 @@ dispatched, not part of this amendment).
 | §7.1 SettlementRequest | UPDATE (P13) |
 | §7.2 WaterSpec `islands` | UNAFFECTED (count only) |
 | §7.3 presets | UNAFFECTED (defaults give the western profile; river-town keeps 1 island) |
-| §7.5 strategy params | UNAFFECTED (rule: keys = routed request fields; `culture`, `capital` follow it) |
+| §7.5 strategy params | UNAFFECTED (rule: keys = routed request fields; `culture`, `capital`, `mint` follow it) |
 | §8 / §8.1 / §8.2 | UPDATE (P15) |
 | INV-05 (water) | UNAFFECTED — each island bridge crosses only its river body (P7) |
 | INV-07 (connectivity) | UNAFFECTED — island node joins both banks |
@@ -268,17 +269,16 @@ lot-count accuracy (counts residential + agricultural only, §13); `District.wea
   built-area estimate. (sonnet; opus after two fails)
 - **17d** Merchant and courtyard houses in core derivation (§6.6). (sonnet)
 - **17e** Secondary markets (§6.5.4). (sonnet)
-- **17f** Civic buildings (§6.5.6), `capital`. (sonnet)
+- **17f** Civic buildings (§6.5.6), `capital`, `mint`. (sonnet)
 - **17g** Gallery regenerate + README (culture, wealth, markets, civic) + `BURGWRIGHT_SWEEP_SEEDS=3
   npm run check`. (haiku)
 Full card texts are folded into §10.
 
 ## 7. Downstream contracts
 None drafted (M3, M4 not drafted). Note for M4's renderer: tags `wealth`, `goods`, new landmark types.
-FMG side: CityParams v2 wish-list gains `culture`/`capital` (with road bearings, river flow).
+FMG side: CityParams v2 wish-list gains `culture`/`capital`/`mint` (with road bearings, river flow).
 
-## 8. Open questions (Alexey)
-1. School precondition `era>=1750` — fine, or should medieval grammar schools appear earlier (they
-   existed from the 1100s in larger towns)? Recommendation: keep 1750 for the "school" building, add a
-   medieval grammar school later only if wanted.
-2. Mint only with `capital` — fine? Recommendation: yes.
+## 8. Open questions — resolved by Alexey 2026-11-20
+1. School: dropped from M2 (pre-modern grammar teaching happened in churches).
+2. Mint: its own flag `mint`, default = `capital`, overridable (a mint town may sit by gold mines).
+Approved 2026-11-20 ("All good"); folded.

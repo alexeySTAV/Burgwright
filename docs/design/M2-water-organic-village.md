@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -281,6 +281,14 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
     along the approach roads are a minor fringe. Villages keep their form (a street village is linear
     by nature) but cluster villages are compact knots, and nothing is geometrically regular (no
     symmetric road fans, no perfect arcs or circles). [Amendment 1]
+13. A town has a recognisable social geography: lots get richer towards the market, along main
+    streets and on the waterfront. Rich lots are wider and taller and carry merchant or courtyard
+    houses; poor lots are narrow terraces; the shantytown is poorest. [Amendment 4]
+14. Landmarks follow a culture profile: places of worship by rank, civic buildings by population
+    (town hall, hospital, custom house in ports, …) and their names. M2 ships one profile,
+    `western-european`. Larger towns have several markets with distinct goods. [Amendment 4]
+15. A river island lies in the town's reach when the town has one, and a bridge may use it as a
+    stepping stone. [Amendment 4]
     (`farms` is recorded for the later fields milestone.)
 
 ---
@@ -336,7 +344,8 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
   frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
   then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
-  its lot depth gets a lane inserted before it is subdivided.
+  its lot depth gets a lane inserted before it is subdivided. Lot frontage width depends on lot
+  wealth (§6.5.5); the depth rule is unchanged. [Amendment 4]
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth, roughly convex
   ring around the **core** (convex hull of core lots, offset outward 15 m, simplified to 8–20
@@ -347,9 +356,12 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-34 [REQUIRED] — Citadel (optional; inside or at the edge): a `castle` landmark with a footprint
   and its own closed `Wall` tagged `role=citadel`, on high ground near the edge, or inside the walls
   if `citadelInside`.
-- FR-35 [REQUIRED] — Market (plaza) as an `open` lot with a `market` landmark. Temple: a
-  `church` landmark at the market; a `cathedral` at population ≥ `CATHEDRAL_POPULATION`; parish
-  churches at about one per `PARISH_POPULATION`.
+- FR-35 [REQUIRED] — Markets and worship [Amendment 4]. The main market (plaza) is an `open` lot with
+  a `market` landmark (§6.5.1 step 2). Secondary markets: `extraMarkets = floor(P /
+  MARKET_EXTRA_POPULATION)`, each an `open` lot of 600–1 500 m² with a `market` landmark tagged
+  `goods=<g>`, sited per §6.5.4. Worship comes from the culture profile (§6.8): a principal place of
+  worship at the main market; a major one at P ≥ `CATHEDRAL_POPULATION`; minor ones at about one per
+  `PARISH_POPULATION`. Landmark `type` and `name` come from the profile.
 - FR-36 [REQUIRED] — Quays: for ports, `quay` street edges along the bank near the market, with
   length scaled by population and lots fronting them. If a harbour basin exists, quays line its
   landward sides.
@@ -362,12 +374,23 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
   `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
   `SettlementRequest.era`.
+- FR-41 [REQUIRED] — Wealth [Amendment 4] (§6.5.5): every town lot carries tag `wealth=<0.00–1.00>`;
+  every town district gets `District.wealth` = mean of its lots. Wealth drives lot frontage width
+  (FR-32) and `lot.storeys`. Villages: no wealth tags (unchanged).
+- FR-42 [REQUIRED] — Civic buildings [Amendment 4] (§6.5.6): the culture profile's civic set is
+  placed by population, site and preconditions, each as a `civic` (or `religious`) lot with a landmark
+  and footprint.
+- FR-43 [REQUIRED] — Culture profiles [Amendment 4] (§6.8): param `culture` (town and village
+  layers; default `western-european`). An unknown culture is refused (`invalid-params`, message lists
+  the known profiles).
 
 ### Building derivation
 - FR-40 [REQUIRED] — Replace `derive/placeholder.ts` with real derivation (§6.6): row houses with
   optional rear wings on narrow town lots, detached houses on wide lots, and farmsteads (house, barn,
   sheds in L, U, parallel or courtyard layouts) on `agricultural` lots. There are none on `open` and
   `yard` lots or on lots covered by a landmark footprint. Remove the placeholder and its §4/STUBS row.
+  Rich town lots (tag `wealth` ≥ `WEALTH_MERCHANT`) get merchant houses, and courtyard houses where
+  large enough (§6.6). Lots without a `wealth` tag behave as before. [Amendment 4]
 
 ### Town strategies (Step 6)
 - FR-50 [REQUIRED] — `organic.streets` (kind `organic`) implements §6.5.1. **It is built and
@@ -477,7 +500,10 @@ Order of operations, each with its own stream:
      at its own join, or leaves the frame.
 5. **River polygons.** Each centreline is buffered by `width/2`, with width tapering linearly from
    0.6× at entry to 1× at the mouth, or 0.8× at the join. Islands are lens polygons placed where width
-   is ≥ 30 m and spaced at least 8 widths apart; each is subtracted from the river polygon as a hole.
+   is ≥ 30 m and spaced at least 8 widths apart. The first island goes to the eligible reach nearest
+   the frame centre (the settlement's centre), if one lies within `ISLAND_TOWN_REACH` (0.15 × frame
+   side) of it; further islands follow along the river [Amendment 4]. Each is subtracted from the
+   river polygon as a hole.
    At a confluence the tributary polygon overlaps the parent; both bodies carry tag `joins=<other id>`.
 6. **Harbour basin.** A rectangle of default `sizeM` 120×60 [VERIFY] (scaled by √(population/5000)
    when known through the planner), placed on the land side of the parent water, nearest the frame
@@ -534,6 +560,11 @@ fan (FR-84). [Amendment 1]
   reached.
 - **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
   width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
+- **Islands** [Amendment 4]. If a candidate crossing line meets an island, the crossing becomes two
+  bridges, each over the same river body, joined by a `junction` node on the island; it counts as one
+  crossing for the cap. W for the type and span rules is the wider of the two spans. Among sites within
+  the search window, a site via an island wins when its wider span is ≤ 1.2 × the narrowest plain
+  site. An island inside the envelope is land for growth and lots like any bank.
 
 ### 6.5 Strategies
 
@@ -566,12 +597,13 @@ fan (FR-84). [Amendment 1]
    selection is smoothed: a kept lot with fewer than `SPARSE_NEIGHBOURS` (10) kept lots within 50 m
    is dropped and the selection re-run (at most 6 times).
 7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33.
-8. **Blocks and lots** (FR-32). Lot width is 6–10 m and depth 25–60 m in the core, wider and
-   shallower in suburbs.
+8. **Blocks and lots** (FR-32). Lot depth is 25–60 m in the core, shallower in suburbs. Frontage
+   width comes from wealth (§6.5.5), computed per frontage segment before subdivision. [Amendment 4]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
    ±10% of N. Then remove streets left with no lots and no through role (approach routes are kept).
-10. **Landmarks, districts, shantytown** (FR-35, FR-37, FR-38).
+10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
+    FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
 
 #### 6.5.2 `organic.wards` — Watabou-style cells (ideas from TownGeneratorOS)
 1. **Patches.**
@@ -588,7 +620,8 @@ fan (FR-84). [Amendment 1]
 5. **Ward interiors.** Recursively split each patch polygon by a line near its longest axis (±20°)
    until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
 6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
-   district `use`.
+   district `use`. Secondary markets and civic buildings take cells or lots per §6.5.4 and §6.5.6;
+   wealth per §6.5.5 uses distance from the plaza cell. [Amendment 4]
 
 #### 6.5.3 `village.forms`
 All village lots are `agricultural`, except the church lot (`religious`), the green (`open`) and
@@ -623,6 +656,39 @@ cottages (`residential`).
     - P < 120: scattered 30%, cluster 40%, green 30%;
     - P ≥ 120: cluster 50%, green 30%, street 20%.
 
+The village church's `type` and name come from the culture profile's `village` worship rank.
+[Amendment 4]
+
+#### 6.5.4 Secondary markets [Amendment 4]
+- Count per FR-35. Candidate sites, in order: the waterfront (river or quay bank, ≤ 150 m from water)
+  for `fish` if the town has water; just inside a gate (walled) or where an approach road enters the
+  envelope (unwalled) for `cattle`, `hay`, `corn`, cycling through the profile's goods list; never
+  within 250 m of another market.
+- Each takes the lots of one frontage run (merged into one `open` lot, 600–1 500 m²) and gets a
+  `market` landmark, tag `goods`, name from the profile (e.g. "Fish Market", "Haymarket").
+
+#### 6.5.5 Wealth [Amendment 4]
+- For a frontage point p: `w = clamp((1 − d/R_core)^1.5, 0, 1)` with d the Euclidean distance to the
+  main market, plus bonuses: +0.20 facing a market, +0.15 on an approach/main street, +0.10 on the
+  waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
+  [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
+- Frontage width: `width = lerp(5.5, 20, w^1.5) ± 1 m` (rich ≈ 12–20 m: merged burgage plots;
+  poor ≈ 5.5–8 m).
+- Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1.
+- Invariant: the mean wealth of lots within 0.3 R_core exceeds that beyond 0.7 R_core by ≥ 0.3, and
+  the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile.
+
+#### 6.5.6 Civic buildings [Amendment 4]
+- The profile's civic set is a list of rules `{ type, use, minPopulation, site, requires? }`, applied
+  in list order. Site kinds: `market` (a lot facing the main market), `cathedral` (adjacent to the
+  major place of worship), `gate` (just inside a gate, or where an approach enters the envelope),
+  `quay` (fronting a quay), `edge` (a core lot near the envelope edge), `core` (any core lot).
+- Preconditions: `port` (the layer is a port), `major-worship` (a major place of worship exists),
+  `mint` (layer param `mint` is true).
+- Each takes 1–3 adjacent lots on one frontage (merged; the area per type is in the profile), with
+  lot `use` from the rule, a landmark of the rule's `type` with a footprint (no derived buildings
+  under it) and a name from the profile. A rule with no free site is skipped and logged at INFO.
+
 ### 6.6 Building derivation (core `derive/`)
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
@@ -630,7 +696,12 @@ that stream.
   - A front building takes the full lot width, with depth `min(0.5 × lotDepth, U[10, 16])` m, so
     neighbours share party walls and form terraces.
   - It has a rear wing with probability 0.4, 40–60% of the width.
-- **Wide lot:** a detached house set back 2–6 m from the frontage, with an optional outbuilding.
+- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** a detached house set back 2–6 m from
+  the frontage, with an optional outbuilding.
+- **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
+  range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
+- **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
+  and a rear range around an open court of ≥ 25% of the enclosed area.
 - **Farmstead** (`agricultural`):
   - The house sits at the frontage.
   - A barn is perpendicular or parallel to it, plus 0–2 sheds.
@@ -655,8 +726,42 @@ that stream.
 | `walls` | `walls: "wall"`, else `"none"` (never `auto` from FMG) |
 | `shantytown` | `shanty: true` |
 | `port` | `port: true`. With `coast` and population ≥ `HARBOUR_BASIN_POPULATION` (5 000 [VERIFY]), also `water.harbour = { on: "coast" }`. |
+| (none) | `culture`, `capital`, `mint`: not in CityParams v1; default culture, `capital` and `mint` false. Listed for CityParams v2 (with road bearings and river flow). [Amendment 4] |
 
 ---
+
+### 6.8 Culture profiles (`layers/src/culture/`) [Amendment 4]
+```ts
+interface CultureProfile {
+  id: string;
+  worship: Record<"principal" | "major" | "minor" | "village", { type: string; names: string[] }>;
+  names: { market: string; castle: string; marketCross: string };
+  marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
+  civic: { type: string; use: "civic" | "religious"; minPopulation: number;
+           site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
+           requires?: ("port" | "major-worship" | "mint")[];
+           areaM2: [number, number]; name: string }[];
+}
+function cultureProfile(id: string): CultureProfile | undefined;   // registry, sorted ids
+```
+`western-european` (the default): worship principal/major/minor/village = `church`/`cathedral`/
+`church`/`church`, names as today ("Cathedral Church of St Mary", "St X's Church" from the current
+list); market names as today ("Market Place", "Market Cross"), castle "The Castle"; goods
+fish/cattle/hay/corn. Civic set [all VERIFY]:
+
+| type | use | min P | site | requires | name |
+|---|---|---|---|---|---|
+| `townhall` | civic | 1 000 | market | | Town Hall |
+| `guildhall` | civic | 10 000 | market | | Guildhall |
+| `bishops-palace` | religious | — | cathedral | major-worship | Bishop's Palace |
+| `hospital` | civic | 3 000 | gate | | St X's Hospital |
+| `customhouse` | civic | — | quay | port | Custom House |
+| `almshouse` | civic | 5 000 | edge | | Almshouses |
+| `mint` | civic | — | core | mint | The Mint |
+
+Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
+profiles (e.g. by district) are roadmap OQ-2, not M2. No school building in M2: pre-modern grammar
+teaching happened in churches.
 
 ## Section 7 — Interface Contracts
 
@@ -674,6 +779,9 @@ interface SettlementRequest {
             class?: "highway" | "road" | "track"; name?: string }[];   // ≤ 8; dirs ≥ 10° apart [Amendment 1]
   terrain?: TerrainInput;                                       // [Amendment 1]
   era?: { from: number; to?: number };
+  culture?: string;                                             // default "western-european" [Amendment 4]
+  capital?: boolean;                                            // default false [Amendment 4]
+  mint?: boolean;                                               // default = capital; overridable [Amendment 4]
 }
 type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
 function planSettlement(req: SettlementRequest): PlanResult;
@@ -682,7 +790,10 @@ function planFromCityParams(p: CityParamsV1): SettlementRequest;    // pure, tot
 - `auto`: population < `VILLAGE_MAX_POPULATION` (800 [VERIFY]) → village, otherwise streets.
 - Frame side = clamp(round100(2.5 × builtDiameter + 400), 600, 24 000).
 - `notes` lists every flag that was ignored or recorded only (e.g. `farms`).
-- Refusals: population out of range, `wards` with population < 800, a port without water.
+- Refusals: population out of range, `wards` with population < 800, a port without water, an unknown
+  culture.
+- `culture`, `capital` and `mint` go to the town (or village) layer params; the planner resolves
+  `mint = mint ?? capital`. [Amendment 4]
 - `CityParamsV1` is the decoded field set of `docs/external/fmg-city-params-v1.md` §2, as a plain
   object.
 
@@ -759,10 +870,12 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
 - Tags in use:
   - water: `joins=<id>`;
   - walls: `role=town|citadel`;
-  - lots: `informal=1`;
-  - landmarks: `rank=cathedral|parish`;
+  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4];
+  - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
   - layer params echo: `farms=requested`.
-- Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`.
+- Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
+  [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
+  `mint`, plus whatever a culture profile names.
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
   `agricultural`, `religious`, `civic`, `open`, `yard`.
 
@@ -774,10 +887,13 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
 | farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
 | non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
-| built-area estimate | lots × mean lot area / 0.65 (streets and open space) | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area under the wealth width curve (§6.5.5), i.e. expected width × mean depth [Amendment 4] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
+| `MARKET_EXTRA_POPULATION` | 12 000 | a pre-industrial market served ~10–15k people; towns < 12k have one [Amendment 4] |
+| `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4] |
+| `ISLAND_TOWN_REACH` | 0.15 × frame side | inside the built area of a typical river-town [Amendment 4] |
 | `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
 
 ---
@@ -1011,7 +1127,85 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/village.test.ts` passes, and `node packages/layers/scripts/gallery.ts --help` (or reading the preset list) shows ward-* included.
 Out of scope: regenerating the gallery.
 
-**CP-M2b — Final gallery review.** After Step 15. The orchestrator puts spikes/M2/gallery/index.html,
+**Steps 17a–17g — amendment 4 (townscape).** Sequential. Every card that changes shared town code
+runs the 20-seed town, city and wards sweeps once before handing back (AGENTS.md step 5).
+
+**Step 17a — Culture profiles, output unchanged.**  model: sonnet · parallel-ok: no · depends: Step 16a
+Goal: landmark types and names come from a culture profile; `western-european` reproduces today's output byte-for-byte.
+Read: §6.8, FR-43, FR-35, §6.5.3 (last paragraph), §7.1, §8.1
+Files: packages/layers/src/culture/** (new), src/shared/town.ts, src/strategies/{village,organic-streets,organic-wards}.ts, src/planner/plan.ts, src/presets.ts, test/culture.test.ts (new)
+Do:
+- the profile registry and `western-european`: move today's hard-coded names, saint lists and worship types into it
+- `culture` param on town and village layers (default `western-european`; unknown → `invalid-params` listing known ids); `SettlementRequest.culture`, `capital`, `mint` routed per §7.1 (capital and mint are only carried here; 17f uses them)
+- test: for one seed of every preset, the output hash equals the hash before this card (record the hashes first)
+Done-check: `node --test packages/layers/test/culture.test.ts` passes, and `BURGWRIGHT_SWEEP_SEEDS=3 npm test` passes.
+Out of scope: civic rules, markets, wealth.
+
+**Step 17b — Islands in the town's reach, island bridges.**  model: sonnet · parallel-ok: no · depends: Step 17a
+Goal: river-town's island sits in the town and bridges use it as a stepping stone.
+Read: §6.2 (step 5), §6.4, INV-05, INV-07, §13 (Islands)
+Files: packages/layers/src/water/base-water.ts, src/shared/crossings*.ts (or wherever §6.4 lives), src/tuning.ts, test/water.test.ts, test/town.test.ts
+Do:
+- first island at the eligible reach nearest the frame centre within `ISLAND_TOWN_REACH`; then as before
+- crossing via an island = two bridges + `junction` node on the island; counts once for `bridgeCap`; site rule per §6.4
+- assertions per §13 Islands (river-town, 20 seeds)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/water.test.ts packages/layers/test/town.test.ts` passes; plus city and wards sweeps if shared crossing code changed.
+Out of scope: wealth, markets.
+
+**Step 17c — Wealth and wealth-driven lots.**  model: sonnet (opus after two failures) · parallel-ok: no · depends: Step 17b
+Goal: every town lot has a wealth value that sets its frontage width and storeys, with a clear centre-to-edge gradient.
+Read: §6.5.5, FR-41, FR-32, §6.5.1 (steps 8, 10), §6.5.2 (step 6), §8.2, §13 (Wealth, Shape, Performance)
+Files: packages/layers/src/shared/{lots,town,districts}.ts, src/strategies/{organic-streets,organic-wards}.ts, src/size/**, src/tuning.ts, test/wealth.test.ts (new)
+Do:
+- wealth per frontage segment (§6.5.5) before subdivision; width = lerp(5.5, 20, w^1.5) ± 1 m; storeys by band; tags `wealth`; `District.wealth` = mean
+- built-area estimate from the expected lot area under the width curve, so lot counts and compactness hold
+- test the §6.5.5 invariants over 20 seeds for town, city and ward-town
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts` passes (shape and lot-count criteria unchanged); `node packages/layers/scripts/timings.ts --presets city` median < 20 s, or the figure reported.
+Out of scope: building shapes (17d), markets, civic.
+
+**Step 17d — Merchant and courtyard houses.**  model: sonnet · parallel-ok: no · depends: Step 17c
+Goal: rich lots carry merchant houses and courtyard houses per §6.6.
+Read: §6.6, FR-40, FR-19 (Consumed contracts: Buildings)
+Files: packages/core/src/derive/{rules,buildings}.ts, packages/core/test/derive*.test.ts, packages/layers/test/wealth.test.ts
+Do:
+- the two new cases keyed on tag `wealth` ≥ `WEALTH_MERCHANT` (constant mirrored in core derive, with a comment naming the layers constant); lots without the tag are unchanged
+- property test: footprints inside the lot, no overlaps, ≥ 12 m², court ≥ 25% of the enclosure; city has ≥ 1 courtyard house over 20 seeds
+Done-check: core derive tests pass and `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts` passes.
+Out of scope: lot geometry.
+
+**Step 17e — Secondary markets.**  model: sonnet · parallel-ok: no · depends: Step 17d
+Goal: towns get typed secondary markets by population at the waterfront and gates.
+Read: §6.5.4, FR-35, §8.1, §13 (Markets)
+Files: packages/layers/src/shared/town.ts, src/strategies/organic-wards.ts, src/culture/**, src/tuning.ts, test/markets.test.ts (new)
+Do:
+- count, sites and merged lots per §6.5.4; landmark `market` with tag `goods`, name from the profile
+- assertions per §13 Markets
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/markets.test.ts` passes, plus the town, city and wards sweeps.
+Out of scope: civic buildings.
+
+**Step 17f — Civic buildings.**  model: sonnet · parallel-ok: no · depends: Step 17e
+Goal: the profile's civic set appears by population, site and precondition.
+Read: §6.5.6, §6.8, FR-42, §7.1 (capital, mint), §13 (Civic)
+Files: packages/layers/src/shared/town.ts, src/strategies/organic-wards.ts, src/culture/**, test/civic.test.ts (new)
+Do:
+- apply rules in order; merged lots; landmark with footprint and profile name; skip with INFO when no site
+- `mint` precondition from layer param `mint` (planner default = `capital`)
+- assertions per §13 Civic, incl. `capital: true, mint: false` → no mint, and `mint: true` on a non-capital → a mint
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/civic.test.ts` passes, plus the town, city and wards sweeps.
+Out of scope: new profiles.
+
+**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f
+Goal: the gallery shows the townscape changes and the README documents them.
+Read: FR-82, §6.5.4–§6.5.6, §6.8, §7.1
+Files: packages/layers/README.md, spikes/M2/gallery/index.html
+Do:
+- `npm run gallery -w @burgwright/layers`
+- README: culture profiles (and how to add one), wealth, markets, civic buildings, `culture`/`capital`/`mint`
+- `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` on Node 22 and 26
+Done-check: the check exits 0 on both; the gallery lists all 11 presets.
+Out of scope: setting M2 done.
+
+**CP-M2b — Final gallery review.** After Step 15; re-review after Step 17g (amendment 4). The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
 ## Section 11 — Extensibility Notes
@@ -1067,6 +1261,15 @@ the orchestrator.
 - Every requested water feature is present, or generation is refused with a message naming it. Both
   are asserted.
 - `planFromCityParams` + `planSettlement` + `generate` succeed for all 40 fixtures.
+- [Amendment 4; thresholds VERIFY] Culture: the culture refactor alone (Step 17a) leaves every
+  preset's output hash unchanged; an unknown culture is refused naming the known ones.
+- Wealth (towns and city, 20 seeds): the §6.5.5 invariants hold; the city has ≥ 1 courtyard house.
+- Markets: city (P 40 000) has 4 markets including a `fish` market; town (P 4 000) has 1.
+- Civic: city has townhall, guildhall, bishops-palace, hospital, almshouse; port-town has a
+  customhouse; a town with `mint: true` has a mint, one with `capital: true, mint: false` none; no
+  rule fires below its population or without its precondition.
+- Islands: in river-town the island lies within `ISLAND_TOWN_REACH` of the frame centre in ≥ 80% of
+  seeds, and a crossing uses an island in ≥ 50% of seeds.
 
 **Performance** (median of 5 on the dev machine, Node 26; all [OVERRIDE IF NEEDED])
 - hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 20 s;
