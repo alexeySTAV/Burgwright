@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3.
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -686,14 +686,16 @@ The village church's `type` and name come from the culture profile's `village` w
   waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
   [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
 - **Re-plotting** [Amendment 6]. Lots are cut and selected at the base width. After pruning, each
-  **frontage run** is re-cut. A run is a maximal sequence of adjacent kept residential lots in one
-  block, on the same frontage edge and in the same zone. It ends at any non-residential, open,
-  market, civic, religious or yard lot. Walk the run along its frontage from the end nearer the
+  **frontage run** is re-cut. A run is a maximal sequence of adjacent kept lots in one block along
+  one frontage chord (no turn over `MAX_TURN`) and in the same zone; lot uses (non-residential, open,
+  market, civic, religious) are assigned after re-plotting, with the non-residential quotas scaled
+  by the new lot count over the old one. Yard lots are not re-plotted. Walk the run along its frontage from the end nearer the
   market. Each new lot takes the target width `lerp(5.5, 20, w^1.5) ± 1 m`, with w the wealth at
   the current frontage point and the ±1 m from stream `[seed, layer, "replot", first base lot id]`.
   Cut lines are perpendicular to the frontage across the run's union. A remainder under 5.5 m joins
   the previous lot. A run shorter than 5.5 m stays one lot. The union of a run's lots, and so the
-  selected land, is unchanged. Wealth tags are re-evaluated at each new lot's frontage midpoint.
+  selected land, is unchanged. A run whose re-cut fails a geometry check (INV-L1/L2, frontage)
+  keeps its base lots (about 10% of runs). Wealth tags are re-evaluated at each new lot's frontage midpoint.
   New lots take ids in frontage order, as lots do today. Rich ≈ 12–20 m (merged burgage plots);
   poor ≈ 5.5–8 m.
 - Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1.
