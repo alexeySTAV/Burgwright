@@ -119,3 +119,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Shape: s15 overall compactness 0.49 -> 0.587 by shortening the suburb arm (town.ts armM x0.6; the 480 m ribbon went). s10 0.564. Extra-neighbour thresholds were chaotic (s10 broke), rejected. DECISIONS entry added.
 - timings caveat: same s0 hash with the old clipper = 28.5 s, new clipper 32 s, new+arm change 28.2 s at the same load; 14b measured 16.9 s on a quiet machine. Re-run timings.ts on a quiet machine to confirm < 20 s.
 - Shared code: town.ts is used by town, wards, city; all three 20-seed suites pass.
+
+## 15 — Regenerate gallery and write docs — done — ba31305
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` → exit 1 on Node 22 and Node 26, the same single failure both times: village.test.ts "presets hamlet, village, river-village × s0…s19" → `{"bridge":0,"ford":0,"ferry":1}` (the known 3-seed ford/ferry artefact; not fixed). All other tests pass; typecheck, detlint and provenance exit 0 on both (run separately, since `npm run check` chains them after `npm test`).
+- gallery: `npm run gallery -w @burgwright/layers -- --wards` → 66 maps (11 presets × 6 seeds), 0 refusals, 0 violations; index.html lists all 11 presets. Took about 8 min.
+- The gallery script's default skips ward-* unless `--wards` is passed; the script itself was not changed (its header comment still says "except ward-* until CP-M2a").
+- docs: packages/layers/README.md (new: presets, planner, WaterSpec, terrain input, roads, debug/gallery, tests); CONTRIBUTING "How to add a layer strategy" gained a layers-specific example (village.well) and rules.
+- note: `npm run check` cannot reach detlint/provenance while the 3-seed ford test fails, so they were run directly.
+- open for orchestrator: CP-M2b gallery review (spikes/M2/gallery/index.html) and the ford/ferry artefact at 3 seeds (passes at 20 seeds per the earlier sweep).
