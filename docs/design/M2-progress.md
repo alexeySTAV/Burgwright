@@ -185,3 +185,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - culture.test hashes NOT re-pinned (not run; every town/city/ward preset hash will have moved).
 - Test caveat: model has no R_core, wealth.test uses the 85th-percentile market distance of non-shanty lots as proxy.
 - Notes for next: the shape drop is marginal; suggested knobs: rCore factor, SUBURB_MEAN_W15, or keep suburb width ≥ old via a suburb wealth floor; ward-city s10 needs a look at lot-vs-water clipping.
+
+## 17c attempt 2 — Wealth and wealth-driven lots — blocked — f465a85
+- done-check (20 seeds, Node 22): wealth, wards (both presets, incl. ward-city s10), town (all but port-town) pass. FAIL: city medians core 0.69 / overall 0.66 (min 0.70 / 0.60; only core fails), port-town core median 0.79 (min 0.80). culture.test re-pinned for all presets (4 pass). timings city: median 40.4 s, max 66 s (> 20 s; machine may have been loaded).
+- Fixed: ward-city s10 INV-05 was the Market Place plaza lot (central cell straddled the river), not wealth widths: organic-wards clips the plaza to its largest dry piece. Wards target factor 1.15 -> 1.31 (compensates the smaller area estimate).
+- rCore factor sweep: 1.38 city .67; 1.30 city .69, port .79 (20 seeds); 1.22 city ok at 5 seeds but river .79 / port .76; city 1.22 + others 1.36 at 20 seeds: city s5 floor 0.49, port .77. Non-monotonic, noisy. Suburb floor 0.3 + SUBURB_MEAN_W15 0.13: port .78, city .67 (reverted; SUBURB_WEALTH_FLOOR stays in tuning at 0 = off).
+- Left at rCore factor 1.30, SUBURB_MEAN_W15 0.05. My changes were swept into the orchestrator's commit f465a85.
+- Open: 1. Core compactness is chaotic in the rCore factor; recommend Alexey decide whether 0.79 / 0.69 are acceptable, or an Opus attempt on the selection logic (core disc fill). 2. Timing 40 s vs 20 s target: re-measure on an idle machine.
