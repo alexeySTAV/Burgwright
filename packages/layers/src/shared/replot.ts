@@ -9,7 +9,7 @@
 import type { Rng } from "@burgwright/core";
 import { areaCentroid, dist, distSegmentSegment, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { contained, despike, difference, intersectConvex, intersection, union } from "../geom2/boolean.ts";
+import { contained, despike, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
 import { grow } from "../geom2/buffer.ts";
 import { add, perp } from "../geom2/util.ts";
 import type { GEdge } from "./graph.ts";
@@ -33,8 +33,8 @@ export interface ReplotCtx {
 }
 
 const EPS = 1e-6;
-/** Shift that bridges the gap (up to ~0.5 m after grid snapping) between adjacent base strips. */
-const BRIDGE = 0.5;
+/** Largest hull area, relative to the area of the band-clipped base strips, still taken as their union. */
+const HULL_SLACK = 2;
 
 /** Re-plots the kept strip lots `idx` (indices into `lots`); returns the new lot list in frontage order. */
 export function replot(lots: readonly LotOut[], idx: readonly number[], c: ReplotCtx): LotOut[] {
@@ -137,12 +137,14 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     const cut = (strict: boolean): Polygon | undefined => {
       let region: Polygon[] = covered.map((l) => l.poly);
       if (covered.length > 1) {
-        // Window-clip each (shifted) base strip to the band with convex half-plane cuts first, so the union runs on a few
-        // small polygons; the block and neighbour clipping is left to fitInside and the clash checks below.
-        const parts = covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, BRIDGE)] : []), ...(k > 0 ? [shift(l.poly, u, -BRIDGE)] : [])]).flatMap((p) => intersectConvex(p, band));
-        region = parts.length > 1 ? union(...parts) : parts;
-        // Clipped strips that do not fuse into one piece (clip rounding): union the whole strips, then clip.
-        if (region.length > 1) region = union(...covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, 0.15)] : []), ...(k > 0 ? [shift(l.poly, u, -0.15)] : [])])).flatMap((p) => intersectConvex(p, band));
+        // Band-clip each base strip with convex half-plane cuts and take the convex hull of the pieces. Adjacent strips of a run
+        // are near-parallel quadrilaterals with sub-metre gaps, which makes polygon-clipping's sweep loop spin forever (city s14),
+        // so no union is run here: a hull that is not about the pieces' own area (a bend in the run) keeps the base lots.
+        const parts = covered.flatMap((l) => intersectConvex(l.poly, band));
+        const hull = hullOf(parts.flatMap((p) => p.outer));
+        const sum = parts.reduce((a, p) => a + polygonArea(p), 0);
+        if (hull.length < 3 || polygonArea({ outer: hull }) > HULL_SLACK * sum) return undefined;
+        region = [{ outer: hull }];
         if (strict) region = region.flatMap((p) => (contained(p, blockPoly) ? [p] : win().flatMap((w) => intersection(p, w))));
         if (strict) for (const o2 of others) { if (region.length === 0) break; if (region.some((p) => polygonsOverlap(p, o2.poly))) region = difference(region, o2.poly); }
       }
@@ -239,7 +241,12 @@ function ringsWithin(a: readonly Vec[], b: readonly Vec[], r: number): boolean {
   }
   return false;
 }
-function shift(p: Polygon, u: Vec, d: number): Polygon {
-  const mv = (r: Vec[]): Vec[] => r.map((v) => add(v, u, d));
-  return p.holes !== undefined ? { outer: mv(p.outer), holes: p.holes.map(mv) } : { outer: mv(p.outer) };
+/** Convex hull (counter-clockwise, monotone chain). */
+function hullOf(pts: readonly Vec[]): Vec[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: Vec, a: Vec, b: Vec): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: Vec[] = [], up: Vec[] = [];
+  for (const v of p) { while (lo.length >= 2 && cr(lo[lo.length - 2]!, lo[lo.length - 1]!, v) <= 0) lo.pop(); lo.push(v); }
+  for (let i = p.length - 1; i >= 0; i--) { const v = p[i]!; while (up.length >= 2 && cr(up[up.length - 2]!, up[up.length - 1]!, v) <= 0) up.pop(); up.push(v); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
 }
