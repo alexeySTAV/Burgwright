@@ -9,7 +9,7 @@
 import { dist, distPolylineRing } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { arcLengths, pointAt } from "../geom2/util.ts";
-import { BRIDGE_LOT_REACH } from "../tuning.ts";
+import { BRIDGE_LOT_REACH, STUB_EDGES } from "../tuning.ts";
 import { dropOrphanCrossings } from "./approach.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { FRONT_TOL } from "./lots.ts";
@@ -56,7 +56,7 @@ export const midpointOf = (e: GEdge): Vec => {
 };
 
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
-export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[] } {
+export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number } {
   let front = new Set<number>();
   let bgrid = new PointGrid([], BRIDGE_LOT_REACH);
   const refresh = (): void => {
@@ -113,7 +113,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     const { inMarket, frame } = reachable();
     return g.live().every((e) => !needed(e) || inMarket.has(e.a) || (frame.has(e.a) && !market0.has(e.a)));
   };
-  const out = { streets: 0, bridges: 0, exceptions: 0, exceptionEdges: [] as number[] };
+  const out = { streets: 0, bridges: 0, exceptions: 0 };
   const kept = new Set<number>();
   for (let round = 0; round < 50; round++) {
     let did = false;
@@ -131,7 +131,17 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     for (const e of g.live()) {
       if (!fails(e) || kept.has(e.id)) continue;
       g.kill(e.id);
-      if (ok()) { out.streets++; did = true; } else { g.revive(e.id); kept.add(e.id); out.exceptions++; o.debug?.("served: street kept for connectivity", { edge: e.id }); }
+      if (ok()) { out.streets++; did = true; continue; }
+      // A tiny lot-bearing stub hanging off a house-less link goes with it (its few lots are dropped by the caller).
+      const r = reachable();
+      const cut = g.live().filter((x) => !r.inMarket.has(x.a) && !r.frame.has(x.a));
+      if (cut.length > 0 && cut.length <= STUB_EDGES && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
+        removeIsland(g, o.marketNode);
+        out.streets++; did = true; changed = true;
+        o.debug?.("served: house-less link removed with a tiny stub", { edge: e.id, edges: cut.length });
+        continue;
+      }
+      { g.revive(e.id); kept.add(e.id); out.exceptions++; o.debug?.("served: street kept for connectivity", { edge: e.id }); }
     }
     // Town bridges must land among houses on both banks.
     for (const e of g.live()) {
@@ -163,8 +173,6 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     if (changed) { refresh(); changed = false; }
     if (!did) break;
   }
-  // Streets kept only for connectivity: the caller may reinstate pruned lots along them.
-  out.exceptionEdges = [...kept].filter((id) => { const e = g.edges[id]!; return e.alive && e.crossing === undefined && !front.has(id) && !isApproachEdge(e); }).sort((a, b) => a - b);
   return out;
 }
 
