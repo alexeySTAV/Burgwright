@@ -114,6 +114,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const noiseCache = new Map<string, number>();
   const wealthOf = (p: Vec, e: GEdge, cell: number): number => {
     const base = Math.max(0, 1 - dist(p, plan.market) / plan.coreRadius);
+    // base^1.5 as base·√base on purpose (IEEE-exact, engine-independent; det.ts `pow` is still a stub).
     let w = base * Math.sqrt(base);
     if (dist(p, plan.market) <= plazaR + 25) w += WEALTH_BONUS.market;
     if (e.role === "approach" || e.role === "main") w += WEALTH_BONUS.street;

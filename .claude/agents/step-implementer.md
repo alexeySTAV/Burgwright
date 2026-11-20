@@ -28,6 +28,9 @@ try to rebuild the history of the milestone.
   the end, sending output to a file and reading back a summary (`tail`, `grep`).
 - If you changed shared code (used by presets or modules outside your card), also run the 20-seed
   sweeps of every preset that uses it once before handing back, and list them in your report.
+- If you changed anything under `packages/*/src`, run `npm run detlint` before committing, whatever
+  the done-check says (it takes seconds). No inline transcendental `Math.*`: import from
+  `packages/core/src/math/det.ts`, or use exact arithmetic / `Math.sqrt`.
 - For a long run, use a single blocking command with a timeout
   (`timeout 1200 npm run sweep > /tmp/s.log 2>&1; tail -20 /tmp/s.log`), not a background task
   plus polling.

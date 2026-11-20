@@ -40,6 +40,8 @@ export interface LotOut {
 }
 
 /** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */
+// w^1.5 as w·√w on purpose: arithmetic and Math.sqrt are IEEE-exact, so this is engine-independent,
+// unlike core math/det.ts `pow`, which still forwards to Math.pow (M1 stub). Same value in Node.
 export const wealthWidth = (w: number): number => 5.5 + (20 - 5.5) * (w * Math.sqrt(w));
 
 /** Frontage tolerance used when building lots: below INV-06's 1.0 m. */

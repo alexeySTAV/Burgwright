@@ -67,7 +67,10 @@ before doing anything else.
      you are checking, per iteration;
    - if you change shared code (code that presets or modules outside your card also use), run the
      20-seed sweeps of every preset that uses it once before handing back, and report them. A
-     regression you leave behind is found much later, by a full-suite run that takes hours.
+     regression you leave behind is found much later, by a full-suite run that takes hours;
+   - if you change anything under `packages/*/src`, run `npm run detlint` (seconds) before
+     committing, whatever your card's done-check says. Transcendental functions come from
+     `packages/core/src/math/det.ts` (or exact arithmetic / `Math.sqrt`), never inline `Math.*`.
 6. Finish by committing, appending your entry to the progress file, and handing back a report of
    at most 20 lines: what changed (files), what was verified and how, open questions, decisions
    taken (also logged in `DECISIONS.md`), and anything that ripples into other milestones. The
