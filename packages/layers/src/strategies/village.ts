@@ -321,7 +321,7 @@ function radialForm(ctx: LayerContext, site: Site, p: Params, form: VillageForm,
   const n = approachCount(p, base, rivers);
   const entries = villageEntries(site, p, n, rng("entries"));
   if (entries.length === 0) return fail("no frame edge can take a road");
-  const res = routeApproaches(g, site, entries, { count: n, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches") });
+  const res = routeApproaches(g, site, entries, { count: n, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches"), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
   if ("fail" in res) return res;
   const dims: LotDims = form === "cluster" ? { width: [16, 44], depth: [40, 90] } : { width: [LOT_DIMS.farm.width[0], LOT_DIMS.farm.width[1]], depth: [LOT_DIMS.farm.depth[0], LOT_DIMS.farm.depth[1]] };
   const meanW = (dims.width[0] + dims.width[1]) / 2;
@@ -399,7 +399,7 @@ function streetForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, river
   const extra = p.roads != null ? 8 : Math.max(0, approachCount(p, 2, rivers) - 2);
   if (extra > 0) {
     const entries = (p.roads != null ? villageEntries(site, p, 0, rng("entries")) : chooseEntries(site, extra + 2, rng("entries"))).filter((e) => dist(e, road[0]!) > site.side * 0.3 && dist(e, road[road.length - 1]!) > site.side * 0.3).slice(0, extra);
-    const res = routeApproaches(g, site, entries, { count: entries.length, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches") });
+    const res = routeApproaches(g, site, entries, { count: entries.length, population: p.population, target: c, reserved: new Obstacles(), builtRadius: R, rng: rng("approaches"), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) return res;
   }
   return { g, centreNode: c, focus, churchAt: focus, reserved: new Obstacles(), cuts: [], lotRoles: new Set(["village"]), dims: { width: [LOT_DIMS.farm.width[0], LOT_DIMS.farm.width[1]], depth: [LOT_DIMS.farm.depth[0], LOT_DIMS.farm.depth[1]] } };
@@ -480,7 +480,7 @@ function greenForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, rivers
   for (const e of entries) {
     const tgt = dist(e, tip1) <= dist(e, tip2) ? t1 : t2;
     const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: p.population, target: tgt, reserved, builtRadius: R, rng: rng("approaches", g.edges.length) });
+    const res = routeApproaches(g, site, [e], { count: 1, population: p.population, target: tgt, reserved, builtRadius: R, rng: rng("approaches", g.edges.length), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.indexOf(e);
     if ("fail" in res) return res;
   }

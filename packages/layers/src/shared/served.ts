@@ -113,7 +113,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     }
     // Town bridges must land among houses on both banks.
     for (const e of g.live()) {
-      if (e.crossing?.type !== "bridge" || isApproachEdge(e)) continue;
+      if (e.crossing === undefined || isApproachEdge(e)) continue;
       const at = (n: number): boolean => bgrid.near(g.nodes[n]!.at, BRIDGE_LOT_REACH);
       // A bridgehead whose street was pruned leaves the bridge in open land: that fails too.
       const open = (n: number): boolean => g.nodes[n]!.type !== "frameEdge" && g.edgesAt(n).filter((x) => x.id !== e.id).length === 0;

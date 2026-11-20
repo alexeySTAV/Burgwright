@@ -13,26 +13,18 @@ import { fullRegistries } from "./helpers.ts";
 import { assemble } from "../src/shared/assemble.ts";
 import { chooseEntries, classifyByRadius, routeApproaches } from "../src/shared/approach.ts";
 import { computeBlocks } from "../src/shared/blocks.ts";
-import { crossingType } from "../src/shared/crossings.ts";
+import { waterClass } from "../src/shared/crossings.ts";
 import { StreetGraph } from "../src/shared/graph.ts";
 import { subdivide } from "../src/shared/lots.ts";
 import { Obstacles } from "../src/shared/obstacles.ts";
 import { makeSite } from "../src/shared/site.ts";
 import { grow } from "../src/geom2/buffer.ts";
 
-import { bridgeCap, FORD_MAX_RIVER_WIDTH_M } from "../src/tuning.ts";
+import { BRIDGE_PARAMS, FORD_MAX_RIVER_WIDTH_M } from "../src/tuning.ts";
 import { fail } from "../src/robust.ts";
 
 test("crossing type follows the rule table", () => {
-  assert.equal(crossingType(600, 30, "river"), "bridge");
-  assert.equal(crossingType(599, 30, "river"), "ferry");
-  assert.equal(crossingType(5000, 400, "river"), "bridge");
-  assert.equal(crossingType(5000, 401, "river"), "ferry");
-  assert.equal(crossingType(599, FORD_MAX_RIVER_WIDTH_M, "river"), "ford");
-  assert.equal(crossingType(599, 26, "river"), "ferry");
-  assert.equal(crossingType(10, 10, "lake"), "ferry");
-  assert.equal(crossingType(99999, 10, "sea"), "ferry");
-  assert.deepEqual([999, 1000, 4999, 5000, 19999, 20000, 59999, 60000].map(bridgeCap), [1, 2, 2, 3, 3, 5, 5, 7]);
+  assert.deepEqual(["minor", "small", "small", "medium", "medium", "large", "large", "great"], [7.9, 8, 30, 30.1, 100, 100.1, 300, 300.1].map(waterClass));
 });
 
 /** Test-only strategy: market at the driest central point, approaches, blocks, lots. */
@@ -97,14 +89,15 @@ test("routing and crossings on synthetic sites: bridges, fords and ferries by ru
     const crossings = edges.filter((e) => e.crossing !== undefined);
     if (crossings.length >= 1) crossedRuns++;
     const bridges = crossings.filter((e) => e.crossing!.type === "bridge").length;
-    assert.ok(bridges <= bridgeCap(P), `${seed}: cap`);
+    assert.ok(bridges <= 1 + Math.floor(P / BRIDGE_PARAMS.budgetPop), `${seed}: budget`);
+    if (P < BRIDGE_PARAMS.popMin.small) assert.equal(bridges, 0, `${seed}: below popMin`);
     for (const e of crossings) {
       kinds[e.crossing!.type]++;
       // The rule table, at the river width measured along the crossing (bank ends are 3 m outside).
       const len = Math.hypot(e.path[1]![0] - e.path[0]![0], e.path[1]![1] - e.path[0]![1]) - 6;
-      if (e.crossing!.type === "bridge") assert.ok(P >= 600);
-      else if (e.crossing!.type === "ford") assert.ok(len <= FORD_MAX_RIVER_WIDTH_M + 0.5 && P < 600, `${seed}: ford over ${len}`);
-      else assert.ok(P < 600 && len > FORD_MAX_RIVER_WIDTH_M - 0.5, `${seed}: ferry over ${len}`);
+      if (e.crossing!.type === "bridge") assert.ok(P >= BRIDGE_PARAMS.popMin.small);
+      else if (e.crossing!.type === "ford") assert.ok(len <= FORD_MAX_RIVER_WIDTH_M + 0.5, `${seed}: ford over ${len}`);
+      else assert.ok(P >= BRIDGE_PARAMS.popMin.small || len > FORD_MAX_RIVER_WIDTH_M - 0.5, `${seed}: ferry over ${len}`);
       assert.equal(e.crossing!.over, river.id);
     }
     for (const l of Object.values(m.lots)) {

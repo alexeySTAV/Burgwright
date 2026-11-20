@@ -43,7 +43,6 @@ export function served(m: Settlement): { edges: number; badEdges: string[]; brid
   for (const e of Object.values(m.streetEdges)) {
     if (e.tags?.["role"] === "approach") continue;
     if (e.crossing !== undefined) {
-      if (e.crossing.type !== "bridge") continue;
       out.bridges++;
       if (!near(m.streetNodes[e.from]!.at, BRIDGE_REACH) || !near(m.streetNodes[e.to]!.at, BRIDGE_REACH)) out.badBridges.push(e.id);
       continue;

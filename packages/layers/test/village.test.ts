@@ -9,6 +9,7 @@ import type { Json, Settlement } from "@burgwright/core";
 import { areaCentroid, dist } from "@burgwright/core/geom";
 import { fullRegistries } from "./helpers.ts";
 import { sizePlan } from "../src/size/model.ts";
+import { assertBridgeTally, assertBridges, newBridgeTally } from "./bridges.ts";
 import { circleRms, compactness, convexityRatio, entryBearings, isSymmetricFan } from "./shape.ts";
 import { areaCentroid as centroidOf } from "@burgwright/core/geom";
 
@@ -106,7 +107,8 @@ test("green villages had ponds in some seeds (probability 0.6)", () => {
   assert.ok(ponds > 0 || SEEDS.length < 5, `ponds ${ponds}`);
 });
 
-test("presets hamlet, village, river-village × s0…s19 (river-village exercises fords and ferries)", () => {
+const btally = newBridgeTally();
+test("presets hamlet, village, river-village × s0…s19 (river-village exercises bridges, fords and ferries)", () => {
   const crossings = { bridge: 0, ford: 0, ferry: 0 };
   const forms = new Set<string>();
   for (const seed of SEEDS) {
@@ -118,9 +120,17 @@ test("presets hamlet, village, river-village × s0…s19 (river-village exercise
   for (const seed of CROSSING_SEEDS) {
     const rv = gen("river-village", seed);
     assertCount(rv, 300);
+    assertBridges(rv, `river-village ${seed}`, btally);
     for (const e of Object.values(rv.streetEdges)) if (e.crossing !== undefined) crossings[e.crossing.type]++;
   }
-  assert.equal(crossings.bridge, 0, "P 300 is below the bridge threshold (600)");
-  assert.ok(crossings.ford > 0 && crossings.ferry > 0, JSON.stringify(crossings));
+  // Below popMin (P 150) the crossing is a ford or a ferry (§6.4 fallbacks); P 300 bridges a small river.
+  for (const seed of CROSSING_SEEDS) {
+    const small = gen("river-village", seed, { village: { population: 150 } });
+    assertBridges(small, `river-village P150 ${seed}`, btally);
+    for (const e of Object.values(small.streetEdges)) if (e.crossing !== undefined) crossings[e.crossing.type]++;
+  }
+  assert.ok(crossings.bridge > 0 && crossings.ford + crossings.ferry > 0, JSON.stringify(crossings));
   assert.ok(forms.size === 2, "auto picks more than one form");
 });
+
+test("bridges: villages obey the demand rules (a village of P >= 300 may bridge a small river)", () => assertBridgeTally(btally, "river-village", false));

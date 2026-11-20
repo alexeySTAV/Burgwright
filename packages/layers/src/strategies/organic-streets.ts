@@ -257,7 +257,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
     const pool = open.length > 0 ? open : ring;
     const tgt = pool.length > 0 ? pool.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
     const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("approach", k) });
+    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) {
       // An entry cut off by water is dropped (logged); a town needs at least one approach.
       ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
@@ -309,7 +309,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
     for (const e of far) {
       const before = g.edges.length;
       const tgt = ring.length > 0 ? ring.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
-      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("far approach", w.id) });
+      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("far approach", w.id), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
       if ("fail" in res) continue;
       for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.length + 20;
       break;
@@ -345,7 +345,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
   return finishTown(ctx, site, g, {
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius, growthRadius: R, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
+    shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
   });
 }
 

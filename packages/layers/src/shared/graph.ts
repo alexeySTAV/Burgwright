@@ -36,6 +36,8 @@ export interface GEdge {
   alive: boolean;
   /** Approach index this edge belongs to (approach/main roles), for naming and pruning. */
   route?: number;
+  /** Tags emitted on the street edge (crossings: demand, material, …). */
+  tags?: Record<string, string>;
 }
 
 const key = (p: Vec): string => `${p[0]},${p[1]}`;
@@ -72,6 +74,7 @@ export class StreetGraph {
     if (props.name !== undefined) e.name = props.name;
     if (props.crossing !== undefined) e.crossing = props.crossing;
     if (props.route !== undefined) e.route = props.route;
+    if (props.tags !== undefined) e.tags = { ...props.tags };
     this.edges.push(e);
     this.index(e);
     return id;
@@ -159,7 +162,7 @@ export class StreetGraph {
     const first = slice(e.path, 0, s, cum);
     const second = slice(e.path, s, total, cum);
     this.kill(eid);
-    const props = { cls: e.cls, width: e.width, role: e.role, depth: e.depth, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.crossing !== undefined ? { crossing: e.crossing } : {}), ...(e.route !== undefined ? { route: e.route } : {}) };
+    const props = { cls: e.cls, width: e.width, role: e.role, depth: e.depth, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.crossing !== undefined ? { crossing: e.crossing } : {}), ...(e.route !== undefined ? { route: e.route } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}) };
     this.edge(e.a, n, first, props);
     this.edge(n, e.b, second, props);
     return n;
@@ -308,7 +311,8 @@ export class StreetGraph {
       const se: StreetEdge = { id, layer, origin: "generated", from: nodeId.get(e.a)!, to: nodeId.get(e.b)!, class: e.cls, path: e.path, widthM: q(e.width) };
       if (e.name !== undefined) se.name = e.name;
       if (e.crossing !== undefined) se.crossing = e.crossing;
-      if (this.tagApproach && (e.crossing !== undefined ? e.depth === 0 : e.route !== undefined && (e.role === "approach" || e.role === "main"))) se.tags = { role: "approach" };
+      const isApproach = this.tagApproach && (e.crossing !== undefined ? e.depth === 0 : e.route !== undefined && (e.role === "approach" || e.role === "main"));
+      if (e.tags !== undefined || isApproach) se.tags = { ...(e.tags ?? {}), ...(isApproach ? { role: "approach" } : {}) };
       edges.push(se);
     }
     return { nodes, edges, nodeId, edgeId };

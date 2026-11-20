@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, bridgeCap } from "../tuning.ts";
+import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE } from "../tuning.ts";
 import { replot } from "./replot.ts";
 import { placeMarkets } from "./markets.ts";
 import { placeCivic } from "./civic.ts";
@@ -23,7 +23,7 @@ import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
 import type { CultureProfile } from "../culture/index.ts";
-import { addExtraBridges } from "./crossings.ts";
+import { addDemandBridges, applyNavigation } from "./crossings.ts";
 import { addSpines } from "./spines.ts";
 import { districtsFromLots } from "./districts.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
@@ -57,6 +57,8 @@ export interface TownPlan {
   walled: boolean;
   shanty: boolean;
   port: boolean;
+  /** A capital (great rivers may be bridged). */
+  capital?: boolean;
   /** The layer has a mint (default false; the planner sets it from capital). */
   mint?: boolean;
   reserved: Obstacles;
@@ -87,7 +89,12 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     phase(ctx, "quays", { edges: q.length, live: q.filter((id) => g.edges[id]!.alive).length });
   }
   dropOrphanCrossings(g);
-  addExtraBridges(g, site, bridgeCap(plan.population), plan.clearance);
+  {
+    const dbg = (m: string, f: Record<string, unknown>): void => ctx.log.debug(m, { layer: ctx.layer.id, ...f });
+    const d = addDemandBridges(g, site, { population: plan.population, capital: plan.capital === true, marketNode: plan.marketNode, market: plan.market, citadel: plan.citadel !== null ? plan.citadel.poly.outer[0] ?? null : null, radius: plan.growthRadius, clearance: plan.clearance, debug: dbg });
+    const nav = applyNavigation(g, site, plan.population, dbg);
+    phase(ctx, "demand bridges", { ...d, navigation: nav });
+  }
   phase(ctx, "bridges+quays", {});
   // Spines (§6.5.7) once the extra bridges are in; wards also ran them before the ward cuts, so this pass only adds what the later bridges made reachable.
   {

@@ -16,9 +16,9 @@ import { rdp } from "../geom2/simplify.ts";
 import { angleDiff, arcLengths, closestOnPolyline, slice } from "../geom2/util.ts";
 import { fail } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
-import { BRIDGE_MIN_POPULATION, bridgeCap } from "../tuning.ts";
+import { BRIDGE_PARAMS } from "../tuning.ts";
 import { nodePos } from "../water/terrain.ts";
-import { chooseSite, crossingParam, crossingType, sideOf } from "./crossings.ts";
+import { addCrossingEdge, chooseCrossing, chooseSite, crossingParam, crossingTags, sideOf } from "./crossings.ts";
 import type { CrossingSite, CrossingType } from "./crossings.ts";
 import { CLASS_WIDTH, StreetGraph } from "./graph.ts";
 import type { Obstacles } from "./obstacles.ts";
@@ -40,6 +40,12 @@ export interface ApproachOptions {
   /** Radius around the target inside which parallel roads are discouraged. */
   builtRadius: number;
   rng: Rng;
+  /** The route is a trunk road (lowers popMin, rules out fords; §6.4). Default false. */
+  trunk?: boolean;
+  /** The settlement is a capital (great rivers may be bridged). Default false. */
+  capital?: boolean;
+  /** Debug log for demand fallbacks. */
+  debug?: (msg: string, fields: Record<string, unknown>) => void;
 }
 
 export interface ApproachResult {
@@ -108,7 +114,6 @@ export function chooseEntries(site: Site, count: number, rng: Rng): Vec[] {
 export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Vec[], opts: ApproachOptions): ApproachResult | AttemptFailure {
   const crossings: CrossingRecord[] = [];
   const routes: number[][] = [];
-  const cap = bridgeCap(opts.population);
   const target = g.nodes[opts.target]!.at;
   const roads = new SegmentIndex(Math.max(30, site.grid.cellM * 2));
   for (const e of g.live()) roads.addPolyline(e.path);
@@ -125,7 +130,7 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
     const legs: { to: Vec; crossing: CrossingRecord | null }[] = [];
     let cur = entry;
     for (const { w } of ordered) {
-      const rec = crossingFor(g, site, w, cur, target, crossings, cap, opts);
+      const rec = crossingFor(g, site, w, cur, target, crossings, opts);
       if (rec === null) return fail(`no crossing site on ${w.id} for approach ${k}`);
       const near = sideOf(w, rec.site.ends[0]) === sideOf(w, cur) ? 0 : 1;
       legs.push({ to: rec.site.ends[near], crossing: rec });
@@ -169,28 +174,37 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
   return { entries: [...entries], crossings: crossings.filter((c) => g.edges[c.edge]!.alive), routes };
 }
 
-/** An existing crossing of this river is reused when it is near or the bridge cap is reached. */
-function crossingFor(g: StreetGraph, site: Site, w: WaterBody, from: Vec, target: Vec, crossings: CrossingRecord[], cap: number, opts: ApproachOptions): CrossingRecord | null {
+/** A crossing record rebuilt from a live crossing edge (an earlier routeApproaches call made it). */
+function recordOf(g: StreetGraph, e: ReturnType<StreetGraph["live"]>[number]): CrossingRecord {
+  const a = e.path[0]!, b = e.path[e.path.length - 1]!;
+  const site: CrossingSite = { over: e.crossing!.over, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], widthM: Number(e.tags?.["w"] ?? dist(a, b) - 6), ends: [a, b], s: Number(e.tags?.["s"] ?? 0) };
+  void g;
+  return { site, type: e.crossing!.type, edge: e.id, nodes: [e.a, e.b] };
+}
+
+/**
+ * The crossing for an approach road over a river (§6.4): a crossing of this river within mergeM along
+ * it is shared (the roads bend to it); otherwise a `through` demand at the narrowest site becomes a bridge, a
+ * ford, a pontoon or a ferry by chooseCrossing.
+ */
+function crossingFor(g: StreetGraph, site: Site, w: WaterBody, from: Vec, target: Vec, crossings: CrossingRecord[], opts: ApproachOptions): CrossingRecord | null {
   const s0 = crossingParam(w, from, target);
-  const existing = crossings.filter((c) => c.site.over === w.id);
-  const bridges = crossings.filter((c) => c.type === "bridge").length;
-  const search = 3 * (w.widthM ?? 30) + 150;
-  const near = existing.find((c) => Math.abs(c.site.s - s0) < 2 * search);
-  if (near !== undefined) return near;
+  const sOf = (e: ReturnType<StreetGraph["live"]>[number]): number => Number(e.tags?.["s"] ?? Infinity);
+  const onRiver = g.live().filter((e) => e.crossing?.over === w.id && e.tags?.["s"] !== undefined);
+  const nearEdge = onRiver.find((e) => Math.abs(sOf(e) - s0) < BRIDGE_PARAMS.mergeM);
+  if (nearEdge !== undefined) return crossings.find((c) => c.edge === nearEdge.id) ?? (() => { const r = recordOf(g, nearEdge); crossings.push(r); return r; })();
   const cs = chooseSite(site, w, s0, target);
-  if (cs === null) return existing[0] ?? null;
-  let type = crossingType(opts.population, cs.widthM, w.type);
-  if (type === "bridge" && bridges >= cap) {
-    if (existing.length > 0) return existing[0]!;
-    type = crossingType(0, cs.widthM, w.type); // ford or ferry when the bridge cap is used up
-  }
-  const nodeType = type === "bridge" ? "bridgeHead" : "landing";
+  if (cs === null) return onRiver[0] !== undefined ? recordOf(g, onRiver[0]) : null;
+  const near2 = onRiver.find((e) => Math.abs(sOf(e) - cs.s) < BRIDGE_PARAMS.mergeM);
+  if (near2 !== undefined) return crossings.find((c) => c.edge === near2.id) ?? (() => { const r = recordOf(g, near2); crossings.push(r); return r; })();
+  const choice = chooseCrossing(g, w, cs.s, cs.widthM, "through", { population: opts.population, capital: opts.capital === true, trunk: opts.trunk === true });
+  if (choice.reason !== undefined) opts.debug?.("demand fell back", { demand: "through", over: w.id, s: Math.round(cs.s), w: Math.round(cs.widthM), reason: choice.reason, type: choice.kind });
+  const nodeType = choice.kind === "bridge" ? "bridgeHead" : "landing";
   const n0 = g.node(cs.ends[0], nodeType);
   const n1 = g.node(cs.ends[1], nodeType);
-  const attrs = { cls: "highway", role: "crossing", depth: 0, crossing: { type, over: w.id } } as const;
-  const eid = g.edge(n0, n1, [cs.ends[0], cs.ends[1]], attrs);
+  const eid = addCrossingEdge(g, n0, n1, choice, crossingTags(choice, "through", cs.s, opts.population), w.id, "highway", 0);
   if (eid === null) return null;
-  const rec: CrossingRecord = { site: { ...cs, ends: [g.nodes[n0]!.at, g.nodes[n1]!.at] }, type, edge: eid, nodes: [n0, n1] };
+  const rec: CrossingRecord = { site: { ...cs, ends: [g.nodes[n0]!.at, g.nodes[n1]!.at] }, type: choice.kind, edge: eid, nodes: [n0, n1] };
   crossings.push(rec);
   return rec;
 }

@@ -28,10 +28,11 @@ import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
 import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
+import { addDemandBridges } from "../shared/crossings.ts";
 import { addSpines } from "../shared/spines.ts";
 import { removeIsland } from "../shared/walls.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, bridgeCap, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CATHEDRAL_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 import { TOWN_PARAMS, chooseMarket } from "./organic-streets.ts";
 import type { TownParams } from "./organic-streets.ts";
 
@@ -247,35 +248,21 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   for (let k = 0; k < entries.length; k++) {
     const e = entries[k]!;
     const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: marketNode, reserved, builtRadius: builtR, rng: rng("approach", k) });
+    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: marketNode, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: pr.roads?.[k]?.class === "highway", capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) {
       ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
       continue;
     }
     for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = k;
   }
-  // Bridges: a patch edge that ran across a river joins the two street nodes either side of it.
+  // Bridges (§6.4): demand-driven, over the patch edges that ran across a river or between street nodes either bank.
   {
-    let bridges = g.live().filter((e) => e.crossing?.type === "bridge").length;
-    const cap = bridgeCap(P);
-    const live = (t: number): number | undefined => { const n = nodeOf.get(t); return n !== undefined && g.edgesAt(n).length > 0 ? n : undefined; };
-    const ranked = crossers.map((c) => ({ c, d: dist(cc[c.t[0]]!, market) })).sort((x, y) => x.d - y.d);
-    // Pass 0 wants a junction on both banks; pass 1 (only if the river is still unbridged) accepts one street.
-    for (const { c, pass } of [0, 1].flatMap((pass) => ranked.map((r) => ({ ...r, pass })))) {
-      if (bridges >= cap || (pass === 1 && bridges > 0)) break;
-      const na = live(c.t[0]), nb = live(c.t[1]);
-      if (na === undefined || nb === undefined) continue;
-      // Both banks need a street to continue on (a junction, not a dead end).
-      if (pass === 0 && (g.edgesAt(na).length < 2 || g.edgesAt(nb).length < 2)) continue;
-      if (g.edgesAt(na).some((e) => e.crossing !== undefined && e.crossing.type === "bridge" && (e.a === nb || e.b === nb))) continue;
-      const A = g.nodes[na]!, B = g.nodes[nb]!;
-      if (g.firstHit([A.at, B.at], 0.3, new Set([...g.edgesAt(na), ...g.edgesAt(nb)].map((e) => e.id))) !== null) continue;
-      A.type = "bridgeHead"; B.type = "bridgeHead";
-      g.edge(na, nb, [A.at, B.at], { cls: "street", role: "crossing", depth: 1, crossing: { type: "bridge", over: c.river } });
-      // The streets at the bridgeheads are kept by the dead-end pruning, so the bridge never ends in open land.
-      for (const n of [na, nb]) for (const e of g.edgesAt(n)) if (e.crossing === undefined && e.role === "growth") e.role = "crossing";
-      bridges++;
-    }
+    const pairs = crossers.flatMap((c) => {
+      const a = nodeOf.get(c.t[0]), b = nodeOf.get(c.t[1]);
+      return a !== undefined && b !== undefined && g.edgesAt(a).length > 0 && g.edgesAt(b).length > 0 ? [{ a, b, river: c.river }] : [];
+    });
+    const d = addDemandBridges(g, site, { population: P, capital: p.capital === true, marketNode, market, citadel: citadel !== null ? areaCentroid(citadel.poly) : null, radius: builtR, clearance: 7, pairs, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    phase(ctx, "demand bridges", { ...d });
   }
   removeIsland(g, marketNode);
   // Main streets: the patch-edge paths the approaches take to the plaza become `street`.
@@ -352,7 +339,7 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
     size, population: P, market, marketNode, plaza, temple, citadel, coreRadius: env.rCore,
     growthRadius: env.rCore * (1 + SUBURB_ARM_RCORE) + 100, envelope: env,
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
-    shanty: p.shanty === true, port: p.port === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)),
+    shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture), inTown: (q2) => cityCells.some((c) => pointInPolygon(q2, c.poly)),
     wallRing, blockUse: wardOf,
   });
 }

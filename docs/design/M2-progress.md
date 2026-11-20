@@ -296,3 +296,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - One rendered map checked by eye (river-town s0): legend fits, readable at 1000 px.
 - Files: packages/layers/scripts/debug-svg.ts, packages/layers/README.md, spikes/M2/gallery/index.html (regenerated). stubs: none. DECISIONS.md: none.
 - open questions: 1. At the 320 px gallery thumbnail the legend text is ~6 px (legible as swatches, not as words); full-size view is fine. Recommend accepting, or a follow-up card to widen the thumbnail grid in gallery.ts (not in this card's file list). Blocks nothing.
+
+## 19a — Demand-driven crossings — WIP (agent hit its turn limit, no report) — see commit "M2: 19a WIP"
+- Committed by the orchestrator as left: changes in shared/{approach,crossings,graph,served,town}.ts, strategies/{organic-streets,organic-wards,village}.ts, tuning.ts, tests (new test/bridges.ts + bridges.test.ts; town/city/wards/village/shared/served edited); 3 DECISIONS.md entries (19a).
+- Last logs before stop (/tmp/d_*.log, 00:49–00:52): 20-seed town 7/0, city 3/0, wards 4/0 pass, incl. the new bridges tally tests; culture.test FAILS only on the hash pin (not re-pinned). bridges.test, village.test, detlint: not known to have run; unknown whether code changed after the sweeps.
+- Not verified: whether every Do item is complete. Next agent: diff this commit against the card, finish, re-pin culture, run the full done-check.

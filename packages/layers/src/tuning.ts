@@ -44,16 +44,41 @@ export const VILLAGE_CHURCH_POPULATION = 150;
 export const HARBOUR_BASIN_POPULATION = 5_000;
 
 // --- Crossings (§6.4) ----------------------------------------------------------------------------
-/** A bridge needs at least this population. [VERIFY] */
-export const BRIDGE_MIN_POPULATION = 600;
-/** Longest medieval bridge span considered. [VERIFY] */
-export const MEDIEVAL_MAX_SPAN_M = 400;
-/** A ford needs a river at most this wide. Invariant: ≥ M1 FORD_MIN_WIDTH_M (2 m). [VERIFY] */
-export const FORD_MAX_RIVER_WIDTH_M = 25;
-/** Bridge cap by population. Invariant: every bank holding ≥ 5% of the lots can get a bridge. [VERIFY] */
-export function bridgeCap(population: number): number {
-  return population < 1_000 ? 1 : population < 5_000 ? 2 : population < 20_000 ? 3 : population < 60_000 ? 5 : 7;
-}
+/** Demand-driven crossings (§6.4, amendment 8). Source: docs/research/medieval-bridges.md. All values [VERIFY]. */
+export const BRIDGE_PARAMS = {
+  /** Water classes by width at the site (m): minor < minorMaxM; small ≤ smallMaxM; medium ≤ mediumMaxM; large ≤ largeMaxM; else great. */
+  minorMaxM: 8, smallMaxM: 30, mediumMaxM: 100, largeMaxM: 300,
+  /** Budget cost by class and the monopoly multiplier. Invariant: cost is non-decreasing in width. */
+  cost: { minor: 0, small: 1, medium: 4, large: 10, great: 30 },
+  monopoly: { minor: 1, small: 1, medium: 1, large: 2, great: 3 },
+  /** Population needed for the first bridge, by class (a trunk road lowers medium and large). Great needs a capital. */
+  popMin: { small: 300, medium: 2_000, large: 8_000, great: 30_000 },
+  popMinTrunk: { small: 300, medium: 800, large: 4_000, great: 30_000 },
+  /** Budget points per person for further bridges: P / budgetPop. */
+  budgetPop: 3_000,
+  /** Approach crossings closer than this (m) merge into one demand. */
+  mergeM: 400,
+  /** A through demand must lie this far (m) along the river from every existing bridge. */
+  throughApartM: 1_000,
+  /** Spacing along the centreline: max(spacingMinM, spacingPerWidth × w); small rivers (class small) spacingSmallM. */
+  spacingMinM: 200, spacingPerWidth: 4, spacingSmallM: 120,
+  /** A second bridge over a large river needs this population. */
+  secondLargePop: 15_000,
+  /** Straddle: smaller bank holds this many people; no bridge within axisM of the bank's main-street axis. */
+  straddleBankPop: 600, axisM: 250,
+  /** District: a built district across the water holds this many people. */
+  districtPop: 1_200,
+  /** Timber if w < timberMaxW or P < timberMaxPop, else stone. */
+  timberMaxW: 20, timberMaxPop: 3_000,
+  /** Fallbacks: ford for w ≤ fordMaxW (non-trunk); pontoon for w > pontoonMinW on a trunk road with P ≥ pontoonPop. */
+  fordMaxW: 30, pontoonMinW: 100, pontoonPop: 15_000,
+  /** Sites within this distance (m) of a demand's ideal point are scored. */
+  siteReachM: 300,
+  /** Site score weights: −w/w_min − dMain·dMainW/100 + onRoute·routeW + nearCastleMarket·nearW. */
+  dMainW: 0.5, routeW: 0.5, nearW: 0.3, nearM: 150,
+} as const;
+/** Ford width limit (kept for callers that need it). */
+export const FORD_MAX_RIVER_WIDTH_M = BRIDGE_PARAMS.fordMaxW;
 /** Half-window along the bank searched for the narrowest crossing: max(3 × width, 150 m). */
 export const crossingSearchM = (widthM: number): number => Math.max(3 * widthM, 150);
 
