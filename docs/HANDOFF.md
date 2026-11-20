@@ -1,32 +1,34 @@
-# Handoff — 2026-11-20
+# Handoff — 2026-11-21
 
 Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-progress.md`.
 
 ## Where things stand
-- **M1**: `done`.
-- **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
-  80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Waiting:** CP-M2b re-review (gallery regenerated with legends, 18c c34761a). Open with Alexey: BRIDGE_LOT_REACH 120 m (doc says 60).
-  If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
+- **M1**: `done`. **M2**: `approved`, implementing. Not done until Alexey says basic generation is satisfactory.
+- M2 amendments 1–8 folded. Latest: 7 (islands cut; streets/bridges serve houses; map legend),
+  8 (demand-driven bridges per `docs/research/medieval-bridges.md` — all constants [VERIFY], the research
+  had no web access; streets need a fronting lot with buildings).
+- All cards through 18c are done. Gallery (18c) has legends. City median 22.6 s; target 25 s (Alexey).
 
 ## Next action
-Dispatch §10 cards 17a → 17b → 17b2 → 17c3 → 17d → 17e → 17f → 17f2 → 17f3 → 17f4 (perf) → 17g, each verbatim to a fresh
-`step-implementer` (Sonnet; 17g Haiku; 17c to Opus after two Sonnet failures). Then the CP-M2b
-re-review with Alexey (regenerated gallery), then set M2 `done`.
+Dispatch §10 cards **19a → 19b → 19c**, each verbatim to a fresh `step-implementer` (Sonnet; 19c Haiku).
+Then the CP-M2b re-review with Alexey (gallery `spikes/M2/gallery/index.html`). After his OK: M2 `done`
+in docs/design/README.md and the roadmap, then the M3 doc (OQ-7, and roadmap item 5 on post-1800 bridges).
 
 ## Rules learned this round
-- The orchestrator doesn't debug: a failure that needs diagnosis becomes a fix card in §10.
-- A 20-seed `npm test` takes > 2 h on this machine: run layers test files one by one (`xargs -P3`),
-  logs in `.test-build/orch/`.
-- City timing is judged on the quiet-machine figure (14b: 16.9 s), per Alexey.
-- Skill lessons go in `docs/skill-revision-notes.md`.
+- Alexey decides when an agent goes to Opus (no automatic Opus re-dispatch).
+- Long test runs: one batch only (`xargs -P3`, 1 h timeout each), never two batches at once; 20-seed
+  runs of city/ward-city files take ~1 h each on this i3-4370. Alexey dislikes multi-hour runs: run only
+  the files a card touches.
+- The orchestrator commits named paths only (`git commit -- <paths>`), never `-a`.
+- TaskStop each agent once its hand-back is verified.
+- Every change under `packages/*/src` runs `npm run detlint` (AGENTS.md).
+- The orchestrator doesn't debug; failures become fix cards with findings in §10.
 
 ## Pending for Alexey
-- CP-M2b re-review after 17g.
-- Roadmap OQ-7 (population across era layers) — decide in the M3 doc.
+- CP-M2b re-review after 19c.
+- Roadmap OQ-7 (population across era layers) in the M3 doc.
 - FMG side later: CityParams v2 (road bearings, river flow, culture, capital, mint).
-- No unattended resumes across usage windows unless he asks.
 
 ## Useful paths
 - Node 22: `~/.cache/burgwright-node22/node-v22.23.5-linux-x64/bin`
-- Gallery: `spikes/M2/gallery/index.html` (`npm run gallery -w @burgwright/layers`)
+- Orchestrator test logs: `.test-build/orch/`
