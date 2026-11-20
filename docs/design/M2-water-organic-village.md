@@ -1339,6 +1339,16 @@ Do:
 Done-check: the check exits 0 on both; the gallery lists all 11 presets.
 Out of scope: setting M2 done.
 
+**Step 17h — Clean the check after 17g: detlint and the 3-seed island test.**  model: sonnet · parallel-ok: no · depends: Step 17g
+Goal: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` exits 0 on Node 22.
+Read: §13 (Islands), CONTRIBUTING.md (determinism)
+Files: packages/layers/src/shared/{lots,town}.ts, packages/layers/test/town.test.ts, packages/layers/test/culture.test.ts (re-pin only if hashes move)
+Do:
+- detlint: `Math.pow(x, 1.5)` at shared/lots.ts:43 (`wealthWidth`) and shared/town.ts:116 (wealth) → the deterministic form detlint accepts (e.g. `x * Math.sqrt(x)`, or core `math/det.ts` if it has a power helper); if culture.test hashes move, re-pin them and say which
+- town.test.ts river-town island assertions (≥ 80% in reach, ≥ 50% via island) sample `max(SEEDS.length, 6)` seeds, as village.test.ts does for crossings (at 3 seeds, 1/3 via island fails while 20 seeds gave 12/20)
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` exits 0 on Node 22 (one run, logged to a file; no 20-seed sweeps).
+Out of scope: anything else in the check; the gallery.
+
 **CP-M2b — Final gallery review.** After Step 15; re-review after Step 17g (amendment 4). The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
