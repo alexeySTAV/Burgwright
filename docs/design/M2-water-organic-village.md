@@ -1316,7 +1316,19 @@ Do:
 Done-check: `node packages/layers/scripts/timings.ts --presets city` median ≤ 25 s, reported with `uptime`; `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/wealth.test.ts packages/layers/test/town.test.ts packages/layers/test/city.test.ts packages/layers/test/wards.test.ts packages/layers/test/civic.test.ts packages/layers/test/markets.test.ts` passes in one run, then culture.test.ts after re-pinning.
 Out of scope: changing §6.5.5 or the §13 target; subdivision speed.
 
-**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f3
+**Step 17f4 — Fix the city/ward-city stall after 17f3.**  model: sonnet · parallel-ok: no · depends: Step 17f3
+Goal: every city and ward-city seed s0–s19 generates within 120 s, and the 17f3 sweeps pass.
+Read: §6.5.5 (Re-plotting), §13 (Performance), INV-L1, INV-L2
+Files: packages/layers/src/shared/replot.ts (and src/geom2/boolean.ts only if the stall is in the clipper wrapper), packages/layers/test/culture.test.ts (re-pin)
+Do:
+- findings (orchestrator, 2026-11-20, at 7fe3e5f, load ≈ 2.3): per-file 20-seed runs with a 1 h timeout each — town.test passes (6/6, 19.5 min); wealth, city, wards, civic and markets all time out at 1 h with no TAP output; the combined run also timed out at 3 h. 17f3 measured city s0–s4 at 24.4 s median, so some later city/ward-city seed stalls (or is pathologically slow)
+- find the seed(s): generate city and ward-city s0–s19 one at a time with a 120 s timeout each (one script, one blocking command), log seed → seconds or TIMEOUT
+- on a stalling seed, locate the loop (e.g. `node --cpu-prof` with a timeout, or phase logs). Prime suspects: 17f3's new paths in replot.ts (the 0.5 m shifted-copy bridging union, the cheap/strict two-pass, `win()`), and the polygon-clipping sweep-line loop on near-parallel, on-grid edges seen in step 14c (boolean.ts has shift/snap retries — check the new calls go through them)
+- fix without giving up the 17f3 speed (city median ≤ 25 s); keep the fallback rule (a run whose re-cut fails keeps its base lots) as the escape hatch, e.g. a per-run work bound
+Done-check: per-seed script shows every city and ward-city seed < 120 s; then per file, three at a time (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{wealth,city,wards,civic,markets}.test.ts` all pass; culture.test.ts re-pinned and passing; timings.ts city median ≤ 25 s with `uptime`.
+Out of scope: other re-plot behaviour, §13 targets.
+
+**Step 17g — Gallery and docs for amendment 4.**  model: haiku · parallel-ok: no · depends: Step 17f4
 Goal: the gallery shows the townscape changes and the README documents them.
 Read: FR-82, §6.5.4–§6.5.6, §6.8, §7.1
 Files: packages/layers/README.md, spikes/M2/gallery/index.html
