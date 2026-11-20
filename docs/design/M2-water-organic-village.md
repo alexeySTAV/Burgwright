@@ -1373,7 +1373,19 @@ Do:
 Done-check: per file, three at a time (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{served,town,city,wards,spines,wealth}.test.ts` all pass; then culture.test.ts. If the ward-city "bridged in most seeds" assertion fails, report the count; don't relax it.
 Out of scope: islands, legend.
 
-**Step 18c — Map legend, regenerate gallery.**  model: haiku · parallel-ok: no · depends: Step 18b
+**Step 18b2 — Finish 18b: ward-city s13 bridge, served checks inside the sweeps.**  model: sonnet · parallel-ok: no · depends: Step 18b
+Goal: §13 "Served streets and bridges" holds at 20 seeds, checked inside the existing town/city/wards sweeps (no separate regenerate-everything test), and culture hashes are re-pinned.
+Read: §6.4 (Town bridges land among houses), §6.5.1 (step 9), §6.5.2 (step 4), §13 (Served streets and bridges)
+Files: packages/layers/src/shared/{served,town}.ts, src/strategies/organic-wards.ts, packages/layers/test/{served.ts,town.test.ts,city.test.ts,wards.test.ts,culture.test.ts}; delete test/served.test.ts and test/served-city.test.ts
+Do:
+- 18b state (WIP commit ddd9ea4; its agent stopped on a usage limit): served pruning and the town-bridge rule are in (shared/served.ts, called from town.ts). 20-seed results: wards, spines, wealth, town, city pass; served.test passes; served-city.test fails only on `ward-city s13: town.0.se33` (a non-approach bridge without houses at a bridgehead)
+- find why se33 survives (e.g. a bridge added or re-kept after the served check, such as `finishTown`'s second spines pass or a ward bridge outside the rule's view) and fix it in the rule's order, not by exempting it
+- move the served assertions (helper in test/served.ts) into the existing per-seed loops of town.test.ts, city.test.ts and wards.test.ts, counting bridges checked over all seeds (fail on 0); delete served.test.ts and served-city.test.ts
+- `npm run detlint`; re-pin culture.test.ts
+Done-check: `ward-city` s13 generates with no served violation (one-off script); then per file, three at a time, ONE batch only (`xargs -P3`, 1 h timeout each; never start a second batch while one runs): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts` all pass; then culture.test.ts.
+Out of scope: legend, islands.
+
+**Step 18c — Map legend, regenerate gallery.**  model: haiku · parallel-ok: no · depends: Step 18b2
 Goal: every gallery map carries a legend of the symbols it uses, a scale bar and its preset/seed.
 Read: FR-82
 Files: packages/layers/scripts/debug-svg.ts, spikes/M2/gallery/index.html
