@@ -16,20 +16,21 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // all organic town/city presets re-pinned in 17c3 (wealth re-plots lots after selection).
 // confluence-town, city, ward-city re-pinned in 17e (secondary markets).
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in 17f (civic buildings), again in 17f attempt 2 (rich-lot ordering),
-// all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull).
+// all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull),
+// again in 18b2 (served streets and bridges; approach tags on town edges).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
   "village": "f9bae329ab453dc7",
   "river-village": "ef65063fb96eb62f",
-  "town": "3b22b9b0c70167be",
-  "walled-town": "7f0958e7b2bcbff1",
-  "river-town": "70ba1fa25c78bfd2",
-  "confluence-town": "201fbc0f564e5e6b",
-  "port-town": "93caebaa4760dcdc",
-  "city": "5dcf21d39fe71815",
-  "ward-town": "56e3a0be0a61f7d0",
-  "ward-city": "3412f2cf9a4cb6f6",
+  "town": "9aa52170c0ce1851",
+  "walled-town": "5d9d3d4ee5d0b2c4",
+  "river-town": "b647fb56c8f5fc68",
+  "confluence-town": "7702d304f689e238",
+  "port-town": "01625fb66e30b8a9",
+  "city": "ade2e5d2ef41687d",
+  "ward-town": "530ded407e59e1c3",
+  "ward-city": "b27ad02050772ccc",
 };
 
 const hash = (preset: string, params?: object): string => {

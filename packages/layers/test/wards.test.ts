@@ -5,8 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
+import { assertServed, assertTally, newTally } from "./served.ts";
 import { CITY_CORE_MEDIAN_MIN, CITY_FLOORS, CITY_OVERALL_MEDIAN_MIN, TOWN_CORE_MEDIAN_MIN, TOWN_OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
+const tally = newTally();
 for (const preset of ["ward-town", "ward-city"]) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, wards and their streets present`, () => {
     const city = preset === "ward-city";
@@ -16,6 +18,7 @@ for (const preset of ["ward-town", "ward-city"]) {
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       lotAccuracy(m, "town");
+      assertServed(m, `${preset} ${seed}`, tally);
       const edges = Object.values(m.streetEdges);
       assert.ok(Object.keys(m.blocks).length > 20 && Object.keys(m.districts).length > 0, "kinds exercised");
       assert.ok(edges.filter((e) => e.class === "lane").length > 10, "ward edges and cuts as lanes");
@@ -45,3 +48,5 @@ for (const preset of ["ward-town", "ward-city"]) {
     assert.ok(median(rec.core) >= coreMin && median(rec.overall) >= overMin, `median compactness ${median(rec.core).toFixed(2)} / ${median(rec.overall).toFixed(2)}`);
   });
 }
+
+test("served streets and bridges: exercised over all ward presets and seeds", () => assertTally(tally, "ward presets"));

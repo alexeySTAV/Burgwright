@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
+import { assertServed, assertTally, newTally } from "./served.ts";
 import { TOWN_CORE_MEDIAN_MIN as CORE_MEDIAN_MIN, TOWN_OVERALL_MEDIAN_MIN as OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
 const edges = (m: Settlement) => Object.values(m.streetEdges);
@@ -37,12 +38,14 @@ export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
   }],
 ];
 
+const tally = newTally();
 for (const [preset, check] of TOWN_CHECKS) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, kinds present`, () => {
     const rec = { core: [] as number[], overall: [] as number[] };
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       common(m, rec);
+      assertServed(m, `${preset} ${seed}`, tally);
       check(m);
     }
     assert.ok(median(rec.core) >= CORE_MEDIAN_MIN, `median core compactness ${median(rec.core).toFixed(2)}`);
@@ -50,3 +53,5 @@ for (const [preset, check] of TOWN_CHECKS) {
   });
 }
 
+
+test("served streets and bridges: exercised over all town presets and seeds", () => assertTally(tally, "town presets"));
