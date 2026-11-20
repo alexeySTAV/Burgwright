@@ -63,6 +63,10 @@ only recorded (for example `farms`, whose fields are a later milestone).
 - Frame side = clamp(round100(2.5 × built diameter + 400), 600, 24 000) metres.
 - Refusals: population outside 1..`ORGANIC_MAX_POPULATION`, `wards` below 800, a port without water.
 - `approaches` (1..6) is ignored when `roads` is given.
+- `culture` (default `western-european`) picks a culture profile (see below). An unknown id is refused.
+- `capital` (default `false`) marks a capital. `mint` (default: equal to `capital`) overrides whether the
+  town has a mint. The planner resolves `mint = mint ?? capital` and passes `culture`, `capital` and
+  `mint` to the town or village layer params.
 - `planFromCityParams(p: CityParamsV1)` maps the decoded field set of `docs/external/fmg-city-params-v1.md`
   §2 onto a request. It is pure and total; it never throws on odd input.
 
@@ -103,17 +107,101 @@ type TerrainInput =
 - `hints` shape a generated relief: a downhill direction (CityParams units), a slope percentage, an
   elevation and a relief class.
 
+## Culture profiles (`src/culture/`)
+
+A culture profile holds the names and set-pieces a town or village draws on: place-of-worship types and
+name lists, the market and castle names, the spine street names, the market goods, and the civic
+buildings. The registry is `src/culture/index.ts`; `cultureProfile(id)` and `cultureIds()` read it.
+
+- `western-european` is the default and the only profile in M2. Its worship types are `church` (principal
+  and minor and village) and `cathedral` (major). Names are the English lists the strategies used before
+  profiles existed, so its output is the M2 baseline.
+- Spine streets, markets and civic buildings all read their names from the profile, so a new profile
+  changes the town's vocabulary without touching the strategies.
+- Profile ids and landmark types are open strings. Mixing profiles within one town (for example by
+  district) is roadmap OQ-2, not M2.
+
+**How to add a profile.** Create a module in `src/culture/` that exports a `CultureProfile` object (copy
+`western-european.ts` as the template), then add it to the `PROFILES` list in `src/culture/index.ts`.
+The fields are:
+
+| field | meaning |
+|---|---|
+| `id` | the value of the `culture` request param |
+| `worship` | `principal`, `major`, `minor` and `village` places of worship: `{ type, names[] }` |
+| `names` | `market`, `castle` and `marketCross` names |
+| `streets` | `bridge`, `castle` and `worship` spine names, used in order (§6.5.7) |
+| `marketGoods` | goods in siting priority after `fish`: `{ goods, name }[]` |
+| `civic` | the rules of §6.5.6: `{ type, use, minPopulation, site, requires?, areaM2, name }[]` |
+
+Then the profile's id is accepted by `culture`. An unknown id is refused with the list of known ids. Name lists are part of the determinism contract: changing a list or its order changes
+generated output, so re-pin the affected tests.
+
+## Town features
+
+These apply to the town strategies (`organic.streets`, `organic.wards`), not to villages.
+
+### Secondary markets
+
+Markets are counted per FR-35. Candidate sites, in order: the waterfront (within 150 m of river or
+quay water) for `fish`, if the town has water; then just inside a gate (walled) or where an approach
+enters the envelope (unwalled) for the other goods, cycling through the profile's list. No market lies
+within 250 m of another. Each market takes one frontage run, merged into one open lot of 600–1 500 m²,
+with a `market` landmark, tag `goods`, and the profile's name (for example "Fish Market").
+
+### Wealth and re-plotting
+
+Each frontage point gets a wealth value from its distance to the main market, a bonus for facing a
+market, for an approach or main street, and for a port's waterfront, plus small seeded noise. Suburban
+and shanty lots are capped lower. Wealth sets storeys (poor lots 2 storeys, rich lots 3–4).
+
+Lots are cut and selected at the base width first. After pruning, each frontage run (adjacent kept lots
+along one frontage and one zone) is re-cut at a target width that grows with wealth: about 5.5 m for the
+poorest frontage up to 20 m for the richest (merged burgage plots). The cut walks the run from the end
+nearer the market, and a remainder under 5.5 m joins the previous lot. A run whose re-cut fails the
+geometry checks keeps its base lots (about 10% of runs). The union of a run's land never changes. Yard
+lots are not re-plotted. Lot uses are assigned after re-plotting (§6.5.5).
+
+### Civic buildings
+
+The profile's `civic` rules apply in list order, each to 1–3 adjacent lots on one frontage. Sites are
+`market`, `cathedral` (next to the major place of worship), `gate`, `quay`, `edge` (core lot near the
+envelope) and `core`. Preconditions are `port`, `major-worship` and `mint`. A rule with no free site is
+skipped and logged at INFO. A civic building is a landmark with a footprint, and no derived building is
+drawn under it.
+
+### Merchant and courtyard houses
+
+Derived buildings on town lots follow wealth. Narrow lots get terraced front ranges. Wide lots of low
+wealth get a detached house. A town lot of wealth at or above the merchant threshold, at least 12 m
+wide, gets a front range of 12–18 m depth and a rear warehouse or wing. A merchant lot of at least
+600 m² may become a courtyard house: front range, two side ranges and a rear range around an open court
+of at least a quarter of the enclosed area.
+
+### Main-street spines
+
+Spines turn the routes that draw traffic into the main market into main streets. Targets are, in order:
+each bridge (nearest the market first; an island crossing counts once), the citadel if any, and the
+major place of worship only if it does not face the market (in the current model it always does, so
+this target is empty). The path is the shortest route over existing streets from the target's anchor to
+the market, and it stops at the first node already on an approach or main street. Edges on the path
+without a crossing become `main` streets at the main-street width; bridges keep their class and width.
+No edge or wall crossing is added. Unnamed spine edges take the profile's `streets` names in target
+order; a spine past the end of the list stays unnamed. A target with no path is skipped and logged at
+DEBUG.
+
 ## Debug rendering (dev only, not public API)
 
 `scripts/debug-svg.ts` draws a model as SVG (FR-82). `scripts/gallery.ts` writes every preset × seed
 to `spikes/M2/gallery/` with an `index.html`:
 
 ```sh
-npm run gallery -w @burgwright/layers -- --wards            # all 11 presets × 6 seeds
+npm run gallery -w @burgwright/layers                       # all 11 presets × 6 seeds
 npm run gallery -w @burgwright/layers -- --presets town --seeds 3
 ```
 
-Ward presets are skipped unless `--wards` is given. The SVG files are git-ignored; `index.html` is kept.
+The ward presets (`ward-town`, `ward-city`) are included by default. The SVG files are git-ignored;
+`index.html` is kept and has one section per preset.
 `scripts/timings.ts` prints generation times for the city presets.
 
 ## Tests
