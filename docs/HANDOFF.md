@@ -6,7 +6,7 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Running:** card 17f3 (re-plot geometry; 17f2 found re-plot = 18.9 s of ~40 s city). Perf Opus exception applies after two Sonnet failures. City target loosening = Alexey.
+- **Running:** verification of 17f3 (7fe3e5f, city 24.4 s): per-file 20-seed runs, logs .test-build/orch/17f3/. Combined run timed out at 3 h (hang or just slow?). Then re-pin culture, then 17g.
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
