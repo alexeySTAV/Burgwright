@@ -2,10 +2,9 @@
 // Provenance: idea — ref:midpoint-displacement; ref:value-noise
 //
 // Strategy "base.water" (M2 FR-10…FR-14, §6.2): from a WaterSpec, a coast, lakes, rivers (with
-// confluences and islands), a harbour basin, and a coarse height map consistent with them. Each
+// and confluences), a harbour basin, and a coarse height map consistent with them. Each
 // feature is placed with up to MAX_ATTEMPTS deterministic attempts (attempt index in the stream
 // path); a feature that cannot be placed refuses the strategy, naming it.
-import { ISLAND_TOWN_REACH } from "../tuning.ts";
 import type { Json, LayerContext, LayerStrategy, Rng, Terrain, WaterBody } from "@burgwright/core";
 import {
   dist, distPolylineRing, isCCW, lineRectParams, pointInPolygon, pointStrictlyInPolygon, polylineIntersectsPolygonInterior,
@@ -42,7 +41,6 @@ interface RiverOut {
   width: number;
   widths: number[];
   area: Polygon[];
-  islands: Vec[];
   name: string;
   parent: string | null;
   joinS: number | null; // arc length on the parent where this river joins
@@ -77,7 +75,7 @@ export const baseWater: LayerStrategy = {
   params: {
     relief: { type: "enum", values: ["flat", "rolling", "hilly"], optional: true, doc: 'Relief amplitude class (default "rolling").' },
     coast: { type: "json", optional: true, doc: "{ dir, coverage?, shape? }: one sea on side dir (0 east, 0.5 north, 1 west, 1.5 south); coverage 0.1..0.6 (default 0.3); shape straight | bay | headland." },
-    rivers: { type: "json", optional: true, doc: "[{ id, enter, exit?, widthM?, islands? }] (≤ 6): exit is a direction, \"coast\", \"lake\" or { joins: <river id> }; widthM 3..400 (default 30); islands 0..5." },
+    rivers: { type: "json", optional: true, doc: "[{ id, enter, exit?, widthM? }] (≤ 6): exit is a direction, \"coast\", \"lake\" or { joins: <river id> }; widthM 3..400 (default 30)." },
     lakes: { type: "json", optional: true, doc: "[{ id, at?, radiusM }] (≤ 4): at in frame fractions −1..1." },
     harbour: { type: "json", optional: true, doc: '{ on: "coast" | <river or lake id>, sizeM?: [length, depth] } (default 120 × 60 m).' },
     terrain: { type: "json", optional: true, doc: "{ grid: { cellM, origin, cols, rows, heights } } or { hints: { slopeDir?, slopePct?, elevationM?, relief? } }: external terrain; the water spec wins where they disagree." },
@@ -322,7 +320,6 @@ function placeRiver(
       for (let s = 0; s <= total; s += Math.max(10, pw)) {
         const p = qVec(pointAt(parent.cl, s, parent.cum).pt);
         if (!rectContainsPoint(inner, p)) continue;
-        if (parent.islands.some((c) => dist(c, p) < 5 * pw)) continue;
         if (dist(p, entry) < side * 0.25) continue;
         cands.push({ p, s });
       }
@@ -391,49 +388,11 @@ function placeRiver(
   const cut: Polygon[] = [...(coast?.sea ?? []), ...lakes.map((l) => l.ring)];
   if (cut.length > 0) area = difference(area, grow(cut, 0.2));
   if (area.length === 0) return fail("empty river polygon");
-  // Islands: lens holes where width ≥ 30 m, ≥ 8 widths apart, clear of the ends.
-  const islands: Vec[] = [];
-  if (rs.islands > 0) {
-    const cands: number[] = [];
-    for (let s = 0; s <= total; s += Math.max(10, W / 2)) {
-      const w = W * (0.6 + (endF - 0.6) * (s / total));
-      if (w >= 30 && s > 4 * w && total - s > 4 * w) cands.push(s);
-    }
-    const lenses: Polygon[] = [];
-    // The first island goes to the eligible reach nearest the frame centre, if within ISLAND_TOWN_REACH.
-    const ctr: Vec = [(f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2];
-    const dc = (s: number): number => dist(pointAt(cl, s, cum).pt, ctr);
-    const order = rng.shuffle(cands);
-    const nearest = cands.reduce<number | null>((b, s) => (b === null || dc(s) < dc(b) - 1e-9 ? s : b), null);
-    if (nearest !== null && dc(nearest) <= ISLAND_TOWN_REACH * (f.maxX - f.minX)) order.unshift(nearest);
-    for (const s of order) {
-      if (lenses.length >= rs.islands) break;
-      const { pt, dir } = pointAt(cl, s, cum);
-      const w = W * (0.6 + (endF - 0.6) * (s / total));
-      if (islands.some((c) => dist(c, pt) < 8 * w)) continue;
-      const Lz = rng.float(3, 5) * w;
-      const hz = 0.2 * w;
-      const ring: Vec[] = [];
-      const k = 12;
-      for (let i = 0; i <= k; i++) ring.push(add(add(pt, dir, (i / k - 0.5) * Lz), perp(dir), -hz * sin(Math.PI * (i / k))));
-      for (let i = k - 1; i >= 1; i--) ring.push(add(add(pt, dir, (i / k - 0.5) * Lz), perp(dir), hz * sin(Math.PI * (i / k))));
-      const lens = union({ outer: ring })[0];
-      if (lens === undefined) continue;
-      const host = area.find((a) => pointStrictlyInPolygon(pt, a));
-      if (host === undefined) continue;
-      if (!lens.outer.every((v) => pointStrictlyInPolygon(v, host))) continue;
-      if (distPolylineRing([...lens.outer, lens.outer[0]!], host.outer) < Math.max(3, 0.15 * w)) continue;
-      lenses.push(lens);
-      islands.push(pt);
-    }
-    if (lenses.length < rs.islands) return fail(`only ${lenses.length} of ${rs.islands} islands fit (islands need width ≥ 30 m)`);
-    area = difference(area, lenses);
-  }
   // No overlap with other bodies except the parent.
   for (const o of rivers.values()) if (o !== parent && intersectionArea(area, o.area) > 0.5) return fail(`overlaps river ${o.spec.id}`);
   const pl = parent;
   const level = (s: number): number => 0 * s; // replaced by buildTerrain
-  return { spec: rs, cl, cum, width: W, widths, area, islands, name: rng.pick(RIVER_NAMES), parent: pl?.spec.id ?? null, joinS, level };
+  return { spec: rs, cl, cum, width: W, widths, area, name: rng.pick(RIVER_NAMES), parent: pl?.spec.id ?? null, joinS, level };
 }
 
 const dedupe = (pl: Vec[]): Vec[] => pl.filter((p, i) => i === 0 || p[0] !== pl[i - 1]![0] || p[1] !== pl[i - 1]![1]);

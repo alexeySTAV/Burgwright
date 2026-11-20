@@ -52,10 +52,6 @@ const SPECS: [string, object, (m: Settlement) => void][] = [
     assert.equal(r.type, "river");
     assert.ok(r.centreline !== undefined && r.widthM === 30);
   }],
-  ["river with islands", { rivers: [{ id: "r1", enter: 0.5, widthM: 60, islands: 2 }] }, (m) => {
-    const holes = bySpec(m, "r1").area.reduce((s, a) => s + (a.holes?.length ?? 0), 0);
-    assert.equal(holes, 2, "two islands as holes");
-  }],
   ["confluence", { rivers: [{ id: "r1", enter: 1, widthM: 40 }, { id: "r2", enter: 0.5, exit: { joins: "r1" }, widthM: 20 }] }, (m) => {
     const a = bySpec(m, "r1"), b = bySpec(m, "r2");
     assert.ok(joinsOf(b).includes(a.id) && joinsOf(a).includes(b.id), "joins tags both ways");
@@ -112,7 +108,7 @@ test("impossible or invalid specs are refused, naming the feature or JSON path",
   refusal({ rivers: Array.from({ length: 7 }, (_, i) => ({ id: `r${i}`, enter: i / 4 })) }, /at most 6 rivers/);
   refusal({ lakes: Array.from({ length: 5 }, (_, i) => ({ id: `l${i}`, radiusM: 50 })) }, /at most 4 lakes/);
   refusal({ coast: { dir: 0, colour: "blue" } }, /water\.coast\.colour: unknown key/);
-  refusal({ rivers: [{ id: "r1", enter: 0, widthM: 10, islands: 1 }] }, /river r1: could not be placed after 8 attempts.*islands/);
+  refusal({ rivers: [{ id: "r1", enter: 0, islands: 1 }] }, /rivers\[0\]\.islands: unknown key/);
   refusal({ lakes: [{ id: "big", radiusM: 2000 }] }, /lake big: could not be placed after 8 attempts/);
 });
 

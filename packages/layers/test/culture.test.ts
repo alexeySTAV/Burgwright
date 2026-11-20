@@ -11,7 +11,7 @@ import { fullRegistries } from "./helpers.ts";
 import { M2_PRESETS } from "../src/presets.ts";
 import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 
-// river-town re-pinned in 17b (island moved into the town, island bridges).
+// river-town re-pinned in 17b, again in 18a (river islands removed).
 // walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
 // all organic town/city presets re-pinned in 17c3 (wealth re-plots lots after selection).
 // confluence-town, city, ward-city re-pinned in 17e (secondary markets).
@@ -24,7 +24,7 @@ const BEFORE: Record<string, string> = {
   "river-village": "ef65063fb96eb62f",
   "town": "3b22b9b0c70167be",
   "walled-town": "7f0958e7b2bcbff1",
-  "river-town": "b9344bff32989768",
+  "river-town": "70ba1fa25c78bfd2",
   "confluence-town": "201fbc0f564e5e6b",
   "port-town": "93caebaa4760dcdc",
   "city": "5dcf21d39fe71815",

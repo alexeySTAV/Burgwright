@@ -28,8 +28,6 @@ export interface CrossingRecord {
   site: CrossingSite;
   type: CrossingType;
   edge: number;
-  /** Edges in order from ends[0] to ends[1]: one, or two bridges meeting at an island junction. */
-  edges: number[];
   nodes: [number, number];
 }
 
@@ -156,7 +154,7 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
       }
       if (merged || !reached) break;
       if (leg.crossing === null) break;
-      route.push(...(leg.crossing.site.ends[0] === leg.to ? leg.crossing.edges : [...leg.crossing.edges].reverse()));
+      route.push(leg.crossing.edge);
       const far = leg.crossing.nodes[leg.crossing.site.ends[0] === leg.to ? 1 : 0];
       from = far;
       pos = g.nodes[far]!.at;
@@ -166,20 +164,20 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
   // A crossing planned for a route that merged into another before reaching it is left unused: drop it.
   const deg = g.degrees();
   for (const c of crossings) {
-    if (c.nodes.every((n) => (deg.get(n) ?? 0) <= 1)) for (const id of c.edges) g.kill(id);
+    if (c.nodes.every((n) => (deg.get(n) ?? 0) <= 1)) g.kill(c.edge);
   }
-  return { entries: [...entries], crossings: crossings.filter((c) => c.edges.every((id) => g.edges[id]!.alive)), routes };
+  return { entries: [...entries], crossings: crossings.filter((c) => g.edges[c.edge]!.alive), routes };
 }
 
 /** An existing crossing of this river is reused when it is near or the bridge cap is reached. */
 function crossingFor(g: StreetGraph, site: Site, w: WaterBody, from: Vec, target: Vec, crossings: CrossingRecord[], cap: number, opts: ApproachOptions): CrossingRecord | null {
   const s0 = crossingParam(w, from, target);
   const existing = crossings.filter((c) => c.site.over === w.id);
-  const bridges = crossings.filter((c) => c.type === "bridge").length; // an island crossing counts once
+  const bridges = crossings.filter((c) => c.type === "bridge").length;
   const search = 3 * (w.widthM ?? 30) + 150;
   const near = existing.find((c) => Math.abs(c.site.s - s0) < 2 * search);
   if (near !== undefined) return near;
-  const cs = chooseSite(site, w, s0, target, opts.population >= BRIDGE_MIN_POPULATION && bridges < cap);
+  const cs = chooseSite(site, w, s0, target);
   if (cs === null) return existing[0] ?? null;
   let type = crossingType(opts.population, cs.widthM, w.type);
   if (type === "bridge" && bridges >= cap) {
@@ -190,19 +188,9 @@ function crossingFor(g: StreetGraph, site: Site, w: WaterBody, from: Vec, target
   const n0 = g.node(cs.ends[0], nodeType);
   const n1 = g.node(cs.ends[1], nodeType);
   const attrs = { cls: "highway", role: "crossing", depth: 0, crossing: { type, over: w.id } } as const;
-  let edges: number[];
-  if (cs.island !== undefined && type === "bridge") {
-    const nj = g.node(cs.island, "junction");
-    const e0 = g.edge(n0, nj, [cs.ends[0], cs.island], attrs);
-    const e1 = g.edge(nj, n1, [cs.island, cs.ends[1]], attrs);
-    if (e0 === null || e1 === null) return null;
-    edges = [e0, e1];
-  } else {
-    const eid = g.edge(n0, n1, [cs.ends[0], cs.ends[1]], attrs);
-    if (eid === null) return null;
-    edges = [eid];
-  }
-  const rec: CrossingRecord = { site: { ...cs, ends: [g.nodes[n0]!.at, g.nodes[n1]!.at] }, type, edge: edges[0]!, edges, nodes: [n0, n1] };
+  const eid = g.edge(n0, n1, [cs.ends[0], cs.ends[1]], attrs);
+  if (eid === null) return null;
+  const rec: CrossingRecord = { site: { ...cs, ends: [g.nodes[n0]!.at, g.nodes[n1]!.at] }, type, edge: eid, nodes: [n0, n1] };
   crossings.push(rec);
   return rec;
 }

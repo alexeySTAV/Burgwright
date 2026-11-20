@@ -8,13 +8,13 @@ import type { Json } from "@burgwright/core";
 export interface WaterSpec {
   relief?: "flat" | "rolling" | "hilly";
   coast?: { dir: number; coverage?: number; shape?: "straight" | "bay" | "headland" };
-  rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string }; widthM?: number; islands?: number }[];
+  rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string }; widthM?: number }[];
   lakes?: { id: string; at?: [number, number]; radiusM: number }[];
   harbour?: { on: "coast" | string; sizeM?: [number, number] };
 }
 
 export type RiverExit = { kind: "edge"; dir: number } | { kind: "coast" } | { kind: "lake" } | { kind: "joins"; id: string };
-export interface RiverSpecN { id: string; enter: number; exit: RiverExit; widthM: number; islands: number }
+export interface RiverSpecN { id: string; enter: number; exit: RiverExit; widthM: number }
 export interface LakeSpecN { id: string; at: [number, number] | null; radiusM: number }
 export interface WaterSpecN {
   relief: "flat" | "rolling" | "hilly";
@@ -105,8 +105,8 @@ export function parseWaterSpec(raw: unknown): { ok: true; spec: WaterSpecN } | {
       rivers.forEach((r, i) => {
         const p = `rivers[${i}]`;
         if (!isObj(r)) return err(p, "must be an object");
-        unknownKeys(r, ["id", "enter", "exit", "widthM", "islands"], p);
-        const river: RiverSpecN = { id: "", enter: 0, exit: { kind: "edge", dir: 0 }, widthM: 30, islands: 0 };
+        unknownKeys(r, ["id", "enter", "exit", "widthM"], p);
+        const river: RiverSpecN = { id: "", enter: 0, exit: { kind: "edge", dir: 0 }, widthM: 30 };
         if (typeof r["id"] !== "string" || !ID_RE.test(r["id"])) err(`${p}.id`, "must match ^[a-z][a-z0-9-]{0,31}$");
         else if (ids.has(r["id"])) err(`${p}.id`, `duplicate id "${r["id"]}"`);
         else {
@@ -118,10 +118,6 @@ export function parseWaterSpec(raw: unknown): { ok: true; spec: WaterSpecN } | {
         if (r["widthM"] !== undefined) {
           if (!isNum(r["widthM"]) || r["widthM"] < 3 || r["widthM"] > 400) err(`${p}.widthM`, "must be a number in 3..400");
           else river.widthM = r["widthM"];
-        }
-        if (r["islands"] !== undefined) {
-          if (!Number.isSafeInteger(r["islands"]) || (r["islands"] as number) < 0 || (r["islands"] as number) > 5) err(`${p}.islands`, "must be an integer in 0..5");
-          else river.islands = r["islands"] as number;
         }
         const x = r["exit"];
         if (x === undefined) river.exit = out.coast !== null ? { kind: "coast" } : { kind: "edge", dir: normDir(river.enter + 1) };

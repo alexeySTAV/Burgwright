@@ -8,7 +8,7 @@ import type { WaterBody } from "@burgwright/core";
 import { dist, pointStrictlyInPolygon, rectContainsPoint } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { add, arcLengths, closestOnPolyline, perp, pointAt, segIntersect } from "../geom2/util.ts";
-import { BRIDGE_MIN_POPULATION, FORD_MAX_RIVER_WIDTH_M, MEDIEVAL_MAX_SPAN_M, ISLAND_SPAN_SLACK, crossingSearchM } from "../tuning.ts";
+import { BRIDGE_MIN_POPULATION, FORD_MAX_RIVER_WIDTH_M, MEDIEVAL_MAX_SPAN_M, crossingSearchM } from "../tuning.ts";
 import type { Site } from "./site.ts";
 
 export type CrossingType = "bridge" | "ford" | "ferry";
@@ -20,8 +20,6 @@ export interface CrossingSite {
   widthM: number;
   ends: [Vec, Vec];
   s: number;
-  /** Junction point on an island the crossing steps on (two bridges meet there). */
-  island?: Vec;
 }
 
 /** The type rule table (§6.4). */
@@ -33,39 +31,31 @@ export function crossingType(population: number, widthM: number, water: WaterBod
 }
 
 /** Width of the river across its centreline at arc length s, with the bank ends; null if unusable.
- *  Where the line runs over an island, the site carries `island` (the junction point) and the width is
- *  the wider of the two spans. */
+ */
 export function measureSite(site: Site, river: WaterBody, s: number, cum: readonly number[]): CrossingSite | null {
   const cl = river.centreline as Vec[];
   const { pt, dir } = pointAt(cl, s, cum);
   const n = perp(dir);
   const reach = (river.widthM ?? 30) * 3 + 20;
   const a = add(pt, n, -reach), b = add(pt, n, reach);
-  const pos: { t: number; hole: boolean }[] = [], neg: { t: number; hole: boolean }[] = [];
+  const pos: { t: number }[] = [], neg: { t: number }[] = [];
   for (const poly of river.area as Polygon[]) {
-    const rings: [readonly Vec[], boolean][] = [[poly.outer, false], ...(poly.holes ?? []).map((h): [readonly Vec[], boolean] => [h, true])];
-    for (const [ring, hole] of rings)
+    // Islands are not generated, but holes still count as water: the line must cross the outer ring only.
+    {
+      const ring = poly.outer;
       for (let i = 0; i < ring.length; i++) {
         const h = segIntersect(a, b, ring[i]!, ring[(i + 1) % ring.length]!);
         if (h === null) continue;
         const t = (h.t - 0.5) * 2 * reach;
-        (t >= 0 ? pos : neg).push({ t, hole });
+        (t >= 0 ? pos : neg).push({ t });
       }
+    }
   }
   pos.sort((x, y) => x.t - y.t);
   neg.sort((x, y) => y.t - x.t);
   if (pos.length === 0 || neg.length === 0) return null;
-  let tPos = pos[0]!.t, tNeg = neg[0]!.t, junction: Vec | undefined;
-  let spans = tPos - tNeg;
-  if (pos[0]!.hole && neg[0]!.hole) {
-    // An island on the line: the banks are the next hits outward.
-    const p2 = pos[1], n2 = neg[1];
-    if (p2 === undefined || n2 === undefined || p2.hole || n2.hole || tPos - tNeg < 8) return null;
-    junction = add(pt, n, (tPos + tNeg) / 2);
-    spans = Math.max(p2.t - tPos, tNeg - n2.t);
-    tPos = p2.t;
-    tNeg = n2.t;
-  } else if (pos[0]!.hole || neg[0]!.hole) return null;
+  const tPos = pos[0]!.t, tNeg = neg[0]!.t;
+  const spans = tPos - tNeg;
   const e1 = add(pt, n, tNeg - 3), e2 = add(pt, n, tPos + 3);
   const f = site.frame;
   const inner = { minX: f.minX + 5, minY: f.minY + 5, maxX: f.maxX - 5, maxY: f.maxY - 5 };
@@ -75,35 +65,27 @@ export function measureSite(site: Site, river: WaterBody, s: number, cum: readon
     const crossed = site.water.crossedBy([p, q]);
     return crossed.length === 1 && crossed[0]!.id === river.id;
   };
-  if (junction !== undefined) {
-    if (site.water.at(junction, false) !== null || !only(e1, junction) || !only(junction, e2)) return null;
-    return { over: river.id, at: pt, widthM: spans, ends: [e1, e2], s, island: junction };
-  }
   if (!only(e1, e2)) return null;
   return { over: river.id, at: pt, widthM: spans, ends: [e1, e2], s };
 }
 
 /**
  * The narrowest usable site within ±crossingSearchM(width) of arc length s0 (5 m steps); ties go to
- * the site nearer `centre`. Null if none. With `islands`, a site via an island wins when its wider
- * span is ≤ ISLAND_SPAN_SLACK × the narrowest plain site (§6.4) and is bridgeable.
+ * the site nearer `centre`. Null if none.
  */
-export function chooseSite(site: Site, river: WaterBody, s0: number, centre: Vec, islands = false): CrossingSite | null {
+export function chooseSite(site: Site, river: WaterBody, s0: number, centre: Vec): CrossingSite | null {
   const cl = river.centreline as Vec[];
   const cum = arcLengths(cl);
   const total = cum[cum.length - 1]!;
   const S = crossingSearchM(river.widthM ?? 30);
-  let best: CrossingSite | null = null, bestIsland: CrossingSite | null = null;
+  let best: CrossingSite | null = null;
   const better = (c: CrossingSite, b: CrossingSite | null): boolean =>
     b === null || c.widthM < b.widthM - 0.05 || (Math.abs(c.widthM - b.widthM) <= 0.05 && dist(c.at, centre) < dist(b.at, centre));
   for (let s = Math.max(0, s0 - S); s <= Math.min(total, s0 + S); s += 5) {
     const c = measureSite(site, river, s, cum);
     if (c === null) continue;
-    if (c.island !== undefined) {
-      if (islands && c.widthM <= MEDIEVAL_MAX_SPAN_M && better(c, bestIsland)) bestIsland = c;
-    } else if (better(c, best)) best = c;
+    if (better(c, best)) best = c;
   }
-  if (bestIsland !== null && (best === null || bestIsland.widthM <= ISLAND_SPAN_SLACK * best.widthM)) return bestIsland;
   return best;
 }
 
@@ -172,12 +154,7 @@ export function addExtraBridges(g: import("./graph.ts").StreetGraph, site: Site,
 }
 const CLASS_RANK_OF: Record<string, number> = { path: 0, lane: 1, street: 2, quay: 2, highway: 3, avenue: 3, boulevard: 4 };
 
-/** Bridges for the cap: an island crossing (two bridge edges meeting at a junction) counts once. */
+/** Bridges for the cap: every live bridge edge counts once. */
 export function countBridges(g: import("./graph.ts").StreetGraph): number {
-  const live = g.live().filter((e) => e.crossing?.type === "bridge");
-  const at = new Map<number, number>();
-  for (const e of live) for (const n of [e.a, e.b]) at.set(n, (at.get(n) ?? 0) + 1);
-  let pairs = 0;
-  for (const [n, c] of at) if (c === 2 && g.nodes[n]!.type === "junction") pairs++;
-  return live.length - pairs;
+  return g.live().filter((e) => e.crossing?.type === "bridge").length;
 }

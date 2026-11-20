@@ -45,8 +45,8 @@ export const PRESET_WALLED_TOWN: Preset = {
   layers: [base(), town({ population: 6000, walls: "wall", citadel: true })],
 };
 export const PRESET_RIVER_TOWN: Preset = {
-  id: "river-town", summary: "River town (3 500 m): one river with an island, P 8 000, unwalled", frame: square(3500),
-  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60, islands: 1 }] }), town({ population: 8000, walls: "none" })],
+  id: "river-town", summary: "River town (3 500 m): one river, P 8 000, unwalled", frame: square(3500),
+  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60 }] }), town({ population: 8000, walls: "none" })],
 };
 export const PRESET_CONFLUENCE_TOWN: Preset = {
   id: "confluence-town", summary: "Confluence town (4 000 m): a tributary joins the river, P 12 000", frame: square(4000),

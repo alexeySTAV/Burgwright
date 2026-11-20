@@ -44,12 +44,11 @@ test("spines: bridges and the citadel reach the main market over main streets", 
       const market = Object.values(m.landmarks).find((l) => l.type === "market");
       assert.ok(market !== undefined, `${preset} ${seed}: market`);
       for (const b of Object.values(m.streetEdges).filter((e) => e.crossing?.type === "bridge")) {
-        // Skip the inner half of an island crossing: judged from its far end.
         const ends = [b.from, b.to].sort((x, y) => d(m.streetNodes[y]!.at, market.at) - d(m.streetNodes[x]!.at, market.at));
         const far = ends[0]!;
         // The bridgehead the spine starts from is the one whose path runs over the bridge (the farther one unless the market lies on its bank), so either end may reach.
-        // The inner half of an island crossing is judged through its outer half; a bridge whose far bank is cut off from the market at any class is not a spine.
-        if (ends.some((n) => m.streetNodes[n]!.type === "junction") || !reachesMarket(m, far, true)) { skipped++; continue; }
+        // A bridge whose far bank is cut off from the market at any class is not a spine.
+        if (!reachesMarket(m, far, true)) { skipped++; continue; }
         if (reachesMarket(m, far) || reachesMarket(m, ends[1]!)) bridgeSpines++; else bad.push(`${preset} ${seed} bridge ${b.id}`);
       }
       if (Object.values(m.landmarks).some((l) => l.type === "castle")) {

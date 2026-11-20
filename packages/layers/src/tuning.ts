@@ -76,12 +76,6 @@ export const SHANTY_HOUSEHOLDS_PER_LOT = 1;
  *  or strays (amendment 1: compact cores). Invariant: raising it tightens the outline, lowers lot yield. */
 export const SPARSE_NEIGHBOURS = 10;
 
-/** The first island is placed at the eligible reach nearest the frame centre if within this share of
- *  the frame side of it (§6.2 step 5). */
-export const ISLAND_TOWN_REACH = 0.15;
-/** A crossing via an island wins when its wider span is at most this × the narrowest plain site (§6.4). */
-export const ISLAND_SPAN_SLACK = 1.2;
-
 // --- Wealth (§6.5.5, §8.2) --------------------------------------------------------------------------
 /** Wealth bonuses (§6.5.5): facing the market, on an approach or main street, on a port's waterfront. */
 export const WEALTH_BONUS = { market: 0.2, street: 0.15, waterfront: 0.1 } as const;

@@ -96,24 +96,9 @@ export function addSpines(g: StreetGraph, o: SpineOptions): SpineResult {
     }
   };
   const res: SpineResult = { bridges: 0, citadel: 0, worship: 0 };
-  // Targets: bridges (an island crossing is one target), nearest the market first.
+  // Targets: bridges nearest the market first.
   const bridgeEdges = g.live().filter((e) => e.crossing?.type === "bridge");
-  const used = new Set<number>();
-  const groups: { edges: GEdge[]; d: number; id: number }[] = [];
-  for (const b of bridgeEdges) {
-    if (used.has(b.id)) continue;
-    used.add(b.id);
-    const grp = [b];
-    for (const end of [b.a, b.b]) {
-      const at = adj.get(end) ?? [];
-      if (at.length === 2 && g.nodes[end]!.type === "junction" && at.every((e) => e.crossing?.type === "bridge")) {
-        const other = at.find((e) => e !== b)!;
-        if (!used.has(other.id)) { used.add(other.id); grp.push(other); }
-      }
-    }
-    const d = Math.min(...grp.map((e) => dist(e.path[Math.floor(e.path.length / 2)]!, o.market)));
-    groups.push({ edges: grp, d, id: Math.min(...grp.map((e) => e.id)) });
-  }
+  const groups: { edges: GEdge[]; d: number; id: number }[] = bridgeEdges.map((b) => ({ edges: [b], d: dist(b.path[Math.floor(b.path.length / 2)]!, o.market), id: b.id }));
   groups.sort((x, y) => x.d - y.d || x.id - y.id);
   const names = o.culture.streets;
   groups.forEach((grp, k) => {
