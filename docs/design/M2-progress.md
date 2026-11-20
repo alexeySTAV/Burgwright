@@ -269,3 +269,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Math.pow(x,1.5) → x*Math.sqrt(x) in shared/lots.ts (wealthWidth) and shared/town.ts (wealthOf). No culture.test re-pin was needed (tests passed).
 - town.test.ts river-town island assertions now sample max(SEEDS.length, 6) seeds (ISLAND_SEEDS).
 - stubs added: none. DECISIONS.md: none. open questions: none.
+
+## 18a — Remove river islands — done — bd35198
+- done-check: 20-seed water.test + town.test → 17 pass, 0 fail; culture.test → pass after re-pin (only river-town moved: 70ba1fa25c78bfd2). typecheck, detlint pass; spines.test (3 seeds) pass.
+- Removed: island generation, ISLAND_TOWN_REACH/ISLAND_SPAN_SLACK, island branch of measureSite/chooseSite (holes ignored, outer ring only), countBridges pairing, CrossingRecord.edges (now single `edge`), island handling in approach/spines. WaterSpec `islands` is an unknown key. river-town preset has no islands. Island tests and sweep case deleted; a refusal test for the unknown key added.
+- deviations / DECISIONS.md: none. stubs: none.
+- notes: other river presets (ward-town, city, ward-city, confluence, port) use the shared crossing code; only 3-seed spines.test and culture hashes (unchanged for them) were run, not their 20-seed sweeps. Stale island mentions may remain in docs/README (18c).
