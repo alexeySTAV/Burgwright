@@ -254,3 +254,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 ## 17f4 — orchestrator follow-up — done (timing pending) — 0112d31
 - wealth.test 20 seeds (slack 2.0): 5 pass, 0 fail; culture.test after re-pin: pass; markets/civic/city/wards passed in 17f4's own run.
 - timings city: median 50.2 s, max 53.5 s at load 5.4–6.4 (not idle; meaningless vs the 25 s goal). Re-measure on an idle machine.
+
+## 17g — Gallery and docs for amendment 4 — blocked (check red) — a313015
+- done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` on Node 22 → FAIL in `npm test`: town.test.ts:75 "river-town × 3 seeds: the island sits in the town's reach and a bridge steps on it" (crossing via island in 1/3). `npm run typecheck` and `node --test packages/core/test/*.test.ts` on Node 26 → pass (70/70). Gallery: `npm run gallery -w @burgwright/layers` → 66 maps, 0 refusals, 0 violations; index.html lists all 11 presets.
+- Not run on Node 26 for the full check (Alexey's limit). `detlint` (run separately, since check stopped at test) → FAIL, 2 findings: `Math.pow` outside math/det.ts at packages/layers/src/shared/lots.ts:43 and packages/layers/src/shared/town.ts:116. `provenance` → pass.
+- README: culture profiles (fields, how to add one), town features (markets, wealth + re-plotting, civic buildings, merchant/courtyard houses §6.6, main-street spines), planner culture/capital/mint. Corrected the gallery section: ward presets are included by default; there is no `--wards` flag.
+- Files: packages/layers/README.md, spikes/M2/gallery/index.html (regenerated).
+- stubs added: none. DECISIONS.md: none.
+- notes for the next step: the two detlint findings look like wealth/lot code from 17f–17f4 (lots.ts, town.ts); not debugged, per instructions. town.test "island crossing" fails at 3 seeds only (may be the known small-sample artefact, but it is a bridge test, not ford/ferry; needs a look).
+- open questions: 1. Fix the detlint `Math.pow` findings (route through math/det.ts, output-neutral?), and decide whether the island-bridge test is a 3-seed artefact (re-run at 20 seeds) or a real regression. Blocks the 17g done-check.
