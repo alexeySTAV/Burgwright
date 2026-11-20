@@ -2,16 +2,17 @@
 // Provenance: original
 //
 // Served streets and bridges (M2 §6.4, §6.5.1 step 9; amendment 7): after lot selection, non-approach
-// street edges without a kept lot near their midpoint are removed (dead ends first, repeatedly; an edge
+// street edges that no kept building lot fronts are removed (dead ends first, repeatedly; an edge
 // stays only if removing it would cut off an edge that carries lots), and a town bridge that does not
 // land among houses on both banks is removed. Main streets, spines and crossing-role retags get no
 // exemption; approach routes are kept.
-import { dist } from "@burgwright/core/geom";
-import type { Vec } from "@burgwright/core/geom";
+import { dist, distPolylineRing } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
 import { arcLengths, pointAt } from "../geom2/util.ts";
-import { BRIDGE_LOT_REACH, STREET_LOT_REACH } from "../tuning.ts";
+import { BRIDGE_LOT_REACH } from "../tuning.ts";
 import { dropOrphanCrossings } from "./approach.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
+import { FRONT_TOL } from "./lots.ts";
 import { removeIsland } from "./walls.ts";
 
 /** An edge that belongs to an approach route (kept): a routed approach/main edge, or an approach crossing. */
@@ -23,7 +24,7 @@ export function isApproachEdge(e: GEdge): boolean {
 export interface ServedOptions {
   marketNode: number;
   /** Centroids of the kept (non-yard) lots, with the edge each fronts (lots on dead edges stop counting). */
-  lotPoints: readonly { at: Vec; edge: number }[];
+  lotPoints: readonly { at: Vec; edge: number; poly: Polygon }[];
   /** Edges of special sites (market, temple): a bridge whose removal would strand one is kept. */
   fixed: ReadonlySet<number>;
   /** Edges that lots (any kind) or special sites front: never removed. */
@@ -55,17 +56,36 @@ export const midpointOf = (e: GEdge): Vec => {
 };
 
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
-export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number } {
-  let grid = new PointGrid([], STREET_LOT_REACH);
+export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[] } {
+  let front = new Set<number>();
   let bgrid = new PointGrid([], BRIDGE_LOT_REACH);
   const refresh = (): void => {
-    const pts = o.lotPoints.filter((l) => g.edges[l.edge]!.alive).map((l) => l.at);
-    grid = new PointGrid(pts, STREET_LOT_REACH);
+    const live = o.lotPoints.filter((l) => g.edges[l.edge]!.alive);
+    const pts = live.map((l) => l.at);
+    // A street is served by frontage: a kept non-yard lot fronts it (or a special site stands on it).
+    // "Fronts" is geometric: a lot whose outline touches the street's carriageway counts (corner lots at a junction).
+    front = new Set([...live.map((l) => l.edge), ...o.fixed]);
+    const cells = new Map<string, number[]>();
+    live.forEach((l, i) => { const k = `${Math.floor(l.at[0] / 60)},${Math.floor(l.at[1] / 60)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); });
+    for (const e of g.live()) {
+      if (front.has(e.id) || e.crossing !== undefined) continue;
+      const cum = arcLengths(e.path), total = cum[cum.length - 1]!;
+      const tol = e.width / 2 + FRONT_TOL + 0.3;
+      let hit = false;
+      for (let t = 0, step = Math.max(total / Math.ceil(total / 25), 1e-9); t <= total + 1e-6 && !hit; t += step) {
+        const q = pointAt(e.path, Math.min(t, total), cum).pt;
+        const cx = Math.floor(q[0] / 60), cy = Math.floor(q[1] / 60);
+        for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++) {
+          for (const i of cells.get(`${cx + dx},${cy + dy}`) ?? []) if (distPolylineRing(e.path, live[i]!.poly.outer) <= tol) { hit = true; break; }
+        }
+      }
+      if (hit) front.add(e.id);
+    }
     bgrid = new PointGrid(pts, BRIDGE_LOT_REACH);
   };
   refresh();
   let changed = false;
-  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !o.carry.has(e.id) && !grid.near(midpointOf(e), STREET_LOT_REACH);
+  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !front.has(e.id);
   // Edges whose loss would be a disconnection: those carrying lots, approach routes and surviving bridges.
   const needed = (e: GEdge): boolean => o.carry.has(e.id) || isApproachEdge(e) || e.crossing !== undefined;
   const reachable = (): { inMarket: Set<number>; frame: Set<number> } => {
@@ -87,11 +107,13 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     }
     return { inMarket: seen, frame };
   };
+  // Nodes connected to the market before pruning: pruning must not split them (INV-07), frame-touching components excepted.
+  const market0 = reachable().inMarket;
   const ok = (): boolean => {
     const { inMarket, frame } = reachable();
-    return g.live().every((e) => !needed(e) || inMarket.has(e.a) || frame.has(e.a));
+    return g.live().every((e) => !needed(e) || inMarket.has(e.a) || (frame.has(e.a) && !market0.has(e.a)));
   };
-  const out = { streets: 0, bridges: 0, exceptions: 0 };
+  const out = { streets: 0, bridges: 0, exceptions: 0, exceptionEdges: [] as number[] };
   const kept = new Set<number>();
   for (let round = 0; round < 50; round++) {
     let did = false;
@@ -141,6 +163,8 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     if (changed) { refresh(); changed = false; }
     if (!did) break;
   }
+  // Streets kept only for connectivity: the caller may reinstate pruned lots along them.
+  out.exceptionEdges = [...kept].filter((id) => { const e = g.edges[id]!; return e.alive && e.crossing === undefined && !front.has(id) && !isApproachEdge(e); }).sort((a, b) => a - b);
   return out;
 }
 

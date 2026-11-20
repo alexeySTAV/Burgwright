@@ -193,7 +193,7 @@ DEBUG.
 ### Streets and bridges serve houses
 
 Every street and bridge in a town serves houses (§6.5.1 step 9, §6.4). After lot selection, a
-non-approach street edge with no kept lot within `STREET_LOT_REACH` of its midpoint is pruned, dead
+non-approach street edge that no kept building lot fronts (and no special site stands on) is pruned, dead
 ends first and repeatedly. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
 each bridgehead has a kept lot within `BRIDGE_LOT_REACH` (120 m, in `tuning.ts`); a bridge whose
 removal would cut off a district goes with it, unless that district holds an approach route, a

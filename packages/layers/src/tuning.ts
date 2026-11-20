@@ -118,5 +118,3 @@ export const MARKET_AREA: readonly [number, number] = [600, 1500];
 // --- Served streets and bridges (§6.4, §6.5.1 step 9; amendment 7) ---------------------------------
 /** A town bridge keeps only if each bridgehead has a kept lot this close (m): a bridgehead street stub (~70 m, ward-city s13) plus a lot depth. Raised from 60 by amendment 7 step 18b2. [VERIFY] */
 export const BRIDGE_LOT_REACH = 120;
-/** A non-approach street edge needs a kept lot within this distance (m) of its midpoint. [VERIFY] */
-export const STREET_LOT_REACH = 60;

@@ -321,8 +321,22 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
-    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge })), carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
-    phase(ctx, "served", { ...r });
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly })), carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    // Streets kept only to connect lot-bearing parts: reinstate the pruned candidate lots that front them
+    // (amendment 8: every non-approach street needs a fronting lot).
+    let reinstated = 0;
+    for (const id of r.exceptionEdges) {
+      for (let i = 0; i < lots.length; i++) {
+        const c = lots[i]!;
+        if (c.edge !== id || c.kind !== "strip" || dropped.has(i) || allLots.includes(c)) continue;
+        if (allLots.some((t) => t.block === c.block && polygonsOverlap(t.poly, c.poly) && intersectionArea(t.poly, c.poly) > 0.2)) continue;
+        c.wealth = wealthOf(areaCentroid(c.poly), g.edges[id]!, 0);
+        allLots.push(c);
+        keptLots.push(c);
+        reinstated++;
+      }
+    }
+    phase(ctx, "served", { ...r, reinstated });
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
       allLots = allLots.filter((l) => g.edges[l.edge]!.alive);
