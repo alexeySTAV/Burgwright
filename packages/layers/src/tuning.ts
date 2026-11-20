@@ -120,3 +120,5 @@ export const MARKET_AREA: readonly [number, number] = [600, 1500];
 export const BRIDGE_LOT_REACH = 120;
 /** A house-less connector street is removed with the lot-bearing stub it alone links when that stub has at most this many edges. [VERIFY] */
 export const STUB_EDGES = 2;
+/** Stub removals together may drop at most this share of a town's lots (the size target holds within 10%). [VERIFY] */
+export const STUB_LOT_SHARE = 0.03;

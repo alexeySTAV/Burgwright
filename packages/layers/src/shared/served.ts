@@ -9,7 +9,7 @@
 import { dist, distPolylineRing } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { arcLengths, pointAt } from "../geom2/util.ts";
-import { BRIDGE_LOT_REACH, STUB_EDGES } from "../tuning.ts";
+import { BRIDGE_LOT_REACH, STUB_EDGES, STUB_LOT_SHARE } from "../tuning.ts";
 import { dropOrphanCrossings } from "./approach.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { FRONT_TOL } from "./lots.ts";
@@ -115,6 +115,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
   };
   const out = { streets: 0, bridges: 0, exceptions: 0 };
   const kept = new Set<number>();
+  let stubLotsGone = 0;
   for (let round = 0; round < 50; round++) {
     let did = false;
     // Dead ends first, repeatedly.
@@ -135,8 +136,11 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       // A tiny lot-bearing stub hanging off a house-less link goes with it (its few lots are dropped by the caller).
       const r = reachable();
       const cut = g.live().filter((x) => !r.inMarket.has(x.a) && !r.frame.has(x.a));
-      if (cut.length > 0 && cut.length <= STUB_EDGES && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
+      const cutIds = new Set(cut.map((x) => x.id));
+      const stubLots = o.lotPoints.filter((l) => cutIds.has(l.edge)).length;
+      if (cut.length > 0 && cut.length <= STUB_EDGES && stubLotsGone + stubLots <= STUB_LOT_SHARE * o.lotPoints.length && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
         removeIsland(g, o.marketNode);
+        stubLotsGone += stubLots;
         out.streets++; did = true; changed = true;
         o.debug?.("served: house-less link removed with a tiny stub", { edge: e.id, edges: cut.length });
         continue;
