@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -251,7 +251,7 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
    a settlement that is valid under every M1 and M2 invariant, and byte-identical for identical
    input.
 2. The water description states what water exists: coast side and shape, rivers with entry and exit
-   and joins, river islands, lakes, a harbour basin. Every requested feature is present in the output,
+   and joins, lakes, a harbour basin. Every requested feature is present in the output,
    or generation is refused with a message naming the feature. Nothing requested is silently
    dropped.
 3. The base layer also produces a coarse height map consistent with the water: rivers flow downhill
@@ -287,8 +287,7 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 14. Landmarks follow a culture profile: places of worship by rank, civic buildings by population
     (town hall, hospital, custom house in ports, …) and their names. M2 ships one profile,
     `western-european`. Larger towns have several markets with distinct goods. [Amendment 4]
-15. A river island lies in the town's reach when the town has one, and a bridge may use it as a
-    stepping stone. [Amendment 4]
+15. (removed, amendment 7)
     (`farms` is recorded for the later fields milestone.)
 
 ---
@@ -316,8 +315,7 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-10 [REQUIRED] — Strategy `base.water` (kind `base`) takes `WaterSpec` (§7.2) and produces
   `Terrain`, water bodies (`sea`, `river`, `lake`, `basin`) and no other entities.
 - FR-11 [REQUIRED] — Rivers: any number, each entering at a frame edge. A river exits at another
-  edge, at the coast, into a lake, or by joining another river (a confluence). Rivers may have
-  islands (holes in the river polygon). Width tapers: a tributary is narrower than the river it joins.
+  edge, at the coast, into a lake, or by joining another river (a confluence). Width tapers: a tributary is narrower than the river it joins.
 - FR-12 [REQUIRED] — Coast: one sea body on the side given by `dir`, with shape `straight`, `bay` or
   `headland`. Lakes are basins of given radius. A harbour basin is cut into land next to its parent
   water.
@@ -425,7 +423,10 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 - FR-82 [REQUIRED] — Debug tooling (dev only, not public API): `packages/layers/scripts/debug-svg.ts`
   renders a model as flat-colour SVG. `npm run gallery -w @burgwright/layers` renders every preset ×
   6 seeds into `spikes/M2/gallery/` with an `index.html`. The gallery output is git-ignored except for
-  `index.html`, which is regenerated.
+  `index.html`, which is regenerated. Each map carries a legend, drawn inside the SVG in a corner
+  box. It shows the symbols actually used on that map: water bodies, street classes, bridges, fords
+  and ferries, walls and gates, lot uses, landmark types, and the wealth shading if drawn. It also has
+  a scale bar and the preset and seed. [Amendment 7]
 - FR-84 [REQUIRED] — Compactness and regularity are tested, not only eyeballed (§13 thresholds):
   core compactness, overall compactness, suburb share and arm length for towns; knot compactness for
   cluster villages; and a regularity check that fails symmetric road fans (all angular gaps within
@@ -505,11 +506,7 @@ Order of operations, each with its own stream:
    - It is rejected and re-drawn (next attempt) if it self-intersects, crosses another river except
      at its own join, or leaves the frame.
 5. **River polygons.** Each centreline is buffered by `width/2`, with width tapering linearly from
-   0.6× at entry to 1× at the mouth, or 0.8× at the join. Islands are lens polygons placed where width
-   is ≥ 30 m and spaced at least 8 widths apart. The first island goes to the eligible reach nearest
-   the frame centre (the settlement's centre), if one lies within `ISLAND_TOWN_REACH` (0.15 × frame
-   side) of it; further islands follow along the river [Amendment 4]. Each is subtracted from the
-   river polygon as a hole.
+   0.6× at entry to 1× at the mouth, or 0.8× at the join.
    At a confluence the tributary polygon overlaps the parent; both bodies carry tag `joins=<other id>`.
 6. **Harbour basin.** A rectangle of default `sizeM` 120×60 [VERIFY] (scaled by √(population/5000)
    when known through the planner), placed on the land side of the parent water, nearest the frame
@@ -566,11 +563,12 @@ fan (FR-84). [Amendment 1]
   reached.
 - **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
   width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
-- **Islands** [Amendment 4]. If a candidate crossing line meets an island, the crossing becomes two
-  bridges, each over the same river body, joined by a `junction` node on the island; it counts as one
-  crossing for the cap. W for the type and span rules is the wider of the two spans. Among sites within
-  the search window, a site via an island wins when its wider span is ≤ 1.2 × the narrowest plain
-  site. An island inside the envelope is land for growth and lots like any bank.
+- **Town bridges land among houses** [Amendment 7]. This covers a bridge that is not part of an
+  approach route: FR-31 extra bridges, and the wards strategy's bridges. After lot selection
+  (§6.5.1 step 9), such a bridge is kept only if each bridgehead has a kept lot within
+  `BRIDGE_LOT_REACH` (60 m [VERIFY], one lot depth plus a street). Otherwise the bridge is
+  removed, and the street pruning runs again. Approach-route bridges and fords and ferries are
+  unaffected, because they carry a road.
 
 ### 6.5 Strategies
 
@@ -610,8 +608,12 @@ fan (FR-84). [Amendment 1]
    (§6.5.5). [Amendment 6]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. Then remove streets left with no lots and no through role (approach routes and main streets,
-   spines included, are kept). [Amendment 5] Then wealth re-plotting (§6.5.5) runs on the kept
+   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge must have a
+   kept lot within `STREET_LOT_REACH` (60 m [VERIFY]) of its midpoint. Edges that fail are
+   removed, dead ends first and repeatedly. An edge is kept anyway only if removing it would
+   disconnect two lot-bearing parts of the graph (INV-07); that is logged at DEBUG. Main streets
+   and spines get no exemption beyond this; approach routes are kept. Town bridges are then
+   checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept
    lots. [Amendment 6]
 10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
     FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
@@ -628,7 +630,8 @@ fan (FR-84). [Amendment 1]
    roads arrive.
 4. **Streets.** Main streets are shortest paths on the patch-edge graph from each gate to the plaza.
    Outer roads run from the gates to approach entries via §6.3. After the bridges, the main-street
-   spines (§6.5.7) are added, before the ward interiors are cut. [Amendment 5]
+   spines (§6.5.7) are added, before the ward interiors are cut. [Amendment 5] Ward bridges follow
+   the §6.4 rule that town bridges land among houses. [Amendment 7]
 5. **Ward interiors.** Recursively split each patch polygon by a line near its longest axis (±20°)
    until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
 6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
@@ -716,8 +719,7 @@ The village church's `type` and name come from the culture profile's `village` w
 #### 6.5.7 Main-street spines [Amendment 5]
 Both town strategies, not villages. A spine joins a landmark that draws traffic to the main market
 as a main street.
-- **Targets**, in this order: each bridge, nearest the market first (ties by edge id; an island
-  crossing, i.e. two bridges and the island junction, counts as one target); then the citadel, if
+- **Targets**, in this order: each bridge, nearest the market first (ties by edge id); then the citadel, if
   any; then the major place of worship, **only if its site does not face the main market** (today
   it always does, so this target is empty).
 - **Anchor.** For a bridge, its far bridgehead: the end that cannot reach the market without
@@ -867,7 +869,7 @@ interface WaterSpec {
   coast?: { dir: number; coverage?: number; shape?: "straight" | "bay" | "headland" };
     // dir in CityParams units: 0 east, 0.5 north, 1 west, 1.5 south (×π rad); coverage 0.1..0.6, default 0.3
   rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string };
-             widthM?: number /* 3..400, default 30 */; islands?: number /* 0..5 */ }[];
+             widthM?: number /* 3..400, default 30 */ }[];   // islands removed [Amendment 7]
   lakes?: { id: string; at?: [number, number] /* frame fractions −1..1 */; radiusM: number }[];
   harbour?: { on: "coast" | string /* river or lake id */; sizeM?: [number, number] };
 }
@@ -883,7 +885,7 @@ target, a join cycle, `exit: "coast"` without a coast, more than 6 rivers or 4 l
 | `river-village` | base (one river), village (auto, P 300) | 1 600 m | exercises fords and ferries |
 | `town` | base, town (`organic.streets`, P 4 000, walls none) | 3 000 m | |
 | `walled-town` | base, town (P 6 000, walls wall, citadel) | 3 000 m | |
-| `river-town` | base (one river with 1 island), town (P 8 000, walls none) | 3 500 m | |
+| `river-town` | base (one river), town (P 8 000, walls none) | 3 500 m | |
 | `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
 | `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
 | `city` | base (river + coast), town (P 40 000, walls wall, citadel, shanty) | 8 000 m | |
@@ -944,8 +946,9 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
 | `MARKET_EXTRA_POPULATION` | 12 000 | a pre-industrial market served ~10–15k people; towns < 12k have one [Amendment 4] |
+| `BRIDGE_LOT_REACH` | 60 m [VERIFY] | one lot depth (≤ 60 m) plus a street, so a bridge lands beside the first houses [Amendment 7] |
+| `STREET_LOT_REACH` | 60 m [VERIFY] | a street serves the lots on both of its sides [Amendment 7] |
 | `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4] |
-| `ISLAND_TOWN_REACH` | 0.15 × frame side | inside the built area of a typical river-town [Amendment 4] |
 | `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
 
 ---
@@ -1011,8 +1014,7 @@ Deliverable: unit tests and property tests against brute-force oracles. Boolean 
 valid under M1 INV-03.
 
 **Step 5 — base.water.** Implement §6.2 and INV-W1–W3.
-Deliverable: a sweep of 20 seeds over these specs: none, coast ×3 shapes, 1 river, river with
-islands, confluence, lake + river, harbour on coast, harbour on river. All valid, with every
+Deliverable: a sweep of 20 seeds over these specs: none, coast ×3 shapes, 1 river, confluence, lake + river, harbour on coast, harbour on river. All valid, with every
 requested feature present (asserted by kind and tag), and refusal tests for impossible specs.
 
 **Step 6 — Size model and planner skeleton.** Implement §8.2 and `planSettlement` for village and
@@ -1203,7 +1205,7 @@ Do:
 Done-check: `node --test packages/layers/test/culture.test.ts` passes, and `BURGWRIGHT_SWEEP_SEEDS=3 npm test` passes.
 Out of scope: civic rules, markets, wealth.
 
-**Step 17b — Islands in the town's reach, island bridges.**  model: sonnet · parallel-ok: no · depends: Step 17a
+**Step 17b — Islands in the town's reach, island bridges** (done, then removed by Step 18a, amendment 7).  model: sonnet · parallel-ok: no · depends: Step 17a
 Goal: river-town's island sits in the town and bridges use it as a stepping stone.
 Read: §6.2 (step 5), §6.4, INV-05, INV-07, §13 (Islands)
 Files: packages/layers/src/water/base-water.ts, src/shared/crossings*.ts (or wherever §6.4 lives), src/tuning.ts, test/water.test.ts, test/town.test.ts
@@ -1349,6 +1351,38 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 npm run check` exits 0 on Node 22 (one run, logged to a file; no 20-seed sweeps).
 Out of scope: anything else in the check; the gallery.
 
+**Step 18a — Remove river islands.**  model: sonnet · parallel-ok: no · depends: Step 17h
+Goal: no river carries islands; the WaterSpec `islands` key is refused as unknown; the crossing code has no island path.
+Read: §6.2 (step 5), §6.4, §6.5.7, §7.1 (WaterSpec), §7.3 (river-town), §8.2
+Files: packages/layers/src/water/base-water.ts, src/shared/{crossings,approach,spines}.ts, src/presets.ts, src/tuning.ts, test/{water,town}.test.ts, test/culture.test.ts (re-pin)
+Do:
+- delete island generation, `ISLAND_TOWN_REACH`, `ISLAND_SPAN_SLACK`, the island branch of `measureSite`/`chooseSite`, `countBridges`' island pairing (a bridge counts once), multi-edge crossing records if they exist only for islands, and island handling in spines
+- WaterSpec: drop `islands` (validator refuses it as an unknown key); river-town preset without islands; delete the island tests and the river-with-islands water sweep case
+- `npm run detlint`; re-pin culture.test.ts hashes that move
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/water.test.ts packages/layers/test/town.test.ts` passes (one command, log to a file), then `node --test packages/layers/test/culture.test.ts`.
+Out of scope: bridges/streets rule (18b), legend (18c).
+
+**Step 18b — Streets and bridges serve houses.**  model: sonnet · parallel-ok: no · depends: Step 18a
+Goal: no town street or non-approach bridge runs through empty land (Alexey's CP-M2b: ward-town s1, s2 and ward-city s2 empty streets; ward-city s0 west and east bridges onto 100–300 m of empty street).
+Read: §6.4 (Town bridges land among houses), §6.5.1 (step 9), §6.5.2 (step 4), §6.5.7, §8.2, §13 (Served streets and bridges, Spines, Shape), INV-07
+Files: packages/layers/src/shared/town.ts (pruning), src/strategies/organic-wards.ts, src/shared/{crossings,spines}.ts, src/tuning.ts, test/served.test.ts (new), test/culture.test.ts (re-pin)
+Do:
+- the served-street pruning and the town-bridge rule per §6.5.1 step 9 and §6.4, in both strategies; `crossing` role (16a's bridgehead retag) and main/spine roles no longer exempt an edge
+- served.test.ts per §13; check the gallery cases named in the goal by generating those seeds and asserting no edge fails the rule
+- `npm run detlint`; re-pin culture.test.ts
+Done-check: per file, three at a time (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{served,town,city,wards,spines,wealth}.test.ts` all pass; then culture.test.ts. If the ward-city "bridged in most seeds" assertion fails, report the count; don't relax it.
+Out of scope: islands, legend.
+
+**Step 18c — Map legend, regenerate gallery.**  model: haiku · parallel-ok: no · depends: Step 18b
+Goal: every gallery map carries a legend of the symbols it uses, a scale bar and its preset/seed.
+Read: FR-82
+Files: packages/layers/scripts/debug-svg.ts, spikes/M2/gallery/index.html
+Do:
+- legend box per FR-82, listing only symbol kinds present in the model, drawn last so it sits on top; readable at the gallery's thumbnail and full sizes
+- `npm run gallery -w @burgwright/layers`; one rendered map checked by eye (one image)
+Done-check: gallery regenerates 11 presets × 6 seeds with 0 violations; `npm run detlint` and `npm run typecheck` pass.
+Out of scope: model changes.
+
 **CP-M2b — Final gallery review.** After Step 15; re-review after Step 17g (amendment 4). The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
@@ -1412,13 +1446,16 @@ the orchestrator.
 - Civic: city has townhall, guildhall, bishops-palace, hospital, almshouse; port-town has a
   customhouse; a town with `mint: true` has a mint, one with `capital: true, mint: false` none; no
   rule fires below its population or without its precondition.
-- Islands: in river-town the island lies within `ISLAND_TOWN_REACH` of the frame centre in ≥ 80% of
-  seeds, and a crossing uses an island in ≥ 50% of seeds.
 - Spines [Amendment 5] (20 seeds; town, river-town, walled-town, city, ward-town, ward-city): from
   each bridge's far bridgehead and from the citadel's anchor, a path of `street`-class-or-wider
   edges (plus the bridge) reaches the main market. The test counts bridge spines and citadel
   spines over all seeds and fails if either count is 0. The ward-city sweep has at least one
   street named "Bridge Street".
+- Served streets and bridges [Amendment 7] (20 seeds; town, river-town, walled-town,
+  confluence-town, port-town, city, ward-town, ward-city): every non-approach street edge has a lot
+  within 60 m of its midpoint, or is a logged connectivity exception, with fewer than 1% of edges as
+  exceptions. Every non-approach bridge has a lot within 60 m of both bridgeheads. The test counts
+  bridges checked and fails if the count is 0.
 
 **Performance** (median of 5 on the dev machine, Node 26; all [OVERRIDE IF NEEDED])
 - hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 25 s;
