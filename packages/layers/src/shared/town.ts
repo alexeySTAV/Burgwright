@@ -113,7 +113,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const plazaR = plan.plaza !== null ? Math.max(...plan.plaza.outer.map((v) => dist(v, plan.market))) : 0;
   const noiseCache = new Map<string, number>();
   const wealthOf = (p: Vec, e: GEdge, cell: number): number => {
-    let w = Math.pow(Math.max(0, 1 - dist(p, plan.market) / plan.coreRadius), 1.5);
+    const base = Math.max(0, 1 - dist(p, plan.market) / plan.coreRadius);
+    let w = base * Math.sqrt(base);
     if (dist(p, plan.market) <= plazaR + 25) w += WEALTH_BONUS.market;
     if (e.role === "approach" || e.role === "main") w += WEALTH_BONUS.street;
     if (plan.port && e.role === "quay") w += WEALTH_BONUS.waterfront;

@@ -40,7 +40,7 @@ export interface LotOut {
 }
 
 /** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */
-export const wealthWidth = (w: number): number => 5.5 + (20 - 5.5) * Math.pow(w, 1.5);
+export const wealthWidth = (w: number): number => 5.5 + (20 - 5.5) * (w * Math.sqrt(w));
 
 /** Frontage tolerance used when building lots: below INV-06's 1.0 m. */
 export const FRONT_TOL = 0.6;
