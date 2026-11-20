@@ -36,7 +36,7 @@ Frames are centred on the origin, in metres. Layer ids are `base`, `village` and
 | `river-village` | base (one river), village (`auto`, P 300) | 1 600 m | exercises fords and ferries |
 | `town` | base, town (`organic.streets`, P 4 000, walls none) | 3 000 m | |
 | `walled-town` | base, town (P 6 000, walls wall, citadel) | 3 000 m | |
-| `river-town` | base (one river with one island), town (P 8 000, walls none) | 3 500 m | |
+| `river-town` | base (one river), town (P 8 000, walls none) | 3 500 m | |
 | `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
 | `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
 | `city` | base (river and coast), town (P 40 000, walls wall, citadel, shanty) | 8 000 m | |
@@ -80,7 +80,7 @@ interface WaterSpec {
   relief?: "flat" | "rolling" | "hilly";                    // default "rolling"
   coast?: { dir: number; coverage?: number; shape?: "straight" | "bay" | "headland" };
   rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string };
-             widthM?: number /* 3..400, default 30 */; islands?: number /* 0..5 */ }[];
+             widthM?: number /* 3..400, default 30 */ }[];
   lakes?: { id: string; at?: [number, number] /* frame fractions −1..1 */; radiusM: number }[];
   harbour?: { on: "coast" | string; sizeM?: [number, number] };
 }
@@ -181,7 +181,7 @@ of at least a quarter of the enclosed area.
 ### Main-street spines
 
 Spines turn the routes that draw traffic into the main market into main streets. Targets are, in order:
-each bridge (nearest the market first; an island crossing counts once), the citadel if any, and the
+each bridge (nearest the market first), the citadel if any, and the
 major place of worship only if it does not face the market (in the current model it always does, so
 this target is empty). The path is the shortest route over existing streets from the target's anchor to
 the market, and it stops at the first node already on an approach or main street. Edges on the path
@@ -189,6 +189,16 @@ without a crossing become `main` streets at the main-street width; bridges keep 
 No edge or wall crossing is added. Unnamed spine edges take the profile's `streets` names in target
 order; a spine past the end of the list stays unnamed. A target with no path is skipped and logged at
 DEBUG.
+
+### Streets and bridges serve houses
+
+Every street and bridge in a town serves houses (§6.5.1 step 9, §6.4). After lot selection, a
+non-approach street edge with no kept lot within `STREET_LOT_REACH` of its midpoint is pruned, dead
+ends first and repeatedly. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
+each bridgehead has a kept lot within `BRIDGE_LOT_REACH` (120 m, in `tuning.ts`); a bridge whose
+removal would cut off a district goes with it, unless that district holds an approach route, a
+special site or another bridge. Approach routes, fords and ferries are exempt. The served checks run
+inside the town, city and wards sweeps.
 
 ## Debug rendering (dev only, not public API)
 
@@ -201,7 +211,8 @@ npm run gallery -w @burgwright/layers -- --presets town --seeds 3
 ```
 
 The ward presets (`ward-town`, `ward-city`) are included by default. The SVG files are git-ignored;
-`index.html` is kept and has one section per preset.
+`index.html` is kept and has one section per preset. Each map carries a legend of the symbols it uses,
+a scale bar, and its preset and seed.
 `scripts/timings.ts` prints generation times for the city presets.
 
 ## Tests

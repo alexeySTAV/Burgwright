@@ -63,9 +63,11 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
     const fill = l.tags?.["informal"] === "1" ? "#d9c3e0" : LOT_FILL[l.use] ?? "#ddd";
     out.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#b9a77d" stroke-width="${f1(0.5 * k)}"/>`);
   }
+  let buildingParts = 0;
   if (opt.buildings !== false) {
     const parts: string[] = [];
     for (const id of Object.keys(m.lots)) for (const b of deriveBuildings(m as unknown as ReadonlyModel, id)) parts.push(poly(b.footprint));
+    buildingParts = parts.length;
     out.push(`<path d="${parts.join("")}" fill="#7b6a58" stroke="none"/>`);
   }
   for (const lm of Object.values(m.landmarks)) if (lm.footprint !== undefined) out.push(`<path d="${poly(lm.footprint)}" fill="${lm.type === "castle" ? "#5b4a7a" : "#9c3b30"}" stroke="#3b2b20" stroke-width="${f1(1 * k)}"/>`);
@@ -92,6 +94,8 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   // Scale bar: the largest round length under a fifth of the frame.
   const bar = [50, 100, 200, 500, 1000, 2000, 5000].filter((x) => x <= w / 5).at(-1) ?? 50;
   out.push(`<rect x="${f1(f.minX + 10 * k)}" y="${f1(-f.minY - 20 * k)}" width="${bar}" height="${f1(4 * k)}" fill="#222"/><text x="${f1(f.minX + 10 * k)}" y="${f1(-f.minY - 26 * k)}" font-family="sans-serif" font-size="${f1(11 * k)}">${bar} m</text>`);
+  // Legend last, so it sits on top of everything else.
+  out.push(legendSvg(m, f, k, buildingParts > 0));
   out.push(`</svg>`);
   return out.join("\n");
 }
@@ -101,6 +105,105 @@ export function writeAtomic(path: string, text: string): void {
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, text);
   renameSync(tmp, path);
+}
+
+// ---- FR-82 legend ----------------------------------------------------------------------------
+
+type Frame = { minX: number; minY: number; maxX: number; maxY: number };
+interface LegendItem { label: string; swatch: (x: number, y: number, sw: number, sh: number) => string }
+interface LegendGroup { title: string; items: LegendItem[] }
+
+const uniq = (xs: Iterable<string | undefined>): string[] => [...new Set(xs)].filter((x): x is string => x !== undefined).sort();
+const swLine = (col: string, width: number, dash?: string): LegendItem["swatch"] => (x, y, sw, sh) =>
+  `<line x1="${f1(x)}" y1="${f1(y + sh / 2)}" x2="${f1(x + sw)}" y2="${f1(y + sh / 2)}" stroke="${col}" stroke-width="${f1(width)}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+const swArea = (fill: string, stroke: string, strokeW: number, dash?: string): LegendItem["swatch"] => (x, y, sw, sh) =>
+  `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(sw)}" height="${f1(sh)}" fill="${fill}" stroke="${stroke}" stroke-width="${f1(strokeW)}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+const swDot = (col: string, square: boolean): LegendItem["swatch"] => (x, y, sw, sh) =>
+  square
+    ? `<rect x="${f1(x + sw / 2 - sh / 4)}" y="${f1(y + sh / 4)}" width="${f1(sh / 2)}" height="${f1(sh / 2)}" fill="${col}"/>`
+    : `<circle cx="${f1(x + sw / 2)}" cy="${f1(y + sh / 2)}" r="${f1(sh / 3)}" fill="${col}" stroke="#fff" stroke-width="${f1(sh / 12)}"/>`;
+
+/** The legend's groups at font size fs (metres); every size is linear in fs. Only kinds present are listed. */
+function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number): LegendGroup[] {
+  const sh = 0.9 * fs, sk = 2 * k;
+  const lots = Object.values(m.lots);
+  const lotItems: LegendItem[] = [];
+  for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1").map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
+  if (lots.some((l) => l.tags?.["informal"] === "1")) lotItems.push({ label: "informal", swatch: swArea("#d9c3e0", "#b9a77d", sk) });
+  if (buildings) lotItems.push({ label: "buildings", swatch: swArea("#7b6a58", "#7b6a58", sk) });
+  if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block", swatch: swArea("#ebe3cf", "#cbbf9f", sk) });
+  const districtItems: LegendItem[] = uniq(Object.values(m.districts).map((d) => d.use)).map((u) => ({
+    label: u, swatch: swArea("#ffffff", DISTRICT_STROKE[u] ?? "#888", sk, `${f1(sh / 4)} ${f1(sh / 6)}`),
+  }));
+  const streetItems: LegendItem[] = [];
+  const edges = Object.values(m.streetEdges);
+  for (const cls of uniq(edges.map((e) => e.class))) {
+    const col = cls === "quay" ? "#d8c9a6" : cls === "highway" ? "#fff6dc" : "#ffffff";
+    streetItems.push({ label: cls, swatch: (x, y, w, h) => swLine("#9b8b70", 0.55 * fs)(x, y, w, h) + swLine(col, 0.35 * fs)(x, y, w, h) });
+  }
+  const crossings = uniq(edges.map((e) => e.crossing?.type));
+  if (crossings.includes("bridge")) streetItems.push({ label: "bridge", swatch: swLine("#b08850", 0.35 * fs) });
+  if (crossings.includes("ford")) streetItems.push({ label: "ford", swatch: swLine("#6fa3d0", 0.35 * fs, `${f1(0.25 * fs)} ${f1(0.15 * fs)}`) });
+  if (crossings.includes("ferry")) streetItems.push({ label: "ferry", swatch: swLine("#3d6f9e", 0.35 * fs, `${f1(0.4 * fs)} ${f1(0.25 * fs)}`) });
+  const waterItems: LegendItem[] = [];
+  if (m.terrain !== null) waterItems.push({ label: "high ground", swatch: swArea("#8a6d3b", "#8a6d3b", sk) });
+  for (const t of uniq(Object.values(m.water).map((w) => w.type))) waterItems.push({ label: t, swatch: swArea(WATER_FILL[t] ?? "#a9cbe6", "#6f9cc2", sk) });
+  const siteItems: LegendItem[] = [];
+  const walls = Object.values(m.walls);
+  for (const t of uniq(walls.map((w) => w.type))) siteItems.push({ label: t, swatch: swLine("#4a4038", t === "palisade" ? 0.25 * fs : 0.4 * fs) });
+  if (walls.some((w) => w.tags?.["role"] === "citadel")) siteItems.push({ label: "citadel wall", swatch: swLine("#3a2f55", 0.4 * fs) });
+  if (Object.keys(m.gates).length > 0) siteItems.push({ label: "gate", swatch: swDot("#2c241e", true) });
+  for (const t of uniq(Object.values(m.landmarks).map((lm) => lm.type))) {
+    siteItems.push({ label: t, swatch: swDot(t === "market" ? "#c0392b" : t === "castle" ? "#4b3f72" : "#7b241c", false) });
+  }
+  return [
+    { title: "Lots", items: lotItems },
+    { title: "Districts", items: districtItems },
+    { title: "Streets", items: streetItems },
+    { title: "Water, terrain", items: waterItems },
+    { title: "Walls, sites", items: siteItems },
+  ].filter((g) => g.items.length > 0);
+}
+
+/**
+ * FR-82 legend: the symbol kinds this map uses, in columns inside a box at the bottom-right corner,
+ * drawn last so it sits on top. Font size is 26 px on a 1400 px map, shrunk when the box would not
+ * fit inside the frame (width ≤ 90%, height ≤ 55%). Sizes are in metres, like the rest of the map.
+ */
+function legendSvg(m: Settlement, f: Frame, k: number, buildings: boolean): string {
+  // Layout constants in font-size units: swatch width, gaps, padding, row height, average glyph width.
+  const SW = 1.2, GAP = 0.8, PAD = 0.5, ROW = 1.4, CHAR = 0.56, ICON_GAP = 0.4;
+  // Column widths and heights in font-size units (the groups' sizes are all multiples of fs).
+  const widths = (groups: LegendGroup[]): number[] =>
+    groups.map((g) => Math.max(g.title.length * CHAR * 1.1, ...g.items.map((it) => SW + ICON_GAP + it.label.length * CHAR)));
+  const unitGroups = legendGroups(m, k, buildings, 1);
+  if (unitGroups.length === 0) return "";
+  const unitW = widths(unitGroups).reduce((a, b) => a + b, 0) + GAP * (unitGroups.length - 1) + 2 * PAD;
+  const unitH = 2 * PAD + ROW * (1 + Math.max(...unitGroups.map((g) => g.items.length)));
+  const fs = Math.min(26 * k, (0.9 * (f.maxX - f.minX)) / unitW, (0.55 * (f.maxY - f.minY)) / unitH);
+  const groups = legendGroups(m, k, buildings, fs);
+  const sw = SW * fs, sh = 0.9 * fs, pad = PAD * fs, gap = GAP * fs, rowH = ROW * fs;
+  const colW = widths(groups).map((u) => u * fs);
+  const totalW = colW.reduce((a, b) => a + b, 0) + gap * (groups.length - 1) + 2 * pad;
+  const totalH = unitH * fs;
+  const x0 = f.maxX - 10 * k - totalW;
+  const y0 = -f.minY - 10 * k - totalH; // screen y is flipped: the frame bottom is -minY
+  const out: string[] = [];
+  out.push(`<g font-family="sans-serif" font-size="${f1(fs)}" fill="#222">`);
+  out.push(`<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(totalW)}" height="${f1(totalH)}" rx="${f1(0.3 * fs)}" fill="#ffffff" fill-opacity="0.92" stroke="#777" stroke-width="${f1(2 * k)}"/>`);
+  let cx = x0 + pad;
+  groups.forEach((g, i) => {
+    const top0 = y0 + pad;
+    out.push(`<text x="${f1(cx)}" y="${f1(top0 + rowH / 2 + 0.35 * fs)}" font-weight="bold">${esc(g.title)}</text>`);
+    g.items.forEach((it, j) => {
+      const top = top0 + rowH * (j + 1);
+      out.push(it.swatch(cx, top + (rowH - sh) / 2, sw, sh));
+      out.push(`<text x="${f1(cx + sw + ICON_GAP * fs)}" y="${f1(top + rowH / 2 + 0.35 * fs)}">${esc(it.label)}</text>`);
+    });
+    cx += colW[i]! + gap;
+  });
+  out.push(`</g>`);
+  return out.join("");
 }
 
 if (import.meta.main === true || process.argv[1]?.endsWith("debug-svg.ts")) {
