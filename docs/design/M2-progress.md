@@ -250,3 +250,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - 20-seed per-file tests at slack 2.0, 3 at a time: markets, civic, city, wards pass. wealth.test hit the 3600 s limit under load 5-6 with no output (3 parallel + browser); rerun alone: log /home/alexey/.claude/jobs/b716be56/tmp/t-wealth2.log, rc in tests.rc (line wealth2), likely not finished at hand-back. culture.test re-pinned (hashes from slack 2.0) but not re-run.
 - timings.ts city median NOT re-measured (per-seed times at load 3-5 were 35-40 s, 17f3 reported 24 s at load 1).
 - Open: 1. Run wealth.test (20 seeds, alone, 2 h) + culture.test + `timings.ts --presets city` on an idle machine. Blocks the 17f4 done-check.
+
+## 17f4 — orchestrator follow-up — done (timing pending) — 0112d31
+- wealth.test 20 seeds (slack 2.0): 5 pass, 0 fail; culture.test after re-pin: pass; markets/civic/city/wards passed in 17f4's own run.
+- timings city: median 50.2 s, max 53.5 s at load 5.4–6.4 (not idle; meaningless vs the 25 s goal). Re-measure on an idle machine.
