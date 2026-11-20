@@ -6,7 +6,7 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Waiting:** CP-M2b gallery review with Alexey (all cards through 17h done; 3-seed check green on Node 22). Check river-town s6 far-bank bridge.
+- **Running:** amendment 7 cards 18a → 18b → 18c (islands cut; streets/bridges must serve houses; legend). Then CP-M2b re-review.
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
