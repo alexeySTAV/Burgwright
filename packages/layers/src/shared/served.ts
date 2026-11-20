@@ -22,8 +22,10 @@ export function isApproachEdge(e: GEdge): boolean {
 
 export interface ServedOptions {
   marketNode: number;
-  /** Centroids of the kept (non-yard) lots. */
-  lotPoints: readonly Vec[];
+  /** Centroids of the kept (non-yard) lots, with the edge each fronts (lots on dead edges stop counting). */
+  lotPoints: readonly { at: Vec; edge: number }[];
+  /** Edges of special sites (market, temple): a bridge whose removal would strand one is kept. */
+  fixed: ReadonlySet<number>;
   /** Edges that lots (any kind) or special sites front: never removed. */
   carry: ReadonlySet<number>;
   debug?(msg: string, fields: Record<string, unknown>): void;
@@ -54,7 +56,15 @@ export const midpointOf = (e: GEdge): Vec => {
 
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
 export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number } {
-  const grid = new PointGrid(o.lotPoints, STREET_LOT_REACH);
+  let grid = new PointGrid([], STREET_LOT_REACH);
+  let bgrid = new PointGrid([], BRIDGE_LOT_REACH);
+  const refresh = (): void => {
+    const pts = o.lotPoints.filter((l) => g.edges[l.edge]!.alive).map((l) => l.at);
+    grid = new PointGrid(pts, STREET_LOT_REACH);
+    bgrid = new PointGrid(pts, BRIDGE_LOT_REACH);
+  };
+  refresh();
+  let changed = false;
   const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !o.carry.has(e.id) && !grid.near(midpointOf(e), STREET_LOT_REACH);
   // Edges whose loss would be a disconnection: those carrying lots, approach routes and surviving bridges.
   const needed = (e: GEdge): boolean => o.carry.has(e.id) || isApproachEdge(e) || e.crossing !== undefined;
@@ -104,26 +114,33 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     // Town bridges must land among houses on both banks.
     for (const e of g.live()) {
       if (e.crossing?.type !== "bridge" || isApproachEdge(e)) continue;
-      const at = (n: number): boolean => o.lotPoints.length > 0 && grid2(o.lotPoints).near(g.nodes[n]!.at, BRIDGE_LOT_REACH);
-      if (at(e.a) && at(e.b)) continue;
+      const at = (n: number): boolean => bgrid.near(g.nodes[n]!.at, BRIDGE_LOT_REACH);
+      // A bridgehead whose street was pruned leaves the bridge in open land: that fails too.
+      const open = (n: number): boolean => g.nodes[n]!.type !== "frameEdge" && g.edgesAt(n).filter((x) => x.id !== e.id).length === 0;
+      if (at(e.a) && at(e.b) && !open(e.a) && !open(e.b)) continue;
       if (kept.has(e.id)) continue;
       g.kill(e.id);
       // A bridge that is the only link to lots on its far bank stays (INV-07), logged.
-      if (!ok()) { g.revive(e.id); kept.add(e.id); out.exceptions++; o.debug?.("served: bridge kept for connectivity", { edge: e.id }); continue; }
+      if (!ok()) {
+        // The bridge is the only link to a district: removing it takes the cut-off district with it, unless that
+        // district holds an approach route or a special site (market, temple, castle), which stays (exception).
+        const r = reachable();
+        const cut = g.live().filter((x) => !r.inMarket.has(x.a) && !r.frame.has(x.a));
+        if (cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined && x.id !== e.id)) { g.revive(e.id); kept.add(e.id); out.exceptions++; o.debug?.("served: bridge kept for connectivity", { edge: e.id }); continue; }
+        removeIsland(g, o.marketNode);
+        out.bridges++; did = true; changed = true;
+        o.debug?.("served: bridge removed with the district it served", { edge: e.id, edges: cut.length });
+        continue;
+      }
       out.bridges++;
       did = true;
       o.debug?.("served: bridge removed, no houses at a bridgehead", { edge: e.id });
     }
     dropOrphanCrossings(g);
     removeIsland(g, o.marketNode);
+    if (changed) { refresh(); changed = false; }
     if (!did) break;
   }
   return out;
 }
 
-let cacheKey: readonly Vec[] | null = null;
-let cacheGrid: PointGrid | null = null;
-function grid2(pts: readonly Vec[]): PointGrid {
-  if (cacheKey !== pts) { cacheKey = pts; cacheGrid = new PointGrid(pts, BRIDGE_LOT_REACH); }
-  return cacheGrid!;
-}

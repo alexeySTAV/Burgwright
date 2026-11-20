@@ -305,7 +305,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
   dropOrphanCrossings(g);
   // Wealth re-plotting (§6.5.5, amendment 6): the kept lots are re-cut within their frontage runs.
-  const keptLots = replot(lots, kept, {
+  let keptLots = replot(lots, kept, {
     edges: g.edges, blocks, zone: (p) => (isCore(p) ? "core" : "suburb"), wealthAt: wealthOf, market: plan.market,
     rngFor: (first) => rng("replot", first), fixed: [...yards.map((i) => lots[i]!), ...shanty],
   });
@@ -314,8 +314,14 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
-    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => areaCentroid(l.poly)), carry, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge })), carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     phase(ctx, "served", { ...r });
+    // A bridge removed with its district leaves lots on dead edges: drop them.
+    if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
+      allLots = allLots.filter((l) => g.edges[l.edge]!.alive);
+      keptLots = keptLots.filter((l) => g.edges[l.edge]!.alive);
+      shanty = shanty.filter((l) => g.edges[l.edge]!.alive);
+    }
   }
   g.tagApproach = true;
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.
