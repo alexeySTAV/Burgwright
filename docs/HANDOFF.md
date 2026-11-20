@@ -6,7 +6,7 @@ Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-
 - **M1**: `done`.
 - **M2**: cards 11b-0 … 16b done. Amendments 2 (town Shape thresholds), 3 (ORGANIC_MAX_POPULATION
   80 000) and 4 (townscape: islands, culture profile, markets, wealth, civic) are approved and folded.
-- **Running:** card 17f4 (17f3 7fe3e5f made city 24.4 s but some city/ward-city seed stalls: per-file runs time out; logs .test-build/orch/17f3/). Then 17g.
+- **Next:** card 17g (17f4 done 0112d31; city timing to re-measure on an idle machine).
   If it hasn't reported, check `git log` and the progress file for its entry before re-dispatching.
 
 ## Next action
