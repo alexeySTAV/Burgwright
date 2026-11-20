@@ -89,3 +89,9 @@ export const MARKET_SPACING = 250;
 export const MARKET_WATER_REACH = 150;
 /** A secondary market's merged lot area (m²). */
 export const MARKET_AREA: readonly [number, number] = [600, 1500];
+
+// --- Served streets and bridges (§6.4, §6.5.1 step 9; amendment 7) ---------------------------------
+/** A town bridge keeps only if each bridgehead has a kept lot this close (m): one lot depth plus a street. [VERIFY] */
+export const BRIDGE_LOT_REACH = 60;
+/** A non-approach street edge needs a kept lot within this distance (m) of its midpoint. [VERIFY] */
+export const STREET_LOT_REACH = 60;

@@ -41,6 +41,8 @@ export interface GEdge {
 const key = (p: Vec): string => `${p[0]},${p[1]}`;
 
 export class StreetGraph {
+  /** When set, emitted approach-route edges carry the tag role=approach (towns; the served-streets test needs it). */
+  tagApproach = false;
   readonly nodes: GNode[] = [];
   readonly edges: GEdge[] = [];
   private readonly at = new Map<string, number>();
@@ -306,6 +308,7 @@ export class StreetGraph {
       const se: StreetEdge = { id, layer, origin: "generated", from: nodeId.get(e.a)!, to: nodeId.get(e.b)!, class: e.cls, path: e.path, widthM: q(e.width) };
       if (e.name !== undefined) se.name = e.name;
       if (e.crossing !== undefined) se.crossing = e.crossing;
+      if (this.tagApproach && (e.crossing !== undefined ? e.depth === 0 : e.route !== undefined && (e.role === "approach" || e.role === "main"))) se.tags = { role: "approach" };
       edges.push(se);
     }
     return { nodes, edges, nodeId, edgeId };

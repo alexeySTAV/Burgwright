@@ -32,6 +32,7 @@ import { subdivide } from "./lots.ts";
 import type { LotDims, LotOut } from "./lots.ts";
 import type { Obstacles } from "./obstacles.ts";
 import { insideOut, pruneStreets } from "./prune.ts";
+import { pruneUnserved } from "./served.ts";
 import { buildQuays } from "./quays.ts";
 import type { Site } from "./site.ts";
 import { convexWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
@@ -310,6 +311,13 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   });
   const keptSet = new Set(kept.map((i) => lots[i]!));
   allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
+  // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
+  {
+    const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => areaCentroid(l.poly)), carry, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    phase(ctx, "served", { ...r });
+  }
+  g.tagApproach = true;
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.
   const nonResNow = Math.round((nonResSlots * keptLots.length) / Math.max(1, kept.length));
   const lotUse = new Map<LotOut, string>();
