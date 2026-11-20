@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -337,10 +337,8 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 ### Shared settlement machinery
 - FR-30 [REQUIRED] — Approach routing: entry points on non-sea frame edges, spaced at least 60°
   apart, routed by A* over the terrain grid (§6.3).
-- FR-31 [REQUIRED] — Crossings (Step 9): site selection and type choice per §6.4. Bridge count is
-  capped by population. Fords need river width ≤ `FORD_MAX_RIVER_WIDTH_M`. Ford and ferry ends are
-  `landing` nodes. After street growth, extra bridges link major streets that meet opposite banks,
-  up to the cap.
+- FR-31 [REQUIRED] — Crossings (Step 9): site selection and type choice per §6.4. Bridges are
+  demand-driven and budgeted (§6.4) [Amendment 8]. Ford and ferry ends are `landing` nodes.
 - FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
   frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
   then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
@@ -548,27 +546,57 @@ fan (FR-84). [Amendment 1]
   within ±`CROSSING_SEARCH_M` (default 3 × width, at least 150 m) of the crossing point. Pick the site
   with the minimum water width, measured perpendicular to the centreline. Ties go to the site nearer
   the centre.
-- **Which type**, using the river width W at the site and population P:
-  - **bridge** if P ≥ `BRIDGE_MIN_POPULATION` (default 600 [VERIFY]; raised by amendment 1 so that
-    small villages of a few hundred people ford or ferry) and W ≤ `MEDIEVAL_MAX_SPAN_M` (400
-    [VERIFY]);
-  - else **ford** if W ≤ `FORD_MAX_RIVER_WIDTH_M` (25 [VERIFY]) and the water is a river;
-  - else **ferry**.
-  Sea crossings inside a settlement are always ferries, and only if requested.
-- **Cap.** The number of bridges is at most `bridgeCap(P)`: 1 below 1 000, 2 below 5 000, 3 below
-  20 000, 5 below 60 000, otherwise 7 [VERIFY]. Invariant: the cap must allow every bank holding at
-  least 5% of the lots to get a bridge.
-- **Extra bridges.** After street growth, consider pairs of `street`-class or higher dead ends on
-  opposite banks within 1.5 × W of each other, in descending street-class order, until the cap is
-  reached.
+All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VERIFY] (source:
+`docs/research/medieval-bridges.md`, written without web access). [Amendment 8]
+- **Water classes** by width `w` at the site: minor < 8 m (cost 0), small 8–30 m (1), medium
+  30–100 m (4), large 100–300 m (10), great > 300 m or a tidal estuary (30). Invariant: cost is
+  non-decreasing in `w`, and the class is taken at the site.
+- **Minor bridges.** Wherever a street crosses a minor watercourse inside the built area, a bridge
+  with span `w + 2` m is placed, with no population gate, no budget and no spacing rule. A moat
+  gets one bridge per gate. Invariant: no street crosses water without a crossing edge.
+- **Demands.** A major (non-minor) crossing exists only for a demand, and the demand is stored as
+  tag `demand=through|straddle|district` on the crossing edge.
+  - `through`: an approach road crosses the river within 800 m of the settlement edge.
+    Approach crossings within 400 m of each other merge into one demand, with the roads bent to
+    the shared site.
+  - `straddle`: both banks are built, the smaller bank holds ≥ 600 people, and no bridge lies
+    within 250 m of that bank's main-street axis.
+  - `district`: a built district across the water holds ≥ 1 200 people and is reached by no other
+    demand.
+  There is no "fill up to a cap" step, and `bridgeCap` is removed.
+- **First bridge.** The first demand becomes a bridge if P ≥ `popMin(class)`: small 300, medium
+  2 000 (800 on a trunk road), large 8 000 (4 000 on a trunk road), great 30 000 (capital only).
+  Material is timber if `w` < 20 m or P < 3 000, otherwise stone (tag `material`). Below
+  `popMin` the fallback applies.
+- **Further bridges** come from a budget of P / 3 000 points. Each costs its class cost × monopoly
+  (1 for small and medium, 2 for large, 3 for great). Demands are served by descending
+  population-served / cost, while all of these hold:
+  (a) the demand is not yet served; a `through` demand must lie > 1 000 m along the river from
+  every existing bridge;
+  (b) spacing along the centreline to every other bridge is ≥ max(200, 4w) m, or ≥ 120 m on small
+  rivers;
+  (c) the budget is enough;
+  (d) a second bridge on a large river needs P ≥ 15 000.
+- **Navigation.** If a quay or port is generated on a river, no bridge lies downstream of the port
+  head. The lowest bridge above it is tagged `drawSpan=1`.
+- **Fallbacks.** Every unbuilt demand becomes exactly one of:
+  - a ford, if `w` ≤ 30 m, the river isn't tidal and the route is at most regional;
+  - a pontoon (`crossing.type` `bridge` with tag `pontoon=1`), if `w` > 100 m, the route is a trunk
+    road and P ≥ 15 000;
+  - a ferry otherwise.
+  The reason is logged at DEBUG: `popMin`, `budget`, `spacing` or `navigation`.
+- **Site within a demand.** Sites within 300 m of the demand's ideal point are scored:
+  `−w/w_min − 0.5·d_main/100 + 0.5·on_route + 0.3·near_castle_or_market`, where `d_main` is the
+  distance to the main-street axis. A crossing never moves more than 300 m off its route's natural
+  line just to save span. Each bridge has a street at both ends, and a gate at the bridgehead if the
+  town is walled.
+- **Internal bridges** (`straddle`/`district`, no approach road) also need a kept lot within
+  `BRIDGE_LOT_REACH` (120 m, i.e. the bridgehead stub plus one lot depth) of each end, after lot
+  selection. If not, the bridge is removed, its demand falls back, and the street pruning runs again.
+- Both town strategies use these rules. `organic.wards` drops its own crosser-ranked bridges.
+  Villages use them too: a village of ≥ 300 people may now bridge a small river.
 - **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
   width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
-- **Town bridges land among houses** [Amendment 7]. This covers a bridge that is not part of an
-  approach route: FR-31 extra bridges, and the wards strategy's bridges. After lot selection
-  (§6.5.1 step 9), such a bridge is kept only if each bridgehead has a kept lot within
-  `BRIDGE_LOT_REACH` (60 m [VERIFY], one lot depth plus a street). Otherwise the bridge is
-  removed, and the street pruning runs again. Approach-route bridges and fords and ferries are
-  unaffected, because they carry a road.
 
 ### 6.5 Strategies
 
@@ -608,8 +636,9 @@ fan (FR-84). [Amendment 1]
    (§6.5.5). [Amendment 6]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge must have a
-   kept lot within `STREET_LOT_REACH` (60 m [VERIFY]) of its midpoint. Edges that fail are
+   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge must be the
+   `frontage` of at least one kept lot that carries derived buildings or a landmark (open, yard and
+   market lots don't count unless a landmark stands on them). [Amendment 8] Edges that fail are
    removed, dead ends first and repeatedly. An edge is kept anyway only if removing it would
    disconnect two lot-bearing parts of the graph (INV-07); that is logged at DEBUG. Main streets
    and spines get no exemption beyond this; approach routes are kept. Town bridges are then
@@ -630,8 +659,8 @@ fan (FR-84). [Amendment 1]
    roads arrive.
 4. **Streets.** Main streets are shortest paths on the patch-edge graph from each gate to the plaza.
    Outer roads run from the gates to approach entries via §6.3. After the bridges, the main-street
-   spines (§6.5.7) are added, before the ward interiors are cut. [Amendment 5] Ward bridges follow
-   the §6.4 rule that town bridges land among houses. [Amendment 7]
+   spines (§6.5.7) are added, before the ward interiors are cut. [Amendment 5] Ward bridges come
+   from the §6.4 demands. [Amendments 7, 8]
 5. **Ward interiors.** Recursively split each patch polygon by a line near its longest axis (±20°)
    until the pieces are under the block-area target. The split lines become `lane`/`path` edges.
 6. **Blocks, lots, landmarks, districts**, by the shared machinery. A ward's type becomes the
@@ -946,8 +975,8 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
 | `MARKET_EXTRA_POPULATION` | 12 000 | a pre-industrial market served ~10–15k people; towns < 12k have one [Amendment 4] |
-| `BRIDGE_LOT_REACH` | 60 m [VERIFY] | one lot depth (≤ 60 m) plus a street, so a bridge lands beside the first houses [Amendment 7] |
-| `STREET_LOT_REACH` | 60 m [VERIFY] | a street serves the lots on both of its sides [Amendment 7] |
+| `BRIDGE_LOT_REACH` | 120 m [VERIFY] | the bridgehead stub plus one lot depth [Amendments 7, 8] |
+| `BRIDGE_PARAMS` | §6.4 | water classes, popMin, budget, spacing, fallbacks; all [VERIFY] [Amendment 8] |
 | `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4] |
 | `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
 
@@ -1395,6 +1424,37 @@ Do:
 Done-check: gallery regenerates 11 presets × 6 seeds with 0 violations; `npm run detlint` and `npm run typecheck` pass.
 Out of scope: model changes.
 
+**Step 19a — Demand-driven crossings.**  model: sonnet · parallel-ok: no · depends: Step 18c
+Goal: every crossing in every town and village comes from a §6.4 demand, under the budget, spacing, navigation and fallback rules; the calibration setups give the §13 Bridges counts.
+Read: §6.4, FR-31, §6.5.2 (step 4), §6.5.7, §8.2, §13 (Bridges, Served streets and bridges, Spines)
+Files: packages/layers/src/shared/{crossings,approach,town,served}.ts, src/strategies/{organic-wards,village}.ts, src/tuning.ts (`BRIDGE_PARAMS`; remove `bridgeCap`, `BRIDGE_MIN_POPULATION`), test/bridges.test.ts (new: calibration setups + per-seed checks helper), test/{town,city,wards,village}.test.ts (wire the helper into the existing per-seed loops; replace 16a's 75% assertion), test/culture.test.ts (re-pin)
+Do:
+- `BRIDGE_PARAMS` and water classes; demands `through`/`straddle`/`district` with tag `demand`; first bridge by `popMin`; budget, spacing and navigation for further bridges; fallbacks with logged reasons; site scoring; internal-bridge 120 m check after lot selection
+- remove `addExtraBridges`, `bridgeCap` and the wards crosser-ranked bridge loop; wards uses the shared demands
+- minor bridges where streets cross water < 8 m (no preset may have any; then a unit test with a narrow stream spec covers it)
+- `npm run detlint`; re-pin culture
+Done-check: `node --test packages/layers/test/bridges.test.ts` (calibration setups, small) passes; then per file, three at a time, ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then `village.test.ts` and `culture.test.ts`.
+Out of scope: served-street frontage rule (19b); era layers; editor.
+
+**Step 19b — Streets need fronting houses.**  model: sonnet · parallel-ok: no · depends: Step 19a
+Goal: no non-approach street without a fronting lot that has buildings or a landmark (Alexey's CP-M2b: town s2, ward-town s2).
+Read: §6.5.1 (step 9), §13 (Served streets and bridges), INV-07
+Files: packages/layers/src/shared/{served,town}.ts, src/tuning.ts (remove `STREET_LOT_REACH`), test/served.ts, test/culture.test.ts
+Do:
+- served test by frontage (lot.frontage === edge, with buildings derived or a landmark); the connectivity exception stays (< 1% of edges)
+- check town s2 and ward-town s2 by generating them; re-pin culture
+Done-check: per file, three at a time, ONE batch: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
+Out of scope: bridges.
+
+**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b
+Goal: the gallery shows amendment 8; the README describes demand-driven bridges.
+Read: §6.4, FR-82
+Files: spikes/M2/gallery/index.html, packages/layers/README.md
+Do:
+- `npm run gallery -w @burgwright/layers`; README bridge section per §6.4 (demands, budget, fallbacks, minor bridges); `npm run detlint`, `npm run typecheck`
+Done-check: 66 maps, 0 violations; detlint and typecheck pass.
+Out of scope: code changes.
+
 **CP-M2b — Final gallery review.** After Step 15; re-review after Step 17g (amendment 4). The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 
@@ -1463,11 +1523,19 @@ the orchestrator.
   edges (plus the bridge) reaches the main market. The test counts bridge spines and citadel
   spines over all seeds and fails if either count is 0. The ward-city sweep has at least one
   street named "Bridge Street".
-- Served streets and bridges [Amendment 7] (20 seeds; town, river-town, walled-town,
-  confluence-town, port-town, city, ward-town, ward-city): every non-approach street edge has a lot
-  within 60 m of its midpoint, or is a logged connectivity exception, with fewer than 1% of edges as
-  exceptions. Every non-approach bridge has a lot within 60 m of both bridgeheads. The test counts
-  bridges checked and fails if the count is 0.
+- Served streets and bridges [Amendments 7, 8] (20 seeds; town, river-town, walled-town,
+  confluence-town, port-town, city, ward-town, ward-city): every non-approach street edge fronts a
+  kept lot with buildings or a landmark, or is a logged connectivity exception, with fewer than 1% of
+  edges as exceptions. Every non-approach bridge has a lot within 120 m of both bridgeheads. The test
+  counts bridges checked and fails if the count is 0.
+- Bridges [Amendment 8] (20 seeds, all river presets, villages included). Every major crossing
+  carries a `demand` tag. Every demand ends as exactly one bridge, ford, ferry or pontoon. Bridge
+  spacing holds. No town has more bridges than its budget allows. Calibration setups with fixed
+  water and population (York-like: P 11 000, medium river, one road → 1 bridge; Norwich-like:
+  P 15 000, small river straddled → 4–6; Durham-like: two routes 1.5 km apart → 2; Cologne-like:
+  great river, P 40 000, no trunk road → 0 bridges, a ferry) give those counts. The test asserts
+  which demand kinds were exercised. The 16a assertion "ward-city bridged in most seeds" becomes
+  "a ward-city whose smaller bank holds ≥ 600 people has a bridge or a logged fallback".
 
 **Performance** (median of 5 on the dev machine, Node 26; all [OVERRIDE IF NEEDED])
 - hamlet < 300 ms; village (P 300) < 1 s; town (P 4 000) < 4 s; city (P 40 000) < 25 s;
