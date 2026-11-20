@@ -236,3 +236,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Tried and reverted: clipping the block to the run window before intersecting (34 s, -15%) changes output hash (needs re-pin + sweeps); not applied.
 - village.test 20 seeds: 7 pass, 0 fail.
 - open: 1. Decide: loosen city target (~40 s), or approve an output-changing speed-up card for replot (window-clip block, replace polygon-clipping by convex cuts for single-run strips; est. 34 s or lower, needs re-pin).
+
+## 17f3 — Cheap wealth re-plotting — blocked (timing met; 20-seed sweep and culture re-pin not completed) — see commit
+- done-check: `timings.ts --presets city` median 24.4 s (max 27.7 s, 5 seeds; s0 hash e00ef57b07558647), load average 1.14 (was ~40 s at HEAD). 20-seed batch NOT confirmed: first run hit its 90 min timeout with no output (load 3-4); second run (spec reporter, log /tmp/sweep.log, 10800 s timeout) was still running at hand-back.
+- replot.ts: band-clip each base strip with `intersectConvex` first, bridge adjacent strips with shifted copies (BRIDGE 0.5), union only those small pieces (fallback: old whole-strip union when they do not fuse); block/neighbour boolean ops only in a second "strict" pass if the cheap result is not inside the block or clashes; `clash` uses edge distance, not grown outlines. Fallback share (city s0): 190/1848 runs (10.3%) at HEAD vs 151/1848 (8.2%) now.
+- culture.test.ts NOT re-pinned (hashes moved); needs one re-pin run after the sweep passes.
+- Open: 1. Run the 20-seed batch (~1.5 h at load 3) and re-pin culture.test; recommend running it alone on an idle machine.

@@ -7,7 +7,7 @@
 // while the selected land (and the run's frontage) stays the same. A run whose re-cut fails any
 // geometry check keeps its base lots.
 import type { Rng } from "@burgwright/core";
-import { areaCentroid, dist, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
+import { areaCentroid, dist, distSegmentSegment, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection, union } from "../geom2/boolean.ts";
 import { grow } from "../geom2/buffer.ts";
@@ -33,6 +33,8 @@ export interface ReplotCtx {
 }
 
 const EPS = 1e-6;
+/** Shift that bridges the gap (up to ~0.5 m after grid snapping) between adjacent base strips. */
+const BRIDGE = 0.5;
 
 /** Re-plots the kept strip lots `idx` (indices into `lots`); returns the new lot list in frontage order. */
 export function replot(lots: readonly LotOut[], idx: readonly number[], c: ReplotCtx): LotOut[] {
@@ -115,6 +117,16 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l) && near(rb0, lotBox(l)));
   // Lots the base cut already left touching (corner lots) keep that relation; the rest must stay clear.
   const closeTo = new Set(others.filter((o2) => base.some((b) => clash(b.poly, o2, 0.1))));
+  // The block clipped to the run's neighbourhood (convex window cut), so boolean ops do not walk the whole block ring.
+  let winCache: Polygon[] | undefined;
+  const win = (): Polygon[] => {
+    if (winCache === undefined) {
+      const m = 3;
+      winCache = intersectConvex(blockPoly, [[rb0[0] - m, rb0[1] - m], [rb0[2] + m, rb0[1] - m], [rb0[2] + m, rb0[3] + m], [rb0[0] - m, rb0[3] + m]]);
+      if (winCache.length === 0) winCache = [blockPoly];
+    }
+    return winCache;
+  };
   const out: LotOut[] = [];
   for (const [ra, rb] of ranges) {
     const covered = base.filter((l) => l.chord!.x1 > ra + EPS && l.chord!.x0 < rb - EPS);
@@ -122,13 +134,19 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     if (covered.length === 1 && Math.abs(covered[0]!.chord!.x0 - ra) < EPS && Math.abs(covered[0]!.chord!.x1 - rb) < EPS) poly = covered[0]!.poly;
     else {
       const band: Vec[] = [add(add(o, u, ra + 0.1), n, -500), add(add(o, u, rb - 0.1), n, -500), add(add(o, u, rb - 0.1), n, 500), add(add(o, u, ra + 0.1), n, 500)];
+    const cut = (strict: boolean): Polygon | undefined => {
       let region: Polygon[] = covered.map((l) => l.poly);
       if (covered.length > 1) {
-        region = union(...covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, 0.15)] : []), ...(k > 0 ? [shift(l.poly, u, -0.15)] : [])]));
-        region = region.flatMap((p) => intersection(p, blockPoly));
-        for (const o2 of others) { if (region.length === 0) break; if (region.some((p) => polygonsOverlap(p, o2.poly))) region = difference(region, o2.poly); }
+        // Window-clip each (shifted) base strip to the band with convex half-plane cuts first, so the union runs on a few
+        // small polygons; the block and neighbour clipping is left to fitInside and the clash checks below.
+        const parts = covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, BRIDGE)] : []), ...(k > 0 ? [shift(l.poly, u, -BRIDGE)] : [])]).flatMap((p) => intersectConvex(p, band));
+        region = parts.length > 1 ? union(...parts) : parts;
+        // Clipped strips that do not fuse into one piece (clip rounding): union the whole strips, then clip.
+        if (region.length > 1) region = union(...covered.flatMap((l, k) => [l.poly, ...(k < covered.length - 1 ? [shift(l.poly, u, 0.15)] : []), ...(k > 0 ? [shift(l.poly, u, -0.15)] : [])])).flatMap((p) => intersectConvex(p, band));
+        if (strict) region = region.flatMap((p) => (contained(p, blockPoly) ? [p] : win().flatMap((w) => intersection(p, w))));
+        if (strict) for (const o2 of others) { if (region.length === 0) break; if (region.some((p) => polygonsOverlap(p, o2.poly))) region = difference(region, o2.poly); }
       }
-      const pieces = region.flatMap((p) => intersectConvex(p, band)).filter((p) => touches(e, p)).sort((p, q) => polygonArea(q) - polygonArea(p));
+      const pieces = (covered.length > 1 ? region : region.flatMap((p) => intersectConvex(p, band))).filter((p) => touches(e, p)).sort((p, q) => polygonArea(q) - polygonArea(p));
       let best = pieces[0];
       const clear = (q: Polygon | undefined): Polygon | undefined => {
         for (const o2 of others) {
@@ -138,14 +156,20 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
         return q;
       };
       if (best !== undefined) best = clear(best);
-      if (best === undefined) return keep();
+      if (best === undefined) return undefined;
       const ring = despike(best.outer, 0.05) as Vec[];
       let cand: Polygon | undefined = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
       // Re-quantize onto the model grid last, as the base cut does, so rounding cannot make neighbours overlap (INV-L1).
       cand = cand.outer.length >= 3 ? fitInside(cand, blockPoly, e) : undefined;
-      if (cand === undefined || cand.outer.length < 3 || !isSimplePolygon(cand) || !touches(e, cand) || !contained(cand, blockPoly)) return keep();
-      poly = cand;
-    }
+      if (cand === undefined || cand.outer.length < 3 || !isSimplePolygon(cand) || !touches(e, cand) || !contained(cand, blockPoly)) return undefined;
+      // The cheap pass skipped the block and neighbour clipping: it must come out clear of both anyway.
+      if (!strict && others.some((o2) => (closeTo.has(o2) ? polygonsOverlap(cand!, o2.poly) : clash(cand!, o2, 0.1)))) return undefined;
+      return cand;
+    };
+    const cut1 = cut(false) ?? cut(true);
+    if (cut1 === undefined) return keep();
+    poly = cut1;
+  }
     const mid = (ra + rb) / 2;
     out.push({ poly, block: base[0]!.block, edge: base[0]!.edge, kind: "strip", frontM: rb - ra, at: at(ra + 0.1), wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)), chord: { run: ch.run, o, u, x0: ra, x1: rb } });
   }
@@ -200,7 +224,20 @@ function clash(p: Polygon, o: LotOut, r: number): boolean {
   const pad = r + 0.5;
   if (x0 > ob[2] + pad || x1 < ob[0] - pad || y0 > ob[3] + pad || y1 < ob[1] - pad) return false;
   if (polygonsOverlap(p, o.poly)) return true;
-  return grownOf(o, r).some((q) => polygonsOverlap(p, q));
+  return ringsWithin(p.outer, o.poly.outer, r);
+}
+/** Some pair of edges of the two rings comes within r (bbox-pruned per edge). */
+function ringsWithin(a: readonly Vec[], b: readonly Vec[], r: number): boolean {
+  for (let i = 0; i < a.length; i++) {
+    const p0 = a[i]!, p1 = a[(i + 1) % a.length]!;
+    const lx = Math.min(p0[0], p1[0]) - r, hx = Math.max(p0[0], p1[0]) + r, ly = Math.min(p0[1], p1[1]) - r, hy = Math.max(p0[1], p1[1]) + r;
+    for (let j = 0; j < b.length; j++) {
+      const q0 = b[j]!, q1 = b[(j + 1) % b.length]!;
+      if (Math.max(q0[0], q1[0]) < lx || Math.min(q0[0], q1[0]) > hx || Math.max(q0[1], q1[1]) < ly || Math.min(q0[1], q1[1]) > hy) continue;
+      if (distSegmentSegment(p0, p1, q0, q1) <= r) return true;
+    }
+  }
+  return false;
 }
 function shift(p: Polygon, u: Vec, d: number): Polygon {
   const mv = (r: Vec[]): Vec[] => r.map((v) => add(v, u, d));
