@@ -242,3 +242,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - replot.ts: band-clip each base strip with `intersectConvex` first, bridge adjacent strips with shifted copies (BRIDGE 0.5), union only those small pieces (fallback: old whole-strip union when they do not fuse); block/neighbour boolean ops only in a second "strict" pass if the cheap result is not inside the block or clashes; `clash` uses edge distance, not grown outlines. Fallback share (city s0): 190/1848 runs (10.3%) at HEAD vs 151/1848 (8.2%) now.
 - culture.test.ts NOT re-pinned (hashes moved); needs one re-pin run after the sweep passes.
 - Open: 1. Run the 20-seed batch (~1.5 h at load 3) and re-pin culture.test; recommend running it alone on an idle machine.
+
+## 17f4 — Fix city/ward-city stall after 17f3 — blocked (wealth.test 20-seed and timings not confirmed) — 0112d31
+- Stall found: city s14 (ward-city s7 too) hangs inside polygon-clipping `union` (no exception, so boolean.ts shift/snap retries never fire) on the 17f3 bridging union of band-clipped base strips plus 0.5 m shifted copies (near-parallel, on-grid quads).
+- Fix (replot.ts): no union at all; hull of the band-clipped base strips, accepted when hull area <= HULL_SLACK (2.0) x pieces' area, else the run keeps its base lots; the existing contained/clash/strict-pass checks guard the rest. Fallback-to-base share city s0: 528-577/1848 at slack 1.6-3 vs 541 at 17f3 (slack 1.08 gave 1039 and broke wealth frontage deciles 1.4 < 1.5).
+- Per-seed (2 in parallel, load 3-5; first run city s0-s19 + ward-city s0-s19 after the fix): all 40 < 120 s (ward-city s2 69 s, city s5 65 s, rest 27-53 s). Note at slack 1.08 (before the final 2.0).
+- 20-seed per-file tests at slack 2.0, 3 at a time: markets, civic, city, wards pass. wealth.test hit the 3600 s limit under load 5-6 with no output (3 parallel + browser); rerun alone: log /home/alexey/.claude/jobs/b716be56/tmp/t-wealth2.log, rc in tests.rc (line wealth2), likely not finished at hand-back. culture.test re-pinned (hashes from slack 2.0) but not re-run.
+- timings.ts city median NOT re-measured (per-seed times at load 3-5 were 35-40 s, 17f3 reported 24 s at load 1).
+- Open: 1. Run wealth.test (20 seeds, alone, 2 h) + culture.test + `timings.ts --presets city` on an idle machine. Blocks the 17f4 done-check.
