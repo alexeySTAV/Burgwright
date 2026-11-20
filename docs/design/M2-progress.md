@@ -288,3 +288,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Fix (DECISIONS.md): BRIDGE_LOT_REACH 60 -> 120 (test helper uses 120 for bridges, 60 for streets); a bridge whose removal cuts off a district is now removed with it (removeIsland, lots on dead edges dropped in town.ts) unless the district holds an approach route, a special site or another bridge (then kept, logged); a bridge whose bridgehead street was pruned (open land) is removed. At reach 60 the cascade deleted ~14% of ward-city lots (5117 vs 5926) in one seed, hence 120.
 - Served assertions now live in town/city/wards sweeps (test/served.ts: assertServed per seed, assertTally at file end: edges > 0, bridges > 0 over all seeds, unserved edges < 1%); served.test.ts and served-city.test.ts deleted.
 - stubs: none. open questions: 1. Is BRIDGE_LOT_REACH 120 acceptable vs the doc's 60 [VERIFY]? (recommend yes; §6.4 should say 120 and "stub street + lot depth"). Blocks nothing.
+
+## 18c — Map legend, regenerate gallery — done — c34761a
+- done-check: `npm run gallery -w @burgwright/layers` → 66 maps (11 presets × 6 seeds), 0 violations, 0 refusals; `npm run detlint` pass; `npm run typecheck` pass.
+- Legend (debug-svg.ts `legendSvg`): groups Lots / Districts / Streets / Water, terrain / Walls, sites, listing only kinds present; corner box bottom-right, drawn last. Font 26 px on a 1400 px map, shrunk to fit (≤90% width, ≤55% height). Scale bar and preset/seed title already existed.
+- Amendment 7 README fixes: river-town row no longer says "one island"; WaterSpec `islands` removed from the shape; "an island crossing counts once" removed. New README section "Streets and bridges serve houses" (§6.5.1 step 9, §6.4; BRIDGE_LOT_REACH 120 as in tuning.ts).
+- One rendered map checked by eye (river-town s0): legend fits, readable at 1000 px.
+- Files: packages/layers/scripts/debug-svg.ts, packages/layers/README.md, spikes/M2/gallery/index.html (regenerated). stubs: none. DECISIONS.md: none.
+- open questions: 1. At the 320 px gallery thumbnail the legend text is ~6 px (legible as swatches, not as words); full-size view is fine. Recommend accepting, or a follow-up card to widen the thumbnail grid in gallery.ts (not in this card's file list). Blocks nothing.
