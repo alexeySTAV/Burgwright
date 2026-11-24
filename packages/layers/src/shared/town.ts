@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE } from "../tuning.ts";
+import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR } from "../tuning.ts";
 import { replot } from "./replot.ts";
 import { placeMarkets } from "./markets.ts";
 import { placeCivic } from "./civic.ts";
@@ -321,7 +321,9 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
-    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly })), carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    const servedLots = allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly }));
+    const stubBudget = Math.max(0, Math.min(STUB_LOT_SHARE * servedLots.length, servedLots.length - STUB_FLOOR * size.target));
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     phase(ctx, "served", { ...r });
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {

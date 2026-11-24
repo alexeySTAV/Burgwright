@@ -193,8 +193,11 @@ DEBUG.
 ### Streets and bridges serve houses
 
 Every street and bridge in a town serves houses (§6.5.1 step 9, §6.4). After lot selection, a
-non-approach street edge that no kept building lot fronts (and no special site stands on) is pruned, dead
-ends first and repeatedly. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
+non-approach street edge that no kept building lot touches (carriageway; open, yard and market lots don't
+count) and no special site stands on is pruned, dead ends first and repeatedly. An edge whose removal would
+disconnect nodes that were connected to the market stays (INV-07, logged), unless it is a house-less link to a
+dead-end stub of at most `STUB_EDGES` (2) edges: both go, within a stub budget of
+min(`STUB_LOT_SHARE` (3%) of lots, lots above `STUB_FLOOR` (0.93) · the size target), so the ±10% lot band holds. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
 each bridgehead has a kept lot within `BRIDGE_LOT_REACH` (120 m, in `tuning.ts`); a bridge whose
 removal would cut off a district goes with it, unless that district holds an approach route, a
 special site or another bridge. Approach routes, fords and ferries are exempt. The served checks run

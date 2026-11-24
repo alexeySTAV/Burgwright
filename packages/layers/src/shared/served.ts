@@ -9,7 +9,7 @@
 import { dist, distPolylineRing } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { arcLengths, pointAt } from "../geom2/util.ts";
-import { BRIDGE_LOT_REACH, STUB_EDGES, STUB_LOT_SHARE } from "../tuning.ts";
+import { BRIDGE_LOT_REACH, STUB_EDGES } from "../tuning.ts";
 import { dropOrphanCrossings } from "./approach.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { FRONT_TOL } from "./lots.ts";
@@ -29,6 +29,8 @@ export interface ServedOptions {
   fixed: ReadonlySet<number>;
   /** Edges that lots (any kind) or special sites front: never removed. */
   carry: ReadonlySet<number>;
+  /** Lots stub removal may drop in total: min(STUB_LOT_SHARE · lots, lots above 0.9 · size target) (computed by the caller). */
+  stubBudget: number;
   debug?(msg: string, fields: Record<string, unknown>): void;
 }
 
@@ -138,7 +140,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       const cut = g.live().filter((x) => !r.inMarket.has(x.a) && !r.frame.has(x.a));
       const cutIds = new Set(cut.map((x) => x.id));
       const stubLots = o.lotPoints.filter((l) => cutIds.has(l.edge)).length;
-      if (cut.length > 0 && cut.length <= STUB_EDGES && stubLotsGone + stubLots <= STUB_LOT_SHARE * o.lotPoints.length && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
+      if (cut.length > 0 && cut.length <= STUB_EDGES && stubLotsGone + stubLots <= o.stubBudget && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
         removeIsland(g, o.marketNode);
         stubLotsGone += stubLots;
         out.streets++; did = true; changed = true;

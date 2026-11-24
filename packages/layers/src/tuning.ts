@@ -122,3 +122,5 @@ export const BRIDGE_LOT_REACH = 120;
 export const STUB_EDGES = 2;
 /** Stub removals together may drop at most this share of a town's lots (the size target holds within 10%). [VERIFY] */
 export const STUB_LOT_SHARE = 0.03;
+/** ... and never below this share of the size target: 0.9 of the band plus ~3% for lots that are not counted residential (§13). [VERIFY] */
+export const STUB_FLOOR = 0.93;
