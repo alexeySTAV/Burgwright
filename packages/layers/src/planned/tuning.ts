@@ -47,6 +47,9 @@ export const RAIL_MAX_DIRS = 4;
 export const RAIL_MIN_SEPARATION_DEG = 30;
 /** Percées allowed (§7.1, §6.8). [VERIFY] */
 export const PERCEES_MAX = 3;
+/** Default percées (§6.8): none before this year; a capital gets 2, a city of at least the population 1. [VERIFY] */
+export const PERCEES_MIN_YEAR = 1853;
+export const PERCEES_CITY_POPULATION = 150_000;
 
 // --- Planned size model (§8.2) ------------------------------------------------------------------
 /** People per household in 1900. Invariant: 4–4.5. [VERIFY] */

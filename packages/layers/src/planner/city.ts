@@ -4,9 +4,15 @@
 // planCity (M3a §7.1): a CityRequest → PlanResult. Step 1: validation and refusals only; the growth
 // model arrives in Step 2. Input is untrusted (§9d): every field is checked and refused naming its
 // JSON path.
-import type { Refusal } from "@burgwright/core";
+import { streamFor } from "@burgwright/core";
+import type { GenerateInput, Json, Refusal } from "@burgwright/core";
 import { VILLAGE_MAX_POPULATION, ORGANIC_MAX_POPULATION } from "../tuning.ts";
-import { CITY_MAX_POPULATION, PERCEES_MAX, RAIL_MAX_DIRS, RAIL_MIN_SEPARATION_DEG } from "../planned/tuning.ts";
+import { sizePlan, frameSide } from "../size/model.ts";
+import {
+  BAROQUE_CORE_SHARE, BAROQUE_MAX_YEAR, BAROQUE_MIN_YEAR, BAROQUE_P, BAROQUE_START, CITY_MAX_POPULATION, CORE_SHARE_CAPITAL, CORE_SHARE_FLOOR, CORE_SHARE_INDUSTRIAL,
+  CORE_SHARE_POINTS, FORCE_PLANNED_SHARE, INDUSTRY_SHARE, INDUSTRY_START, PERCEES_MAX, PLANNED_DENSITY_PER_HA, PLANNED_MIN_POPULATION, RAIL_MAX_DIRS, RAIL_MIN_SEPARATION_DEG,
+  RING_START, STYLE_WEIGHTS, PERCEES_MIN_YEAR, PERCEES_CITY_POPULATION,
+} from "../planned/tuning.ts";
 import { planSettlement } from "./plan.ts";
 import type { SettlementRequest, PlanResult } from "./plan.ts";
 
@@ -22,6 +28,7 @@ export interface CityRequest extends Omit<SettlementRequest, "population" | "era
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const PLANNED_DENSITY_MID_PER_HA = (PLANNED_DENSITY_PER_HA.min + PLANNED_DENSITY_PER_HA.max) / 2;
 const CITY_KEYS = ["year", "planned", "style", "percees", "industrial", "rail", "canals"];
 
 export function planCity(req: CityRequest): PlanResult {
@@ -68,5 +75,114 @@ export function planCity(req: CityRequest): PlanResult {
   core["population"] = Math.min(P as number, ORGANIC_MAX_POPULATION);
   const cr = planSettlement(core as unknown as SettlementRequest);
   if (!cr.ok) return cr;
-  return { ok: false, refusals: [{ code: "invalid-params", message: "not-implemented: growth model (Step 2)" }] };
+
+  const seed = r["seed"] as string;
+  const year = y as number;
+  const capital = r["capital"] === true;
+  const port = r["port"] === true;
+  const industrial = r["industrial"] === true;
+  const planned = (r["planned"] ?? "auto") as "auto" | "force" | "none";
+  const notes: string[] = [...cr.notes];
+  const split = splitPopulation({ P: P as number, year, capital, port, industrial, planned, baroqueRoll: () => streamFor(seed, "planner", "baroque").chance(baroqueProbability(P as number, capital)) });
+  if (!split.ok) return { ok: false, refusals: [{ code: "invalid-params", param: "population", message: split.message }] };
+  if (r["rail"] !== undefined && r["rail"] !== false) notes.push("rail recorded for M3b");
+  if (industrial) notes.push("industrial recorded for M3b");
+  if (r["canals"] === true) notes.push("canals recorded for M3b");
+  if (split.baroqueRolled !== undefined) notes.push(`baroque roll: ${split.baroqueRolled ? "succeeded" : "failed"}${planned === "force" ? " (planned: force)" : ""}`);
+  const eraBase = { from: 1100, to: year };
+  if (split.planned === 0) {
+    if (planned === "force") notes.push("planned: force ignored: no planned layer before the baroque window (year < 1650)");
+    if (r["style"] !== undefined && r["style"] !== "auto") notes.push("style: ignored, no planned layer");
+    if (r["percees"] !== undefined && r["percees"] !== 0) notes.push("percees: ignored, no planned layer");
+    notes.push(`shares: core 100%, planned 0% (core ${split.core})`);
+    const input = structuredClone(cr.input);
+    const lid = input.params?.["village"] !== undefined ? "village" : "town";
+    (input.params?.[lid] as Record<string, Json>)["population"] = split.core;
+    input.era = { base: { ...eraBase }, [lid]: { ...eraBase } };
+    return { ok: true, input, notes };
+  }
+  if (r["strategy"] === "wards") notes.push('strategy: "wards" ignored, the planned-city preset has an organic.streets core');
+  let style: string;
+  if (split.baroque) {
+    style = "baroque";
+    if (r["style"] !== undefined && r["style"] !== "auto") notes.push("style: ignored, a baroque layer is always baroque");
+  } else if (r["style"] === undefined || r["style"] === "auto") {
+    const w = STYLE_WEIGHTS[capital ? "capital" : "other"];
+    const u = streamFor(seed, "planner", "style").next();
+    const order = capital ? (["radial", "mixed", "grid"] as const) : (["grid", "mixed", "radial"] as const);
+    let acc = 0;
+    style = order[order.length - 1] as string;
+    for (const k of order) { acc += w[k as keyof typeof w]; if (u < acc) { style = k; break; } }
+  } else style = r["style"] as string;
+  let percees: number;
+  if (split.baroque) {
+    percees = 0;
+    if (r["percees"] !== undefined && r["percees"] !== 0) notes.push("percees: ignored, a baroque layer has none");
+  } else percees = (r["percees"] as number | undefined) ?? (year < PERCEES_MIN_YEAR ? 0 : capital ? 2 : (P as number) >= PERCEES_CITY_POPULATION ? 1 : 0);
+  if (split.industryShare > 0) notes.push(`industry-share-folded: ${Math.round(split.industryShare * 100)}% of the planned population (${Math.round(split.planned * split.industryShare)}) is folded into planned until M3b`);
+  notes.push(`shares: core ${split.core} (${Math.round((100 * split.core) / (P as number))}%), planned ${split.planned} (${Math.round((100 * split.planned) / (P as number))}%), style ${style}`);
+
+  const start = Math.min(split.baroque ? BAROQUE_START : RING_START, year);
+  const town = structuredClone(cr.input.params?.["town"] ?? {}) as Record<string, Json>;
+  town["population"] = split.core;
+  const baseParams = structuredClone(cr.input.params?.["base"] ?? {}) as Json;
+  const coreSize = sizePlan(split.core, "town", { shanty: r["shanty"] === true });
+  const areaM2 = coreSize.builtAreaM2 + (split.planned / PLANNED_DENSITY_MID_PER_HA) * 10_000;
+  const side = frameSide(2 * Math.sqrt(areaM2 / Math.PI));
+  const plannedParams: Record<string, Json> = {
+    population: split.planned, style, percees, capital, port,
+    culture: (r["culture"] as string | undefined) ?? "western-european", townPopulation: P as number,
+  };
+  const input: GenerateInput = {
+    preset: "planned-city", seed,
+    frame: { minX: -side / 2, minY: -side / 2, maxX: side / 2, maxY: side / 2 },
+    params: { base: baseParams, town: town as Json, planned: plannedParams as Json },
+    era: { base: { ...eraBase }, town: { from: 1100, to: start }, planned: { from: start, to: year } },
+  };
+  if (r["name"] !== undefined) input.name = r["name"] as string;
+  return { ok: true, input, notes };
+}
+
+export function baroqueProbability(P: number, capital: boolean): number {
+  return capital ? BAROQUE_P.capital : P >= BAROQUE_P.largeMinPopulation ? BAROQUE_P.large : BAROQUE_P.other;
+}
+
+export function coreShare(year: number, capital: boolean, industrial: boolean): number {
+  if (year < 1800) return 1;
+  const pts = CORE_SHARE_POINTS;
+  let s = (pts[pts.length - 1] as readonly [number, number])[1];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] as readonly [number, number];
+    const b = pts[i] as readonly [number, number];
+    if (year <= b[0]) { s = a[1] + ((b[1] - a[1]) * (year - a[0])) / (b[0] - a[0]); break; }
+  }
+  return Math.max(CORE_SHARE_FLOOR, s + (capital ? CORE_SHARE_CAPITAL : 0) + (industrial ? CORE_SHARE_INDUSTRIAL : 0));
+}
+
+export type Split = { ok: true; core: number; planned: number; baroque: boolean; baroqueRolled?: boolean; industryShare: number } | { ok: false; message: string };
+
+/** §7.2 as a pure function. `baroqueRoll` is called only when a roll is needed (auto planned, 1650 ≤ year < 1800). */
+export function splitPopulation(a: { P: number; year: number; capital: boolean; port: boolean; industrial: boolean; planned: "auto" | "force" | "none"; baroqueRoll: () => boolean }): Split {
+  const { P, year } = a;
+  const tooBig = (): Split => ({ ok: false, message: `population ${P} cannot be placed: the core holds at most ${ORGANIC_MAX_POPULATION} and no planned layer applies` });
+  if (a.planned === "none") return P > ORGANIC_MAX_POPULATION ? tooBig() : { ok: true, core: P, planned: 0, baroque: false, industryShare: 0 };
+  let core = Math.min(Math.round(P * coreShare(year, a.capital, a.industrial)), ORGANIC_MAX_POPULATION);
+  let baroque = false;
+  let rolled: boolean | undefined;
+  if (year >= BAROQUE_MIN_YEAR && year < BAROQUE_MAX_YEAR) {
+    rolled = a.planned === "force" ? true : a.baroqueRoll();
+    if (rolled) { baroque = true; core = Math.min(Math.round(BAROQUE_CORE_SHARE * P), ORGANIC_MAX_POPULATION); }
+  }
+  let planned = P - core;
+  const exists = baroque || (year >= 1800 && (planned >= PLANNED_MIN_POPULATION || a.planned === "force"));
+  if (!exists) {
+    if (P > ORGANIC_MAX_POPULATION) return tooBig();
+    return { ok: true, core: P, planned: 0, baroque: false, ...(rolled !== undefined ? { baroqueRolled: rolled } : {}), industryShare: 0 };
+  }
+  if (!baroque && a.planned === "force") {
+    planned = Math.max(planned, Math.round(FORCE_PLANNED_SHARE * P));
+    core = P - planned;
+  }
+  const industryShare = baroque || year < INDUSTRY_START ? 0 : a.industrial ? INDUSTRY_SHARE.industrial : a.port ? INDUSTRY_SHARE.port : INDUSTRY_SHARE.other;
+  return { ok: true, core, planned, baroque, ...(rolled !== undefined ? { baroqueRolled: rolled } : {}), industryShare };
 }

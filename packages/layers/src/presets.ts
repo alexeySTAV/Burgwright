@@ -74,4 +74,14 @@ export const PRESET_WARD_CITY: Preset = {
 // village/town, e.g. { id: "fields", kind: "fields", strategy: "fields.<name>", params: {} }.
 // Not generated in M2; villages already leave the land outside their lots free.
 
+/** M3a (§7.3): the preset planCity fills in; frame, params and eras come from the planner. */
+export const PRESET_PLANNED_CITY: Preset = {
+  id: "planned-city", summary: "Planned city (12 000 m): organic core plus a planned extension; use planCity to fill the params", frame: square(12000),
+  layers: [
+    base(),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 40000, walls: "wall" } as never, era: { from: 1100, to: 1840 } },
+    { id: "planned", kind: "planned", strategy: "planned.extension", params: { population: 60000, style: "grid", percees: 0, capital: false, port: false, culture: "western-european", townPopulation: 100000 } as never, era: { from: 1840, to: 1900 } },
+  ],
+};
+
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];
