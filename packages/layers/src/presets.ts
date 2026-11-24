@@ -84,4 +84,28 @@ export const PRESET_PLANNED_CITY: Preset = {
   ],
 };
 
+const planned = (params: object, era: { from: number; to: number }) => ({ id: "planned", kind: "planned", strategy: "planned.extension", params: params as never, era });
+const PLANNED_COMMON = { percees: 0, capital: false, port: false, culture: "western-european" };
+const RIVER_60 = { rivers: [{ id: "r1", enter: 1, widthM: 60 }] };
+
+/** M3a (§7.3) ring-city: walled river town whose walls became a ring boulevard. */
+export const PRESET_RING_CITY: Preset = {
+  id: "ring-city", summary: "Ring city (10 000 m, 1880): walled river town P 40 000, citadel; planned grid extension P 60 000 inside a ring boulevard", frame: square(10000),
+  layers: [
+    base(RIVER_60),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 40000, walls: "wall", citadel: true } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 60000, style: "grid", townPopulation: 100000 }, { from: 1840, to: 1880 }),
+  ],
+};
+/** M3a (§7.3) open-town-1900: unwalled river town that grew a mixed-plan extension (no ring: P < 20 000). */
+export const PRESET_OPEN_TOWN_1900: Preset = {
+  id: "open-town-1900", summary: "Open town (6 000 m, 1900): unwalled river town P 6 000; planned mixed extension P 19 000", frame: square(6000),
+  layers: [
+    base(RIVER_60),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 6000, walls: "none" } as never, era: { from: 1100, to: 1850 } },
+    planned({ ...PLANNED_COMMON, population: 19000, style: "mixed", townPopulation: 25000 }, { from: 1850, to: 1900 }),
+  ],
+};
+export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900];
+
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];

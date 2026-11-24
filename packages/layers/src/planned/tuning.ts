@@ -114,3 +114,35 @@ export const PROVISIONAL_RING_OFFSET_M = 20;
 /** Re-grow iterations to hit A_t, and the acceptable area band around it (§6.5 uses ±10% for lots). */
 export const AREA_MAX_ATTEMPTS = 8;
 export const AREA_TOLERANCE = 0.03;
+
+// --- Ring and avenues (§6.3; Step 4) ------------------------------------------------------------
+/** Ring centreline simplification (RDP, m) and Chaikin passes. [VERIFY] */
+export const RING_RDP_M = 2;
+export const RING_CHAIKIN_PASSES = 2;
+/** The ring stops this far short of water. Invariant: INV-05 (no edge enters water). [VERIFY] */
+export const RING_WATER_STOP_M = 3;
+/** Unwalled ring: hull offset (m) and outward noise as a share of the mean radius (§6.3 says inward;
+ *  inward would put the corridor over kept core lots, so the noise only moves the ring outward). [VERIFY] */
+export const RING_OPEN_OFFSET_M = 25;
+export const RING_OPEN_NOISE = 0.04;
+/** The ring bends outward in steps of RING_BEND_STEP_M up to RING_BEND_MAX_M to clear a landmark lot
+ *  by RING_LANDMARK_CLEAR_M + RING_BEND_SLACK_M (the slack covers smoothing). Invariant: INV-P4. [VERIFY] */
+export const RING_BEND_STEP_M = 5;
+export const RING_BEND_MAX_M = 60;
+export const RING_LANDMARK_CLEAR_M = 5;
+export const RING_BEND_SLACK_M = 3;
+/** Ring runs shorter than this, or with no junction to the street graph, are dropped. [VERIFY] */
+export const RING_MIN_RUN_M = 40;
+/** A gate's ring junction lies within this distance of the gate (INV-P3). */
+export const GATE_JUNCTION_MAX_M = 20;
+/** Lot overlap with a corridor that counts (m²) — INV-P4 and the matching demolition. */
+export const CORRIDOR_OVERLAP_M2 = 1;
+/** Approach pieces shorter than this take the neighbouring zone. [VERIFY] */
+export const AVENUE_MIN_PIECE_M = 8;
+/** Near a demolished gate the ring is pulled in by RING_PIN_PULL_M and does not bend, within
+ *  RING_PIN_NEAR_M of it, fading out over RING_PIN_FADE_M. Invariant: INV-P3 (junction within 20 m). [VERIFY] */
+export const RING_PIN_PULL_M = 4;
+export const RING_PIN_NEAR_M = 10;
+export const RING_PIN_FADE_M = 40;
+/** The bend around a landmark fades at one metre per RING_BEND_SLOPE metres along the ring. [VERIFY] */
+export const RING_BEND_SLOPE = 1;

@@ -5,7 +5,7 @@
 // registerLayers adds the M2 strategies, presets and invariants to a registry set.
 import { defaultRegistries, registerInvariant, registerPreset, registerStrategy } from "@burgwright/core";
 import type { Registries } from "@burgwright/core";
-import { M2_PRESETS, PRESET_PLANNED_CITY } from "./presets.ts";
+import { M2_PRESETS, M3A_PRESETS, PRESET_PLANNED_CITY } from "./presets.ts";
 import { baseWater } from "./water/base-water.ts";
 import { villageForms } from "./strategies/village.ts";
 import { organicStreets } from "./strategies/organic-streets.ts";
@@ -13,6 +13,7 @@ import { plannedExtension } from "./planned/strategy.ts";
 import { organicWards } from "./strategies/organic-wards.ts";
 import { WATER_INVARIANTS } from "./water/invariants.ts";
 import { LOT_INVARIANTS } from "./shared/invariants.ts";
+import { PLANNED_INVARIANTS } from "./planned/invariants.ts";
 
 export { setLayersClock } from "./robust.ts";
 export type { WaterSpec } from "./water/spec.ts";
@@ -35,5 +36,6 @@ export function registerLayers(reg: Registries = defaultRegistries): void {
   registerStrategy(plannedExtension, reg);
   for (const p of M2_PRESETS) registerPreset(p, reg);
   registerPreset(PRESET_PLANNED_CITY, reg);
-  for (const inv of [...WATER_INVARIANTS, ...LOT_INVARIANTS]) registerInvariant(inv, reg);
+  for (const p of M3A_PRESETS) registerPreset(p, reg);
+  for (const inv of [...WATER_INVARIANTS, ...LOT_INVARIANTS, ...PLANNED_INVARIANTS]) registerInvariant(inv, reg);
 }
