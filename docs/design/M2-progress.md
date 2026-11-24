@@ -329,3 +329,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Cause: in `pruneUnserved` the dead-end loop treated the market node as a leaf. In s11 the market node had one lot-less street; it was killed as a "dead end", the whole town was then cut from the market, and every later `ok()` failed, so all 926 further lot-less edges were kept as connectivity exceptions (cut set empty). Not a street-growth problem.
 - Fix (shared/served.ts, 1 line): `leaf(n)` requires `n !== o.marketNode`. Not a DECISIONS-level change.
 - stubs: none. open questions: none. Note: the infill (19b3) on the 33 s11 edges is now unnecessary for s11 but still serves the other seeds.
+
+## 19c — Regenerate gallery for CP-M2b — done — (see commit "M2: 19c gallery")
+- done-check: `npm run gallery -w @burgwright/layers` (Node 22) → 66 maps, 0 violations, 0 refusals; `npm run detlint` pass; `npm run typecheck` pass.
+- README: new "Crossings (fords, ferries, bridges)" section before "Streets and bridges serve houses", per §6.4 / Amendment 8 (where, water classes, minor bridges, demands, first bridge, budget, navigation, fallbacks, site scoring, internal-bridge reach). Served section left as is.
+- Files: packages/layers/README.md, spikes/M2/gallery/index.html (regenerated). stubs: none. DECISIONS.md: none.
+- notes for the next step: the gallery figure captions and legend come from the code, no change needed.
+- open questions: none.

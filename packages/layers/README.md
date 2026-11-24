@@ -190,6 +190,43 @@ No edge or wall crossing is added. Unnamed spine edges take the profile's `stree
 order; a spine past the end of the list stays unnamed. A target with no path is skipped and logged at
 DEBUG.
 
+### Crossings (fords, ferries, bridges)
+
+Crossings are demand-driven (§6.4, Amendment 8). A road crosses water only where something needs it.
+The constants are in `BRIDGE_PARAMS` in `src/tuning.ts`, all `[VERIFY]`.
+
+- **Where.** A crossing is searched within ±`max(3 × width, 150 m)` of the straight line, and the
+  narrowest site wins (ties go to the site nearer the centre).
+- **Water classes** by width at the site: minor < 8 m (cost 0), small 8–30 m (1), medium 30–100 m (4),
+  large 100–300 m (10), great > 300 m or tidal (30). Cost never falls as width grows.
+- **Minor bridges.** A street that crosses a minor watercourse inside the built area gets a bridge of
+  span `w + 2` m, with no population gate, budget or spacing rule. A moat gets one bridge per gate.
+- **Demands.** A major crossing exists only for a demand, stored as tag `demand=through|straddle|district`:
+  - `through`: an approach road crosses the river within 800 m of the settlement edge. Approach
+    crossings within 400 m of each other merge into one demand.
+  - `straddle`: both banks are built, the smaller holds ≥ 600 people, and no bridge lies within 250 m
+    of that bank's main-street axis.
+  - `district`: a built district across the water holds ≥ 1 200 people and no other demand reaches it.
+- **First bridge.** The first demand becomes a bridge if the population reaches `popMin` for its class:
+  small 300, medium 2 000 (800 on a trunk road), large 8 000 (4 000 on a trunk road), great 30 000
+  (capital only). Timber if the width is under 20 m or the population under 3 000, otherwise stone.
+- **Further bridges** come from a budget of population ÷ 3 000 points. Each costs its class cost ×
+  monopoly (×2 large, ×3 great). Demands are served by population served per cost, provided the demand
+  is unserved, the spacing along the river holds (≥ max(200 m, 4 × width), or 120 m on small rivers;
+  a `through` demand lies > 1 000 m from every other bridge), the budget covers the cost, and a second
+  large-river bridge has P ≥ 15 000.
+- **Navigation.** No bridge lies downstream of a quay or port head on the same river. The lowest bridge
+  above it is drawn as a span (`drawSpan`).
+- **Fallbacks.** Every unbuilt demand becomes exactly one of: a **ford** (width ≤ 30 m, not tidal, route
+  at most regional); a **pontoon** (width > 100 m, trunk road, P ≥ 15 000); otherwise a **ferry**. The
+  reason (`popMin`, `budget`, `spacing` or `navigation`) is logged at DEBUG.
+- **Site within a demand.** Candidate sites within 300 m of the ideal point are scored on width, distance
+  to the main-street axis, being on the route, and nearness to a castle or market. A crossing never moves
+  more than 300 m off its route's natural line.
+- **Internal bridges** (`straddle`, `district`) also need a kept lot within `BRIDGE_LOT_REACH` (120 m) of
+  each end after lot selection; otherwise the bridge is removed and its demand falls back.
+- Villages and `organic.wards` use the same rules and demands; the old fill-to-cap bridge loop is gone.
+
 ### Streets and bridges serve houses
 
 Every street and bridge in a town serves houses (§6.5.1 step 9, §6.4). After lot selection, a
