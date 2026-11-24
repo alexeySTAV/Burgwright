@@ -64,3 +64,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. Lot error sits near the +10% edge on some seeds (9.7%, 10.0%): pruning stops at the band edge. Recommend pruning toward the target (not just into the band) if the 20-seed sweep in Step 13 fails; blocks nothing now.
   2. Ring-city generation time (up to ~10 min/seed with 4 attempts) breaks the §13 60 s target. Recommend a profiling/perf card before Step 13; blocks the Step 13 timing criterion only.
+
+## Step 9 — Apply post-1800 crossing rules — done — 5c44f61 (9e71854)
+- done-check: BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-bridges.test.ts → 4 pass, zero violations. Seeds 5: open-town-1900 2 grid bridges, 3 planned fords/ferries; ring-city (first 2 seeds only, minutes each) 3 grid; ferry-town-1900 fixture (test-local preset: town P 1 500 on 60 m river, planned P 19 000; 7 medieval ferries) 2 upgrades. Budget, spacing, popMin, iron/stone, replaces/demolition asserted. Guard planned-lots 1 seed passes; tsc, detlint clean. shared/crossings.ts not changed (imports only), so no 20-seed sweeps.
+- deviations / DECISIONS.md: three entries (grid-demand far evidence is a planned street not lots; upgrade re-emits attached lower edges on new bridgeHead nodes because INV-08; planned-link water edges become grid demands with ford/ferry fallback to keep INV-07). Ring-city asserted on 2 seeds only (time).
+- stubs added: none.
+- notes for next step: planned/crossings.ts `applyPlannedCrossings` runs after planarizing, before lots; bridge edges are lot streets (corridor cut out). Bridge tags class,s,w,cost,demand,material(iron|stone),replaces. Crossing edge types in NewEdge widened to bridge|ford|ferry. Upgrades are rare: the ferry must lie in E or on an avenue, so a fixture needs a tiny medieval town under a big planned layer.
+- open questions:
+  1. "year" for iron = layer era.from; recommend keep (all planned eras start >= 1840). Blocks nothing.
+  2. Planned-link ferries (fallback) are not in the §6.7 text; recommend Alexey confirm at CP-M3a or have links dropped with the component connected another way. Blocks nothing.
