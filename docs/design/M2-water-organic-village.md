@@ -648,8 +648,8 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    non-approach street edge still unserved after that (kept by the connectivity guard) gets infill
    lots along it: both sides, cut like step 8 lots of the zone the edge lies in (core or suburb
    dims), skipping strips that overlap water (incl. the 3 m bank clearance), the plaza, walls, a
-   special site or an existing lot. Infill lots get derived buildings like any lot and take part in
-   wealth re-plotting. An edge where no lot fits (too short, water- or wall-lined), or where infill
+   special site or an existing lot. Infill lots get derived buildings like any lot; infill runs
+   after wealth re-plotting, so they keep zone lot width and are not re-plotted (Step 19b3). An edge where no lot fits (too short, water- or wall-lined), or where infill
    would take the lot count above the ±10% band of N, stays a logged connectivity exception. Main streets
    and spines get no exemption beyond this; approach routes are kept. Town bridges are then
    checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept

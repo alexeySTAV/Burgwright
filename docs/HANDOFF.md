@@ -1,18 +1,17 @@
-# Handoff — 2026-11-21
+# Handoff — 2026-11-24
 
 Read this, then `docs/design/README.md` (index) and the tail of `docs/design/M2-progress.md`.
 
 ## Where things stand
-- **M1**: `done`. **M2**: `approved`, implementing. Not done until Alexey says basic generation is satisfactory.
-- M2 amendments 1–8 folded. Latest: 7 (islands cut; streets/bridges serve houses; map legend),
+- **M1**: `done`. **M2**: `done` (Alexey, 2026-11-24, after CP-M2b on 19c's gallery). Known residue he accepted: a few house-less streets remain (e.g. town s2, a ~70 m wide street in the north leading to open land); no M1/M2 contract or invariant requires served streets, so later era layers are unaffected (M3's planned extension may even attach to such stubs).
+- M2 amendments 1–10 folded (9: served = touching + stub removal; 10: infill lots on connector streets). Latest: 7 (islands cut; streets/bridges serve houses; map legend),
   8 (demand-driven bridges per `docs/research/medieval-bridges.md` — all constants [VERIFY], the research
   had no web access; streets need a fronting lot with buildings).
-- All cards through 18c are done. Gallery (18c) has legends. City median 22.6 s; target 25 s (Alexey).
+- All M2 cards through 19c are done (19b4 fixed market-node pruning). Gallery regenerated in 19c. City median 22.6 s; target 25 s (Alexey).
 
 ## Next action
-Dispatch §10 cards **19a → 19b → 19c**, each verbatim to a fresh `step-implementer` (Sonnet; 19c Haiku).
-Then the CP-M2b re-review with Alexey (gallery `spikes/M2/gallery/index.html`). After his OK: M2 `done`
-in docs/design/README.md and the roadmap, then the M3 doc (OQ-7, and roadmap item 5 on post-1800 bridges).
+Draft the M3 doc (spec-to-design-doc-v4, interactive with Alexey): OQ-7 (population across era
+layers) and roadmap item 5 on post-1800 bridges. Update the roadmap's M2 status if it tracks one.
 
 ## Rules learned this round
 - Alexey decides when an agent goes to Opus (no automatic Opus re-dispatch).
@@ -21,6 +20,7 @@ in docs/design/README.md and the roadmap, then the M3 doc (OQ-7, and roadmap ite
   the files a card touches.
 - The orchestrator commits named paths only (`git commit -- <paths>`), never `-a`.
 - TaskStop each agent once its hand-back is verified.
+- Tell step agents to budget their ~80 turns (commit before long batches); one 19a agent ran out.
 - Every change under `packages/*/src` runs `npm run detlint` (AGENTS.md).
 - The orchestrator doesn't debug; failures become fix cards with findings in §10.
 
