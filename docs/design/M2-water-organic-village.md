@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -636,11 +636,15 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    (§6.5.5). [Amendment 6]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge must be the
-   `frontage` of at least one kept lot that carries derived buildings or a landmark (open, yard and
-   market lots don't count unless a landmark stands on them). [Amendment 8] Edges that fail are
-   removed, dead ends first and repeatedly. An edge is kept anyway only if removing it would
-   disconnect two lot-bearing parts of the graph (INV-07); that is logged at DEBUG. Main streets
+   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
+   served if at least one kept lot that carries derived buildings touches its carriageway, or a
+   landmark / special site stands on it (open, yard and market lots don't count unless a landmark
+   stands on them). [Amendments 8, 9] Edges that fail are removed, dead ends first and repeatedly.
+   An edge is kept anyway only if removing it would disconnect nodes that were connected to the
+   market before pruning (INV-07); that is logged at DEBUG. [Amendment 9] Such an unserved link may
+   instead be removed together with a dead-end stub of at most `STUB_EDGES` (2) edges that only it
+   connects, dropping the stub's lots, within a per-town budget of `STUB_LOT_SHARE` (3%) of lots
+   and never taking the lot count below the ±10% band of N. Main streets
    and spines get no exemption beyond this; approach routes are kept. Town bridges are then
    checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept
    lots. [Amendment 6]
@@ -1441,12 +1445,24 @@ Goal: no non-approach street without a fronting lot that has buildings or a land
 Read: §6.5.1 (step 9), §13 (Served streets and bridges), INV-07
 Files: packages/layers/src/shared/{served,town}.ts, src/tuning.ts (remove `STREET_LOT_REACH`), test/served.ts, test/culture.test.ts
 Do:
-- served test by frontage (lot.frontage === edge, with buildings derived or a landmark); the connectivity exception stays (< 1% of edges)
+- served test by touching (a kept lot with derived buildings touches the carriageway, or a landmark) [Amendment 9]; the connectivity exception stays (< 1% of edges)
 - check town s2 and ward-town s2 by generating them; re-pin culture
 Done-check: per file, three at a time, ONE batch: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
 Out of scope: bridges.
 
-**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b
+**Step 19b2 — Finish 19b: lot band under stub removal.**  model: sonnet · parallel-ok: no · depends: Step 19b (WIP d13cbd5)
+Goal: §13 "Served streets and bridges" and the lot-count targets hold together at 20 seeds; town s2 and ward-town s2 have no house-less streets.
+Read: §6.5.1 (step 9), §13 (Served streets and bridges, Shape), INV-07
+Files: packages/layers/src/shared/{served,town}.ts, src/tuning.ts, test/served.ts, test/culture.test.ts, packages/layers/README.md (served section only)
+Do:
+- find the town seed at "lots 533 vs target 593" (20-seed town sweep at d13cbd5); confirm the cause (stub removal below the ±10% band, or the market-connectivity guard) with `STUB_EDGES=0`
+- cap the stub budget at min(`STUB_LOT_SHARE` · lots, lots above 0.9 · N); fix the other cause if that is it
+- generate town s2 and ward-town s2 and check no non-approach street lacks a touching house lot (one rendered image each at most)
+- README served section matches §6.5.1 step 9; `npm run detlint`; re-pin culture
+Done-check: per file, three at a time, ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
+Out of scope: bridges; strict frontage.
+
+**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b2
 Goal: the gallery shows amendment 8; the README describes demand-driven bridges.
 Read: §6.4, FR-82
 Files: spikes/M2/gallery/index.html, packages/layers/README.md
@@ -1524,8 +1540,8 @@ the orchestrator.
   spines over all seeds and fails if either count is 0. The ward-city sweep has at least one
   street named "Bridge Street".
 - Served streets and bridges [Amendments 7, 8] (20 seeds; town, river-town, walled-town,
-  confluence-town, port-town, city, ward-town, ward-city): every non-approach street edge fronts a
-  kept lot with buildings or a landmark, or is a logged connectivity exception, with fewer than 1% of
+  confluence-town, port-town, city, ward-town, ward-city): every non-approach street edge is touched
+  by a kept lot with buildings or carries a landmark [Amendment 9], or is a logged connectivity exception, with fewer than 1% of
   edges as exceptions. Every non-approach bridge has a lot within 120 m of both bridgeheads. The test
   counts bridges checked and fails if the count is 0.
 - Bridges [Amendment 8] (20 seeds, all river presets, villages included). Every major crossing
