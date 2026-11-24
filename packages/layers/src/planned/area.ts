@@ -79,7 +79,27 @@ export function oldBuiltArea(m: Settlement): Polygon[] {
   // Per-lot dilation (capsules at 0.5 m tolerance: the 0.05 m of geom2 grow() is needlessly fine for
   // a 20 m raster input), merged pairwise; then the −4 m erosion of each resulting piece.
   const grown = treeUnion(polys.map((p): Polygon[] => union(p, ...[p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], OLD_AREA_GROW_M, 0.5)))));
-  return grown.flatMap((p) => shrink(p, OLD_AREA_SHRINK_M));
+  return grown.flatMap((p) => shrinkO(p, OLD_AREA_SHRINK_M));
+}
+
+/**
+ * Vertex count above which O's erosion merges its band pairwise before the difference. shrink()
+ * differences the polygon with one n-ary list of per-edge capsules; on a large O piece
+ * (haussmann-city s2: 8 200 vertices, 146 holes) polygon-clipping's sweep did not finish in an hour,
+ * while the merged band takes about 10 s. Smaller pieces keep shrink(), so their output is unchanged.
+ */
+const SHRINK_DIRECT_MAX_VERTS = 2000;
+const SHRINK_CHUNK = 32;
+
+/** shrink(p, r), with the band unioned in chunks and pairwise first when p is large. */
+function shrinkO(p: Polygon, r: number): Polygon[] {
+  const rings = [p.outer, ...(p.holes ?? [])];
+  if (rings.reduce((s, ring) => s + ring.length, 0) <= SHRINK_DIRECT_MAX_VERTS) return shrink(p, r);
+  const caps: Polygon[] = [];
+  for (const ring of rings) caps.push(...capsules([...ring, ring[0]!], r, 0.05));
+  const groups: Polygon[][] = [];
+  for (let i = 0; i < caps.length; i += SHRINK_CHUNK) groups.push(union(caps.slice(i, i + SHRINK_CHUNK)));
+  return difference(p, treeUnion(groups));
 }
 
 /** A straight (non-smooth) ring line: O grown by `offsetM`, holes filled. Replaced by the real ring in Step 4. */
