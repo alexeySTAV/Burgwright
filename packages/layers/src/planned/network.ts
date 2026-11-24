@@ -8,6 +8,7 @@
 // angles under 25°, drops short dangling edges and removes components that do not reach an anchor.
 // Pure geometry: no model types; strategy.ts maps the result to street nodes and edges.
 import type { Polygon, Vec } from "@burgwright/core/geom";
+import { polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Rng } from "@burgwright/core";
 import { cos } from "@burgwright/core/math";
 import { SegmentIndex } from "../geom2/segindex.ts";
@@ -361,8 +362,17 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     else if (o.anchor === null && e.anchor !== null && Math.abs(e.len - o.len) < Math.max(10, 0.2 * o.len)) { o.alive = false; pairKey.set(k, i); }
   });
 
+  // A planned edge that RDP, snapping or a straight join pulled into an obstacle (water, landmark lot) goes;
+  // the dangling and component passes below tidy up after it. Tested on the 0.1 m-quantized path the strategy emits.
+  for (const e of edges) {
+    if (!e.alive || e.anchor !== null) continue;
+    const eb = boxOf(e.path);
+    const q = e.path.map((p) => qVec(p));
+    if (inp.obstacles.some((o, i) => boxesMeet(obsBoxes[i]!, eb, 1) && polylineIntersectsPolygonInterior(q, o))) e.alive = false;
+  }
+
   // --- clean-up passes
-  const incident = (): number[][] => {
+  const incident =(): number[][] => {
     const inc: number[][] = nodes.map(() => []);
     edges.forEach((e, i) => { if (e.alive) { inc[e.a]!.push(i); inc[e.b]!.push(i); } });
     return inc;

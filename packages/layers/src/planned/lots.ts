@@ -50,12 +50,16 @@ class StreetLookup {
       const cp = closestOnPolyline(p, c.pts);
       // A projection that falls on a street's own end is on its round cap, not its side: prefer a street that runs alongside.
       const capped = (c.end0 && d2(cp.pt, c.pts[0]!) < 0.05) || (c.end1 && d2(cp.pt, c.pts[c.pts.length - 1]!) < 0.05);
-      const e = Math.abs(cp.d - c.s.widthM / 2) + (capped ? 0.9 : 0);
+      const e = Math.abs(cp.d - c.s.widthM / 2 - STREET_MARGIN_M) + (capped ? 0.9 : 0);
       if (e < bd || (e === bd && best !== null && c.s.id < best.id)) { bd = e; best = c.s; }
     }
     return best;
   }
 }
+
+/** Blocks keep this clear of every street corridor: buffer approximations (tolerance 0.5 m at bends) differ
+ *  between the block cut and the INV-P4 corridor test, which allows only 1 m² of overlap. */
+const STREET_MARGIN_M = 0.5;
 
 interface Run { street: LotStreet; pts: Vec[]; len: number; from: number; to: number; depth: number; placed: boolean }
 
@@ -205,7 +209,7 @@ class BlockBuilder {
       if (clean === null || polygonArea(clean) < Math.max(LOT_MIN_AREA_M2, 0.4 * w * PLANNED_LOT_D.lo)) continue;
       // A cut that left only the back of the strip no longer fronts the street.
       const sp = run.street.path as Vec[];
-      if (distPolylineRing(sp, clean.outer) > run.street.widthM / 2 + 0.8) continue;
+      if (distPolylineRing(sp, clean.outer) > run.street.widthM / 2 + STREET_MARGIN_M + 0.8) continue;
       let at = clean.outer[0]!, ad = Infinity;
       for (const q of clean.outer) { const d = closestOnPolyline(q, sp).d; if (d < ad) { ad = d; at = q; } }
       placed.push({ poly: clean, frontage: run.street.id, at: qVec(at), kind: "perimeter", block: this.blockId });
@@ -335,7 +339,7 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
     for (const s of input.streets) {
       const r = bboxOf(s.path as Vec[]), pad = s.widthM / 2 + 1;
       if (r.maxX + pad < bb.minX || r.minX - pad > bb.maxX || r.maxY + pad < bb.minY || r.minY - pad > bb.maxY) continue;
-      for (let i = 0; i < s.path.length - 1; i += 20) corr.push(...bufferPolyline(s.path.slice(i, Math.min(s.path.length, i + 21)) as Vec[], s.widthM / 2, 0.5));
+      for (let i = 0; i < s.path.length - 1; i += 20) corr.push(...bufferPolyline(s.path.slice(i, Math.min(s.path.length, i + 21)) as Vec[], s.widthM / 2 + STREET_MARGIN_M, 0.5));
     }
     const dd = corr.length === 0 ? [E] : difference(E, corr);
     pieces.push(...dd);
