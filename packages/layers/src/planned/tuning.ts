@@ -66,8 +66,8 @@ export const PLANNED_DENSITY_PER_HA = { min: 250, max: 500 } as const;
 // --- Layout (§6) --------------------------------------------------------------------------------
 /** Share of extension area that ends up as perimeter-lot ground (the rest: streets, courtyards, squares,
  *  cut-outs round kept lower blocks). Measured at 0.26 on ring-city and open-town-1900 (Step 7), set to
- *  0.28; it also puts the gross density at about 300 people/ha, inside the 250-500 band of §8.2. [VERIFY] */
-export const PLANNED_NET_SHARE = 0.28;
+ *  0.38 to leave room for narrower lots (the mean planted lot is about 250 m2, not 357); gross density then about 400 people/ha, inside the 250-500 band of §8.2. [VERIFY] */
+export const PLANNED_NET_SHARE = 0.38;
 /** Ring boulevard width (class `boulevard`), m. Invariant: wider than any avenue. [VERIFY] */
 export const RING_WIDTH_M = 40;
 /** Ring is left open (a hull offset) from this population. [VERIFY] */

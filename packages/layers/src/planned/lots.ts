@@ -195,9 +195,20 @@ class BlockBuilder {
       if (poly === null) continue;
       // The lot must lie inside its block (the point samples above can miss a narrow bay).
       if (polygonArea(poly) - intersectionArea(poly, block) > 0.1) { poly = largest(intersection(poly, block)); if (poly === null) continue; }
-      const clean = cleanPoly(poly);
+      let clean = cleanPoly(poly);
+      // Rounding to the 0.1 m grid can push a vertex out of the block: clip once more, else drop the lot.
+      for (let k = 0; k < 2 && clean !== null && polygonArea(clean) - intersectionArea(clean, block) > 0.25; k++) {
+        const again = largest(intersection(clean, block));
+        clean = again === null ? null : cleanPoly(again);
+      }
+      if (clean !== null && polygonArea(clean) - intersectionArea(clean, block) > 0.25) continue;
       if (clean === null || polygonArea(clean) < Math.max(LOT_MIN_AREA_M2, 0.4 * w * PLANNED_LOT_D.lo)) continue;
-      placed.push({ poly: clean, frontage: run.street.id, at: qVec([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]), kind: "perimeter", block: this.blockId });
+      // A cut that left only the back of the strip no longer fronts the street.
+      const sp = run.street.path as Vec[];
+      if (distPolylineRing(sp, clean.outer) > run.street.widthM / 2 + 0.8) continue;
+      let at = clean.outer[0]!, ad = Infinity;
+      for (const q of clean.outer) { const d = closestOnPolyline(q, sp).d; if (d < ad) { ad = d; at = q; } }
+      placed.push({ poly: clean, frontage: run.street.id, at: qVec(at), kind: "perimeter", block: this.blockId });
     }
   }
 
@@ -326,7 +337,8 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
       if (r.maxX + pad < bb.minX || r.minX - pad > bb.maxX || r.maxY + pad < bb.minY || r.minY - pad > bb.maxY) continue;
       for (let i = 0; i < s.path.length - 1; i += 20) corr.push(...bufferPolyline(s.path.slice(i, Math.min(s.path.length, i + 21)) as Vec[], s.widthM / 2, 0.5));
     }
-    pieces.push(...(corr.length === 0 ? [E] : difference(E, corr)));
+    const dd = corr.length === 0 ? [E] : difference(E, corr);
+    pieces.push(...dd);
   }
   pieces.sort((a, b) => a.outer[0]![0] - b.outer[0]![0] || a.outer[0]![1] - b.outer[0]![1]);
   for (const p of pieces) {
@@ -336,7 +348,13 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
     const poly = cleanPoly(p);
     if (poly === null) continue;
     const b = new BlockBuilder(look, input.rng(id), lanes, id, input.signal);
-    const lots = b.run(poly, 0);
+    const lots: LotOut[] = [];
+    // Final guard against the block itself (sub-blocks, rounding): clip a lot that sticks out, drop it if that fails.
+    for (const l of b.run(poly, 0)) {
+      let q: Polygon | null = l.poly;
+      for (let k = 0; k < 3 && q !== null && polygonArea(q) - intersectionArea(q, poly) > 0.2; k++) { const c = largest(intersection(q, poly)); q = c === null ? null : cleanPoly(c); }
+      if (q !== null && polygonArea(q) - intersectionArea(q, poly) <= 0.2 && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push(q === l.poly ? l : { ...l, poly: q });
+    }
     blocks.push({ id, poly, lots, centroid: areaCentroid(poly), areaM2: area });
   }
   return { blocks, lanes };

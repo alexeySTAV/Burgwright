@@ -408,7 +408,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   for (const e of edges) if (e.alive) { const ra = f2(e.a), rb = f2(e.b); if (ra !== rb) up[Math.max(ra, rb)] = Math.min(ra, rb); }
   const anchored = new Set<number>();
   for (const e of edges) if (e.alive && e.anchor !== null) anchored.add(f2(e.a));
-  for (const e of edges) if (e.alive && e.anchor === null && !anchored.has(f2(e.a))) e.alive = false;
+  if (anchors.length > 0) for (const e of edges) if (e.alive && e.anchor === null && !anchored.has(f2(e.a))) e.alive = false;
 
   // --- classes: a major streamline whose both outermost surviving ends sit on the ring is an avenue.
   const onRing = new Set<number>();

@@ -117,7 +117,7 @@ function splitZones(path: readonly Vec[], zoneOf: (p: Vec) => Zone): Piece[] {
 
 // ---- the strategy ---------------------------------------------------------------------------------
 
-interface NewEdge { id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
+interface NewEdge { crossing?: { type: "bridge"; over: Id }; id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
 
 interface Attempt { out: LayerOutput; lots: number; target: number }
 
@@ -141,11 +141,14 @@ function splitPath(path: readonly Vec[], from: Id, to: Id, hits: readonly PathHi
 
 function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message: string } } {
   let best: Attempt | null = null;
-  for (let k = 0; k < 3; k++) {
-    const r = attempt(ctx, (1 + REGROW_SHARE) ** k);
+  let scale = 1;
+  for (let k = 0; k < 4; k++) {
+    const r = attempt(ctx, scale);
     if ("refuse" in r) return r;
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
     if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
+    // Grow by the shortfall (at least REGROW_SHARE, at most 60%): much of the extra area goes to cut-outs round kept blocks.
+    scale *= Math.min(1.6, Math.max(1 + REGROW_SHARE, (r.target * (1 - LOT_TARGET_BAND / 2)) / Math.max(1, r.lots)));
     ctx.log.warn("planned.extension: lots short of the target, growing the extension", { attempt: k, lots: r.lots, target: Math.round(r.target) });
   }
   return best!.out;
@@ -267,6 +270,9 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   // --- approach re-emission: avenue inside the extension, the old class elsewhere
   const reemitted = new Set<string>();
   const avenueEdges: NewEdge[] = [];
+  /** Links from a detached planned network to the nearest kept lower street (no ring, no avenue to anchor on). */
+  const linkEdges: NewEdge[] = [];
+  const linkJoins: { ne: NewEdge; low: StreetEdge; seg: number; f: number; pt: Vec }[] = [];
   for (const e of approach) {
     if (servedByLandmark.has(e.id)) continue;
     let from: Id = e.from, to: Id = e.to, path = e.path as Vec[];
@@ -345,6 +351,14 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
       path[path.length - 1] = posOf.get(e.to)!;
       return { path, widthM: e.widthM, ring: e.tags?.["role"] === "ring", from: e.from, to: e.to };
     });
+    // With no ring and no avenue in E the streets would reach nothing: kept lower streets that run through E
+    // serve as anchors instead (not re-emitted here; the planarizing below joins them).
+    if (anchorList.length === 0) {
+      const nearE = new SegmentIndex(50);
+      for (const p of ext.extension) nearE.addPolygon(p);
+      const through = liveEdges.filter((e) => !reemitted.has(e.id) && e.crossing === undefined && e.class !== "path" && e.class !== "quay" && (() => { const sm = sample(e.path as Vec[], 10); return sm.filter((p) => E.has(p) || nearE.nearest(p, 120) !== Infinity).length >= 1; })()).slice(0, 12);
+      for (const e of through) anchorList.push({ path: e.path.map((p) => qVec(p)), widthM: e.widthM, ring: false, from: e.from, to: e.to });
+    }
     const market = Object.values(m.landmarks).filter((l) => l.type === "market" && l.demolishedBy === undefined).sort((a, b) => Number(a.tags?.["goods"] !== undefined) - Number(b.tags?.["goods"] !== undefined) || (a.id < b.id ? -1 : 1))[0];
     const oldPts = old.flatMap((o) => o.outer);
     const centre: Vec = market !== undefined ? (market.at as Vec) : [oldPts.reduce((s, p) => s + p[0], 0) / oldPts.length, oldPts.reduce((s, p) => s + p[1], 0) / oldPts.length];
@@ -386,6 +400,34 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
       planned++;
       if (cls === "avenue") { avenueEdges.push(ne); plannedAvenues++; }
     }
+    if (anchorList.length === 0 && net.edges.length > 0) {
+      // Each connected piece of the planned network gets one straight link to the nearest kept lower street.
+      const par = net.nodes.map((_, i) => i);
+      const find = (x: number): number => { while (par[x] !== x) { par[x] = par[par[x]!]!; x = par[x]!; } return x; };
+      for (const e of net.edges) par[find(e.a)] = find(e.b);
+      const used = new Set<number>();
+      for (const e of net.edges) { used.add(e.a); used.add(e.b); }
+      const lows = liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id)).filter((e) => e.crossing === undefined && e.class !== "path" && e.class !== "quay");
+      const comps = new Map<number, number[]>();
+      for (const i of [...used].sort((a, b) => a - b)) { const l = comps.get(find(i)) ?? []; l.push(i); comps.set(find(i), l); }
+      for (const [, list] of [...comps].sort((a, b) => a[0] - b[0])) {
+        let best: { i: number; q: Vec; d: number; low: StreetEdge; seg: number } | null = null;
+        for (const i of list) for (const e of lows) { const c = closestOnPolyline(net.nodes[i]!.at, e.path as Vec[]); if (best === null || c.d < best.d) best = { i, q: c.pt, d: c.d, low: e, seg: c.seg }; }
+        if (best === null || best.d < 1) continue;
+        const lp = best.low.path as Vec[], q = qVec(best.q);
+        const atEnd = d2(q, lp[0]!) < 1 ? best.low.from : d2(q, lp[lp.length - 1]!) < 1 ? best.low.to : null;
+        const toId = atEnd ?? newNode(q, "junction");
+        const ne: NewEdge = { from: idOf(best.i), to: toId, path: [net.nodes[best.i]!.at, atEnd !== null ? posOf.get(atEnd)! : q], cls: "street", widthM: PLANNED_MAJOR_STREET_M, tags: { role: "planned-link", family: "major" } };
+        if (lotsInCorridor(ne.path, ne.widthM, lotIndex).some((id) => landmarkLots.has(id))) continue;
+        // A link that meets water is a bridge over that water (when it crosses exactly one body).
+        const wet = Object.values(m.water).filter((w) => w.demolishedBy === undefined && w.area.some((pg) => { const a = ne.path[0]!, b = ne.path[1]!; for (let k = 0; k <= 40; k++) if (pointInPolygon([a[0] + ((b[0] - a[0]) * k) / 40, a[1] + ((b[1] - a[1]) * k) / 40], pg)) return true; return false; }));
+        if (wet.length > 1) continue;
+        if (wet.length === 1) ne.crossing = { type: "bridge", over: wet[0]!.id };
+        addEdge(ne);
+        linkEdges.push(ne);
+        if (atEnd === null) { const a = lp[best.seg]!, b = lp[best.seg + 1]!; linkJoins.push({ ne, low: best.low, seg: best.seg, f: d2(a, q) / (d2(a, b) || 1), pt: q }); }
+      }
+    }
     Object.assign(netStats, { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues });
   }
 
@@ -407,7 +449,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     if (intersectionArea(l.area, near.map((o) => o.poly)) > 1) demLot(l.id, "planned-extension");
   }
   for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex)) demLot(id, "ring");
-  for (const ae of avenueEdges) for (const id of lotsInCorridor(ae.path, ae.widthM, lotIndex)) demLot(id, "planned-extension");
+  for (const ae of [...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(ae.path, ae.widthM, lotIndex)) demLot(id, "planned-extension");
   for (const id of reemitted) { dem("streetEdges", id, "planned-extension"); for (const lid of frontOf.get(id) ?? []) demLot(lid, "planned-extension"); }
 
   // --- street edges inside E that serve nothing
@@ -457,7 +499,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
         lowSeg.push({ e, i });
       }
     }
-    interface Cross { ne: NewEdge; nSeg: number; nf: number; low: StreetEdge; lSeg: number; lf: number; pt: Vec }
+    interface Cross { tNode?: Id; /** The crossing is at this end node of the lower edge: only the new edge is split. */ lNode?: Id; ne: NewEdge; nSeg: number; nf: number; low: StreetEdge; lSeg: number; lf: number; pt: Vec }
     const found: Cross[] = [];
     for (const ne of edges) {
       const n = ne.path.length - 1;
@@ -470,24 +512,42 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
           const h = segIntersect(a, b, c, d);
           if (h === null) continue;
           const lc = d2(c, d);
-          // Not at either edge's own ends (shared nodes are junctions already).
-          if ((i === 0 && h.t * la < 0.6) || (i === n - 1 && (1 - h.t) * la < 0.6)) continue;
-          if ((j === 0 && h.u * lc < 0.6) || (j === e.path.length - 2 && (1 - h.u) * lc < 0.6)) continue;
+          // At the lower edge's own end: the new edge is split at that end node (unless it already ends there).
+          const lowStart = j === 0 && h.u * lc < 0.6, lowEnd = j === e.path.length - 2 && (1 - h.u) * lc < 0.6;
+          if (lowStart || lowEnd) {
+            const nd = lowStart ? e.from : e.to;
+            if (nd === ne.from || nd === ne.to || (i === 0 && h.t * la < 0.6) || (i === n - 1 && (1 - h.t) * la < 0.6)) continue;
+            if (found.some((f) => f.ne === ne && f.lNode === nd)) continue;
+            found.push({ ne, nSeg: i, nf: h.t, low: e, lSeg: j, lf: h.u, pt: posOf.get(nd)!, lNode: nd });
+            continue;
+          }
+          // An end of the new edge on the lower edge's side (a T): the lower edge is split at that end node.
+          const atStart = i === 0 && h.t * la < 0.6, atEnd = i === n - 1 && (1 - h.t) * la < 0.6;
+          if (atStart || atEnd) {
+            const nd = atStart ? ne.from : ne.to;
+            if (nd === e.from || nd === e.to || found.some((f) => f.tNode === nd && f.low === e)) continue;
+            found.push({ ne, nSeg: i, nf: h.t, low: e, lSeg: j, lf: h.u, pt: posOf.get(nd)!, tNode: nd });
+            continue;
+          }
           if (found.some((f) => f.ne === ne && f.low === e && d2(f.pt, h.pt) < 0.6)) continue;
           found.push({ ne, nSeg: i, nf: h.t, low: e, lSeg: j, lf: h.u, pt: qVec(h.pt) });
         }
       }
     }
+    for (const j of linkJoins) if (!reemitted.has(j.low.id)) found.push({ ne: j.ne, nSeg: 0, nf: 1, low: j.low, lSeg: j.seg, lf: j.f, pt: j.pt, tNode: j.ne.to });
     // Crossing a street that a landmark lot fronts: the planned edge is dropped instead.
-    const dropped = new Set<NewEdge>(found.filter((f) => servedByLandmark.has(f.low.id)).map((f) => f.ne));
+    const dropped = new Set<NewEdge>(found.filter((f) => f.lNode === undefined && servedByLandmark.has(f.low.id)).map((f) => f.ne));
     const hitsLow = new Map<Id, { e: StreetEdge; hits: PathHit[] }>();
     const hitsNew = new Map<NewEdge, PathHit[]>();
     for (const f of found) {
       if (dropped.has(f.ne)) continue;
-      const node = newNode(f.pt, "junction");
-      const hl = hitsLow.get(f.low.id) ?? { e: f.low, hits: [] };
-      if (!hl.hits.some((x) => x.node === node)) hl.hits.push({ seg: f.lSeg, f: f.lf, pt: f.pt, node });
-      hitsLow.set(f.low.id, hl);
+      const node = f.tNode ?? f.lNode ?? newNode(f.pt, "junction");
+      if (f.lNode === undefined) {
+        const hl = hitsLow.get(f.low.id) ?? { e: f.low, hits: [] };
+        if (!hl.hits.some((x) => x.node === node)) hl.hits.push({ seg: f.lSeg, f: f.lf, pt: f.pt, node });
+        hitsLow.set(f.low.id, hl);
+      }
+      if (f.tNode !== undefined) continue;
       const hn = hitsNew.get(f.ne) ?? [];
       if (!hn.some((x) => x.node === node)) hn.push({ seg: f.nSeg, f: f.nf, pt: f.pt, node });
       hitsNew.set(f.ne, hn);
@@ -607,7 +667,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   for (const ln of lanes) {
     const ends = ln.ends.map((en) => (en.street === null ? null : splitNew(en.street, en.at)));
     const nodesOf = ln.ends.map((en, i) => ends[i] ?? newNode(en.at, "end"));
-    if (nodesOf[0] === nodesOf[1]) continue;
+    if (nodesOf[0] === nodesOf[1] || (ends[0] === null && ends[1] === null)) continue;
     const id = ctx.ids.next("streetEdges");
     laneId.set(ln.id, id);
     edges.push({ id, from: nodesOf[0]!, to: nodesOf[1]!, path: [posOf.get(nodesOf[0]!)!, posOf.get(nodesOf[1]!)!], cls: "lane", widthM: ln.widthM });
@@ -649,7 +709,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     const path = e.path.map((p) => qVec(p));
     path[0] = [...posOf.get(e.from)!] as Vec;
     path[path.length - 1] = [...posOf.get(e.to)!] as Vec;
-    return { id: e.id ?? ctx.ids.next("streetEdges"), layer: L, origin: "generated", from: e.from, to: e.to, class: e.cls, path, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}) };
+    return { id: e.id ?? ctx.ids.next("streetEdges"), layer: L, origin: "generated", from: e.from, to: e.to, class: e.cls, path, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}), ...(e.crossing !== undefined ? { crossing: e.crossing } : {}) };
   });
   const outNodes = nodes.filter((n) => used.has(n.id));
   ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
