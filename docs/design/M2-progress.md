@@ -323,3 +323,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Deviation: infill runs after replot (the code order is replot then served), so infill lots are cut at zone width, not wealth width; they are not re-plotted.
 - Wards: 782 of the 785 are ward-city s11 alone (2548 edges vs ~1580 elsewhere): 926 exceptions, infill only reached 33 edges / 298 lots before the +10% band stopped it. Other 39 ward seeds: 3 bad edges of ~37k (0.01%): ward-town s2 (3.6 m lane, strip straddles a block edge), ward-city s2 (8 m path), s13 (8 m lane).
 - Open: 1. ward-city s11 has ~900 lot-less lane edges (probably a ward whose lanes are lined by yard/open lots only, or a large unfilled ward); infill cannot fix it within the band. Recommend a fix card to find why (render s11) rather than loosening the limit; or exempt it by a ward-city-only rule. Blocks wards.test pass.
+
+## 19b4 — ward-city s11 lot-less lanes — done — 87287bd
+- done-check (Node 22): ward-city s11 direct run: 0 of 2584 edges unserved (was 782); 20 seeds: town 7, city 3, wards 4 pass; culture 4 pass with NO re-pin (hashes did not move); detlint pass.
+- Cause: in `pruneUnserved` the dead-end loop treated the market node as a leaf. In s11 the market node had one lot-less street; it was killed as a "dead end", the whole town was then cut from the market, and every later `ok()` failed, so all 926 further lot-less edges were kept as connectivity exceptions (cut set empty). Not a street-growth problem.
+- Fix (shared/served.ts, 1 line): `leaf(n)` requires `n !== o.marketNode`. Not a DECISIONS-level change.
+- stubs: none. open questions: none. Note: the infill (19b3) on the 33 s11 edges is now unnecessary for s11 but still serves the other seeds.
