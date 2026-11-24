@@ -1,0 +1,1216 @@
+# Burgwright M3a — Planned Extension and Population Across Eras — Design Document
+
+**Produced by:** spec-to-design-doc-v4 (milestone mode, interview with Alexey 2026-11-24)
+**Date:** 2026-11-24
+**Status:** Approved by Alexey 2026-11-24. Every growth-model share, threshold and size constant is a
+starting value for review at CP-M3a (Alexey: "can't test the numbers for now, I need to see that first").
+**Intended consumer:** AI agent (one fresh agent per step card in §10)
+**Milestone:** M3a — roadmap step 8 (planned layer), OQ-7 (population across era layers), roadmap
+open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b covers steps 10 (+W1)
+and 11 and ends at CP2.
+**Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
+amendments 1–10)
+**Amendments:** none
+
+Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
+uses. Do not open the M1 or M2 docs.
+
+---
+
+## Section 0 — Consumed Contracts
+
+Each entry is copied verbatim from the owning doc's current text (headings inside an entry were
+turned into bold labels so they don't clash with this doc's numbering). A `§` or FR number inside
+an entry refers to the upstream doc, not to this one. If an entry is wrong or
+incomplete, report it; don't read the upstream doc.
+
+### C1 — M1 core contracts (`M1-headless-core.md`, amendments 1–4; text as restated verbatim in M2's Consumed contracts, 2026-11-18)
+
+**Public surface.** `@burgwright/core` (index), `@burgwright/core/geom` (types, quantize, basic,
+predicates, `SpatialGrid`, clip), `@burgwright/core/math` (det.ts: `sin cos tan asin acos atan atan2
+exp log pow hypot` — the only allowed trig). Every `register*` function takes an optional trailing
+`reg?: Registries`. The CLI applies `packages/cli/src/plugins.ts` (array of `(reg) => void`) at startup.
+
+**Determinism.** `streamFor(seed, ...path)` / `ctx.rng(...path)`; a stream depends only on (seed,
+path). Layer streams are rooted at `[settlementSeed, layer.seedKey]`. Coordinates are quantized to
+0.1 m when they enter the model. detlint forbids `Math.random`, `Date.now`, `new Date`,
+`performance.now`, `crypto.*` random, and direct transcendental `Math.*`, in `packages/*/src` except
+cli. Iteration order must be defined (sorted keys / ids).
+
+**Strategies, presets, generation (M1 §7.3):**
+```ts
+interface LayerStrategy {
+  id: string;                    // "base.empty", "test.hamlet", later "organic.wards", ...
+  version: number;
+  kind: string;                  // the layer kind it produces ("base", "village", "organic", ...)
+  params: ParamSpec;
+  generate(ctx: LayerContext): LayerOutput;
+}
+interface LayerContext {
+  layer: Layer;                  // includes params, seed, generation
+  below: ReadonlyModel;          // frozen view of all lower layers (with demolitions applied so far)
+  frame: Rect;
+  rng(...path: (string | number)[]): Rng;   // rooted at [settlementSeed, layer.seedKey]
+  ids: IdAllocator;
+  signal?: AbortSignal;          // strategies check it between phases
+  log: Logger;
+}
+interface LayerOutput {
+  entities: Partial<{ [K in EntityKind]: EntityOf<K>[] }>;   // ids from ctx.ids, layer = ctx.layer.id
+  terrain?: Terrain;             // only the bottom layer may set terrain
+  demolish: { kind: EntityKind; id: Id; reason: string }[];
+}
+// generate(ctx) may instead return { refuse: { message: string } } — an expected failure (spec not
+// satisfiable); generate()/layer.regenerate turn it into a `strategy-failed` refusal naming the
+// strategy. Throwing stays a programmer error. [Amendment 3 C5]
+interface Preset {
+  id: string; summary: string;
+  frame: Rect;                   // default frame; may be overridden by GenerateInput
+  layers: { id: LayerId; kind: string; strategy: string; params: Json;
+            era?: { from: number; to?: number }; culture?: string }[];
+}
+
+function registerStrategy(s: LayerStrategy): void;
+function registerPreset(p: Preset): void;
+interface Registries {
+  strategies: Map<string, LayerStrategy>; presets: Map<string, Preset>;
+  operations: Map<string, OperationDef>; invariants: Map<string, Invariant>;
+  migrations: MigrationRegistry;
+}
+function createRegistries(): Registries;     // empty, for isolated tests
+const defaultRegistries: Registries;         // what the register* functions write to
+class StrategyError extends Error { code: string; strategy: string; entity?: { kind: EntityKind; id: Id } }
+function generate(input: GenerateInput, opts?: GenerateOptions): GenerateResult;
+interface GenerateInput { preset: string; seed: string; params?: { [layerId: string]: Json };
+                          name?: string; frame?: Rect;
+                          era?: { [layerId: string]: { from: number; to?: number } } }
+// era overrides the preset's era for the named layers (1000..1950, to ≥ from); unknown layer or
+// out-of-range → invalid-params. Strategies read ctx.layer.era. [Amendment 4]
+interface GenerateOptions { logger?: Logger; signal?: AbortSignal; registries?: Registries }
+type GenerateResult = { ok: true; model: Settlement; violations: Violation[] }
+                    | { ok: false; refusals: Refusal[] };   // unknown preset, bad params, aborted
+```
+
+**Buildings.** `deriveBuildings(model, lotId, opts?: { logger?: Logger }): BuildingShape[]`
+(`[]` for unknown/demolished lots); `interface BuildingShape { lot: Id; footprint: Polygon;
+storeys?: number; use?: string; id?: Id }`; stream `[seed, "buildings", lotId]`; dispatches on
+`lot.use`. M2 owns its implementation in core `derive/` (FR-03).
+
+**Invariants (M1 §7.5).** `interface Invariant { id; summary; kinds: EntityKind[]; check(model,
+scope: "all" | { ids, bbox }): Violation[] }`; `registerInvariant(inv, reg?)`; scoped and full
+modes must find the same violations involving changed entities. M1's built-ins:
+
+| id | rule |
+|----|------|
+| INV-01 | Every reference resolves to an existing entity of the right kind. References point only to the same or a lower layer, except demolition markers. |
+| INV-02 | All geometry lies inside the frame. |
+| INV-03 | Polygons are simple, with ≥ 3 distinct vertices, area > 1 m², and the outer ring counter-clockwise with holes clockwise. Polylines have ≥ 2 distinct points. |
+| INV-04 | No protected entity is demolished. |
+| INV-05 | No lot, building, landmark point, street edge or rail edge enters the **interior** of a water body's area (touching the boundary is allowed — quays, banks). Exception: an edge with a `crossing` must enter the interior of the water body named in `crossing.over`, and no other water body; both its end nodes lie outside every water interior; and its crossing type must be allowed for that water type (§8.4). |
+| INV-06 | Every lot's boundary comes within `FRONTAGE_TOLERANCE_M` (1.0 m [VERIFY]) of the carriageway edge of its `frontage` street edge — the edge's `path` offset by `widthM / 2`; i.e. some lot-boundary point lies within `widthM / 2 + FRONTAGE_TOLERANCE_M` of the path. |
+| INV-07 | The non-demolished street graph is connected; edges of every crossing type, ferries included, count as connections. Isolated components are allowed only when they touch the frame edge (they represent roads leaving the map). |
+| INV-08 | Each street edge's `path` starts at its `from` node and ends at its `to` node (exact after quantization). The same holds for rail edges. Both end nodes of a street edge with `crossing.type` `ford` or `ferry` have `type: "landing"`, and every `landing` node is an end of at least one ford or ferry edge (bridge ends may, but need not, be `bridgeHead`). [Amendment 2] |
+
+Crossing rules (M1 §8.4): `interface Crossing { type: "bridge" | "ford" | "ferry"; over: Id }`; a
+ford only over a `river` and `widthM` ≥ `FORD_MIN_WIDTH_M` (2); ferry and bridge over any water type;
+an edge without a crossing never enters water; a `quay` never has a crossing.
+Rebinding (M1 §8.6): per-kind `REBIND_TOLERANCE_M[kind]` in `core/src/ops/rebind.ts` (M2 tunes the
+values, FR-83). `FRONTAGE_TOLERANCE_M` = 1.0.
+
+**Model (M1 §8.1–8.4):**
+
+**C.8.1 Frame and geometry**
+- The frame is a rectangle `{ minX, minY, maxX, maxY }` in metres. x points east and y points north,
+  so the frame's own y axis runs up; renderers flip it. The default frame for presets is centred on
+  the origin. Each side must be > 0 and ≤ 24 000.
+- `Vec = [number, number]`, quantized to 0.1 m (10 cm grid; see DECISIONS.md). `Ring = Vec[]` is implicitly closed, with no
+  repeated last point. `Polygon = { outer: Ring; holes?: Ring[] }`. `Polyline = Vec[]`.
+- `Rect = { minX, minY, maxX, maxY }`.
+
+**C.8.2 Top level**
+
+```ts
+interface Settlement {
+  format: "burgwright.settlement";
+  schemaVersion: 1;
+  name: string;
+  seed: string;
+  preset: string;
+  frame: Rect;
+  culture?: string;
+  meta: {
+    core: string;                              // @burgwright/core version that generated it
+    source?: { kind: "cityParams-v1"; fragment: string };   // reserved for M4
+  };
+  revision: number;                            // 0 after generate
+  layers: Layer[];                             // bottom → top; index 0 is the base layer
+  terrain: Terrain | null;
+  water: Record<Id, WaterBody>;
+  districts: Record<Id, District>;
+  streetNodes: Record<Id, StreetNode>;
+  streetEdges: Record<Id, StreetEdge>;
+  blocks: Record<Id, Block>;
+  lots: Record<Id, Lot>;
+  buildings: Record<Id, Building>;             // stored (edited) buildings only
+  landmarks: Record<Id, Landmark>;
+  walls: Record<Id, Wall>;
+  gates: Record<Id, Gate>;
+  railNodes: Record<Id, RailNode>;
+  railEdges: Record<Id, RailEdge>;
+  stations: Record<Id, Station>;
+  edits: EditRecord[];                         // sorted by seq
+  nextEditSeq: number;
+}
+type EntityKind = "water" | "districts" | "streetNodes" | "streetEdges" | "blocks" | "lots"
+  | "buildings" | "landmarks" | "walls" | "gates" | "railNodes" | "railEdges" | "stations";
+```
+
+**C.8.3 Layers and ids**
+
+```ts
+type LayerId = string;          // ^[a-z][a-z0-9-]{0,31}$, unique; e.g. "base", "village", "planned"
+interface Layer {
+  id: LayerId;
+  kind: string;                 // registry-checked open string
+  strategy: { id: string; version: number };
+  params: Json;
+  seed?: string;                // per-layer seed override (set by layer.regenerate)
+  generation: number;           // 0 at generate; +1 on every regeneration
+  era?: { from: number; to?: number };   // calendar years, 1000..1950
+  culture?: string;
+  locked: boolean;
+}
+```
+
+- **Generated ids** are `<layerId>.<generation>.<prefix><n>`. `n` is a base-36 counter per
+  (layer, generation, prefix), assigned in the strategy's deterministic creation order.
+- **Edit-created ids** are `e<seq>.<prefix><n>`. They are kept across replay (§7.1.4).
+- Prefixes: `wa` water, `d` district, `sn` streetNode, `se` streetEdge, `b` block, `l` lot, `h` building,
+  `m` landmark, `wl` wall, `g` gate, `rn` railNode, `re` railEdge, `st` station. No prefix is the start
+  of another prefix; the validator refuses an id whose prefix does not match its kind.
+- Because the generation counter is part of the id, an id from a superseded generation can never
+  silently bind to a different entity. Consumers treat ids as opaque.
+
+**C.8.4 Entities**
+
+Common fields for all entities:
+```ts
+interface EntityBase {
+  id: Id; layer: LayerId; origin: "generated" | "edit";
+  name?: string; protected?: true; demolishedBy?: LayerId; tags?: Record<string, string>;
+}
+```
+
+| Kind | Specific fields |
+|------|-----------------|
+| `Terrain` (not an entity) | `{ cellM: number; origin: Vec; cols: number; rows: number; heights: number[] }`. Heights are row-major, in metres, quantized to 0.1. |
+| `WaterBody` | `type: "sea" \| "river" \| "lake" \| "canal" \| "basin" \| "pond"`; `area: Polygon[]`; `centreline?: Polyline` (rivers and canals; its direction is the flow direction); `widthM?: number` |
+| `District` | `area: Polygon`; `use: string` (open, e.g. `core`, `residential`, `market`, `industrial`, `docks`, `farmland`); `wealth?: number` (0..1) |
+| `StreetNode` | `at: Vec`; `type?: "junction" \| "end" \| "gate" \| "bridgeHead" \| "landing" \| "frameEdge"` (`landing`: bank end of a ford or ferry) |
+| `StreetEdge` | `from: Id`; `to: Id`; `class: "path" \| "lane" \| "street" \| "avenue" \| "boulevard" \| "highway" \| "quay"` (`quay`: waterside street along a bank; lots may front it; never has a `crossing`); `path: Polyline`; `widthM: number`; `crossing?: Crossing` |
+| `Block` | `area: Polygon`; `district?: Id` |
+| `Lot` | `area: Polygon`; `block: Id`; `frontage: Id` (street edge); `use: string` (open, e.g. `residential`, `commercial`, `religious`, `civic`, `industrial`, `agricultural`, `open`, `yard`); `buildings: "derived" \| "stored"`; `density: number` (0..1); `storeys?: number` |
+| `Building` | `lot: Id`; `footprint: Polygon`; `storeys?: number`; `use?: string` |
+| `Landmark` | `type: string` (open, e.g. `chapel`, `church`, `cathedral`, `market`, `townhall`, `castle`, `well`, `monument`); `at: Vec`; `footprint?: Polygon`; `lot: Id \| null` |
+| `Wall` | `path: Polyline`; `closed: boolean`; `type: "palisade" \| "wall" \| "bastioned"` |
+| `Gate` | `wall: Id`; `at: Vec`; `street?: Id` |
+| `RailNode` | `at: Vec`; `type: "end" \| "junction" \| "buffer" \| "frameEdge"` |
+| `RailEdge` | `from: Id`; `to: Id`; `class: "main" \| "branch" \| "siding" \| "yard" \| "tram"`; `path: Polyline`; `crossing?: Crossing` (v1 validator accepts only `type: "bridge"` on rail edges; M3 may widen) |
+| `Station` | `type: "halt" \| "through" \| "terminus" \| "goods"`; `at: Vec`; `footprint?: Polygon`; `railNodes: Id[]` |
+
+```ts
+interface Crossing { type: "bridge" | "ford" | "ferry"; over: Id /* water body */ }
+```
+A **ford** may only cross a `river` and needs `widthM` ≥ 2 [VERIFY]; a **ferry** may cross any water
+type (its `path` is the ferry route); a **bridge** may cross any water type. An edge without a
+`crossing` never enters water.
+
+Kinds that M1 strategies do not populate (districts, blocks other than the hamlet's, walls, gates,
+rail, stations) are still fully typed and validated. M2 and M3 rely on them. Adding a field later is
+an amendment to this doc plus a migration if the field is required.
+
+
+
+### C2 — Planner and WaterSpec (`M2-water-organic-village.md` §7.1–7.2, amendments 1–10)
+
+**7.1 Planner**
+```ts
+interface SettlementRequest {
+  seed: string; name?: string; population: number;            // 1..ORGANIC_MAX_POPULATION
+  strategy?: "auto" | "streets" | "wards" | "village";         // default auto
+  villageForm?: "auto" | "hamlet" | "street" | "cluster" | "green" | "scattered";
+  water?: WaterSpec;
+  walls?: "none" | "wall" | "auto"; citadel?: boolean; citadelInside?: boolean;
+  plaza?: boolean; temple?: boolean; shanty?: boolean; port?: boolean; farms?: boolean;
+  approaches?: number;                                          // 1..6; ignored when roads is given
+  roads?: { dir: number /* CityParams units: 0 E, 0.5 N, 1 W, 1.5 S */;
+            class?: "highway" | "road" | "track"; name?: string }[];   // ≤ 8; dirs ≥ 10° apart [Amendment 1]
+  terrain?: TerrainInput;                                       // [Amendment 1]
+  era?: { from: number; to?: number };
+  culture?: string;                                             // default "western-european" [Amendment 4]
+  capital?: boolean;                                            // default false [Amendment 4]
+  mint?: boolean;                                               // default = capital; overridable [Amendment 4]
+}
+type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
+function planSettlement(req: SettlementRequest): PlanResult;
+function planFromCityParams(p: CityParamsV1): SettlementRequest;    // pure, total
+```
+- `auto`: population < `VILLAGE_MAX_POPULATION` (800 [VERIFY]) → village, otherwise streets.
+- Frame side = clamp(round100(2.5 × builtDiameter + 400), 600, 24 000).
+- `notes` lists every flag that was ignored or recorded only (e.g. `farms`).
+- Refusals: population out of range, `wards` with population < 800, a port without water, an unknown
+  culture.
+- `culture`, `capital` and `mint` go to the town (or village) layer params; the planner resolves
+  `mint = mint ?? capital`. [Amendment 4]
+- `CityParamsV1` is the decoded field set of `docs/external/fmg-city-params-v1.md` §2, as a plain
+  object.
+
+**7.2 WaterSpec (`base.water` params)**
+`base.water` also takes `terrain?: TerrainInput` [Amendment 1]:
+```ts
+type TerrainInput =
+  | { grid: { cellM: number; origin: [number, number]; cols: number; rows: number; heights: number[] } }
+      // metres, row-major; must cover the frame; ≤ 1 000 000 cells; resampled bilinearly to the layer grid
+  | { hints: { slopeDir?: number /* downhill direction, CityParams units */; slopePct?: number /* 0..15 */;
+               elevationM?: number; relief?: "flat" | "rolling" | "hilly" } };
+```
+Rivers and coast from the WaterSpec are then carved into or raised from it (FR-85); the given terrain
+is never used to drop a requested water feature.
+
+```ts
+interface WaterSpec {
+  relief?: "flat" | "rolling" | "hilly";                                   // default "rolling"
+  coast?: { dir: number; coverage?: number; shape?: "straight" | "bay" | "headland" };
+    // dir in CityParams units: 0 east, 0.5 north, 1 west, 1.5 south (×π rad); coverage 0.1..0.6, default 0.3
+  rivers?: { id: string; enter: number; exit?: number | "coast" | "lake" | { joins: string };
+             widthM?: number /* 3..400, default 30 */ }[];   // islands removed [Amendment 7]
+  lakes?: { id: string; at?: [number, number] /* frame fractions −1..1 */; radiusM: number }[];
+  harbour?: { on: "coast" | string /* river or lake id */; sizeM?: [number, number] };
+}
+```
+Validation errors are `invalid-params` refusals that name the JSON path. Examples: an unknown join
+target, a join cycle, `exit: "coast"` without a coast, more than 6 rivers or 4 lakes.
+
+### C3 — Crossings (M2 §6.4)
+
+- **Where.** When the straight line from an entry to the centre crosses a water body, search the bank
+  within ±`CROSSING_SEARCH_M` (default 3 × width, at least 150 m) of the crossing point. Pick the site
+  with the minimum water width, measured perpendicular to the centreline. Ties go to the site nearer
+  the centre.
+All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VERIFY] (source:
+`docs/research/medieval-bridges.md`, written without web access). [Amendment 8]
+- **Water classes** by width `w` at the site: minor < 8 m (cost 0), small 8–30 m (1), medium
+  30–100 m (4), large 100–300 m (10), great > 300 m or a tidal estuary (30). Invariant: cost is
+  non-decreasing in `w`, and the class is taken at the site.
+- **Minor bridges.** Wherever a street crosses a minor watercourse inside the built area, a bridge
+  with span `w + 2` m is placed, with no population gate, no budget and no spacing rule. A moat
+  gets one bridge per gate. Invariant: no street crosses water without a crossing edge.
+- **Demands.** A major (non-minor) crossing exists only for a demand, and the demand is stored as
+  tag `demand=through|straddle|district` on the crossing edge.
+  - `through`: an approach road crosses the river within 800 m of the settlement edge.
+    Approach crossings within 400 m of each other merge into one demand, with the roads bent to
+    the shared site.
+  - `straddle`: both banks are built, the smaller bank holds ≥ 600 people, and no bridge lies
+    within 250 m of that bank's main-street axis.
+  - `district`: a built district across the water holds ≥ 1 200 people and is reached by no other
+    demand.
+  There is no "fill up to a cap" step, and `bridgeCap` is removed.
+- **First bridge.** The first demand becomes a bridge if P ≥ `popMin(class)`: small 300, medium
+  2 000 (800 on a trunk road), large 8 000 (4 000 on a trunk road), great 30 000 (capital only).
+  Material is timber if `w` < 20 m or P < 3 000, otherwise stone (tag `material`). Below
+  `popMin` the fallback applies.
+- **Further bridges** come from a budget of P / 3 000 points. Each costs its class cost × monopoly
+  (1 for small and medium, 2 for large, 3 for great). Demands are served by descending
+  population-served / cost, while all of these hold:
+  (a) the demand is not yet served; a `through` demand must lie > 1 000 m along the river from
+  every existing bridge;
+  (b) spacing along the centreline to every other bridge is ≥ max(200, 4w) m, or ≥ 120 m on small
+  rivers;
+  (c) the budget is enough;
+  (d) a second bridge on a large river needs P ≥ 15 000.
+- **Navigation.** If a quay or port is generated on a river, no bridge lies downstream of the port
+  head. The lowest bridge above it is tagged `drawSpan=1`.
+- **Fallbacks.** Every unbuilt demand becomes exactly one of:
+  - a ford, if `w` ≤ 30 m, the river isn't tidal and the route is at most regional;
+  - a pontoon (`crossing.type` `bridge` with tag `pontoon=1`), if `w` > 100 m, the route is a trunk
+    road and P ≥ 15 000;
+  - a ferry otherwise.
+  The reason is logged at DEBUG: `popMin`, `budget`, `spacing` or `navigation`.
+- **Site within a demand.** Sites within 300 m of the demand's ideal point are scored:
+  `−w/w_min − 0.5·d_main/100 + 0.5·on_route + 0.3·near_castle_or_market`, where `d_main` is the
+  distance to the main-street axis. A crossing never moves more than 300 m off its route's natural
+  line just to save span. Each bridge has a street at both ends, and a gate at the bridgehead if the
+  town is walled.
+- **Internal bridges** (`straddle`/`district`, no approach road) also need a kept lot within
+  `BRIDGE_LOT_REACH` (120 m, i.e. the bridgehead stub plus one lot depth) of each end, after lot
+  selection. If not, the bridge is removed, its demand falls back, and the street pruning runs again.
+- Both town strategies use these rules. `organic.wards` drops its own crosser-ranked bridges.
+  Villages use them too: a village of ≥ 300 people may now bridge a small river.
+- **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
+  width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
+
+
+### C4 — Lots, walls, districts (M2 FR-32, FR-33, FR-38)
+
+- FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
+  frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
+  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
+  its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
+  final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
+  unchanged. [Amendments 4, 6]
+- FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
+  ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth, roughly convex
+  ring around the **core** (convex hull of core lots, offset outward 15 m, simplified to 8–20
+  vertices, inward noise ≤ 5% of the radius so it is not a perfect polygon). It never follows suburb
+  arms. [Amendment 1] It is open at
+  water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
+  crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
+- FR-38 [REQUIRED] — Districts for every settlement: polygons that hug the built-up area (the union of
+  their lots, closed by +8 m / −4 m offsets), never road corridors or empty land, with `use`
+  from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
+  `religious`. Each connected component of a union is its own district.
+- FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
+  `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
+  `SettlementRequest.era`.
+
+### C5 — M2 presets, invariants, strategy params (M2 §7.3–7.5)
+
+**7.3 Presets (strategy ids in parentheses)**
+| id | layers | default frame | notes |
+|---|---|---|---|
+| `hamlet` | base (`base.water`), village (`village.forms`, form hamlet, P 25) | 800 m | |
+| `village` | base, village (form auto, P 300) | 1 600 m | |
+| `river-village` | base (one river), village (auto, P 300) | 1 600 m | exercises fords and ferries |
+| `town` | base, town (`organic.streets`, P 4 000, walls none) | 3 000 m | |
+| `walled-town` | base, town (P 6 000, walls wall, citadel) | 3 000 m | |
+| `river-town` | base (one river), town (P 8 000, walls none) | 3 500 m | |
+| `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
+| `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
+| `city` | base (river + coast), town (P 40 000, walls wall, citadel, shanty) | 8 000 m | |
+| `ward-town` | base, town (`organic.wards`, P 6 000) | 3 000 m | after CP-M2a |
+| `ward-city` | base (river), town (`organic.wards`, P 40 000) | 8 000 m | after CP-M2a |
+
+The village/town layer's `population` param must fit inside the frame. If it doesn't, the
+strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` presets from M1 remain.
+
+**7.4 M2 invariants (registered by `registerLayers`)**
+| id | rule |
+|---|---|
+| INV-W1 | Sampled every `cellM` along a river centreline, terrain height is non-increasing downstream (tolerance 0.1 m). |
+| INV-W2 | Each end of a river centreline lies on the frame edge, on the boundary of a sea or lake body, or inside the area of the body named in its `joins` tag. |
+| INV-W3 | Water bodies overlap only where a `joins` tag links them. |
+| INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
+| INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
+| INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
+
+All of them support scoped mode, following the M1 §7.5 contract.
+
+**7.5 Strategy params**
+Each strategy's ParamSpec is JSON-typed for structured values (WaterSpec), and its validator lives
+in the layers package. Unknown keys are refused. The full key list per strategy is the union of the
+`SettlementRequest` fields that the planner routes to that layer. `planSettlement` is the
+documented way to build them, and the CLI `presets` command lists them.
+
+### C6 — Building derivation (M2 §6.6)
+
+The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
+that stream.
+- **Narrow town lot** (`residential`/`commercial`, width < 14 m):
+  - A front building takes the full lot width, with depth `min(0.5 × lotDepth, U[10, 16])` m, so
+    neighbours share party walls and form terraces.
+  - It has a rear wing with probability 0.4, 40–60% of the width.
+- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** a detached house set back 2–6 m from
+  the frontage, with an optional outbuilding.
+- **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
+  range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
+- **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
+  and a rear range around an open court of ≥ 25% of the enclosed area.
+- **Farmstead** (`agricultural`):
+  - The house sits at the frontage.
+  - A barn is perpendicular or parallel to it, plus 0–2 sheds.
+  - Layout `L | U | parallel | courtyard` comes from the stream; `courtyard` only on lots ≥ 1 500 m².
+- **No buildings** on `open` or `yard` lots, or under landmark footprints.
+- **Storeys** come from `lot.storeys`, else 1 in villages and 2–3 in town cores.
+- **Properties:** every footprint lies inside the lot (touching the boundary is allowed), footprints
+  do not overlap, each has area ≥ 12 m², and the output is quantized.
+
+
+### C7 — Culture profiles (M2 §6.8)
+
+```ts
+interface CultureProfile {
+  id: string;
+  worship: Record<"principal" | "major" | "minor" | "village", { type: string; names: string[] }>;
+  names: { market: string; castle: string; marketCross: string };
+  streets: { bridge: string[]; castle: string[]; worship: string[] };   // spine names, §6.5.7 [Amendment 5]
+  marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
+  civic: { type: string; use: "civic" | "religious"; minPopulation: number;
+           site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
+           requires?: ("port" | "major-worship" | "mint")[];
+           areaM2: [number, number]; name: string }[];
+}
+function cultureProfile(id: string): CultureProfile | undefined;   // registry, sorted ids
+```
+`western-european` (the default): worship principal/major/minor/village = `church`/`cathedral`/
+`church`/`church`, names as today ("Cathedral Church of St Mary", "St X's Church" from the current
+list); market names as today ("Market Place", "Market Cross"), castle "The Castle"; spine streets
+bridge "Bridge Street", "Bridgegate", "Bridge End", castle "Castle Street", worship "Minster
+Street" [Amendment 5]; goods
+fish/cattle/hay/corn. Civic set [all VERIFY]:
+
+| type | use | min P | site | requires | name |
+|---|---|---|---|---|---|
+| `townhall` | civic | 1 000 | market | | Town Hall |
+| `guildhall` | civic | 10 000 | market | | Guildhall |
+| `bishops-palace` | religious | — | cathedral | major-worship | Bishop's Palace |
+| `hospital` | civic | 3 000 | gate | | St X's Hospital |
+| `customhouse` | civic | — | quay | port | Custom House |
+| `almshouse` | civic | 5 000 | edge | | Almshouses |
+| `mint` | civic | — | core | mint | The Mint |
+
+Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
+profiles (e.g. by district) are roadmap OQ-2, not M2. No school building in M2: pre-modern grammar
+teaching happened in churches.
+
+
+### C8 — M2 data conventions and size model (M2 §8)
+
+M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventions on top of it:
+
+**8.1 Conventions**
+- Layer ids in presets: `base`, `village` or `town`.
+- Tags in use:
+  - water: `joins=<id>`;
+  - walls: `role=town|citadel`;
+  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4];
+  - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
+  - layer params echo: `farms=requested`.
+- Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
+  [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
+  `mint`, plus whatever a culture profile names.
+  District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
+  `agricultural`, `religious`, `civic`, `open`, `yard`.
+
+**8.2 Size model (`layers/src/size/`)**
+Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
+| Quantity | Rule | Invariant |
+|---|---|---|
+| households | P / `HOUSEHOLD_SIZE` (village 5.0, town 4.5) | a pre-industrial household is 4–6 people |
+| residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
+| farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
+| non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area at the base width (`LOT_DIMS`), since re-plotting conserves area [Amendment 6] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
+| `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
+| `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
+| `MARKET_EXTRA_POPULATION` | 12 000 | a pre-industrial market served ~10–15k people; towns < 12k have one [Amendment 4] |
+| `BRIDGE_LOT_REACH` | 120 m [VERIFY] | the bridgehead stub plus one lot depth [Amendments 7, 8] |
+| `BRIDGE_PARAMS` | §6.4 | water classes, popMin, budget, spacing, fallbacks; all [VERIFY] [Amendment 8] |
+| `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4] |
+| `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
+
+---
+
+## Section 1 — Project Identity
+
+Roadmap objective, in one line: *a settlement generator and editor from hamlets to industrial port
+cities, water-first, built as a stack of era layers.* M3a adds the first era layer above the
+medieval town: the **planned extension**. Where the walls were demolished it lays a ring boulevard,
+extends the old gate roads as avenues, and fills new land with grid or radial perimeter blocks bent
+to rivers and coasts. Optionally it cuts Haussmann-style avenues (percées) through the old core.
+Before 1800 it can instead add a baroque new town (Neustadt). M3a also adds the **city planner**
+(`planCity`), which takes a final population, a target year and flags and splits the population
+across era layers (roadmap OQ-7), and the **post-1800 bridge rules**. Everything ships in
+`@burgwright/layers`, the M2 plugin package. M3b adds rail and industry on top.
+
+---
+
+## Section 2 — Behavioral Specification
+
+1. Given a city request (seed, final population up to 300 000, target year 1300–1930, flags and
+   water), `planCity` returns a `GenerateInput` whose layers are the base layer, the medieval town
+   and, when the year and population call for it, a planned layer. Generating it gives a
+   settlement valid under every M1, M2 and M3a invariant, byte-identical for identical input.
+2. The population is split across layers by a growth model: the medieval core keeps the share it
+   had when the extension began (never more than 80 000), and the planned layer carries the rest.
+   Shares meant for M3b layers (industry) go to the planned layer until M3b exists, and the planner
+   says so in its notes.
+3. Flags M3a accepts but does not yet build (`rail`, `industrial`, `canals`) are validated and
+   reported in the notes; they never silently vanish.
+4. From 1800 on, a walled town that gets a planned layer loses its town wall and gates. A ring
+   boulevard runs along the old wall line, its junctions sit where the gates were, and the gate
+   roads continue outward as avenues.
+5. Outside the ring, new streets follow a field that blends grids aligned to the river banks and
+   coast, grids aligned to the avenues and the ring, and (for radial cities) a radial pattern around
+   the old core. Streets form perimeter blocks of 4–6-storey apartment houses around courtyards,
+   with villas at the wealthy outer edge in later years.
+6. Medieval suburbs and shanties in the way of the extension are demolished. Landmarks of earlier
+   layers are never demolished, and neither are their lots.
+7. In large or capital cities after 1853, 1–3 straight avenues are cut through the medieval core
+   from ring junctions towards the market, demolishing ordinary lots and never a landmark.
+8. Between 1650 and 1800 a town may get a baroque new town beside it instead: walls stay, the new
+   town has its own regular grid, and a capital gets a palace with streets radiating from it. A flag
+   forces this.
+9. Planned-era crossings get a fresh bridge budget. The medieval crossing monopoly lapses, iron
+   bridges allow wider spans, and a grid street that meets a river with built land opposite gets
+   its own bridge. Old fords and ferries in the extension may be replaced by bridges.
+10. The extension has its own landmarks: squares at major junctions, parks, churches, schools,
+    market halls, a theatre, and an opera and barracks in big cities.
+11. A request above 300 000 people is refused with a message naming the stub that will lift the
+    limit. Nothing is silently capped.
+
+---
+
+## Section 3 — Functional Requirements
+
+### Planner
+- FR-01 [REQUIRED] — `planCity(req: CityRequest)` per §7.1, exported from `@burgwright/layers`.
+  `planSettlement` (C2) is unchanged and still serves the M2 presets.
+- FR-02 [REQUIRED] — The growth model (§7.2) decides which layers exist and their populations.
+- FR-03 [REQUIRED] — Planned-layer existence: from 1800, by the share rule of §7.2; from 1650 to
+  1799, a baroque layer with probability `BAROQUE_P` (§8.2) drawn from stream
+  `[seed, "planner", "baroque"]`; `planned: "force"` makes the probability 1.0 and `"none"` 0.
+- FR-04 [REQUIRED] — `rail`, `industrial`, `canals` are validated (§7.1) and listed in `notes`.
+  `industrial` already shifts the split (§7.2).
+
+### Planned layer (`planned.extension`, kind `planned`, layer id `planned`)
+- FR-10 [REQUIRED] — Extension area (§6.2): the land the planned layer may build on.
+- FR-11 [REQUIRED] — Ring and avenues (§6.3): wall and gate demolition, the ring boulevard, gate
+  junctions, approach roads re-emitted as avenues.
+- FR-12 [REQUIRED] — Street network from a tensor field (§6.4), connected to the ring and avenues
+  and so to the old street graph (INV-07).
+- FR-13 [REQUIRED] — Perimeter blocks and lots (§6.5); medieval suburb demolition (§6.2). Planned
+  residential lot count in base-lot equivalents within ±10% of the size-model target (§8.2).
+- FR-14 [REQUIRED] — Building derivation cases `perimeter` and `villa` in core `derive/` (§6.6).
+- FR-15 [REQUIRED] — Post-1800 crossings (§6.7).
+- FR-16 [REQUIRED] — Percées (§6.8).
+- FR-17 [REQUIRED] — Planned landmarks, wealth and districts (§6.9).
+- FR-18 [REQUIRED] — Baroque style (§6.10).
+- FR-19 [REQUIRED] — Every planned-layer edge, lot and landmark lies in the extension area, in a
+  percée corridor or its re-lotted margin, or (bridges) over water.
+
+### Invariants, presets, tools
+- FR-30 [REQUIRED] — Register INV-P1…P4 (§7.4), scoped mode per C1.
+- FR-31 [REQUIRED] — Presets of §7.3, generated by the CLI like M2's.
+- FR-32 [REQUIRED] — The debug SVG draws boulevards, avenues, parks, squares and demolished walls
+  (dashed, grey) and lists them in its legend. `npm run gallery -w @burgwright/layers -- --set m3a`
+  renders the §7.3 presets × 6 seeds into `spikes/M3a/gallery/`.
+- FR-33 [REQUIRED] — Authorized edits outside `packages/layers`: `packages/core/src/derive/` (FR-14),
+  `PROVENANCE.md`, `STUBS.md`, `DECISIONS.md`. Any other core change is reported (§14).
+
+---
+
+## Section 4 — Uncertainty Map
+
+| Area | What's unknown | Stub approach | Who resolves | When needed |
+|------|----------------|---------------|--------------|-------------|
+| Visual quality | Whether the extension reads as a believable 19th-century city (the #1 project risk) | Not a code path. Gallery (FR-32) reviewed at CP-M3a; tunables in `planned/tuning.ts`. | Alexey | CP-M3a |
+| Historical constants | Growth shares by year, storeys, households per lot, block sizes, bridge popMin after 1800, landmark thresholds | Named constants in `planned/tuning.ts`, each with its invariant and `[VERIFY]`; all are starting values for Alexey's review at CP-M3a, where the gallery and the measured numbers are shown | Alexey (setting), agents (plausibility) | CP-M3a |
+| Capital density (> 300k) | How a 1 000 000 capital stays inside time and memory (coarse block-only suburbs?) | `planCity` refuses P > `CITY_MAX_POPULATION` with `invalid-params` naming stub `capital-density` | Alexey + later amendment | After M3b |
+| Rail, industry, canals | Built by M3b | `planCity` validates and notes them; industry share folded into planned (`industry-share-folded` note) | M3b doc | M3b |
+| Bastion fortifications | Early-modern bastioned walls around a Neustadt | Not generated; a baroque Neustadt has no wall. Logged in §11. | Alexey | Can ship without |
+
+---
+
+## Section 5 — Constraints
+
+- **Performance:** targets in §13. Every proximity query uses `SpatialGrid` (C1). No quadratic loops
+  over lots, edges or streamline samples.
+- **Platform, determinism, legal:** as M2 (C1): browser-safe, no DOM or Node APIs in `src`,
+  detlint-clean, trig from `@burgwright/core/math`, stream paths name phase/attempt/entity,
+  iteration by id or cell index. Idea sources: MapGenerator (tensor fields and streamlines after
+  Chen et al. 2008; LGPL-3.0-only, **ideas only**, read from `.upstream/MapGenerator`), Chen et al.
+  2008 "Interactive Procedural Street Modeling". Header comments and `PROVENANCE.md` rows name them.
+- **Dependencies:** none new. Field, RK4 integration and streamline separation are written fresh in
+  `packages/layers/src/planned/`.
+- **Contract boundary:** M3a changes no M1 or M2 contract. It adds a new planner, a new strategy, a
+  new derivation case and new invariants. It never edits M2 strategy modules; shared helpers
+  (`packages/layers/src/shared/`) may be called, and a change to one is shared code (AGENTS.md: run
+  the 20-seed sweeps of the M2 presets that use it).
+
+---
+
+## Section 6 — Domain-Specific Requirements
+
+Domain: procedural geometry library (plugin layer).
+
+### 6.1 Layer stack and eras
+- Layer ids: `base`, `town` (M2 `organic.streets` or `organic.wards`), `planned`.
+- Eras (calendar years) set by `planCity` through `GenerateInput.era`: `town` {1100, `start`};
+  `planned` {`start`, `year`}. `start` = `RING_START` (1840) for ring style, clamped to ≤ `year`; for
+  baroque, `BAROQUE_START` (1700) clamped to ≤ `year`. Strategies read `ctx.layer.era.to` as "the
+  year" for all year-gated rules.
+- The planned strategy reads the town layer through `ctx.below` only. It never mutates lower
+  entities; it removes them through `demolish` and re-emits replacements in its own layer.
+
+### 6.2 Extension area and demolition
+1. **Old built area** `O`: union of non-demolished lower-layer core lots (zone core, plus the plaza
+   and landmark lots), closed by +8/−4 m (FR-38 method, C4). Suburb and shanty lots are not part of
+   `O`.
+2. **Ring line** (§6.3) and **target area** `A_t` = planned residential lot target × mean planned lot
+   area / `PLANNED_NET_SHARE` (0.55: streets, courtyards, squares).
+3. **Growth.** Grow outward from the ring line: candidate cells (grid `cellM` = 20 m) scored by
+   distance to the ring (−), distance to an approach avenue (−, weight 0.5), slope (> 10% excluded),
+   water (excluded, plus 3 m bank clearance), frame margin 100 m (excluded). Take cells in score
+   order (ties by cell index) until the area reaches `A_t`; then smooth (one closing of 40 m) and
+   drop components under 2 ha. Both banks of a river are allowed. The result is `E`, the extension
+   area, a set of polygons.
+4. **Demolition.** Every non-demolished lower lot that is not a landmark lot and overlaps `E`, a
+   ring or avenue corridor, or a percée corridor by > 1 m² is demolished (with reason
+   `planned-extension`, `ring`, or `percee`). Lower street edges inside `E` that, after lot
+   demolition, serve no kept lot or landmark are demolished unless removing them breaks INV-07 or
+   they are approach routes (re-emitted per §6.3). Landmark lots plus 5 m are holes in `E`.
+
+### 6.3 Ring boulevard and avenues
+- **Walled town** (a lower wall tagged `role=town`), ring style: demolish that wall and its gates
+  (reason `ring`). Citadel walls (`role=citadel`) stay. The ring centreline is the wall path offset
+  **outward** by `RING_WIDTH_M / 2` (`RING_WIDTH_M` = 40, class `boulevard`), simplified (RDP 2 m),
+  smoothed (2 Chaikin passes), and stopped 3 m short of water where the wall is open at the bank.
+  Edges carry tag `role=ring`.
+- **Unwalled town:** a ring (a "Gürtel") is laid only if the planned population ≥
+  `RING_OPEN_MIN_POPULATION` (20 000): the convex hull of `O` offset by 25 m, inward noise ≤ 4% of
+  its mean radius, same width and tag. Otherwise there is no ring and the extension starts at `O`'s
+  edge.
+- **Gate junctions.** For each demolished gate, a ring node within 20 m of the gate point; the old
+  street through the gate is cut at the ring: the inner part is re-emitted ending at that node, the
+  outer part follows §6.2 step 4.
+- **Avenues.** Each approach route (lower `highway`/approach `street` edges reaching the frame) is
+  demolished from the ring outward and re-emitted in the planned layer as class `avenue`
+  (`AVENUE_WIDTH_M` = 26) along the same path to the edge of `E`, then as `highway` along the same
+  path to the frame. Names are kept. Junctions are split where planned streets meet it.
+- **Connection.** Every planned edge's graph is connected to the lower graph through gate junctions,
+  avenue continuations or percée junctions. INV-07 must hold after the layer.
+- Ring and avenue corridors (centreline ± width/2) never overlap a landmark lot (+ 5 m). Where the
+  offset ring would, it bends outward locally (offset increased until clear, ≤ 60 m extra).
+
+### 6.4 Tensor-field street network
+- **Field.** A 2-D symmetric tensor field over `E` is a weighted sum of basis fields, each with
+  weight `exp(−d²/σ²)` from its source, `σ` = `FIELD_DECAY_M` (350):
+  - **grid** fields aligned to each water bank segment (sampled every 150 m) and to the coastline;
+  - **grid** fields aligned to each avenue (segments every 150 m) and to the ring (tangent);
+  - **radial** field centred on the main market, weight `radialWeight` (style `radial` 1.5,
+    `mixed` 0.6, `grid` 0);
+  - one global **grid** field at a random angle (stream `[seed, "planned", "field", "global"]`),
+    weight 0.2, so every point has a defined field.
+  Water, landmark lots and `O` are obstacles.
+- **Streamlines** (ideas from MapGenerator, written fresh): integrate major and minor eigenvector
+  directions by RK4, step 5 m. Seeds are taken first from the ring and avenue nodes, then from a
+  Poisson-disc set over `E` (stream `[…, "field", "seeds"]`), sorted by distance to the main market.
+  A streamline stops at an obstacle, at `E`'s boundary, at a degenerate point, after 4 km, or when it
+  comes within `dtest` of another streamline of the same family. Separation: major `dsep` 140 m
+  (class `avenue` if it reaches the ring at both ends, else `street` 18 m wide), minor `dsep` 75 m
+  (class `street` 14 m wide); `dtest` = 0.5 · `dsep`. Lookahead joining: a dangling end within 40 m
+  of another streamline is extended to it.
+- **Graph.** Simplify (RDP 1 m), planarize all planned streamlines with the ring and avenues, snap
+  nodes within 6 m, drop edges < 20 m that leave a dangling end, and remove components not connected
+  to the ring or an avenue. Junction angles under 25° are merged.
+- Style param `style: "grid" | "radial" | "mixed"`; `planCity` picks it (§7.1).
+
+### 6.5 Perimeter blocks and lots
+- Blocks are the faces of the planned street graph together with the kept lower edges, clipped to
+  `E` (and percée margins). Faces outside `E` are not blocks.
+- Lots: strips perpendicular to the frontage, width `PLANNED_LOT_W` U[12, 22] m (wealth-scaled,
+  §6.9), depth `PLANNED_LOT_D` U[16, 26] m; corners get one corner lot whose frontage is the longer
+  street. The remainder at the block centre becomes one `yard` lot (the courtyard), or, if it is
+  over 4 000 m², a second ring of lots on an inserted lane (the FR-32 lane rule, C4).
+- Lots carry tags `form=perimeter` (or `form=villa`, §6.9), `wealth`, and `storeys` (§8.2).
+- Pruning: if the planned residential count exceeds the target by > 10%, drop whole blocks from
+  `E`'s outer edge (by distance to the ring, ties by block id) and then unserved streets (an edge touched by
+  no kept lot with buildings and carrying no landmark is removed, dead ends first, unless INV-07
+  needs it). If it falls short by > 10%, grow `E` by 10% and re-run §6.4 (at most 3 attempts,
+  §9b).
+
+### 6.6 Building derivation (core `derive/`)
+Two new cases, dispatched on the lot tag `form` before the C6 cases; lots without `form` are
+unchanged (all M2 output hashes stay identical).
+- **`perimeter`**: a front range on the full lot width, depth U[12, 16] m, storeys from
+  `lot.storeys`. Lots ≥ 16 m wide get one rear side wing (party-wall side, 6–8 m wide, to 70% of the
+  remaining depth). A corner lot gets an L along both frontages.
+- **`villa`**: a detached house of 120–300 m² set back 5–10 m, centred, 2–3 storeys, plus an
+  optional coach house at the rear.
+- C6 properties hold (inside the lot, no overlap, ≥ 12 m², quantized).
+
+### 6.7 Post-1800 crossings
+Applies to layers whose era starts ≥ 1800. It uses C3's machinery with these changes; everything
+else in C3 holds.
+- **Budget** = planned population / 3 000 points, fresh; points spent by lower layers don't count.
+- **Monopoly** factor is 1 for every class. C3 rules (a)'s 1 000 m through-spacing and (d) lapse.
+- **popMin** after 1800 (total city population): small 0, medium 1 000, large 3 000, great 15 000;
+  great no longer needs a capital. [VERIFY]
+- **Spacing** ≥ max(150, 2w) m from every bridge, lower-layer bridges included.
+- **Material** tag: `iron` if `w` ≥ 40 m and the year ≥ 1820, else `stone`.
+- **Grid demand** (`demand=grid`): a planned avenue, boulevard or major `street` that reaches a bank
+  where the line continued across the water meets, within 60 m of it and 150 m of the far bank,
+  planned lots or a planned street. Grid demands are served after C3's demand kinds, by descending
+  served population / cost. An unserved grid demand gets no fallback; the street ends at the bank.
+- **Upgrade.** A lower-layer ford, ferry or pontoon whose site lies in `E` or on an avenue is a
+  demand again. If it gets a bridge, the planned layer demolishes the old crossing edge and its
+  `landing` nodes' dangling stubs (reason `bridge-upgrade`), and emits a bridge on the same site
+  with tag `replaces=<old edge id>` and the old `demand` tag.
+- Navigation (C3) is unchanged.
+
+### 6.8 Percées
+- Param `percees: number` (0–3). `planCity` sets it: year < 1853 → 0; else capital 2, P ≥ 150 000
+  → 1, otherwise 0; `req.percees` overrides.
+- Candidates: straight lines from each ring gate junction to the main market (the plaza edge) or to
+  the principal worship landmark. A candidate is rejected if its corridor (`PERCEE_WIDTH_M` = 24) plus
+  5 m touches a landmark lot or a citadel wall, crosses water without a bridgeable site, or bends
+  more than 15° (one bend allowed). Score: fewer demolished lots per 100 m, then shorter (ties by
+  gate id). Take the best `percees` candidates whose corridors are ≥ 200 m apart.
+- A percée is class `avenue`, tag `role=percee`. It demolishes the lower lots and street edges its
+  corridor overlaps. Each cut lower street is re-emitted as two parts ending at new junctions on the
+  percée; fragments < 20 m are dropped.
+- **Margins.** The remainder of each demolished lot outside the corridor becomes a new planned lot
+  fronting the percée if it is ≥ 120 m² and ≥ 10 m deep (tags `form=perimeter`, storeys 5–6, wealth
+  ≥ 0.7), otherwise an `open` lot. Margin lots count toward the planned target.
+- A percée with no admissible candidate is skipped and logged at INFO.
+
+### 6.9 Planned landmarks, wealth, districts
+- **Wealth** per lot frontage midpoint: ring 0.85, percée 0.8, avenue 0.65, square or park
+  frontage +0.1, other streets `0.55 − 0.35 · d/D` (d distance to the ring, D the max over `E`),
+  waterfront +0.05, noise ±0.05 (stream `[seed, "planned", "wealth", lotId]`), clamped, quantized to
+  0.01. Lot width scales `lerp(12, 22, wealth)`.
+- **Storeys:** year < 1850: 3–4; 1850–1890: 4–5; ≥ 1890: 5–6; ring and percée lots +1 (cap 7).
+  Wealth ≥ 0.7 and d/D > 0.6 and year ≥ 1860 → `form=villa` instead (≤ 15% of planned lots).
+- **Landmarks** (each on its own lot with a footprint, like C7's civic rules; names from
+  `plannedProfile(culture)`, §7.5; a rule with no free site is skipped and logged at INFO):
+
+  | type | lot use | count | site | year ≥ |
+  |---|---|---|---|---|
+  | `square` | open | every junction of ≥ 5 arms or ring×avenue, ≤ 1 per 400 m | the junction | — |
+  | `park` | open (tag `park=1`) | 1 per 50 000 planned P, ≥ 1 if P_planned ≥ 15 000; 2–8 ha | whole block(s) near the ring | — |
+  | `church` | religious | 1 per 15 000 planned P | block facing a square or avenue | — |
+  | `school` | civic | 1 per 8 000 planned P | any planned block | 1870 |
+  | `market-hall` | commercial | 1 per 60 000 planned P | avenue frontage | 1860 |
+  | `theatre` | civic | 1 if total P ≥ 50 000 | ring frontage | — |
+  | `opera` | civic | 1 if capital or total P ≥ 200 000 | ring frontage, facing a square | 1850 |
+  | `barracks` | civic | 1 if capital or total P ≥ 100 000 | outer edge of `E` | — |
+  | `palace` | civic | baroque capital only (§6.10) | fan centre | — |
+- **Districts** per the FR-38 method (C4) over planned lots, `use` `extension` (perimeter),
+  `villas`, `park`; `District.wealth` = mean lot wealth.
+
+### 6.10 Baroque style (1650–1799)
+- Walls and gates stay. The Neustadt sits outside the wall on the side with the most flat dry land
+  within 1.5 × R_core of the market (ties by angle), attached to the nearest gate road.
+- `E` grows from that gate road only (§6.2 step 3 with the ring replaced by the gate road), to the
+  planned target.
+- Field: one global grid aligned to the gate road, weight 1, no radial field, so streets are
+  straight and regular. For a capital, a `palace` lot (1.5–3 ha) at the far end of the Neustadt with
+  3 or 5 avenues radiating from its forecourt across the grid (a Karlsruhe-style fan, rays spread
+  over 60–120°), class `avenue`.
+- Storeys 2–3; no villas; no percées; crossings follow C3 unchanged (the era starts before 1800).
+- Landmarks: `church` per the table, `square` at the fan centre and the gate, `palace` for capitals.
+
+---
+
+## Section 7 — Interface Contracts
+
+**Owned contracts**
+
+| ID | Contract | Section | Consumed by |
+|----|----------|---------|-------------|
+| O1 | `CityRequest` / `planCity` | §7.1 | M3b, M4 (FMG import), M5 |
+| O2 | Growth model (population split) | §7.2 | M3b |
+| O3 | Preset catalogue (M3a part) | §7.3 | M3b, M4 |
+| O4 | M3a invariants | §7.4 | M3b |
+| O5 | Planned-layer conventions (ids, tags, `plannedProfile`) | §7.5, §8.1 | M3b (station siting reads the ring), M4 (styles) |
+| O6 | Post-1800 crossing rules | §6.7 | M3b (rail and canal crossings) |
+
+### 7.1 Planner
+```ts
+interface CityRequest extends Omit<SettlementRequest, "population" | "era"> {
+  population: number;                 // 1..CITY_MAX_POPULATION (300 000)
+  year: number;                       // 1300..1930, integer
+  planned?: "auto" | "force" | "none";   // default auto
+  style?: "auto" | "grid" | "radial" | "mixed";   // default auto
+  percees?: number;                   // 0..3; default per §6.8
+  port?: boolean;                     // as SettlementRequest
+  industrial?: boolean;               // default false; shifts the split (§7.2)
+  rail?: false | { from: number[] };  // CityParams dir units (as roads[].dir); 1..4 dirs ≥ 30° apart; M3b builds it
+  canals?: boolean;                   // M3b builds them
+}
+function planCity(req: CityRequest): PlanResult;   // PlanResult as in C2
+```
+- `strategy` must be `auto`, `streets` or `wards` (no villages: a city request below
+  `VILLAGE_MAX_POPULATION` is refused with a pointer to `planSettlement`).
+- `style: auto` → stream `[seed, "planner", "style"]`: capital → radial 0.5 / mixed 0.3 / grid 0.2;
+  otherwise grid 0.5 / mixed 0.35 / radial 0.15.
+- Output: preset `planned-city` (§7.3) or, with no planned layer, the preset `planSettlement` would
+  choose; params for `base` (WaterSpec), `town` (built from the request exactly as `planSettlement`
+  would for the core population), `planned` (§7.5); `era` per §6.1; frame side
+  `clamp(round100(2.5 × builtDiameter_total + 400), 600, 24 000)` with the built diameter from the
+  sum of both layers' built-area estimates.
+- `notes`: one line per recorded-only flag (`rail recorded for M3b`, `industrial recorded for M3b`,
+  `canals recorded for M3b`), `industry-share-folded` when §7.2's industry share > 0, the shares
+  chosen, and the baroque roll.
+- Refusals (`invalid-params`, naming the JSON path): population or year out of range; P > 300 000
+  (message names stub `capital-density`); `planned: "none"` with core share > 80 000;
+  `rail.from` out of range or < 30° apart; percées outside 0..3; plus every `planSettlement` refusal
+  that applies to the core request.
+
+### 7.2 Growth model
+Inputs P, year y, flags. All constants [VERIFY] in `planned/tuning.ts`.
+1. `coreShare(y)`: y < 1800 → 1.0; linear between 1800 → 0.9, 1850 → 0.55, 1880 → 0.35, 1900 →
+   0.25, 1930 → 0.2. Capital −0.05, `industrial` −0.05 (floor 0.12).
+2. `P_core = min(round(P · coreShare), ORGANIC_MAX_POPULATION)`; `R = P − P_core`.
+3. **Baroque** (1650 ≤ y < 1800, roll succeeded or `force`): `P_core = round(0.8 P)` capped as
+   above, planned share = the rest.
+4. **Planned exists** (y ≥ 1800) when `R ≥ PLANNED_MIN_POPULATION` (3 000) or `planned: "force"`
+   (then `R ≥ round(0.2 P)`, taken from the core). Otherwise `R` is added back to the core (refused
+   if that exceeds 80 000) and there is no planned layer.
+5. `industryShare(y)` of R: y < 1850 → 0; else `industrial` 0.35, `port` 0.2, else 0.1. In M3a,
+   `P_planned = R` (industry share folded, noted). M3b moves `round(R · industryShare)` to its layer.
+6. Invariants: `P_core + P_planned = P`; `P_core ≤ 80 000`; `P_core` non-increasing in y for fixed
+   P and flags (y ≥ 1800).
+
+### 7.3 Presets (M3a)
+| id | layers | frame | params |
+|---|---|---|---|
+| `planned-city` | base, town (`organic.streets`), planned | from planner | generic; `planCity` fills every param |
+| `ring-city` | base (one river), town (P 40 000, walls wall, citadel), planned (P 60 000, grid) | 10 000 m | year 1880 |
+| `haussmann-city` | base (river), town (P 70 000, walls wall), planned (P 180 000, radial, percées 2), capital | 16 000 m | year 1900 |
+| `grid-port` | base (coast, harbour), town (P 30 000, port, walls wall), planned (P 90 000, grid) | 12 000 m | year 1890 |
+| `open-town-1900` | base (river), town (P 6 000, walls none), planned (P 19 000, mixed) | 6 000 m | year 1900 |
+| `baroque-residenz` | base, town (P 20 000, walls wall), planned (baroque, P 8 000), capital | 6 000 m | year 1760 |
+
+The fixed presets are equivalent to `planCity` with the stated values; a test asserts that.
+
+### 7.4 M3a invariants
+| id | rule |
+|---|---|
+| INV-P1 | No landmark of a lower layer, nor its lot, is demolished by a higher layer. |
+| INV-P2 | If a higher layer demolished a wall tagged `role=town` and lays a ring, some edges tagged `role=ring` lie within `RING_WIDTH_M/2 + 25` m of that wall's path along ≥ 80% of its length (parts within 30 m of water excluded). |
+| INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
+| INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
+
+Scoped mode per C1.
+
+### 7.5 Planned-layer params and profile
+```ts
+interface PlannedParams {
+  population: number;                 // ≥ 1
+  style: "grid" | "radial" | "mixed" | "baroque";
+  percees: number;                    // 0..3
+  capital: boolean; port: boolean;
+  culture: string;                    // must have a plannedProfile
+  townPopulation: number;             // total city P, for landmark thresholds
+}
+interface PlannedProfile {
+  id: string;                          // = culture id
+  names: Record<"square" | "park" | "school" | "market-hall" | "theatre" | "opera" | "barracks" | "palace", string[]>;
+  ring: string[]; avenue: string[];    // street names, used in order, then unnamed
+}
+function plannedProfile(culture: string): PlannedProfile | undefined;
+```
+`western-european`: ring "The Ring", "Boulevard", "Promenade"; avenues "King's Avenue", "Victoria
+Avenue", "Park Avenue", "Queen's Avenue"; squares "<X> Square";
+churches take names from C7's `worship.minor` list. Unknown culture → `invalid-params`.
+
+---
+
+## Section 8 — Data Model
+
+No schema change. Conventions on top of C1 and C8:
+
+### 8.1 Conventions
+- Layer id `planned`, kind `planned`, strategy `planned.extension` v1.
+- Tags: street edges `role=ring|percee`, `demand=grid` (plus C3's), `material=iron|stone`,
+  `replaces=<id>`; lots `form=perimeter|villa`, `wealth`, `park=1`; demolition reasons
+  `planned-extension`, `ring`, `percee`, `bridge-upgrade`.
+- Landmark types added: `square`, `park`, `school`, `market-hall`, `theatre`, `opera`, `barracks`,
+  `palace` (plus `church`). District `use`: `extension`, `villas`, `park`.
+
+### 8.2 Planned size model (`planned/size.ts`, constants in `planned/tuning.ts`, all [VERIFY])
+| Quantity | Rule | Invariant |
+|---|---|---|
+| households | P_planned / 4.3 | 1900 household ~4–4.5 |
+| households per lot | storeys × `DWELLINGS_PER_FLOOR` (2 at 15 m width, ∝ width) | a 5-storey tenement holds ~8–14 households |
+| residential lots | households / households-per-lot at mean width and storeys, in base-lot equivalents (15 m) | gross density of the extension 250–500 people/ha |
+| villas | ≤ 15% of lots, 1 household each, counted outside the equivalence | villas are a minority |
+| `CITY_MAX_POPULATION` | 300 000 | §13 time target |
+| `PLANNED_MIN_POPULATION` | 3 000 | smaller towns grow organically |
+| `BAROQUE_P` | capital 0.5; P ≥ 20 000 0.15; else 0 | Neustädte were a princely/large-town affair |
+| `RING_START`, `BAROQUE_START` | 1840, 1700 | wall demolitions 1840s–1870s |
+
+---
+
+## Section 9 — Robustness Specification
+
+### 9a — Logging
+As M2 (C1/M2 convention): through `ctx.log` only. INFO per strategy completion with counts,
+`lots_target` vs `lots_actual`, demolitions by reason, bridges by demand kind; INFO for skipped
+landmarks and percées; WARNING per retry attempt; DEBUG per phase. `planCity` returns notes, it
+doesn't log.
+
+### 9b — Retries
+Deterministic attempts only (`withAttempts`, max 3 for the §6.5 area re-grow, 8 for feature placement)
+[OVERRIDE IF NEEDED], attempt index in the stream path, then a refusal naming the feature.
+
+### 9c — Polite Pauses
+Not applicable — no network.
+
+### 9d — Web Safety
+Not applicable to a library. `CityRequest` and `PlannedParams` are untrusted input: validated with
+bounded sizes and ranges, never evaluated.
+
+### 9e — Graceful Shutdown
+Strategies check `ctx.signal` between phases and inside the streamline, growth and lot loops; Ctrl+C
+on a 300k generate ends within 1 s [OVERRIDE IF NEEDED]. Gallery script as M2 (stop after the
+current file, exit 130).
+
+---
+
+## Section 10 — Build Instructions
+
+Cards are executed in order by fresh agents, one card per agent. Each card ends with a commit
+`M3a: <title>` (named paths only, never `-a`) and a ≤15-line entry in `docs/design/M3a-progress.md`.
+Every card that touches `packages/*/src` runs `npm run detlint` before committing. Budget your
+turns: commit before any long test batch. The robustness layer (`withAttempts`, logging) and the
+package exist from M2; no scaffold card.
+
+**Step 1 — Add CityRequest validation and stubs.**  model: sonnet · parallel-ok: no · depends: —
+Goal: `planCity` validates every §7.1 field and refuses out-of-range input; the §4 stubs exist.
+Read: §7.1, §4, C2
+Files: packages/layers/src/planner/city.ts, packages/layers/src/planned/tuning.ts, packages/layers/src/index.ts, packages/layers/test/city-plan.test.ts, STUBS.md
+Do:
+- Types and validation per §7.1; refusals name the JSON path; P > 300 000 names `capital-density`.
+- `planned/tuning.ts` with every §8.2 and §6 constant, each with its invariant comment and [VERIFY].
+- STUBS.md rows for §4 "Capital density" and "Rail, industry, canals".
+- `planCity` returns `{ok:false}` with reason `not-implemented: growth model (Step 2)` for valid input.
+Done-check: `node --test packages/layers/test/city-plan.test.ts` passes, with one refusal test per
+  §7.1 refusal kind (asserted by message).
+Out of scope: the growth split (Step 2).
+
+**Step 2 — Split population across era layers.**  model: sonnet · parallel-ok: no · depends: Step 1
+Goal: `planCity` returns a `GenerateInput` with the §7.2 split, eras (§6.1), style, percées and notes.
+Read: §7.1, §7.2, §6.1, C2
+Files: packages/layers/src/planner/city.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/presets.ts, packages/layers/test/city-plan.test.ts
+Do:
+- Implement §7.2 as a pure function and `planCity` per §7.1, reusing `planSettlement`'s internals for
+  the `town` params (call it with the core population; do not change it).
+- Register strategy `planned.extension` (§7.5 ParamSpec) whose `generate` refuses
+  `not implemented (Step 4)`, and the `planned-city` preset.
+- Tests: §7.2 invariants over a grid of P × y × flags; baroque roll frequency over 200 seeds; force
+  and none; every recorded-only flag appears in notes.
+Done-check: `node --test packages/layers/test/city-plan.test.ts` passes and asserts at least one case
+  each of: no planned layer, ring, baroque, folded industry share.
+Out of scope: any geometry.
+
+**Step 3 — Compute the planned size model and extension area.**  model: sonnet · parallel-ok: no · depends: Step 2
+Goal: given a lower model and params, the strategy computes lot targets (§8.2) and the area `E` (§6.2 steps 1–3).
+Read: §6.2, §8.2, C4
+Files: packages/layers/src/planned/size.ts, packages/layers/src/planned/area.ts, packages/layers/test/planned-area.test.ts
+Do:
+- Size model per §8.2. Area growth per §6.2, using a temporary straight ring line (offset of `O` by
+  20 m) until Step 4 lands; take the ring line as a function argument.
+- Tests over the `ring-city` and `open-town-1900` lower layers (generate the M2 part only): `E`
+  avoids water, slope > 10%, landmark lots; its area is within ±15% of `A_t`.
+Done-check: `node --test packages/layers/test/planned-area.test.ts` passes over 5 seeds, asserting
+  both banks are used in at least one river seed.
+Out of scope: streets and demolition.
+
+**Step 4 — Lay the ring boulevard and avenues.**  model: opus · parallel-ok: no · depends: Step 3
+Goal: `ring-city` and `open-town-1900` generate with a ring, gate junctions and avenues, valid under all invariants.
+Read: §6.3, §6.2 step 4, §7.4, C1
+Files: packages/layers/src/planned/ring.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/invariants.ts, packages/layers/src/presets.ts, packages/layers/test/planned-ring.test.ts
+Do:
+- Implement §6.3 and §6.2 step 4 for ring and avenue corridors; the strategy emits only these edges
+  plus demolitions (no lots yet).
+- Register INV-P1…P4 (§7.4) and the `ring-city` and `open-town-1900` presets.
+- Feed the real ring line to the area function.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-ring.test.ts` passes
+  with zero violations, asserting per seed that a ring exists, every demolished gate has a junction,
+  and at least one avenue exists.
+Out of scope: grid streets (Steps 5–6).
+
+**Step 5 — Trace tensor-field streamlines.**  model: opus · parallel-ok: yes · depends: Step 2
+Goal: a pure geometry module turns basis fields, obstacles and a region into separated major/minor streamlines.
+Read: §6.4, §5
+Files: packages/layers/src/planned/field.ts, packages/layers/src/planned/streamlines.ts, packages/layers/test/streamlines.test.ts, PROVENANCE.md
+Do:
+- Basis fields (grid, radial), weighted sum, eigenvectors, RK4, seeding, `dsep`/`dtest` via
+  `SpatialGrid`, lookahead joining, all per §6.4. No model types: inputs are polygons and segments.
+- PROVENANCE row and header comments (MapGenerator ideas, Chen et al. 2008).
+- Tests: a pure grid field gives parallel lines with spacing within ±20% of `dsep`; a radial field
+  gives rings and spokes; streamlines never cross obstacles; deterministic output.
+Done-check: `node --test packages/layers/test/streamlines.test.ts` passes, and the test asserts both
+  families are non-empty for each field kind.
+Out of scope: building a street graph from them (Step 6).
+
+**Step 6 — Build the planned street network.**  model: opus · parallel-ok: no · depends: Steps 4, 5
+Goal: the planned layer emits a connected street graph over `E` following the §6.4 field.
+Read: §6.4, §6.3 (Connection), §7.4
+Files: packages/layers/src/planned/network.ts, packages/layers/src/planned/strategy.ts, packages/layers/test/planned-network.test.ts
+Do:
+- Assemble the field from water banks, coast, ring, avenues, market (§6.4) and run Step 5's tracer.
+- Graph clean-up per §6.4 "Graph"; connect to ring and avenues; INV-07 holds.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-network.test.ts`
+  passes with zero violations over `ring-city` and `open-town-1900`, asserting ≥ 20 planned street
+  edges per seed and a radial-style seed whose edge bearings differ from the grid seed's.
+Out of scope: lots and bridges.
+
+**Step 7 — Fill perimeter blocks with lots.**  model: sonnet · parallel-ok: no · depends: Step 6
+Goal: planned blocks hold perimeter lots and courtyards, the lot count meets §8.2 ±10%, suburbs in the way are demolished.
+Read: §6.5, §6.2 step 4, §8.2, C4
+Files: packages/layers/src/planned/lots.ts, packages/layers/src/planned/strategy.ts, packages/layers/test/planned-lots.test.ts
+Do:
+- Blocks, lots, corner lots, courtyard `yard` lots and the lane rule per §6.5; tags per §8.1
+  (wealth and storeys provisional: 0.5 and 5 until Step 11).
+- Lot demolition and unserved lower-street demolition per §6.2 step 4; pruning and re-grow per §6.5.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-lots.test.ts` passes
+  with zero violations, asserting the ±10% band and ≥ 1 demolished suburb lot over the seeds.
+Out of scope: buildings (Step 8), wealth (Step 11).
+
+**Step 8 — Derive perimeter and villa buildings.**  model: sonnet · parallel-ok: yes · depends: Step 2
+Goal: lots tagged `form=perimeter|villa` get §6.6 buildings; untagged lots are byte-identical to before.
+Read: §6.6, C6
+Files: packages/core/src/derive/*.ts, packages/core/test/derive-planned.test.ts
+Do:
+- Add both cases before the C6 dispatch; storeys from `lot.storeys`.
+- Tests on synthetic lots (narrow, wide, corner, villa) for the C6 properties.
+- Confirm one M2 preset per strategy keeps its output hash (5 seeds).
+Done-check: `node --test packages/core/test/derive-planned.test.ts` passes, and the hash test over
+  `town`, `ward-town`, `village` reports no change.
+Out of scope: wealth-dependent choice of form (Step 11).
+
+**Step 9 — Apply post-1800 crossing rules.**  model: sonnet · parallel-ok: no · depends: Step 7
+Goal: the planned layer bridges per §6.7, including grid demands and upgrades of old fords and ferries.
+Read: §6.7, C3
+Files: packages/layers/src/planned/crossings.ts, packages/layers/src/planned/strategy.ts, packages/layers/test/planned-bridges.test.ts
+Do:
+- Reuse C3's site and class machinery from `shared/crossings.ts` through its exports; if a needed
+  helper is not exported, export it without changing behaviour (shared code: run the 20-seed
+  `river-town` and `city` sweeps).
+- Budget, monopoly, popMin, spacing, material, grid demands, upgrades per §6.7.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-bridges.test.ts`
+  passes with zero violations, asserting ≥ 1 `demand=grid` bridge over the seeds, ≥ 1 upgrade on a
+  fixture whose medieval layer has a ferry, and that spacing and budget hold.
+Out of scope: percées.
+
+**Step 10 — Cut percées through the old core.**  model: opus · parallel-ok: no · depends: Step 7
+Goal: `haussmann-city` gets its percées per §6.8 with margins re-lotted, and no landmark touched.
+Read: §6.8, §7.4, C4
+Files: packages/layers/src/planned/percees.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/presets.ts, packages/layers/test/percees.test.ts
+Do:
+- Candidates, scoring, corridor demolition, street re-emission and margins per §6.8.
+- Register `haussmann-city` (§7.3).
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.test.ts` passes with
+  zero violations, asserting each seed has ≥ 1 `role=percee` edge and ≥ 1 margin lot, and INV-P1.
+Out of scope: landmarks in the extension.
+
+**Step 11 — Place planned landmarks, wealth and districts.**  model: sonnet · parallel-ok: no · depends: Steps 8, 9
+Goal: planned lots carry §6.9 wealth, storeys and form; landmarks and districts appear per §6.9.
+Read: §6.9, §7.5, C7
+Files: packages/layers/src/planned/townscape.ts, packages/layers/src/planned/profile.ts, packages/layers/src/planned/strategy.ts, packages/layers/test/planned-townscape.test.ts
+Do:
+- Wealth, storeys, villas; `plannedProfile` registry with `western-european`.
+- Landmark rules in table order; districts.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-townscape.test.ts`
+  passes, asserting on `ring-city`: ≥ 1 square, park, church, theatre; mean ring-lot wealth exceeds
+  outer-lot wealth by ≥ 0.2; ≥ 1 villa when year ≥ 1860.
+Out of scope: baroque.
+
+**Step 12 — Generate baroque new towns.**  model: sonnet · parallel-ok: no · depends: Step 11
+Goal: `baroque-residenz` yields a walled town with an adjacent regular Neustadt and a palace fan.
+Read: §6.10, §6.2
+Files: packages/layers/src/planned/baroque.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/presets.ts, packages/layers/test/baroque.test.ts
+Do:
+- §6.10; register `baroque-residenz`.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/baroque.test.ts` passes with
+  zero violations, asserting walls kept, a `palace` landmark, 3 or 5 fan avenues, no ring edge.
+Out of scope: bastions.
+
+**Step 13 — Register presets, gallery and measure.**  model: sonnet · parallel-ok: no · depends: Step 12
+Goal: every §7.3 preset sweeps clean, the gallery exists, and §13's performance is measured.
+Read: §7.3, §13, FR-32
+Files: packages/layers/src/presets.ts, packages/layers/scripts/*.ts, packages/layers/test/m3a-sweep.test.ts, spikes/M3a/gallery/index.html
+Do:
+- Register `grid-port`; preset ≡ `planCity` test (§7.3).
+- Debug SVG and legend per FR-32; gallery set `m3a`.
+- Measure `planCity({P: 300000, year: 1900, capital})` and `ring-city` (median of 3) and peak RSS;
+  write the numbers into the progress entry.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/m3a-sweep.test.ts` (one
+  blocking run, timeout 2 h) reports zero violations for every §7.3 preset, and the gallery index
+  lists 6 presets × 6 seeds.
+Out of scope: fixing visual issues (they become cards after CP-M3a).
+
+**CP-M3a — Gallery review.** After Step 13. The orchestrator puts `spikes/M3a/gallery/index.html`,
+the performance numbers and the agents' open questions to Alexey. Nothing after this line starts
+until he answers; his feedback becomes an amendment and fix cards.
+
+---
+
+## Section 11 — Extensibility Notes
+
+- Later: roadmap step 10 + W1 — rail and stations (M3b); step 11 — industry and docks (M3b), which
+  takes the industry share (§7.2 step 5) and builds canals.
+- `planCity` is the entry M4's FMG import will call once CityParams carries a year; until then
+  `planSettlement` stays the CityParams path.
+- More styles (Cerdà chamfered blocks, garden-city suburbs after 1900) are new `style` values with
+  their own basis-field mix; the field module takes any weighted basis list.
+- Capital density above 300 000 (stub `capital-density`): likely block-level detail (no lots) in
+  far suburbs; needs an amendment.
+- Bastion fortifications around baroque new towns: not modelled (§4).
+- Other cultures add a `plannedProfile`; the module dispatches on culture id.
+
+---
+
+## Section 12 — Stack
+
+Tier: low-bloat — same stack as M1/M2, no overrides (Alexey, 2026-11-24). TypeScript (strict,
+erasable, ESM) in `packages/layers` and `packages/core/src/derive`, Node ≥ 22.18, `node:test`. The
+only runtime dependency remains `polygon-clipping@0.15.7`, through `geom2/boolean.ts`.
+
+---
+
+## Section 13 — Success Criteria
+
+**Concrete**
+- `npm run check` passes on Node 22.23.5 and 26.
+- Every §7.3 preset × seeds s0…s19: zero violations, with per-preset kind assertions (ring,
+  avenues, perimeter lots, bridges or a logged reason, landmarks).
+- Same input → identical output hash on Node 22 and 26 (one seed per preset).
+- M2 presets' output hashes are unchanged by M3a (5 seeds each).
+- `planCity` refuses every out-of-range field and P > 300 000, naming the stub.
+- Planned residential lots within ±10% of target for every sweep run; gross density of `E` between
+  250 and 500 people/ha (median over the sweep).
+
+**Performance** (median of 3, dev machine i3-4370, Node 26) [OVERRIDE IF NEEDED]
+- `planCity` P 300 000, year 1900, capital: generate ≤ 120 s, peak RSS < 2.5 GB.
+- `ring-city` (P 100 000): ≤ 60 s.
+- Ctrl+C during the 300k generate exits within 1 s.
+
+**Behavioural**
+- Alexey accepts the CP-M3a gallery as recognisably 19th-century cities: a ring on the old wall,
+  avenues continuing the gate roads, grids following the river, radial Paris-like and baroque
+  Residenz variants.
+- No test passes vacuously: each asserts the entity kinds it exercised.
+
+---
+
+## Section 14 — Fallback Policy
+
+When this document does not address a situation, the building agent must:
+1. Choose the most conservative behaviour consistent with the stated goals.
+2. Add a `// ASSUMPTION:` comment explaining the decision.
+3. Log it in `DECISIONS.md`: `` `[DATE] [M3a] DECISION: … ALTERNATIVE: … REASON: …` ``
+4. Not halt for reversible decisions (tuning constants, algorithm details within a §6 step, module
+   layout).
+5. Halt and report to the orchestrator if an M1 or M2 contract (Section 0) would have to change, a
+   §7 signature here would have to change, a new runtime dependency is needed, or a requested
+   feature cannot be guaranteed by the §6 approach.
+6. For robustness decisions apply the more defensive choice and flag it [OVERRIDE IF NEEDED].
+
+---
+
+## Section 15 — Web Access Policy
+
+**Search when:** checking a historical value marked [VERIFY] (tenement storeys, block sizes, wall
+demolition dates, iron bridge spans; cite it in the `tuning.ts` comment), or the published
+description of Chen et al. 2008 tensor-field street modelling.
+
+**Do not search when:** implementing behaviour this document specifies; looking for code to copy
+(algorithms only; never paste or translate MapGenerator code); choosing architecture.
+
+**Decision test:** "Is there something specific I need that isn't in this document and that my
+training probably doesn't have accurately?" If yes, search once. If no, don't.
