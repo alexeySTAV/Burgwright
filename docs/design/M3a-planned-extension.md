@@ -1009,7 +1009,7 @@ Done-check: `node --test packages/layers/test/planned-area.test.ts` passes over 
   both banks are used in at least one river seed.
 Out of scope: streets and demolition.
 
-**Step 4 — Lay the ring boulevard and avenues.**  model: opus · parallel-ok: no · depends: Step 3
+**Step 4 — Lay the ring boulevard and avenues.**  model: sonnet · parallel-ok: no · depends: Step 3
 Goal: `ring-city` and `open-town-1900` generate with a ring, gate junctions and avenues, valid under all invariants.
 Read: §6.3, §6.2 step 4, §7.4, C1
 Files: packages/layers/src/planned/ring.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/invariants.ts, packages/layers/src/presets.ts, packages/layers/test/planned-ring.test.ts
