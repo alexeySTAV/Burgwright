@@ -1057,6 +1057,9 @@ Do:
 - Blocks, lots, corner lots, courtyard `yard` lots and the lane rule per §6.5; tags per §8.1
   (wealth and storeys provisional: 0.5 and 5 until Step 11).
 - Lot demolition and unserved lower-street demolition per §6.2 step 4; pruning and re-grow per §6.5.
+- A kept lower street edge that a planned edge crosses is re-emitted split at a new junction there
+  (same mechanism as §6.3 "Gate junctions"), so blocks are faces of a planar graph. (Step 6 left
+  such crossings without junctions.)
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-lots.test.ts` passes
   with zero violations, asserting the ±10% band and ≥ 1 demolished suburb lot over the seeds.
 Out of scope: buildings (Step 8), wealth (Step 11).
