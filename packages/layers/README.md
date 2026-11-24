@@ -197,7 +197,7 @@ non-approach street edge that no kept building lot touches (carriageway; open, y
 count) and no special site stands on is pruned, dead ends first and repeatedly. An edge whose removal would
 disconnect nodes that were connected to the market stays (INV-07, logged), unless it is a house-less link to a
 dead-end stub of at most `STUB_EDGES` (2) edges: both go, within a stub budget of
-min(`STUB_LOT_SHARE` (3%) of lots, lots above `STUB_FLOOR` (0.93) · the size target), so the ±10% lot band holds. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
+min(`STUB_LOT_SHARE` (3%) of lots, lots above `STUB_FLOOR` (0.93) · the size target), so the ±10% lot band holds. A link still house-less after that gets **infill lots** (`shared/infill.ts`): strips on both sides at the zone's lot dimensions (a last gap takes one narrower lot; a strip that hits a street or block edge is retried shallower, down to 10 m), skipping water plus a 3 m bank, the plaza, walls, special sites, other streets and existing lots, and stopping at +10% of the size target; a strip outside every block becomes a block of its own. Infill lots carry `wealth` from the wealth model and derived buildings, and are cut after re-plotting (at the zone's width, not wealth width). Edges where nothing fits stay logged exceptions. A non-approach bridge (an extra bridge, or a wards bridge) is kept only if
 each bridgehead has a kept lot within `BRIDGE_LOT_REACH` (120 m, in `tuning.ts`); a bridge whose
 removal would cut off a district goes with it, unless that district holds an approach route, a
 special site or another bridge. Approach routes, fords and ferries are exempt. The served checks run

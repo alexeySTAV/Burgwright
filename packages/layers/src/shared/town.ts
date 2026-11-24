@@ -33,6 +33,7 @@ import type { LotDims, LotOut } from "./lots.ts";
 import type { Obstacles } from "./obstacles.ts";
 import { insideOut, pruneStreets } from "./prune.ts";
 import { pruneUnserved } from "./served.ts";
+import { infill } from "./infill.ts";
 import { buildQuays } from "./quays.ts";
 import type { Site } from "./site.ts";
 import { convexWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
@@ -318,13 +319,30 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   });
   const keptSet = new Set(kept.map((i) => lots[i]!));
   allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
+  let infillBlocks: Polygon[] = [];
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
     const servedLots = allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly }));
     const stubBudget = Math.max(0, Math.min(STUB_LOT_SHARE * servedLots.length, servedLots.length - STUB_FLOOR * size.target));
     const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
-    phase(ctx, "served", { ...r });
+    phase(ctx, "served", { streets: r.streets, bridges: r.bridges, exceptions: r.exceptions });
+    // Infill (amendment 10): a house-less street the connectivity guard kept gets lots along it, before uses are assigned.
+    const wantEdges = r.exceptionEdges.map((id) => g.edges[id]!).filter((e) => e.alive && e.crossing === undefined);
+    if (wantEdges.length > 0) {
+      const inf = infill({
+        g, edges: wantEdges, blocks: [...blocks, ...extraBlocks],
+        dimsAt: (p) => (isCore(p) ? LOT_DIMS.core : LOT_DIMS.suburb), wealthAt: wealthOf,
+        blockers: [...grow(waterCut, 2.7), ...extraBlocks, ...plan.reservedPolys],
+        walls: walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path)),
+        existing: allLots.map((l) => l.poly), rngFor: (id) => rng("infill", id),
+        budget: Math.max(0, Math.floor(1.1 * size.target) - servedLots.length),
+      });
+      infillBlocks = inf.newBlocks;
+      allLots = [...allLots, ...inf.lots];
+      keptLots = [...keptLots, ...inf.lots];
+      ctx.log.debug("served: infill", { layer: ctx.layer.id, wanted: wantEdges.length, edges: inf.edges.length, lots: inf.lots.length });
+    }
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
       allLots = allLots.filter((l) => g.edges[l.edge]!.alive);
@@ -424,7 +442,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     phase(ctx, "civic", { placed: placed.length });
   }
   // Assemble.
-  const allBlocks = [...blocks, ...extraBlocks];
+  const allBlocks = [...blocks, ...extraBlocks, ...infillBlocks];
   const lotsOut: LotOut[] = [...allLots];
   const specialLot = new Map<number, "plaza" | "temple">();
   for (const s of special) {

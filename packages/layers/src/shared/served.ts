@@ -58,7 +58,7 @@ export const midpointOf = (e: GEdge): Vec => {
 };
 
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
-export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number } {
+export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[] } {
   let front = new Set<number>();
   let bgrid = new PointGrid([], BRIDGE_LOT_REACH);
   const refresh = (): void => {
@@ -115,7 +115,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     const { inMarket, frame } = reachable();
     return g.live().every((e) => !needed(e) || inMarket.has(e.a) || (frame.has(e.a) && !market0.has(e.a)));
   };
-  const out = { streets: 0, bridges: 0, exceptions: 0 };
+  const out = { streets: 0, bridges: 0, exceptions: 0, exceptionEdges: [] as number[] };
   const kept = new Set<number>();
   let stubLotsGone = 0;
   for (let round = 0; round < 50; round++) {
@@ -147,7 +147,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
         o.debug?.("served: house-less link removed with a tiny stub", { edge: e.id, edges: cut.length });
         continue;
       }
-      { g.revive(e.id); kept.add(e.id); out.exceptions++; o.debug?.("served: street kept for connectivity", { edge: e.id }); }
+      { g.revive(e.id); kept.add(e.id); out.exceptions++; out.exceptionEdges.push(e.id); o.debug?.("served: street kept for connectivity", { edge: e.id }); }
     }
     // Town bridges must land among houses on both banks.
     for (const e of g.live()) {
