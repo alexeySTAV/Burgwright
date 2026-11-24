@@ -1133,6 +1133,21 @@ Do:
 Done-check: Step 10's done-check passes, plus the hash comparison above shows no difference.
 Out of scope: general performance work (§13 targets); only what s2 needs to finish.
 
+**Step 10c — Compute attempt-invariant work once per planned layer.**  model: sonnet · parallel-ok: no · depends: Step 10b
+Goal: the §6.5 re-grow loop stops recomputing what is the same on every attempt; output is byte-identical.
+State at dispatch: each re-grow attempt (up to 4) recomputes the old built area (~55 s on haussmann-city s2)
+  and the provisional ring (~160 s), whose inputs and random streams do not change between attempts.
+Read: §6.2, §6.5, §13
+Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/area.ts, packages/layers/src/planned/ring.ts
+Do:
+- Hoist every attempt-invariant computation (at least old built area and ring) out of the attempt loop.
+  Don't change any constant, geometry or random-stream key.
+- Hash `generate()` output (sha256) before and after for ring-city, open-town-1900 and haussmann-city,
+  seeds s0–s2 (worktree at the parent commit); all must be identical. Report per-seed wall time before/after.
+Done-check: the hash comparison shows no difference, and
+  `BURGWRIGHT_SWEEP_SEEDS=1 node --test packages/layers/test/planned-lots.test.ts` passes.
+Out of scope: changing results, the re-grow rule, any other speed-up.
+
 **Step 11 — Place planned landmarks, wealth and districts.**  model: sonnet · parallel-ok: no · depends: Steps 8, 9
 Goal: planned lots carry §6.9 wealth, storeys and form; landmarks and districts appear per §6.9.
 Read: §6.9, §7.5, C7
