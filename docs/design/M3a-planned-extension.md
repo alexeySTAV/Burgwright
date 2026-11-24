@@ -1117,6 +1117,22 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.t
   zero violations, asserting each seed has ≥ 1 `role=percee` edge and ≥ 1 margin lot, and INV-P1.
 Out of scope: landmarks in the extension.
 
+**Step 10b — Make haussmann-city s2 finish; guard the approach.ts change.**  model: opus · parallel-ok: no · depends: Step 10
+Goal: Step 10's done-check passes; the shared `approach.ts` clamp (commit 9d4aff3/aaf9cf8) leaves M2 output unchanged.
+State at dispatch: haussmann-city s0 (~5 min) and s1 (~10 min) pass; s2 (town P 70 000) gives no output in 60 min.
+  It is unknown whether the town layer, the planned layer or `percees.ts` is the cause.
+Read: §6.8, §13, C8
+Files: packages/layers/src/planned/*.ts, packages/layers/src/shared/approach.ts, packages/layers/test/percees.test.ts
+Do:
+- Time each layer and each planned phase on haussmann-city s2 with a throwaway script (delete it before
+  committing); find the loop that doesn't terminate or scales badly, and fix its cause without changing
+  output on s0/s1 unless the fix needs it (say so).
+- If the cause is in the M2 town layer, stop and report with timings: that is shared code outside M3a.
+- For the `approach.ts` change: for 5 seeds of each M2 preset, hash `generate` output at 876d207 and at
+  HEAD; they must be identical. Report the presets and the result.
+Done-check: Step 10's done-check passes, plus the hash comparison above shows no difference.
+Out of scope: general performance work (§13 targets); only what s2 needs to finish.
+
 **Step 11 — Place planned landmarks, wealth and districts.**  model: sonnet · parallel-ok: no · depends: Steps 8, 9
 Goal: planned lots carry §6.9 wealth, storeys and form; landmarks and districts appear per §6.9.
 Read: §6.9, §7.5, C7
