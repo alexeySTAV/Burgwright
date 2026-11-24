@@ -365,7 +365,6 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     if (pr.dropNew.size > 0) { const keep = edges.filter((e) => !pr.dropNew.has(e)); edges.length = 0; edges.push(...keep); }
     for (const e of pr.edges) addEdge(e);
     perceeLots.push(...pr.lots);
-    for (const l of pr.lots) keepBlocks.add(l.src.block);
     for (const [k, v] of Object.entries(pr.stats)) perceeStats[`percee_${k}`] = v;
   }
 
@@ -480,6 +479,24 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex)) demLot(id, "ring");
   for (const ae of [...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(ae.path, ae.widthM, lotIndex)) demLot(id, "planned-extension");
   for (const id of reemitted) { dem("streetEdges", id, "planned-extension"); for (const lid of frontOf.get(id) ?? []) demLot(lid, "planned-extension"); }
+  // Percée lots in the extension or in a ring / avenue corridor are not re-emitted (those would take them anyway).
+  if (perceeLots.length > 0) {
+    const idx = new LotIndex(perceeLots.map((pl, i) => ({ id: String(i), area: pl.area })));
+    const drop = new Set<string>();
+    for (const re of [...ringEdges, ...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(re.path, re.widthM, idx)) drop.add(id);
+    perceeLots.forEach((pl, i) => {
+      if (drop.has(String(i))) return;
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of pl.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      const near = eBoxes.filter((o) => o.minX <= xe && o.maxX >= xs && o.minY <= ye && o.maxY >= ys);
+      if (near.length > 0 && intersectionArea(pl.area, near.map((o) => o.poly)) > 1) drop.add(String(i));
+    });
+    const keep = perceeLots.filter((_, i) => !drop.has(String(i)));
+    perceeStats["percee_lotsInExtension"] = perceeLots.length - keep.length;
+    perceeLots.length = 0;
+    perceeLots.push(...keep);
+    for (const l of perceeLots) keepBlocks.add(l.src.block);
+  }
 
   // --- street edges inside E that serve nothing
   const served = new Set<string>(servedByLandmark);
@@ -564,8 +581,9 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
       }
     }
     for (const j of linkJoins) if (!reemitted.has(j.low.id)) found.push({ ne: j.ne, nSeg: 0, nf: 1, low: j.low, lSeg: j.seg, lf: j.f, pt: j.pt, tNode: j.ne.to });
-    // Crossing a street that a landmark lot fronts: the planned edge is dropped instead.
-    const dropped = new Set<NewEdge>(found.filter((f) => f.lNode === undefined && servedByLandmark.has(f.low.id)).map((f) => f.ne));
+    // Crossing a street that a landmark lot fronts: the planned edge is dropped instead (not a ring gate
+    // link, which INV-P3 needs: that street is split and its landmark lot keeps the old edge as frontage).
+    const dropped = new Set<NewEdge>(found.filter((f) => f.lNode === undefined && servedByLandmark.has(f.low.id) && !(f.ne.tags?.["role"] === "ring" && f.ne.tags?.["link"] === "gate")).map((f) => f.ne));
     const hitsLow = new Map<Id, { e: StreetEdge; hits: PathHit[] }>();
     const hitsNew = new Map<NewEdge, PathHit[]>();
     for (const f of found) {
