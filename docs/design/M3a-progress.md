@@ -29,3 +29,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - stubs added: none.
 - notes for next step: DeriveInput gained `form?` and `sideFrontage?`; deriveBuildings reads tag `form`. Perimeter storeys = lot.storeys else 4; villa = lot.storeys else 2–3. Villa house shrinks up to 4x0.85 on awkward lots so can dip below 120 m² on skewed lots. Corner side range is 10–14 m wide, 50–80% of remaining depth.
 - open questions: none.
+
+## Step 3 — Compute the planned size model and extension area — done — f0a0860
+- done-check: node --test packages/layers/test/planned-area.test.ts → 3 pass over 5 seeds (~225 s: lower-layer generation dominates); E within ±15% of A_t (calibrates to ±3%), no water/landmark lot/O overlap, slope ≤ 10% sampled, both river banks used in ≥1 seed per preset; typecheck + detlint clean.
+- deviations: none logged. Earlier OOM was the even-odd raster fill cancelling overlapping ring/O polygons (E then cut to a fraction, search never converged) plus a 2 GB per-lot grow(); both fixed.
+- stubs added: none.
+- notes for next step: size.ts `plannedSize(P, {meanStoreys, villaShare})` → {households, householdsPerLot, lots, lotsEquivalent, villas, targetAreaM2, densityPerHa}. area.ts: `oldBuiltArea(m)`, `provisionalRing(old)` → RingLine {lines, enclosed}, `growExtension(m, {targetAreaM2, ring, avenues?, old?, signal?})` → {extension, old, areaM2, attempts, holes}; E is cut with the ring's enclosed land, O, water+3 m, landmark lots+5 m. "O" counts every lot whose district use is not suburb/shanty/farmstead. Step 4 replaces provisionalRing; keep ring.enclosed = land inside the ring. Pass `old` to avoid recomputing (about 2–6 s on big towns).
+- open questions:
+  1. §8.2 invariants conflict: 4 storeys × 2 dwellings × 17/15 = 9 households/lot (in the 8–14 band) but gives ~600 people/ha gross at 55% net share, above the 250–500 band. I used PLANNED_MEAN_STOREYS=4 (test allows density ≤ 1000). Recommend Alexey picks at CP-M3a: lower the net-share assumption or the density band. Blocks nothing until Step 7's ±10% lot band and §13 density check.
