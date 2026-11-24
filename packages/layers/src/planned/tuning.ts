@@ -182,3 +182,22 @@ export const PLANNED_WEALTH_PROVISIONAL = 0.5;
 export const PLANNED_STOREYS_PROVISIONAL = 5;
 /** E grows by this share per regrow attempt (§6.5). */
 export const REGROW_SHARE = 0.1;
+
+// --- Post-1800 crossings (§6.7; Step 9) -----------------------------------------------------------
+/** Budget points per person of the planned population, fresh per planned layer. Monopoly is 1 for every class. [VERIFY] */
+export const PLANNED_BRIDGE_BUDGET_POP = 3000;
+/** Spacing from every other bridge: max(PLANNED_BRIDGE_SPACING_MIN_M, PLANNED_BRIDGE_SPACING_PER_W × w). [VERIFY] */
+export const PLANNED_BRIDGE_SPACING_MIN_M = 150;
+export const PLANNED_BRIDGE_SPACING_PER_W = 2;
+/** popMin by water class on the total city population after 1800 (great needs no capital). [VERIFY] */
+export const PLANNED_BRIDGE_POP_MIN = { minor: 0, small: 0, medium: 1000, large: 3000, great: 15000 } as const;
+/** Iron if the span is at least this wide and the layer starts at or after the year, else stone. [VERIFY] */
+export const PLANNED_IRON_MIN_W_M = 40;
+export const PLANNED_IRON_MIN_YEAR = 1820;
+/** Grid demand: a street end this close to a bank "reaches" it; the far side must hold planned lots or
+ *  a street within GRID_FAR_BANK_M of the far bank and GRID_LATERAL_M of the continued line. */
+export const GRID_BANK_REACH_M = 25;
+export const GRID_LATERAL_M = 60;
+export const GRID_FAR_BANK_M = 150;
+/** An old crossing on an avenue counts as in the extension when within this distance of the avenue axis. */
+export const UPGRADE_AVENUE_M = 30;

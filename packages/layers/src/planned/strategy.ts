@@ -19,6 +19,7 @@ import { buildPlannedNetwork } from "./network.ts";
 import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
 import { fillBlocks } from "./lots.ts";
+import { applyPlannedCrossings } from "./crossings.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
@@ -117,7 +118,7 @@ function splitZones(path: readonly Vec[], zoneOf: (p: Vec) => Zone): Piece[] {
 
 // ---- the strategy ---------------------------------------------------------------------------------
 
-interface NewEdge { crossing?: { type: "bridge"; over: Id }; id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
+interface NewEdge { crossing?: { type: "bridge" | "ford" | "ferry"; over: Id }; id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
 
 interface Attempt { out: LayerOutput; lots: number; target: number }
 
@@ -571,6 +572,18 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     netStats["crossings"] = hitsLow.size;
   }
 
+  // --- post-1800 crossings (§6.7): grid demands and upgrades of old fords and ferries
+  {
+    const cs = applyPlannedCrossings({
+      m, edges, lowerKept, posOf, newNode: (p, t) => newNode(p, t), inE: (p) => E.has(p),
+      demolish: (kind, id, why) => dem(kind, id, why), fronted: new Set(liveLots.map((l) => l.frontage)),
+      plannedPopulation: P.population, townPopulation: (ctx.layer.params as { townPopulation?: number }).townPopulation ?? P.population,
+      year: ctx.layer.era?.from ?? 1850,
+    });
+    Object.assign(netStats, { bridgesGrid: cs.grid, bridgesUpgrade: cs.upgrades, bridgeDemands: cs.demands });
+    for (const [why, n] of Object.entries(cs.unserved)) netStats[`unserved_${why}`] = n;
+  }
+
   // --- blocks and lots (§6.5)
   for (const e of edges) {
     e.id ??= ctx.ids.next("streetEdges");
@@ -583,7 +596,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   let regionM2 = 0;
   if (ext.extension.length > 0) {
     const streets: LotStreet[] = [
-      ...edges.map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
+      ...edges.filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
       ...lowerKept().filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id, path: e.path as Vec[], widthM: e.widthM, isNew: false })),
     ];
     // Lower blocks that keep a lot stay and are cut out of the region; blocks left without lots go.
