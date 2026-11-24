@@ -80,3 +80,37 @@ export const PLANNED_LOT_W = { lo: 12, hi: 22 } as const;
 export const PLANNED_LOT_D = { lo: 16, hi: 26 } as const;
 /** Percée corridor width, m. [VERIFY] */
 export const PERCEE_WIDTH_M = 24;
+
+// --- Size model and extension area (§6.2, §8.2; Step 3) -----------------------------------------
+/** Mean storeys of planned residential lots before wealth sets them (Step 11). Invariant: with the
+ *  15 m / 2 dwellings rule a lot holds 8–14 households; 4 keeps gross density near the 250–500 band
+ *  (5 storeys overshoots it). ASSUMPTION [VERIFY] */
+export const PLANNED_MEAN_STOREYS = 4;
+/** Area-growth raster cell, m (§6.2 step 3). */
+export const AREA_CELL_M = 20;
+/** Cells steeper than this (rise/run) are never part of E. Invariant: streets and perimeter blocks
+ *  stay buildable. [VERIFY] */
+export const AREA_SLOPE_MAX = 0.1;
+/** Slope cost added to the growth score, metres of distance per unit slope. [VERIFY] */
+export const AREA_SLOPE_COST_M = 200;
+/** Clearance kept from any water body, m. */
+export const AREA_WATER_CLEARANCE_M = 3;
+/** Frame margin E never enters, m. */
+export const AREA_FRAME_MARGIN_M = 100;
+/** Weight of the distance to the nearest approach avenue in the growth score. */
+export const AREA_AVENUE_WEIGHT = 0.5;
+/** Smoothing closing radius, m (one closing of 40 m: dilate then erode by this). */
+export const AREA_CLOSE_M = 40;
+/** Components of E below this area are dropped, m². */
+export const AREA_MIN_COMPONENT_M2 = 20_000;
+/** Old built area: closing +8 / −4 m (FR-38 method), landmark lot hole margin. */
+export const OLD_AREA_GROW_M = 8;
+export const OLD_AREA_SHRINK_M = 4;
+export const LANDMARK_HOLE_M = 5;
+/** Lower-layer district uses that are NOT part of the old built area O (§6.2 step 1). */
+export const OLD_AREA_EXCLUDED_USES: readonly string[] = ["suburb", "shanty", "farmstead"];
+/** Offset of the provisional straight ring line from O, m (until the real ring, Step 4). */
+export const PROVISIONAL_RING_OFFSET_M = 20;
+/** Re-grow iterations to hit A_t, and the acceptable area band around it (§6.5 uses ±10% for lots). */
+export const AREA_MAX_ATTEMPTS = 8;
+export const AREA_TOLERANCE = 0.03;
