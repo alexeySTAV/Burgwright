@@ -596,7 +596,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   let regionM2 = 0;
   if (ext.extension.length > 0) {
     const streets: LotStreet[] = [
-      ...edges.filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
+      ...edges.map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
       ...lowerKept().filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id, path: e.path as Vec[], widthM: e.widthM, isNew: false })),
     ];
     // Lower blocks that keep a lot stay and are cut out of the region; blocks left without lots go.

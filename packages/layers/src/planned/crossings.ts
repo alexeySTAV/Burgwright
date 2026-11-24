@@ -38,7 +38,7 @@ export interface CrossInput {
 }
 export interface CrossStats { grid: number; upgrades: number; fallbacks: number; demands: number; unserved: Record<string, number> }
 
-const d2 = (a: Vec, b: Vec): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const d2 = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 const mid = (p: readonly Vec[]): Vec => [(p[0]![0] + p[p.length - 1]![0]) / 2, (p[0]![1] + p[p.length - 1]![1]) / 2];
 
 /** Distance from p to the rings of the polygons. */
