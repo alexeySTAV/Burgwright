@@ -20,6 +20,8 @@ import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
 import { fillBlocks } from "./lots.ts";
 import { applyPlannedCrossings } from "./crossings.ts";
+import { cutPercees, distPolylineRing } from "./percees.ts";
+import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
@@ -240,6 +242,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   const gateLink = new Map<Id, { ring: Id; at: Vec }>();
   const gateNodes = Object.values(m.streetNodes).filter((n) => n.type === "gate" && n.demolishedBy === undefined);
   const demolishedGates: string[] = [];
+  const perceeStarts: PerceeStart[] = [];
   if (ringWanted) {
     for (const w of townWalls) {
       dem("walls", w.id, "ring");
@@ -251,6 +254,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
         if (hit === null || gn === undefined) continue;
         const rid = ringNodeAt(hit);
         gateLink.set(gn.id, { ring: rid, at: posOf.get(rid)! });
+        if (!perceeStarts.some((x) => x.node === rid)) perceeStarts.push({ gate: g.id, node: rid, at: posOf.get(rid)! });
         const se = g.street !== undefined ? m.streetEdges[g.street] : undefined;
         addEdge({ from: gn.id, to: rid, path: [qVec(gn.at), posOf.get(rid)!], cls: se?.class ?? "street", widthM: se?.widthM ?? 8,
           // Where a landmark bends the ring away from the gate, the link itself is the junction (INV-P3).
@@ -340,6 +344,30 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     }
   });
   for (const re of ringEdges) addEdge(re);
+
+  // --- percées through the old core (§6.8)
+  const perceeLots: PerceeLot[] = [];
+  const keepBlocks = new Set<string>();
+  const perceeStats: Record<string, number> = {};
+  const perceeCount = (ctx.layer.params as { percees?: number }).percees ?? 0;
+  if (perceeCount > 0 && ringWanted) {
+    ctx.signal?.throwIfAborted();
+    // The ring's lots go first: a lot re-emitted by a percée must not sit in the ring corridor.
+    for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex)) demLot(id, "ring");
+    const pr = cutPercees({
+      m, count: perceeCount, starts: perceeStarts,
+      lowerEdges: liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id)), newEdges: [...edges],
+      landmarkPolys, servedByLandmark, lots: liveLots, lotIndex, skipLots: new Set(lotWhy.keys()), posOf,
+      newNode: (p, t) => newNode(p, t), rng: (k) => ctx.rng("percee", k), info: (msg, fl) => ctx.log.info(msg, fl),
+    });
+    for (const id of pr.cutEdges) dem("streetEdges", id, "percee");
+    for (const id of pr.demolishLots) demLot(id, "percee");
+    if (pr.dropNew.size > 0) { const keep = edges.filter((e) => !pr.dropNew.has(e)); edges.length = 0; edges.push(...keep); }
+    for (const e of pr.edges) addEdge(e);
+    perceeLots.push(...pr.lots);
+    for (const l of pr.lots) keepBlocks.add(l.src.block);
+    for (const [k, v] of Object.entries(pr.stats)) perceeStats[`percee_${k}`] = v;
+  }
 
   // --- the planned street network (§6.4); baroque plans get none yet
   const netStats: Record<string, number> = {};
@@ -461,7 +489,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   const f = m.frame;
   const onFrame = (p: Vec): boolean => p[0] <= f.minX || p[0] >= f.maxX || p[1] <= f.minY || p[1] >= f.maxY;
   const alive = new Map<string, { a: Id; b: Id }>();
-  for (const e of liveEdges) if (!reemitted.has(e.id)) alive.set(e.id, { a: e.from, b: e.to });
+  for (const e of liveEdges) if (!reemitted.has(e.id) && !gone.has(e.id)) alive.set(e.id, { a: e.from, b: e.to });
   newEdgeKeys(edges).forEach((ne, i) => alive.set(`new${i}`, ne));
   const connected = (): boolean => {
     const parent = new Map<Id, Id>();
@@ -606,7 +634,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     for (const b of Object.values(m.blocks).sort((a, c) => (a.id < c.id ? -1 : 1))) {
       if (b.demolishedBy !== undefined) continue;
       const ls = lotsOfBlock.get(b.id) ?? [];
-      if (ls.length > 0 && ls.every((id) => lotWhy.has(id))) { dem("blocks", b.id, "planned-extension"); continue; }
+      if (ls.length > 0 && ls.every((id) => lotWhy.has(id)) && !keepBlocks.has(b.id)) { dem("blocks", b.id, "planned-extension"); continue; }
       let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
       for (const [x, y] of b.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
       if (!eBoxes.some((o) => o.minX <= xe && o.maxX >= xs && o.minY <= ye && o.maxY >= ys)) continue;
@@ -623,7 +651,8 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     lanes = r.lanes;
   }
   const perimeterCount = (bs: readonly BlockOut[]): number => bs.reduce((s, b) => s + b.lots.filter((l) => l.kind === "perimeter").length, 0);
-  let lotCount = perimeterCount(blocks);
+  // Percée margin lots count toward the planned target (§6.8).
+  let lotCount = perimeterCount(blocks) + perceeLots.filter((l) => l.kind === "margin").length;
   const lotsBefore = lotCount;
   if (lotCount > targetLots * (1 + LOT_TARGET_BAND)) {
     // Too many: drop whole blocks from the outer edge (farthest from the ring first, ties by block id).
@@ -710,6 +739,23 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     }
   }
 
+  // Percée lots: margins and open remainders front the percée, copies front their street's new part.
+  for (const pl of perceeLots) {
+    const key = pl.front.tags?.["role"] === "percee" ? (e: NewEdge) => e.tags?.["role"] === "percee" && e.tags?.["percee"] === pl.front.tags?.["percee"] : (e: NewEdge) => e.tags?.["replaces"] === pl.front.tags?.["replaces"];
+    let fr: NewEdge | null = null, bd = Infinity;
+    for (const e of edges) { if (!key(e)) continue; const d = distPolylineRing(e.path, pl.area.outer); if (d < bd) { bd = d; fr = e; } }
+    if (fr === null || bd > fr.widthM / 2 + 0.95) continue;
+    const base = { id: ctx.ids.next("lots"), layer: L, origin: "generated" as const, area: pl.area, block: pl.src.block, frontage: fr.id! };
+    if (pl.kind === "copy") {
+      // The lower model is a read-only view: copy plain data.
+      const { id: _i, layer: _l, origin: _o, demolishedBy: _d, ...rest } = JSON.parse(JSON.stringify(pl.src)) as Lot;
+      outLots.push({ ...rest, ...base, area: rest.area, buildings: "derived", tags: { ...(rest.tags ?? {}), replaces: pl.src.id } });
+    } else if (pl.kind === "margin") {
+      planned++;
+      outLots.push({ ...base, use: "residential", buildings: "derived", density: 0.8, storeys: pl.storeys!, tags: { form: "perimeter", wealth: pl.wealth!.toFixed(2), margin: "percee" } });
+    } else outLots.push({ ...base, use: "open", buildings: "derived", density: 0, tags: { margin: "percee" } });
+  }
+
   // Nodes left without a live edge; new nodes no edge uses are not emitted.
   const used = new Set<Id>();
   for (const e of edges) { used.add(e.from); used.add(e.to); }
@@ -725,7 +771,7 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     return { id: e.id ?? ctx.ids.next("streetEdges"), layer: L, origin: "generated", from: e.from, to: e.to, class: e.cls, path, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}), ...(e.crossing !== undefined ? { crossing: e.crossing } : {}) };
   });
   const outNodes = nodes.filter((n) => used.has(n.id));
-  ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
+  ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, ...perceeStats, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
   return {
     out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: outLots }, demolish },
     lots: planned,

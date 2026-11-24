@@ -106,6 +106,15 @@ export const PRESET_OPEN_TOWN_1900: Preset = {
     planned({ ...PLANNED_COMMON, population: 19000, style: "mixed", townPopulation: 25000 }, { from: 1850, to: 1900 }),
   ],
 };
-export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900];
+/** M3a (§7.3) haussmann-city: walled river capital with a radial extension and two percées cut through the old core. */
+export const PRESET_HAUSSMANN_CITY: Preset = {
+  id: "haussmann-city", summary: "Haussmann city (16 000 m, 1900): walled river capital P 70 000; planned radial extension P 180 000 with 2 percées", frame: square(16000),
+  layers: [
+    base(RIVER_60),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 70000, walls: "wall", capital: true, mint: true } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 180000, style: "radial", percees: 2, capital: true, townPopulation: 250000 }, { from: 1840, to: 1900 }),
+  ],
+};
+export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY];
 
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];

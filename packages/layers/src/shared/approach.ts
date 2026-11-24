@@ -245,8 +245,14 @@ export function routeLeg(site: Site, p: Vec, q: Vec, reserved: Obstacles, roads:
   }, s, t);
   if (path === null) return null;
   const raw: Vec[] = [p, ...path.map((i) => nodePos(g, i)), q];
-  for (const cand of [chaikin(rdp(raw, 2), 2), rdp(raw, 2), raw]) {
+  // Grid nodes may lie just outside the frame (large frames); points are clamped into it (no-op inside).
+  const f = site.frame;
+  const inFrame = (pl: Vec[]): Vec[] => pl.map((v): Vec => (v[0] < f.minX || v[0] > f.maxX || v[1] < f.minY || v[1] > f.maxY ? [Math.min(f.maxX, Math.max(f.minX, v[0])), Math.min(f.maxY, Math.max(f.minY, v[1]))] : v));
+  for (const c0 of [chaikin(rdp(raw, 2), 2), rdp(raw, 2), raw]) {
     let ok = true;
+    for (let i = 1; i < c0.length && ok; i++) if (!dry(c0[i - 1]!, c0[i]!)) ok = false;
+    if (!ok) continue;
+    const cand = inFrame(c0);
     for (let i = 1; i < cand.length && ok; i++) if (!dry(cand[i - 1]!, cand[i]!)) ok = false;
     if (ok) return cand;
   }
