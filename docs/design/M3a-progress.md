@@ -92,3 +92,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. Hoisting oldBuiltArea and buildRing out of the attempt loop (same inputs and rng stream each attempt) would cut haussmann s2 to ~6 min with no output change. Recommend a perf card before Step 13 (§13 targets); blocks nothing now.
   2. haussmann-city s2 needs all 4 attempts (lots far short on attempt 1); recommend checking E growth for this preset at CP-M3a. Blocks nothing.
+
+## Step 10c — Compute attempt-invariant work once per planned layer — done — 589f9ee
+- done-check: sha256 of generate() output, ring-city/open-town-1900/haussmann-city × s0–s2, parent commit (worktree) vs HEAD → all 9 identical. planned-lots.test.ts (1 seed) → 3 pass. detlint clean.
+- change: strategy.ts `generateExtension` holds an `Invariant` {old, provisional ring, buildRing geometry}, computed on the first attempt and structuredClone'd into each later one (the ring's wet-grown water moved inside the lazy buildRing call). No constant, geometry or rng key changed.
+- wall time before → after (s; the two runs went in parallel on one machine, so noisy): ring-city 76→75, 147→146, 735→312; open-town 16→16, 18→17, 13→13; haussmann 480→503, 316→319, 648→504. Only seeds that re-grow gain (ring-city s2, haussmann s2); the s2 "after" times were taken under contention with the "before" run.
+- deviations / DECISIONS.md: none. stubs added: none.
+- notes for next step: haussmann s2 is still about 150 s town + 4 attempts of the non-hoisted work (growExtension, network, lots, percées ~ the rest). Remaining per-attempt cost is not profiled.
+- open questions: none.
