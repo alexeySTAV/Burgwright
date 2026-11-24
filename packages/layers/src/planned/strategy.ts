@@ -145,8 +145,9 @@ function splitPath(path: readonly Vec[], from: Id, to: Id, hits: readonly PathHi
 function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message: string } } {
   let best: Attempt | null = null;
   let scale = 1;
+  const inv: Invariant = {};
   for (let k = 0; k < 4; k++) {
-    const r = attempt(ctx, scale);
+    const r = attempt(ctx, scale, inv);
     if ("refuse" in r) return r;
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
     if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
@@ -157,7 +158,10 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   return best!.out;
 }
 
-function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { message: string } } {
+/** Work whose inputs and random stream are the same on every re-grow attempt; computed once, cloned per attempt. */
+interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing> }
+
+function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { refuse: { message: string } } {
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
   const P = ctx.layer.params as { population: number; style: string };
@@ -169,7 +173,8 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
     demolish.push({ kind, id, reason });
   };
 
-  const old = oldBuiltArea(m);
+  inv.old ??= oldBuiltArea(m);
+  const old = structuredClone(inv.old);
   if (old.length === 0) return { refuse: { message: "planned.extension: the lower layers have no built area to extend" } };
   ctx.signal?.throwIfAborted();
 
@@ -180,21 +185,22 @@ function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { messag
   for (const l of Object.values(m.landmarks)) if (l.lot === null && l.footprint !== undefined) landmarkPolys.push(l.footprint);
   const liveLots = Object.values(m.lots).filter((l) => l.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
   const liveEdges = Object.values(m.streetEdges).filter((e) => e.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
-  const wetGrown = grow(Object.values(m.water).flatMap((w) => w.area), RING_WATER_STOP_M);
   const townWalls = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && w.tags?.["role"] === "town").sort((a, b) => (a.id < b.id ? -1 : 1));
 
   // --- the ring (§6.3)
   const ringStyle = P.style !== "baroque";
   const ringWanted = ringStyle && (townWalls.length > 0 || P.population >= RING_OPEN_MIN_POPULATION);
   let runs: RunIndex[] = [];
-  const provisional = provisionalRing(old);
+  inv.provisional ??= provisionalRing(old);
+  const provisional = structuredClone(inv.provisional);
   let ringLine: RingLine = provisional;
   if (ringWanted) {
-    const geo = buildRing({
+    inv.geo ??= buildRing({
       walls: townWalls.length > 0 ? townWalls.map((w) => ({ path: w.path as Vec[], closed: w.closed })) : null,
-      old, landmarks: landmarkPolys, wetGrown, frame: m.frame,
+      old, landmarks: landmarkPolys, wetGrown: grow(Object.values(m.water).flatMap((w) => w.area), RING_WATER_STOP_M), frame: m.frame,
       pins: Object.values(m.gates).filter((g) => g.demolishedBy === undefined && townWalls.some((w) => w.id === g.wall)).map((g) => qVec(g.at)), rng: ctx.rng("planned", "ring"),
     });
+    const geo = structuredClone(inv.geo);
     runs = geo.runs.map(indexRun);
     let enclosed: Polygon[] = provisional.enclosed;
     try { enclosed = union(enclosed, geo.outlines.map((o): Polygon => ({ outer: o.outer }))); } catch { /* keep the provisional area */ }
