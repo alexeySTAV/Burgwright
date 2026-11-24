@@ -1481,7 +1481,19 @@ Do:
 Done-check: per file, three at a time, ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
 Out of scope: bridges; changing the stub rule or STUB_* constants.
 
-**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b3
+**Step 19b4 — ward-city s11: lot-less lanes.**  model: sonnet · parallel-ok: no · depends: Step 19b3
+Goal: ward-city s11 meets §13 "Served streets and bridges" within the ±10% lot band, so the ward presets' tally is < 1% at 20 seeds; the limit is not loosened.
+Findings (19b3, 7ab20d7): s11 has 2548 street edges (other ward-city seeds ~1580) and 926 connectivity exceptions = 782 of the 785 unserved ward edges; infill filled 33 edges / 298 lots before the +10% band stopped it. Other 39 ward seeds: 3 unserved edges in ~37k.
+Read: §6.5.1 (steps 5, 8, 9), §6.5.2, §13 (Served streets and bridges, Shape), INV-07
+Files: packages/layers/src/strategies/organic-wards.ts, packages/layers/src/shared/{town,served,infill,graph}.ts, test/culture.test.ts
+Do:
+- generate ward-city s11 directly (small script) and find why it grows ~1000 extra lane edges without lots (one rendered image at most); compare with one normal seed
+- fix the cause in generation (the street growth, not the served tally); if the fix needs a contract change, stop and report it
+- `npm run detlint`; re-pin culture if hashes move
+Done-check: ward-city s11 exception count < 1% of its edges (direct run); then ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts` (town/city only if shared/ files changed); then culture.test.ts.
+Out of scope: infill, stub rule, served limits, bridges.
+
+**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b4
 Goal: the gallery shows amendment 8; the README describes demand-driven bridges.
 Read: §6.4, FR-82
 Files: spikes/M2/gallery/index.html, packages/layers/README.md
