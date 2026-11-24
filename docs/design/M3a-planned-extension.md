@@ -1064,6 +1064,21 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-l
   with zero violations, asserting the ±10% band and ≥ 1 demolished suburb lot over the seeds.
 Out of scope: buildings (Step 8), wealth (Step 11).
 
+**Step 7b — Make Step 7's done-check pass.**  model: opus · parallel-ok: no · depends: Step 7
+Goal: Step 7's done-check passes; Step 7's code (commits 36bfa6b, 2762f4a) is kept and fixed, not rewritten.
+State at dispatch: on ring-city s0 and open-town-1900 s0, 77 INV-06 violations of the form "lot X does
+  not front its street edge Y", clustered on a handful of planned edges; no seed demolishes a suburb lot.
+Read: §6.5, §6.2 step 4, §8.2, C1 (INV-06 row)
+Files: packages/layers/src/planned/lots.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/network.ts, packages/layers/test/planned-lots.test.ts
+Do:
+- Find why lots carry a `frontage` edge they don't front (e.g. an edge split, re-emitted or dropped
+  after lots were assigned to it) and fix the cause; don't loosen INV-06.
+- Make §6.2 step 4 lot demolition fire. If no preset's geometry ever puts a suburb lot inside E, stop
+  and report with numbers rather than weakening the assertion.
+- Develop on one seed of one preset; commit as soon as it is green.
+Done-check: as Step 7.
+Out of scope: as Step 7.
+
 **Step 8 — Derive perimeter and villa buildings.**  model: sonnet · parallel-ok: yes · depends: Step 2
 Goal: lots tagged `form=perimeter|villa` get §6.6 buildings; untagged lots are byte-identical to before.
 Read: §6.6, C6
