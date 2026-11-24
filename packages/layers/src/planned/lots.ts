@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Perimeter blocks and lots of the planned extension (M3a §6.5, FR-32 lane rule). Blocks are the
+// parts of E left once every street corridor is cut out (the same cells as the faces of the planar
+// street graph clipped to E, §6.5). Lots are strips perpendicular to the frontage along each block
+// side; the longer street gets the corner lot; the block centre is one `yard` lot, or a second ring
+// of lots on an inserted lane when it exceeds YARD_MAX_M2. Pure: no ids, no model.
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { SpatialGrid, areaCentroid, isSimplePolygon, pointInPolygon, polygonArea, qVec, distPolylineRing } from "@burgwright/core/geom";
+import type { Rng } from "@burgwright/core";
+import { bufferPolyline, grow } from "../geom2/buffer.ts";
+import { difference, intersection, intersectionArea, union } from "../geom2/boolean.ts";
+import { shrink } from "../geom2/buffer.ts";
+import { arcLengths, closestOnPolyline, obb, segIntersect, slice } from "../geom2/util.ts";
+import { LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
+
+export interface LotStreet { id: string; path: readonly Vec[]; widthM: number; /** Planned, ring or avenue: a lane may end on it. */ isNew: boolean }
+export interface LotOut { poly: Polygon; frontage: string; /** A point of the lot on its frontage side, to re-resolve the frontage after edge splits. */ at: Vec; kind: "perimeter" | "yard"; block: number }
+export interface LaneOut { id: string; block: number; path: Vec[]; widthM: number; ends: [{ street: string | null; at: Vec }, { street: string | null; at: Vec }] }
+export interface BlockOut { id: number; poly: Polygon; lots: LotOut[]; centroid: Vec; areaM2: number }
+
+const d2 = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
+const bboxOf = (pts: readonly Vec[]): { minX: number; minY: number; maxX: number; maxY: number } => {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+  return { minX, minY, maxX, maxY };
+};
+const inBlock = (p: Vec, b: Polygon): boolean => pointInPolygon(p, b);
+const largest = (ps: readonly Polygon[]): Polygon | null => ps.reduce<Polygon | null>((best, p) => (best === null || polygonArea(p) > polygonArea(best) ? p : best), null);
+
+/** Street chunks in a grid: which street (if any) a block-boundary point is the carriageway edge of. */
+class StreetLookup {
+  private readonly grid = new SpatialGrid(60);
+  private readonly chunks: { s: LotStreet; pts: Vec[]; end0: boolean; end1: boolean }[] = [];
+  readonly byId = new Map<string, LotStreet>();
+  add(s: LotStreet): void {
+    this.byId.set(s.id, s);
+    for (let i = 0; i < s.path.length - 1; i += 6) {
+      const pts = s.path.slice(i, Math.min(s.path.length, i + 7)) as Vec[];
+      const r = bboxOf(pts), pad = s.widthM / 2 + 3;
+      this.grid.insert(String(this.chunks.length), { minX: r.minX - pad, minY: r.minY - pad, maxX: r.maxX + pad, maxY: r.maxY + pad });
+      this.chunks.push({ s, pts, end0: i === 0, end1: i + 6 >= s.path.length - 1 });
+    }
+  }
+  tag(p: Vec, tol = 1.5): LotStreet | null {
+    let best: LotStreet | null = null, bd = tol;
+    for (const k of this.grid.query({ minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] })) {
+      const c = this.chunks[Number(k)]!;
+      const cp = closestOnPolyline(p, c.pts);
+      // A projection that falls on a street's own end is on its round cap, not its side: prefer a street that runs alongside.
+      const capped = (c.end0 && d2(cp.pt, c.pts[0]!) < 0.05) || (c.end1 && d2(cp.pt, c.pts[c.pts.length - 1]!) < 0.05);
+      const e = Math.abs(cp.d - c.s.widthM / 2) + (capped ? 0.9 : 0);
+      if (e < bd || (e === bd && best !== null && c.s.id < best.id)) { bd = e; best = c.s; }
+    }
+    return best;
+  }
+}
+
+interface Run { street: LotStreet; pts: Vec[]; len: number; from: number; to: number; depth: number; placed: boolean }
+
+/** Maximal runs of boundary segments along one street, in ring order. */
+function runsOf(ring0: readonly Vec[], look: StreetLookup): Run[] {
+  // Long sides are cut into short pieces so a street that starts mid-side tags only its own part.
+  const ring: Vec[] = [];
+  for (let i = 0; i < ring0.length; i++) {
+    const a = ring0[i]!, b = ring0[(i + 1) % ring0.length]!, k = Math.max(1, Math.ceil(d2(a, b) / 6));
+    for (let j = 0; j < k; j++) ring.push([a[0] + ((b[0] - a[0]) * j) / k, a[1] + ((b[1] - a[1]) * j) / k]);
+  }
+  const n = ring.length;
+  const tags: (LotStreet | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % n]!;
+    tags.push(d2(a, b) < 0.05 ? null : look.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
+  }
+  // Start at a tag change so no run wraps the array end.
+  let start = tags.findIndex((t, i) => t !== tags[(i + n - 1) % n]);
+  if (start < 0) start = 0;
+  const runs: Run[] = [];
+  let i = 0;
+  while (i < n) {
+    const t = tags[(start + i) % n]!;
+    let j = i;
+    while (j + 1 < n && tags[(start + j + 1) % n] === t) j++;
+    if (t !== null) {
+      const pts: Vec[] = [];
+      for (let k = i; k <= j + 1; k++) pts.push(ring[(start + k) % n]!);
+      const len = arcLengths(pts)[pts.length - 1]!;
+      if (len >= 8) runs.push({ street: t, pts, len, from: i, to: j, depth: 0, placed: false });
+    }
+    i = j + 1;
+  }
+  return runs;
+}
+
+const sample = (a: Vec, b: Vec, step: number): Vec[] => {
+  const n = Math.max(1, Math.ceil(d2(a, b) / step));
+  const out: Vec[] = [];
+  for (let k = 0; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  return out;
+};
+
+class BlockBuilder {
+  readonly lots: LotOut[] = [];
+  readonly look: StreetLookup;
+  readonly rng: Rng;
+  readonly lanes: LaneOut[];
+  readonly blockId: number;
+  readonly signal: AbortSignal | undefined;
+  constructor(look: StreetLookup, rng: Rng, lanes: LaneOut[], blockId: number, signal?: AbortSignal) {
+    this.look = look; this.rng = rng; this.lanes = lanes; this.blockId = blockId; this.signal = signal;
+  }
+
+  /** Lots along every side of `poly`; returns the lots placed (perimeter only) and the remainder pieces. */
+  private perimeter(poly: Polygon): LotOut[] {
+    const rings = [poly.outer, ...(poly.holes ?? [])];
+    const placed: LotOut[] = [];
+    for (const ring of rings) {
+      const runs = runsOf(ring, this.look);
+      // Longer sides first: they take the corner lots.
+      const order = runs.map((r, i) => i).sort((a, b) => runs[b]!.len - runs[a]!.len || a - b);
+      for (const ri of order) {
+        const run = runs[ri]!;
+        const prev = runs[(ri + runs.length - 1) % runs.length]!, next = runs[(ri + 1) % runs.length]!;
+        const turn = (a: Run, b: Run): boolean => {
+          if (a === b || d2(a.pts[a.pts.length - 1]!, b.pts[0]!) > 3 * (a.street.widthM + b.street.widthM) / 2 + 10) return false;
+          const pa = a.pts[a.pts.length - 2]!, pe = a.pts[a.pts.length - 1]!, pb = b.pts[1]!, ps = b.pts[0]!;
+          const u: Vec = [pe[0] - pa[0], pe[1] - pa[1]], v: Vec = [pb[0] - ps[0], pb[1] - ps[1]];
+          const lu = Math.sqrt(u[0] * u[0] + u[1] * u[1]) || 1, lv = Math.sqrt(v[0] * v[0] + v[1] * v[1]) || 1;
+          return (u[0] * v[1] - u[1] * v[0]) / (lu * lv) > 0.3; // a left turn: a convex corner of the block
+        };
+        const D = this.rng.float(PLANNED_LOT_D.lo, PLANNED_LOT_D.hi);
+        run.depth = D;
+        const s0 = prev.placed && turn(prev, run) ? prev.depth : 0;
+        const s1 = next.placed && turn(run, next) ? next.depth : 0;
+        run.placed = true;
+        this.alongRun(poly, run, D, s0, s1, placed);
+      }
+    }
+    return placed;
+  }
+
+  private alongRun(block: Polygon, run: Run, D0: number, s0: number, s1: number, placed: LotOut[]): void {
+    const cum = arcLengths(run.pts);
+    const avail = run.len - s0 - s1;
+    if (avail < PLANNED_LOT_W.lo * 0.7) return;
+    const widths: number[] = [];
+    let sum = 0;
+    for (;;) {
+      const w = this.rng.float(PLANNED_LOT_W.lo, PLANNED_LOT_W.hi);
+      if (sum + w > avail) break;
+      widths.push(w);
+      sum += w;
+    }
+    const left = avail - sum;
+    if (left >= PLANNED_LOT_W.lo * 0.7 || widths.length === 0) widths.push(left);
+    else for (let i = 0; i < widths.length; i++) widths[i]! += (left * widths[i]!) / sum;
+    let s = s0;
+    for (const w of widths) {
+      const a = s, b = Math.min(run.len - s1, s + w);
+      s = b;
+      if (b - a < 6) continue;
+      const front = slice(run.pts, a, b, cum);
+      if (front.length < 2) continue;
+      const p0 = front[0]!, p1 = front[front.length - 1]!;
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.sqrt(dx * dx + dy * dy);
+      if (L < 4) continue;
+      const nx = -dy / L, ny = dx / L; // interior is to the left of the ring's travel
+      // Pull the front a little inside the block, then find a depth whose back stays in the block.
+      const fr = front.map((p): Vec => [p[0] + nx * LOT_FRONT_PULL_M, p[1] + ny * LOT_FRONT_PULL_M]);
+      let D = D0, rect: Vec[] | null = null;
+      for (let t = 0; t < 6; t++) {
+        const back = [...fr].reverse().map((p): Vec => [p[0] + nx * D, p[1] + ny * D]);
+        const cand = [...fr, ...back];
+        let ok = true;
+        for (let i = 0; i < back.length && ok; i++) {
+          const a2 = back[i]!, b2 = back[(i + 1) % back.length]!;
+          if (i + 1 < back.length) for (const q of sample(a2, b2, 4)) if (!inBlock(q, block)) { ok = false; break; }
+        }
+        for (const q of [...sample(fr[0]!, back[back.length - 1]!, 4), ...sample(fr[fr.length - 1]!, back[0]!, 4)]) if (ok && !inBlock(q, block)) ok = false;
+        if (ok) { rect = cand; break; }
+        D *= 0.85;
+        if (D < 11) break;
+      }
+      if (rect === null) continue;
+      let poly: Polygon | null = { outer: rect };
+      const bb = bboxOf(rect);
+      for (const o of placed) {
+        const ob = bboxOf(o.poly.outer);
+        if (ob.minX > bb.maxX || ob.maxX < bb.minX || ob.minY > bb.maxY || ob.maxY < bb.minY) continue;
+        // A 0.15 m margin keeps rounding to the 0.1 m grid from creating overlaps along shared sides.
+        const gro = grow([o.poly], 0.15);
+        if (intersectionArea(poly!, gro) > 0.01) { poly = largest(difference(poly!, gro)); if (poly === null) break; }
+      }
+      if (poly === null) continue;
+      // The lot must lie inside its block (the point samples above can miss a narrow bay).
+      if (polygonArea(poly) - intersectionArea(poly, block) > 0.1) { poly = largest(intersection(poly, block)); if (poly === null) continue; }
+      const clean = cleanPoly(poly);
+      if (clean === null || polygonArea(clean) < Math.max(LOT_MIN_AREA_M2, 0.4 * w * PLANNED_LOT_D.lo)) continue;
+      placed.push({ poly: clean, frontage: run.street.id, at: qVec([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]), kind: "perimeter", block: this.blockId });
+    }
+  }
+
+  /** A lane across the block through the big remainder, or null. */
+  private laneFor(block: Polygon, rem: Polygon): LaneOut | null {
+    const box = obb(rem.outer);
+    const c = pointInPolygon(box.c, rem) ? box.c : areaCentroid(rem);
+    if (!pointInPolygon(c, rem)) return null;
+    const hit = (dir: Vec): Vec | null => {
+      let best = Infinity, pt: Vec | null = null;
+      const far: Vec = [c[0] + dir[0] * 2000, c[1] + dir[1] * 2000];
+      for (const ring of [block.outer, ...(block.holes ?? [])])
+        for (let i = 0; i < ring.length; i++) {
+          const h = segIntersect(c, far, ring[i]!, ring[(i + 1) % ring.length]!);
+          if (h !== null && h.t > 1e-6 && h.t < best) { best = h.t; pt = h.pt; }
+        }
+      return pt;
+    };
+    const A = hit(box.u), B = hit([-box.u[0], -box.u[1]]);
+    if (A === null || B === null || d2(A, B) < 30) return null;
+    const end = (p: Vec): { street: string | null; at: Vec } => {
+      const s = this.look.tag(p, 2);
+      if (s === null || !s.isNew) return { street: null, at: qVec(p) };
+      return { street: s.id, at: qVec(closestOnPolyline(p, s.path as Vec[]).pt) };
+    };
+    const ea = end(A), eb = end(B);
+    if (ea.street === null && eb.street === null) return null;
+    const id = `lane:${this.lanes.length}`;
+    const lane: LaneOut = { id, block: this.blockId, path: [ea.at, eb.at], widthM: LANE_WIDTH_M, ends: [ea, eb] };
+    return lane;
+  }
+
+  run(block: Polygon, depth: number): LotOut[] {
+    this.signal?.throwIfAborted();
+    const placed = this.perimeter(block);
+    let rest: Polygon[];
+    try { rest = placed.length === 0 ? [block] : difference(block, grow(placed.map((l) => l.poly), 0.3)); } catch { rest = []; }
+    const big = largest(rest.filter((r) => polygonArea(r) > YARD_MAX_M2));
+    if (big !== null && depth < 2) {
+      const lane = this.laneFor(block, big);
+      if (lane !== null) {
+        this.lanes.push(lane);
+        this.look.add({ id: lane.id, path: lane.path, widthM: lane.widthM, isNew: false });
+        let subs: Polygon[] = [];
+        try { subs = difference(block, bufferPolyline(lane.path, lane.widthM / 2, 0.5)); } catch { subs = []; }
+        const out: LotOut[] = [];
+        for (const sb of subs) if (polygonArea(sb) > 400) out.push(...this.run(sb, depth + 1));
+        return out;
+      }
+    }
+    const out = [...placed];
+    for (const r of rest) {
+      if (polygonArea(r) < 150 || shrink(r, 2.5).length === 0) continue;
+      const y = this.yard(r, out.filter((l) => l.kind === "perimeter"));
+      if (y === null) continue;
+      if (y.absorbed !== null) out.splice(out.indexOf(y.absorbed), 1);
+      let yp: Polygon | null = y.lot.poly;
+      if (polygonArea(yp) - intersectionArea(yp, block) > 0.1) { yp = largest(intersection(yp, block)); yp = yp === null ? null : cleanPoly(yp); }
+      if (yp !== null) out.push({ ...y.lot, poly: yp });
+    }
+    return out;
+  }
+
+  /** The courtyard lot; when it does not reach a street it takes over the nearest lot (a passage to the street). */
+  private yard(r: Polygon, placed: readonly LotOut[]): { lot: LotOut; absorbed: LotOut | null } | null {
+    if (placed.length === 0) return null;
+    const inset = largest(shrink(r, 0.4));
+    const rc = inset === null ? null : cleanPoly(inset);
+    if (rc === null) return null;
+    const street = (id: string): LotStreet => this.look.byId.get(id)!;
+    let best: LotOut | null = null, bd = Infinity;
+    for (const l of placed) { const d = distPolylineRing(street(l.frontage).path, rc.outer) - street(l.frontage).widthM / 2; if (d < bd) { bd = d; best = l; } }
+    if (best !== null && bd <= 0.8) {
+      const sp = street(best.frontage).path;
+      let at = rc.outer[0]!, ad = Infinity;
+      for (const q of rc.outer) { const d = closestOnPolyline(q, sp as Vec[]).d; if (d < ad) { ad = d; at = q; } }
+      return { lot: { poly: rc, frontage: best.frontage, at: qVec(at), kind: "yard", block: this.blockId }, absorbed: null };
+    }
+    const cen = areaCentroid(rc);
+    const order = [...placed].sort((a, b) => d2(areaCentroid(a.poly), cen) - d2(areaCentroid(b.poly), cen) || (a.frontage < b.frontage ? -1 : 1)).slice(0, 6);
+    for (const l of order) {
+      let u: Polygon[] = [];
+      try { u = union(rc, l.poly); } catch { continue; }
+      if (u.length !== 1) continue;
+      const c = cleanPoly(u[0]!);
+      if (c !== null) return { lot: { poly: c, frontage: l.frontage, at: l.at, kind: "yard", block: this.blockId }, absorbed: l };
+    }
+    return null;
+  }
+}
+
+function cleanPoly(p: Polygon): Polygon | null {
+  const q = (r: readonly Vec[]): Vec[] => {
+    const out: Vec[] = [];
+    for (const v of r) { const w = qVec(v); const l = out[out.length - 1]; if (l === undefined || l[0] !== w[0] || l[1] !== w[1]) out.push(w); }
+    while (out.length > 1 && out[0]![0] === out[out.length - 1]![0] && out[0]![1] === out[out.length - 1]![1]) out.pop();
+    return out;
+  };
+  const outer = q(p.outer);
+  if (outer.length < 3) return null;
+  const holes = (p.holes ?? []).map(q).filter((h) => h.length >= 3);
+  const res: Polygon = holes.length > 0 ? { outer, holes } : { outer };
+  return polygonArea(res) > 1 && isSimplePolygon(res) ? res : null;
+}
+
+export interface FillInput {
+  streets: readonly LotStreet[];
+  region: readonly Polygon[];
+  rng: (blockIndex: number) => Rng;
+  signal?: AbortSignal;
+}
+
+/** The blocks of `region` between the streets, filled with lots. */
+export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneOut[] } {
+  const look = new StreetLookup();
+  for (const s of input.streets) look.add(s);
+  const lanes: LaneOut[] = [];
+  const blocks: BlockOut[] = [];
+  const pieces: Polygon[] = [];
+  for (const E of input.region) {
+    input.signal?.throwIfAborted();
+    const bb = bboxOf(E.outer);
+    const corr: Polygon[] = [];
+    for (const s of input.streets) {
+      const r = bboxOf(s.path as Vec[]), pad = s.widthM / 2 + 1;
+      if (r.maxX + pad < bb.minX || r.minX - pad > bb.maxX || r.maxY + pad < bb.minY || r.minY - pad > bb.maxY) continue;
+      for (let i = 0; i < s.path.length - 1; i += 20) corr.push(...bufferPolyline(s.path.slice(i, Math.min(s.path.length, i + 21)) as Vec[], s.widthM / 2, 0.5));
+    }
+    pieces.push(...(corr.length === 0 ? [E] : difference(E, corr)));
+  }
+  pieces.sort((a, b) => a.outer[0]![0] - b.outer[0]![0] || a.outer[0]![1] - b.outer[0]![1]);
+  for (const p of pieces) {
+    const area = polygonArea(p);
+    if (area < 500) continue;
+    const id = blocks.length;
+    const poly = cleanPoly(p);
+    if (poly === null) continue;
+    const b = new BlockBuilder(look, input.rng(id), lanes, id, input.signal);
+    const lots = b.run(poly, 0);
+    blocks.push({ id, poly, lots, centroid: areaCentroid(poly), areaM2: area });
+  }
+  return { blocks, lanes };
+}

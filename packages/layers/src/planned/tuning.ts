@@ -64,9 +64,10 @@ export const VILLA_MAX_SHARE = 0.15;
 export const PLANNED_DENSITY_PER_HA = { min: 250, max: 500 } as const;
 
 // --- Layout (§6) --------------------------------------------------------------------------------
-/** Share of extension area that is streets, courtyards and squares. Invariant: leaves a built block
- *  share of 45%. [VERIFY] */
-export const PLANNED_NET_SHARE = 0.55;
+/** Share of extension area that ends up as perimeter-lot ground (the rest: streets, courtyards, squares,
+ *  cut-outs round kept lower blocks). Measured at 0.26 on ring-city and open-town-1900 (Step 7), set to
+ *  0.28; it also puts the gross density at about 300 people/ha, inside the 250-500 band of §8.2. [VERIFY] */
+export const PLANNED_NET_SHARE = 0.28;
 /** Ring boulevard width (class `boulevard`), m. Invariant: wider than any avenue. [VERIFY] */
 export const RING_WIDTH_M = 40;
 /** Ring is left open (a hull offset) from this population. [VERIFY] */
@@ -164,3 +165,20 @@ export const NET_JOIN_M = 40;
 export const NET_ANCHOR_CLEAR_EXTRA_M = 5;
 /** A near-anchor run that crosses the anchor is a crossing if no longer than this × dsep/2 (≈ 2/sin 25°). */
 export const NET_CROSS_MAX_FACTOR = 4.7;
+
+// --- Blocks and lots (§6.5; Step 7) --------------------------------------------------------------
+/** Lane inserted through a block whose courtyard remainder exceeds this, m² (FR-32 lane rule). [VERIFY] */
+export const YARD_MAX_M2 = 4000;
+/** Width of an inserted lane, m. [VERIFY] */
+export const LANE_WIDTH_M = 6;
+/** Lots are pulled this far off the carriageway edge so rounding never overlaps a street. */
+export const LOT_FRONT_PULL_M = 0.5;
+/** Smallest planned lot, m². */
+export const LOT_MIN_AREA_M2 = 60;
+/** Residential lot count must be within this share of the §8.2 target (prune above, regrow below). [VERIFY] */
+export const LOT_TARGET_BAND = 0.1;
+/** Provisional until Step 11 sets them. */
+export const PLANNED_WEALTH_PROVISIONAL = 0.5;
+export const PLANNED_STOREYS_PROVISIONAL = 5;
+/** E grows by this share per regrow attempt (§6.5). */
+export const REGROW_SHARE = 0.1;

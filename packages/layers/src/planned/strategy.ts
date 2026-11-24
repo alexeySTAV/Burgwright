@@ -4,12 +4,12 @@
 // Strategy "planned.extension" (M3a §7.5). Step 4: the ring boulevard, the gate junctions and the
 // avenues, plus the demolitions that make room (§6.2 step 4, §6.3). Step 6: the tensor-field street
 // network over E (§6.4, network.ts), split into the ring and avenue edges it meets. No lots yet.
-import type { EntityKind, Id, LayerContext, LayerOutput, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
-import { pointInPolygon, qVec } from "@burgwright/core/geom";
+import type { Block, EntityKind, Id, LayerContext, LayerOutput, Lot, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
+import { SpatialGrid, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
-import { intersectionArea, union } from "../geom2/boolean.ts";
+import { difference, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
 import { growExtension, oldBuiltArea, provisionalRing } from "./area.ts";
 import type { RingLine } from "./area.ts";
@@ -18,7 +18,11 @@ import type { RunIndex } from "./ring.ts";
 import { buildPlannedNetwork } from "./network.ts";
 import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
+import { fillBlocks } from "./lots.ts";
+import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
+import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
+  LOT_TARGET_BAND, PLANNED_STOREYS_PROVISIONAL, PLANNED_WEALTH_PROVISIONAL, REGROW_SHARE,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M,
 } from "./tuning.ts";
 
@@ -113,9 +117,41 @@ function splitZones(path: readonly Vec[], zoneOf: (p: Vec) => Zone): Piece[] {
 
 // ---- the strategy ---------------------------------------------------------------------------------
 
-interface NewEdge { from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
+interface NewEdge { id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
+
+interface Attempt { out: LayerOutput; lots: number; target: number }
+
+/** One piece of a path between consecutive hits (each hit lies on segment `seg`, `f` along it). */
+interface PathHit { seg: number; f: number; pt: Vec; node: Id }
+function splitPath(path: readonly Vec[], from: Id, to: Id, hits: readonly PathHit[]): { from: Id; to: Id; path: Vec[] }[] {
+  const sorted = [...hits].sort((a, b) => a.seg - b.seg || a.f - b.f);
+  const out: { from: Id; to: Id; path: Vec[] }[] = [];
+  let cur: Vec[] = [path[0]!], vi = 1, a = from;
+  for (const h of sorted) {
+    while (vi <= h.seg) cur.push(path[vi++]!);
+    cur.push(h.pt);
+    out.push({ from: a, to: h.node, path: cur });
+    cur = [h.pt];
+    a = h.node;
+  }
+  while (vi < path.length) cur.push(path[vi++]!);
+  out.push({ from: a, to, path: cur });
+  return out;
+}
 
 function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message: string } } {
+  let best: Attempt | null = null;
+  for (let k = 0; k < 3; k++) {
+    const r = attempt(ctx, (1 + REGROW_SHARE) ** k);
+    if ("refuse" in r) return r;
+    if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
+    if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
+    ctx.log.warn("planned.extension: lots short of the target, growing the extension", { attempt: k, lots: r.lots, target: Math.round(r.target) });
+  }
+  return best!.out;
+}
+
+function attempt(ctx: LayerContext, scale: number): Attempt | { refuse: { message: string } } {
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
   const P = ctx.layer.params as { population: number; style: string };
@@ -162,7 +198,7 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
 
   // --- approach routes (lower edges tagged role=approach) feed the area's avenue preference
   const approach = liveEdges.filter((e) => e.tags?.["role"] === "approach" && e.crossing === undefined);
-  const ext = growExtension(m, { targetAreaM2: plannedSize(P.population).targetAreaM2, ring: ringLine, avenues: approach.map((e) => e.path as Polyline), old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+  const ext = growExtension(m, { targetAreaM2: plannedSize(P.population).targetAreaM2 * scale, ring: ringLine, avenues: approach.map((e) => e.path as Polyline), old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
   const E = new PolySet(ext.extension);
   const inner = new PolySet(ringWanted ? ringLine.enclosed : []);
   const zoneOf = (p: Vec): Zone => (inner.has(p) ? 2 : E.has(p) ? 1 : 0);
@@ -299,7 +335,7 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   for (const re of ringEdges) addEdge(re);
 
   // --- the planned street network (§6.4); baroque plans get none yet
-  let netStats: Record<string, number> = {};
+  const netStats: Record<string, number> = {};
   if (P.style !== "baroque" && ext.extension.length > 0) {
     ctx.signal?.throwIfAborted();
     const anchorEdges = [...ringEdges, ...avenueEdges].filter((e) => e.from !== e.to && edges.includes(e));
@@ -350,7 +386,7 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
       planned++;
       if (cls === "avenue") { avenueEdges.push(ne); plannedAvenues++; }
     }
-    netStats = { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues };
+    Object.assign(netStats, { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues });
   }
 
   // --- demolition of lots
@@ -407,9 +443,204 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
       if (!changed) break;
     }
   }
-  // Nodes left without a live edge.
+  const lowerKept = (): StreetEdge[] => liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id));
+
+  // --- planarize (§6.5): a kept lower street that a new edge crosses is re-emitted split at a new junction
+  {
+    const lowSeg: { e: StreetEdge; i: number }[] = [];
+    const grid = new SpatialGrid(60);
+    for (const e of lowerKept()) {
+      if (e.crossing !== undefined) continue;
+      for (let i = 0; i < e.path.length - 1; i++) {
+        const a = e.path[i]!, b = e.path[i + 1]!;
+        grid.insert(String(lowSeg.length), { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) });
+        lowSeg.push({ e, i });
+      }
+    }
+    interface Cross { ne: NewEdge; nSeg: number; nf: number; low: StreetEdge; lSeg: number; lf: number; pt: Vec }
+    const found: Cross[] = [];
+    for (const ne of edges) {
+      const n = ne.path.length - 1;
+      for (let i = 0; i < n; i++) {
+        const a = ne.path[i]!, b = ne.path[i + 1]!;
+        const la = d2(a, b);
+        for (const k of grid.query({ minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) })) {
+          const { e, i: j } = lowSeg[Number(k)]!;
+          const c = e.path[j]!, d = e.path[j + 1]!;
+          const h = segIntersect(a, b, c, d);
+          if (h === null) continue;
+          const lc = d2(c, d);
+          // Not at either edge's own ends (shared nodes are junctions already).
+          if ((i === 0 && h.t * la < 0.6) || (i === n - 1 && (1 - h.t) * la < 0.6)) continue;
+          if ((j === 0 && h.u * lc < 0.6) || (j === e.path.length - 2 && (1 - h.u) * lc < 0.6)) continue;
+          if (found.some((f) => f.ne === ne && f.low === e && d2(f.pt, h.pt) < 0.6)) continue;
+          found.push({ ne, nSeg: i, nf: h.t, low: e, lSeg: j, lf: h.u, pt: qVec(h.pt) });
+        }
+      }
+    }
+    // Crossing a street that a landmark lot fronts: the planned edge is dropped instead.
+    const dropped = new Set<NewEdge>(found.filter((f) => servedByLandmark.has(f.low.id)).map((f) => f.ne));
+    const hitsLow = new Map<Id, { e: StreetEdge; hits: PathHit[] }>();
+    const hitsNew = new Map<NewEdge, PathHit[]>();
+    for (const f of found) {
+      if (dropped.has(f.ne)) continue;
+      const node = newNode(f.pt, "junction");
+      const hl = hitsLow.get(f.low.id) ?? { e: f.low, hits: [] };
+      if (!hl.hits.some((x) => x.node === node)) hl.hits.push({ seg: f.lSeg, f: f.lf, pt: f.pt, node });
+      hitsLow.set(f.low.id, hl);
+      const hn = hitsNew.get(f.ne) ?? [];
+      if (!hn.some((x) => x.node === node)) hn.push({ seg: f.nSeg, f: f.nf, pt: f.pt, node });
+      hitsNew.set(f.ne, hn);
+    }
+    const kept: NewEdge[] = [];
+    for (const ne of edges) {
+      if (dropped.has(ne)) continue;
+      const hn = hitsNew.get(ne);
+      if (hn === undefined) { kept.push(ne); continue; }
+      for (const pc of splitPath(ne.path, ne.from, ne.to, hn)) kept.push({ ...ne, from: pc.from, to: pc.to, path: pc.path, ...(ne.tags !== undefined ? { tags: { ...ne.tags } } : {}) });
+    }
+    edges.length = 0;
+    edges.push(...kept);
+    for (const { e, hits } of [...hitsLow.values()].sort((a, b) => (a.e.id < b.e.id ? -1 : 1))) {
+      dem("streetEdges", e.id, "planned-extension");
+      reemitted.add(e.id);
+      for (const lid of frontOf.get(e.id) ?? []) demLot(lid, "planned-extension");
+      for (const pc of splitPath(e.path as Vec[], e.from, e.to, hits))
+        edges.push({ from: pc.from, to: pc.to, path: pc.path, cls: e.class, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), tags: { ...(e.tags ?? {}), replaces: e.id } });
+    }
+    netStats["crossings"] = hitsLow.size;
+  }
+
+  // --- blocks and lots (§6.5)
+  for (const e of edges) {
+    e.id ??= ctx.ids.next("streetEdges");
+    e.path = e.path.map((p) => qVec(p));
+    e.path[0] = [...posOf.get(e.from)!] as Vec;
+    e.path[e.path.length - 1] = [...posOf.get(e.to)!] as Vec;
+  }
+  const targetLots = plannedSize(P.population).lots;
+  let blocks: BlockOut[] = [], lanes: LaneOut[] = [];
+  let regionM2 = 0;
+  if (ext.extension.length > 0) {
+    const streets: LotStreet[] = [
+      ...edges.map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
+      ...lowerKept().filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id, path: e.path as Vec[], widthM: e.widthM, isNew: false })),
+    ];
+    // Lower blocks that keep a lot stay and are cut out of the region; blocks left without lots go.
+    const lotsOfBlock = new Map<string, string[]>();
+    for (const l of liveLots) { const a = lotsOfBlock.get(l.block) ?? []; a.push(l.id); lotsOfBlock.set(l.block, a); }
+    const cutOut: Polygon[] = [];
+    for (const b of Object.values(m.blocks).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+      if (b.demolishedBy !== undefined) continue;
+      const ls = lotsOfBlock.get(b.id) ?? [];
+      if (ls.length > 0 && ls.every((id) => lotWhy.has(id))) { dem("blocks", b.id, "planned-extension"); continue; }
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of b.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      if (!eBoxes.some((o) => o.minX <= xe && o.maxX >= xs && o.minY <= ye && o.maxY >= ys)) continue;
+      const c: Vec = [(xs + xe) / 2, (ys + ye) / 2];
+      const rad = Math.sqrt((xe - xs) ** 2 + (ye - ys) ** 2) / 2 + 0.01;
+      if (eBoundary.nearest(c, rad) === Infinity && !eLots.has(b.area.outer[0]!)) continue;
+      cutOut.push(grow([b.area], 0.3)[0] ?? b.area);
+    }
+    let region: Polygon[] = ext.extension;
+    if (cutOut.length > 0) { try { region = difference(ext.extension, cutOut); } catch { region = ext.extension; } }
+    regionM2 = totalArea(region);
+    const r = fillBlocks({ streets, region, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    blocks = r.blocks;
+    lanes = r.lanes;
+  }
+  const perimeterCount = (bs: readonly BlockOut[]): number => bs.reduce((s, b) => s + b.lots.filter((l) => l.kind === "perimeter").length, 0);
+  let lotCount = perimeterCount(blocks);
+  const lotsBefore = lotCount;
+  if (lotCount > targetLots * (1 + LOT_TARGET_BAND)) {
+    // Too many: drop whole blocks from the outer edge (farthest from the ring first, ties by block id).
+    const ringPl = runs.map((r) => r.pl as Vec[]);
+    const oldPts = old.flatMap((o) => o.outer);
+    const o0: Vec = [oldPts.reduce((s, p) => s + p[0], 0) / oldPts.length, oldPts.reduce((s, p) => s + p[1], 0) / oldPts.length];
+    const dist = (b: BlockOut): number => (ringPl.length > 0 ? Math.min(...ringPl.map((pl) => closestOnPolyline(b.centroid, pl).d)) : d2(b.centroid, o0));
+    const order = blocks.map((b) => ({ b, d: dist(b) })).sort((x, y) => y.d - x.d || x.b.id - y.b.id);
+    const drop = new Set<number>();
+    for (const { b } of order) {
+      if (lotCount <= targetLots * (1 + LOT_TARGET_BAND)) break;
+      const n = b.lots.filter((l) => l.kind === "perimeter").length;
+      if (lotCount - n < targetLots * (1 - LOT_TARGET_BAND)) continue;
+      drop.add(b.id);
+      lotCount -= n;
+    }
+    blocks = blocks.filter((b) => !drop.has(b.id));
+    lanes = lanes.filter((l) => !drop.has(l.block));
+  }
+  // Planned dead-end streets that no lot fronts are removed, leaf first.
+  {
+    const fronted = new Set<string>();
+    for (const b of blocks) for (const l of b.lots) fronted.add(l.frontage);
+    for (const l of lanes) fronted.add(l.id);
+    for (;;) {
+      const deg = new Map<Id, number>();
+      for (const e of edges) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
+      for (const e of lowerKept()) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
+      const k = edges.findIndex((e) => e.tags?.["role"] === "planned" && !fronted.has(e.id!) && ((deg.get(e.from) ?? 0) <= 1 || (deg.get(e.to) ?? 0) <= 1));
+      if (k < 0) break;
+      edges.splice(k, 1);
+    }
+  }
+  // Lanes: end nodes on the new edges they meet (splitting them), then the lane edges themselves.
+  const lineage = new Map<Id, NewEdge[]>();
+  for (const e of edges) lineage.set(e.id!, [e]);
+  const splitNew = (streetId: Id, at: Vec): Id | null => {
+    const pieces = lineage.get(streetId);
+    if (pieces === undefined) return null;
+    let bestPc: NewEdge | null = null, bd = Infinity;
+    for (const pc of pieces) { const d = closestOnPolyline(at, pc.path).d; if (d < bd) { bd = d; bestPc = pc; } }
+    if (bestPc === null || bd > 3) return null;
+    for (const nd of [bestPc.from, bestPc.to]) if (d2(posOf.get(nd)!, at) < 1) return nd;
+    const c = closestOnPolyline(at, bestPc.path);
+    const node = newNode(qVec(c.pt), "junction");
+    const f = d2(bestPc.path[c.seg]!, bestPc.path[c.seg + 1]!);
+    const parts = splitPath(bestPc.path, bestPc.from, bestPc.to, [{ seg: c.seg, f: f > 0 ? d2(bestPc.path[c.seg]!, c.pt) / f : 0, pt: qVec(c.pt), node }]);
+    const repl = parts.map((pc): NewEdge => ({ ...bestPc!, id: ctx.ids.next("streetEdges"), from: pc.from, to: pc.to, path: pc.path, ...(bestPc!.tags !== undefined ? { tags: { ...bestPc!.tags } } : {}) }));
+    edges.splice(edges.indexOf(bestPc), 1, ...repl);
+    pieces.splice(pieces.indexOf(bestPc), 1, ...repl);
+    return node;
+  };
+  const laneId = new Map<string, Id>();
+  for (const ln of lanes) {
+    const ends = ln.ends.map((en) => (en.street === null ? null : splitNew(en.street, en.at)));
+    const nodesOf = ln.ends.map((en, i) => ends[i] ?? newNode(en.at, "end"));
+    if (nodesOf[0] === nodesOf[1]) continue;
+    const id = ctx.ids.next("streetEdges");
+    laneId.set(ln.id, id);
+    edges.push({ id, from: nodesOf[0]!, to: nodesOf[1]!, path: [posOf.get(nodesOf[0]!)!, posOf.get(nodesOf[1]!)!], cls: "lane", widthM: ln.widthM });
+  }
+  const frontageOf = (l: LotOut): Id | null => {
+    const lid = laneId.get(l.frontage);
+    if (lid !== undefined) return lid;
+    if (l.frontage.startsWith("lane:")) return null;
+    const pieces = lineage.get(l.frontage);
+    if (pieces === undefined) return l.frontage;
+    let bestId: Id | null = null, bd = Infinity;
+    for (const pc of pieces) { const d = closestOnPolyline(l.at, pc.path).d; if (d < bd) { bd = d; bestId = pc.id!; } }
+    return bestId;
+  };
+  const outBlocks: Block[] = [], outLots: Lot[] = [];
+  let planned = 0;
+  for (const b of blocks) {
+    const bid = ctx.ids.next("blocks");
+    outBlocks.push({ id: bid, layer: L, origin: "generated", area: b.poly });
+    for (const l of b.lots) {
+      const fr = frontageOf(l);
+      if (fr === null) continue;
+      if (l.kind === "perimeter") {
+        planned++;
+        outLots.push({ id: ctx.ids.next("lots"), layer: L, origin: "generated", area: l.poly, block: bid, frontage: fr, use: "residential", buildings: "derived", density: 0.8, storeys: PLANNED_STOREYS_PROVISIONAL, tags: { form: "perimeter", wealth: PLANNED_WEALTH_PROVISIONAL.toFixed(2) } });
+      } else outLots.push({ id: ctx.ids.next("lots"), layer: L, origin: "generated", area: l.poly, block: bid, frontage: fr, use: "yard", buildings: "derived", density: 0 });
+    }
+  }
+
+  // Nodes left without a live edge; new nodes no edge uses are not emitted.
   const used = new Set<Id>();
-  for (const { a, b } of alive.values()) { used.add(a); used.add(b); }
+  for (const e of edges) { used.add(e.from); used.add(e.to); }
+  for (const e of lowerKept()) { used.add(e.from); used.add(e.to); }
   for (const n of Object.values(m.streetNodes).sort((a, b) => (a.id < b.id ? -1 : 1))) if (n.demolishedBy === undefined && !used.has(n.id)) dem("streetNodes", n.id, "planned-extension");
   for (const [id, why] of [...lotWhy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) dem("lots", id, why);
 
@@ -418,10 +649,15 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
     const path = e.path.map((p) => qVec(p));
     path[0] = [...posOf.get(e.from)!] as Vec;
     path[path.length - 1] = [...posOf.get(e.to)!] as Vec;
-    return { id: ctx.ids.next("streetEdges"), layer: L, origin: "generated", from: e.from, to: e.to, class: e.cls, path, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}) };
+    return { id: e.id ?? ctx.ids.next("streetEdges"), layer: L, origin: "generated", from: e.from, to: e.to, class: e.cls, path, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), ...(e.tags !== undefined ? { tags: e.tags } : {}) };
   });
-  ctx.log.info("planned.extension: ring, avenues and streets laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, lots: lotWhy.size, ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
-  return { entities: { streetNodes: nodes, streetEdges: outEdges }, demolish };
+  const outNodes = nodes.filter((n) => used.has(n.id));
+  ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
+  return {
+    out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: outLots }, demolish },
+    lots: planned,
+    target: ext.extension.length > 0 ? targetLots : 0,
+  };
 }
 
 function newEdgeKeys(edges: readonly NewEdge[]): { a: Id; b: Id }[] {
