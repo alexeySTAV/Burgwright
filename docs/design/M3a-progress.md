@@ -82,3 +82,13 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. haussmann-city s2 does not finish in 60 min. Recommend a profiling card (dump the per-layer timing for s2; check town at P 70 000 and the percée candidate loop). This blocks the 3-seed done-check.
   2. Shared approach.ts changed, but the 20-seed preset sweeps were not run (hours). The change only affects accepted routes that were outside the frame, which already failed INV-02. Recommend running them in the CP-M3a full sweep. Blocks nothing.
+
+## Step 10b — Make haussmann-city s2 finish; guard the approach.ts change — done — 1d61e8b
+- done-check: BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.test.ts → pass 1 / fail 0, zero violations (s0 2 percées/91 margins/146 re-fronted, s1 2/78/138 — same as Step 10; s2 2/50/290). Hash check: 12 M2 presets (m2-smoke … ward-city) × s0–s4, sha256 of generate() at 876d207 vs HEAD → all 60 identical. tsc, detlint clean.
+- cause: not the town layer (s2 town 92–150 s) nor percées (~25 s). planned/area.ts oldBuiltArea: the −4 m erosion shrink() of one O piece with 8 189 vertices/146 holes differences ~8 200 capsules in one polygon-clipping call and never finished. Fix: pieces over 2 000 vertices union the band in chunks of 32 then pairwise, then difference (~10 s). s0/s1 max O piece is 1 618/52 vertices, so their output is unchanged. shared/ code not touched, no 20-seed sweeps needed.
+- deviations / DECISIONS.md entries: none.
+- stubs added: none.
+- notes for next step: s2 now ~16 min alone: town ~150 s, then 4 extension attempts (lots short → scale 1, 1.6, 2.56, 4.1) each ~240 s, of which O (~55 s) and the ring (~160 s) are recomputed identically every attempt.
+- open questions:
+  1. Hoisting oldBuiltArea and buildRing out of the attempt loop (same inputs and rng stream each attempt) would cut haussmann s2 to ~6 min with no output change. Recommend a perf card before Step 13 (§13 targets); blocks nothing now.
+  2. haussmann-city s2 needs all 4 attempts (lots far short on attempt 1); recommend checking E growth for this preset at CP-M3a. Blocks nothing.
