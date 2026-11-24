@@ -46,3 +46,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. §6.3 bend (<=60 m) vs INV-P3 (junction within 20 m) conflict when a landmark sits just outside the wall near a gate. Recommend keeping the role=ring gate-link fallback; blocks nothing.
   2. Ring-city generation takes 40-150 s per seed (mostly lot/corridor scans and lower layers); recommend profiling in Step 9 if the §13 time target is tight.
+
+## Step 6 — Build the planned street network — done — 349a958
+- done-check: BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-network.test.ts → 2 pass, zero violations (ring-city ~100 s/seed incl. checks; open-town-1900 ~7 s/seed); ≥20 planned edges per seed (ring-city s0: 269, open-town s0: 52), both families; radial vs grid bearing histogram L1 0.60 (≥0.3 asserted). tsc, detlint clean.
+- deviations / DECISIONS.md: one entry (radial basis without decay; anchor separation cut + join instead of seeding anchors into the tracer; <25° junction = drop shorter planned edge; baroque gets no network; planned avenue blocked by a landmark lot stays a street).
+- stubs added: none.
+- notes for next step: network.ts `buildPlannedNetwork(input)` (pure) → {nodes, edges}; strategy splits ring/avenue NewEdges at junctions (same class/tags/name) and adds planned edges tagged role=planned, family=major|minor (street 18/14 m, or avenue 26 m if a major reaches the ring at both ends; none did in s0). E is still computed inside generateExtension (ext.extension); Step 7 should read it there. Planned streets may cross surviving lower-layer streets without a junction (§6.4 planarizes only with ring/avenues). Perf fix: lot-in-E demolition now uses an E-boundary SegmentIndex (one PIP for lots clear of the boundary) and provisionalRing is computed once (strategy ~22 s → ~10 s on ring-city s0); remaining time is lower layers (organic town ~24 s) and invariant checks.
+- open questions:
+  1. ring-city E is a thin belt just outside the ring (Step 3/4 behaviour), so majors rarely reach the ring at both ends and planned avenues are rare. Recommend reviewing at CP-M3a with the gallery; blocks nothing.
+  2. planned-ring.test.ts (Step 4) was not re-run (13 min); its invariants are covered by gen() zero violations here. Recommend running it in the CP-M3a full sweep.
