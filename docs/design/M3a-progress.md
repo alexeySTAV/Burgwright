@@ -73,3 +73,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. "year" for iron = layer era.from; recommend keep (all planned eras start >= 1840). Blocks nothing.
   2. Planned-link ferries (fallback) are not in the §6.7 text; recommend Alexey confirm at CP-M3a or have links dropped with the component connected another way. Blocks nothing.
+
+## Step 10 — Cut percées through the old core — blocked (s2 runtime) — 9d4aff3, aaf9cf8
+- done-check: BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.test.ts → s0, s1 pass (zero violations, 2 percées each; 91/78 margin lots; 146/138 re-fronted lots), then the 40-min timeout killed it during s2. s2 run alone did not finish in 60 min (no output). Cause not found (town, planned layer or percées). Regression guard (planned-lots + planned-bridges, 1 seed) passes; tsc, detlint, provenance clean.
+- deviations / DECISIONS.md: four entries (target = a junction 17.5–90 m from the market/cathedral lot; no bridged percées; the 200 m separation is measured beyond 250 m from a shared end; cut streets re-emitted from their outside ends to feet on the percée; lots fronting cut streets re-emitted (tag replaces); margins keep their lower block; shared/approach.ts clamps the accepted approach route into the frame (INV-02 on the 16 km frame); a role=ring link=gate edge is no longer dropped at a landmark-fronted street (pre-existing INV-P3 on haussmann s1, also with percées off)).
+- stubs added: none.
+- notes for next step: planned/percees.ts `cutPercees` runs after the ring edges and before the network. Percée edges: class avenue, 24 m, tags role=percee, percee=<index>, unnamed. Margin lots: tags margin=percee, form=perimeter, storeys 5/6, wealth 0.70–0.95; open remainders use=open, margin=percee. Margins count toward the lot target. Haussmann-city s0 takes about 5 min and s1 about 10 min.
+- open questions:
+  1. haussmann-city s2 does not finish in 60 min. Recommend a profiling card (dump the per-layer timing for s2; check town at P 70 000 and the percée candidate loop). This blocks the 3-seed done-check.
+  2. Shared approach.ts changed, but the 20-seed preset sweeps were not run (hours). The change only affects accepted routes that were outside the frame, which already failed INV-02. Recommend running them in the CP-M3a full sweep. Blocks nothing.
