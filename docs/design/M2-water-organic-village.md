@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -644,7 +644,13 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    market before pruning (INV-07); that is logged at DEBUG. [Amendment 9] Such an unserved link may
    instead be removed together with a dead-end stub of at most `STUB_EDGES` (2) edges that only it
    connects, dropping the stub's lots, within a per-town budget of `STUB_LOT_SHARE` (3%) of lots
-   and never taking the lot count below the ±10% band of N. Main streets
+   and never taking the lot count below the ±10% band of N. [Amendment 10] **Infill.** Every
+   non-approach street edge still unserved after that (kept by the connectivity guard) gets infill
+   lots along it: both sides, cut like step 8 lots of the zone the edge lies in (core or suburb
+   dims), skipping strips that overlap water (incl. the 3 m bank clearance), the plaza, walls, a
+   special site or an existing lot. Infill lots get derived buildings like any lot and take part in
+   wealth re-plotting. An edge where no lot fits (too short, water- or wall-lined), or where infill
+   would take the lot count above the ±10% band of N, stays a logged connectivity exception. Main streets
    and spines get no exemption beyond this; approach routes are kept. Town bridges are then
    checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept
    lots. [Amendment 6]
@@ -1462,7 +1468,20 @@ Do:
 Done-check: per file, three at a time, ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
 Out of scope: bridges; strict frontage.
 
-**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b2
+**Step 19b3 — Infill lots on connector streets.**  model: sonnet · parallel-ok: no · depends: Step 19b2
+Goal: §13 "Served streets and bridges" (< 1% exceptions) holds for every preset at 20 seeds, ward presets included; town s2 and ward-town s2 have no house-less non-approach street.
+Read: §6.5.1 (steps 8, 9), §6.5.5, §13 (Served streets and bridges, Shape), INV-07
+Files: packages/layers/src/shared/{served,town,lots}.ts, test/served.ts (only if the tally needs the infill count), test/culture.test.ts, packages/layers/README.md (served section only)
+Do:
+- after the stub pass, cut infill lots along each still-unserved non-approach edge (both sides, zone lot dims, skip water + bank clearance, plaza, walls, special sites, existing lots); derived buildings; before wealth re-plotting
+- band check after infill (stop infilling at +10% of N; log the rest as exceptions)
+- debug: count infilled edges and lots per town at DEBUG
+- generate town s2, ward-town s2 and ward-city s3 directly first (small script) and check exception counts drop; one rendered image each at most
+- README served section; `npm run detlint`; re-pin culture
+Done-check: per file, three at a time, ONE batch (`xargs -P3`, 1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; then culture.test.ts.
+Out of scope: bridges; changing the stub rule or STUB_* constants.
+
+**Step 19c — Regenerate the gallery for CP-M2b.**  model: haiku · parallel-ok: no · depends: Step 19b3
 Goal: the gallery shows amendment 8; the README describes demand-driven bridges.
 Read: §6.4, FR-82
 Files: spikes/M2/gallery/index.html, packages/layers/README.md
