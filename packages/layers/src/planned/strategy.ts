@@ -19,13 +19,16 @@ import { buildPlannedNetwork } from "./network.ts";
 import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
 import { fillBlocks } from "./lots.ts";
+import { plannedProfile } from "./profile.ts";
+import { nameStreets, placeTownscape } from "./townscape.ts";
+import { cultureProfile } from "../culture/index.ts";
 import { applyPlannedCrossings } from "./crossings.ts";
 import { cutPercees, distPolylineRing } from "./percees.ts";
 import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
-  LOT_TARGET_BAND, PLANNED_STOREYS_PROVISIONAL, PLANNED_WEALTH_PROVISIONAL, REGROW_SHARE,
+  LOT_TARGET_BAND, REGROW_SHARE,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M,
 } from "./tuning.ts";
 
@@ -164,7 +167,10 @@ interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<
 function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { refuse: { message: string } } {
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
-  const P = ctx.layer.params as { population: number; style: string };
+  const P = ctx.layer.params as { population: number; style: string; culture?: string; capital?: boolean; townPopulation?: number };
+  const culture = P.culture ?? ctx.layer.culture ?? "western-european";
+  const profile = plannedProfile(culture);
+  if (profile === undefined) return { refuse: { message: `invalid-params: planned.extension has no plannedProfile for culture "${culture}"` } };
   const demolish: { kind: EntityKind; id: Id; reason: string }[] = [];
   const gone = new Set<string>();
   const dem = (kind: EntityKind, id: Id, reason: string): void => {
@@ -758,7 +764,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       if (fr === null) continue;
       if (l.kind === "perimeter") {
         planned++;
-        outLots.push({ id: ctx.ids.next("lots"), layer: L, origin: "generated", area: l.poly, block: bid, frontage: fr, use: "residential", buildings: "derived", density: 0.8, storeys: PLANNED_STOREYS_PROVISIONAL, tags: { form: "perimeter", wealth: PLANNED_WEALTH_PROVISIONAL.toFixed(2) } });
+        outLots.push({ id: ctx.ids.next("lots"), layer: L, origin: "generated", area: l.poly, block: bid, frontage: fr, use: "residential", buildings: "derived", density: 0.8, storeys: 5, tags: { form: "perimeter", wealth: "0.50" } });
       } else outLots.push({ id: ctx.ids.next("lots"), layer: L, origin: "generated", area: l.poly, block: bid, frontage: fr, use: "yard", buildings: "derived", density: 0 });
     }
   }
@@ -780,6 +786,26 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     } else outLots.push({ ...base, use: "open", buildings: "derived", density: 0, tags: { margin: "percee" } });
   }
 
+  // Landmarks, wealth, storeys, villas, districts (§6.9).
+  nameStreets(edges, profile);
+  const oldPts = old.flatMap((o) => o.outer);
+  const laneBlockIdx = new Set(lanes.map((l) => l.block));
+  const ts = placeTownscape({
+    layer: L, lots: outLots, blocks: outBlocks,
+    laneBlocks: new Set(blocks.filter((b) => laneBlockIdx.has(b.id)).map((b) => outBlocks[blocks.indexOf(b)]!.id)),
+    edges: edges.map((e) => ({ id: e.id!, from: e.from, to: e.to, path: e.path, cls: e.cls, ...(e.tags?.["role"] !== undefined ? { role: e.tags["role"] } : {}) })),
+    lower: lowerKept().map((e) => ({ id: e.id, from: e.from, to: e.to, path: e.path, cls: e.class })),
+    nodePos: posOf, ringPl: runs.map((r) => r.pl as Vec[]),
+    centre: [oldPts.reduce((a, p) => a + p[0], 0) / Math.max(1, oldPts.length), oldPts.reduce((a, p) => a + p[1], 0) / Math.max(1, oldPts.length)],
+    water: Object.values(m.water).flatMap((w) => w.area),
+    year: ctx.layer.era?.to ?? ctx.layer.era?.from ?? 1850,
+    population: P.population, townPopulation: P.townPopulation ?? P.population, capital: P.capital === true,
+    profile, churchNames: cultureProfile(culture)?.worship.minor.names ?? [],
+    rng: (...path) => ctx.rng(...path), ids: ctx.ids, frame: ctx.frame,
+    info: (msg, data) => ctx.log.info(msg, data),
+  });
+  ctx.log.info("planned.extension: townscape", ts.stats);
+
   // Nodes left without a live edge; new nodes no edge uses are not emitted.
   const used = new Set<Id>();
   for (const e of edges) { used.add(e.from); used.add(e.to); }
@@ -797,7 +823,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   const outNodes = nodes.filter((n) => used.has(n.id));
   ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, ...perceeStats, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
   return {
-    out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: outLots }, demolish },
+    out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: ts.lots, landmarks: ts.landmarks, districts: ts.districts }, demolish },
     lots: planned,
     target: ext.extension.length > 0 ? targetLots : 0,
   };

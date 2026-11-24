@@ -31,17 +31,13 @@ function check(m: Settlement, label: string, tally: Tally): void {
   const P = (layer.params as { population: number }).population;
   const target = plannedSize(P).lots;
   const mine = live(m.lots).filter((l) => l.layer === layer.id);
-  const perimeter = mine.filter((l) => l.tags?.["form"] === "perimeter");
+  const perimeter = mine.filter((l) => l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa");
   const yards = mine.filter((l) => l.use === "yard");
   assert.ok(perimeter.length >= target * 0.9 && perimeter.length <= target * 1.1, `${label}: ${perimeter.length} perimeter lots vs target ${target.toFixed(0)} (±10%)`);
   for (const l of mine) {
     const e = m.streetEdges[l.frontage];
     assert.ok(e !== undefined && e.demolishedBy === undefined, `${label}: lot ${l.id} fronts a live street`);
     assert.ok(m.blocks[l.block] !== undefined, `${label}: lot ${l.id} has a block`);
-  }
-  for (const l of perimeter) {
-    assert.equal(l.storeys, 5);
-    assert.equal(l.tags?.["wealth"], "0.50");
   }
   const lanes = live(m.streetEdges).filter((e) => e.layer === layer.id && e.class === "lane").length;
   // Kept lower street edges crossed by a planned edge are split: no planned edge properly crosses a live lower one.
