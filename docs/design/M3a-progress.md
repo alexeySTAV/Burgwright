@@ -55,3 +55,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. ring-city E is a thin belt just outside the ring (Step 3/4 behaviour), so majors rarely reach the ring at both ends and planned avenues are rare. Recommend reviewing at CP-M3a with the gallery; blocks nothing.
   2. planned-ring.test.ts (Step 4) was not re-run (13 min); its invariants are covered by gen() zero violations here. Recommend running it in the CP-M3a full sweep.
+
+## Step 7 — Fill perimeter blocks with lots — done — 36bfa6b, 2762f4a, a669696
+- done-check: BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-lots.test.ts → 3 pass, zero violations (33 min). Lot error vs §8.2 target: ring-city -0.9/+0.3/+9.2/+9.7/+4.8%, open-town-1900 +2.6/+10.0/+4.9/-0.7/+4.6%. Gross density (planned blocks + planned street corridors, ring half): ring-city 296–403 people/ha, open-town 394–450. 219 suburb lots demolished (ring-city; open-town 0). Test also asserts no planned edge properly crosses a live lower edge. Regression guard (network+ring, 1 seed) passes.
+- deviations / DECISIONS.md: three Step 7 entries (net share 0.38, 4 attempts with shortfall-proportional re-grow, planned-link anchors when no ring/avenue, T-split at lower edge end nodes; blocks = E minus corridors instead of face tracing; obstacle-entering planned edges dropped in network.ts; 0.3 m corridor margin on avenues/boulevards).
+- stubs added: none.
+- notes for next step: lots tagged form=perimeter, wealth "0.50", storeys 5 (provisional, Step 11); yard lots use=yard. Lots front planned edges, lanes or kept lower edges; lower edges crossed by planned edges are re-emitted split (tag replaces=<id>). Ring-city seeds take 100–600 s each (re-grow attempts re-run the whole strategy; s2 ~590 s).
+- open questions:
+  1. Lot error sits near the +10% edge on some seeds (9.7%, 10.0%): pruning stops at the band edge. Recommend pruning toward the target (not just into the band) if the 20-seed sweep in Step 13 fails; blocks nothing now.
+  2. Ring-city generation time (up to ~10 min/seed with 4 attempts) breaks the §13 60 s target. Recommend a profiling/perf card before Step 13; blocks the Step 13 timing criterion only.
