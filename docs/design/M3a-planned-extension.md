@@ -1065,6 +1065,7 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-l
 Out of scope: buildings (Step 8), wealth (Step 11).
 
 **Step 7b — Make Step 7's done-check pass.**  model: opus · parallel-ok: no · depends: Step 7
+Status: superseded — the Step 7 agent fixed these failures itself in 7f32936 before 7b made any change; not run.
 Goal: Step 7's done-check passes; Step 7's code (commits 36bfa6b, 2762f4a) is kept and fixed, not rewritten.
 State at dispatch: on ring-city s0 and open-town-1900 s0, 77 INV-06 violations of the form "lot X does
   not front its street edge Y", clustered on a handful of planned edges; no seed demolishes a suburb lot.
