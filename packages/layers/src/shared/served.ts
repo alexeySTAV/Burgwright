@@ -126,7 +126,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       const deg = g.degrees();
       for (const e of g.live()) {
         if (!fails(e)) continue;
-        const leaf = (n: number): boolean => (deg.get(n) ?? 0) === 1 && g.nodes[n]!.type !== "frameEdge";
+        const leaf = (n: number): boolean => n !== o.marketNode && (deg.get(n) ?? 0) === 1 && g.nodes[n]!.type !== "frameEdge";
         if (leaf(e.a) || leaf(e.b)) { g.kill(e.id); out.streets++; again = true; did = true; deg.set(e.a, (deg.get(e.a) ?? 1) - 1); deg.set(e.b, (deg.get(e.b) ?? 1) - 1); }
       }
     }
