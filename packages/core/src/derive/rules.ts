@@ -24,6 +24,10 @@ export interface DeriveInput {
   wealth?: number;
   /** The frontage street edge's polyline. */
   frontage: readonly Vec[];
+  /** Lot tag `form` (M3a §6.6): "perimeter" or "villa" select the planned-extension cases. */
+  form?: string;
+  /** For a corner lot: the polyline of the second street running along one of its side edges. */
+  sideFrontage?: readonly Vec[];
 }
 
 export interface Footprint {
@@ -184,6 +188,52 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   };
   const W = f.width;
   const D = f.depth;
+  if (lot.form === "perimeter" || lot.form === "villa") {
+    const st = lot.storeys;
+    if (lot.form === "villa") {
+      // Detached house of 120–300 m², set back 5–10 m, centred, 2–3 storeys, optional coach house.
+      const area = rng.float(120, 300), asp = rng.float(1, 1.6), setback = rng.float(5, 10);
+      const vst = st ?? rng.int(2, 3);
+      let vw = Math.sqrt(area * asp);
+      let vd = area / vw;
+      if (vw > W - 4) { vw = Math.max(4, W - 4); vd = area / vw; }
+      vd = Math.min(vd, D - setback - 2);
+      if (vw > 3 && vd > 3) tryRect((W - vw) / 2, vw, setback, vd, vst, lot.use);
+      if (rng.chance(0.5)) {
+        const cw = rng.float(4, 6), cd = rng.float(5, 8);
+        const t0 = setback + vd + rng.float(3, 6);
+        if (t0 + cd < D - 1) tryRect((W - cw) / 2, cw, t0, cd, 1, "outbuilding");
+      }
+      return out;
+    }
+    const pst = st ?? 4;
+    const d = Math.min(0.6 * D, rng.float(12, 16));
+    const ring = frontPart(lot.area, f, d);
+    if (!accept(ring, pst, lot.use)) tryRect(0.3, W - 0.6, 0.3, d - 0.3, pst, lot.use);
+    // Corner: a second range along the side street (L); else a rear wing on the party-wall side if wide.
+    let cornerSide: 0 | 1 | null = null;
+    if (lot.sideFrontage !== undefined && lot.sideFrontage.length >= 2) {
+      const r = lot.area.outer;
+      for (let i = 0; i < r.length && cornerSide === null; i++) {
+        const a = r[i]!, b = r[(i + 1) % r.length]!;
+        if (dist(a, b) < 4) continue;
+        const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        let dm = Infinity;
+        for (let k = 1; k < lot.sideFrontage.length; k++) dm = Math.min(dm, distPointSegment(m, lot.sideFrontage[k - 1]!, lot.sideFrontage[k]!));
+        const sm = (m[0] - f.o[0]) * f.u[0] + (m[1] - f.o[1]) * f.u[1];
+        const tm = (m[0] - f.o[0]) * f.n[0] + (m[1] - f.o[1]) * f.n[1];
+        if (dm <= 0.5 && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
+      }
+    }
+    if (cornerSide !== null) {
+      const sw = rng.float(10, 14), sd = Math.min(D - d - 1, rng.float(0.5, 0.8) * (D - d));
+      if (sd > 3) tryRect(cornerSide === 0 ? 0.3 : W - sw - 0.3, sw, d + 0.2, sd, pst, lot.use, false);
+    } else if (W >= 16) {
+      const ww = rng.float(6, 8), wd = 0.7 * (D - d) - 0.2;
+      if (wd > 3) tryRect(rng.chance(0.5) ? 0.3 : W - ww - 0.3, ww, d + 0.2, wd, Math.max(1, pst - 1), lot.use, false);
+    }
+    return out;
+  }
   if (farm) {
     // Farmstead: house at the frontage, barn by layout, 0–2 sheds.
     const layouts = polygonArea(lot.area) >= 1500 ? ["L", "U", "parallel", "courtyard"] : ["L", "U", "parallel"];

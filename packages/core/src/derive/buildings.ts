@@ -8,6 +8,7 @@
 import type { Id, Polygon, ReadonlyModel } from "../model/types.ts";
 import { streamFor } from "../rng/rng.ts";
 import type { Logger } from "../log.ts";
+import { distPointSegment } from "../geom/predicates.ts";
 import { deriveFootprints } from "./rules.ts";
 
 export interface BuildingShape {
@@ -44,5 +45,29 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
   const frontage = Object.hasOwn(model.streetEdges, lot.frontage) ? model.streetEdges[lot.frontage]!.path : [];
   const rng = streamFor(model.seed, "buildings", lotId);
   const input = { area: lot.area as Polygon, use: lot.use, density: lot.density, frontage: frontage as never, ...(Number.isFinite(Number(lot.tags?.["wealth"] ?? NaN)) ? { wealth: Number(lot.tags!["wealth"]) } : {}), ...(lot.storeys !== undefined ? { storeys: lot.storeys } : {}) };
+  const form = lot.tags?.["form"];
+  if (form === "perimeter" || form === "villa") {
+    Object.assign(input, { form });
+    const side = sideStreet(model, lot.area as Polygon, lot.frontage);
+    if (side !== null) Object.assign(input, { sideFrontage: side });
+  }
   return deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
+}
+
+/** A street edge other than the frontage that runs along one of the lot's edges (a corner lot's second street), or null. */
+function sideStreet(model: ReadonlyModel, area: Polygon, frontageId: Id): never[] | null {
+  const r = area.outer;
+  for (const id of Object.keys(model.streetEdges).sort()) {
+    if (id === frontageId) continue;
+    const path = model.streetEdges[id]!.path;
+    if (path.length < 2) continue;
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]!, b = r[(i + 1) % r.length]!;
+      const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let d = Infinity;
+      for (let k = 1; k < path.length; k++) d = Math.min(d, distPointSegment(m, path[k - 1]! as never, path[k]! as never));
+      if (d <= 0.5) return path as never;
+    }
+  }
+  return null;
 }
