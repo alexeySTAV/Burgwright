@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M3a §6.4 "Graph": turns the planned layer's tensor field into a street graph over the extension E.
+// Assembles the field (water banks and coast, avenues, ring, market radial, global grid), traces
+// streamlines per E component (streamlines.ts), separates them from the ring and avenues ("anchors"),
+// then simplifies (RDP 1 m), planarizes with the anchors, snaps nodes within 6 m, merges junction
+// angles under 25°, drops short dangling edges and removes components that do not reach an anchor.
+// Pure geometry: no model types; strategy.ts maps the result to street nodes and edges.
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import type { Rng } from "@burgwright/core";
+import { cos } from "@burgwright/core/math";
+import { SegmentIndex } from "../geom2/segindex.ts";
+import { rdp } from "../geom2/simplify.ts";
+import { segIntersect } from "../geom2/util.ts";
+import { TensorField, globalGrid, gridBasesAlong, radialBasis } from "./field.ts";
+import type { BasisField } from "./field.ts";
+import { STREAMLINE_DEFAULTS, traceStreamlines } from "./streamlines.ts";
+import type { EndKind, Family, Streamline } from "./streamlines.ts";
+import {
+  NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
+  PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT,
+} from "./tuning.ts";
+
+export type PlannedStyle = "grid" | "radial" | "mixed";
+
+/** A ring or avenue edge the planned streets attach to; its end nodes keep their ids. */
+export interface Anchor {
+  path: readonly Vec[];
+  widthM: number;
+  ring: boolean;
+  from: string;
+  to: string;
+}
+
+export interface NetworkInput {
+  /** Components of the extension area E. */
+  regions: readonly Polygon[];
+  /** Water bodies and landmark lots: streets never enter them. */
+  obstacles: readonly Polygon[];
+  /** Polylines streets never cross (standing walls). */
+  barriers: readonly (readonly Vec[])[];
+  /** Water outlines (banks and coast) for the field. */
+  waterLines: readonly { pl: readonly Vec[]; closed: boolean }[];
+  /** Ring runs for the field (tangent grids). */
+  ringLines: readonly { pl: readonly Vec[]; closed: boolean }[];
+  anchors: readonly Anchor[];
+  market: Vec;
+  style: PlannedStyle;
+  /** [seed, "planned", "field", "global"] */
+  globalRng: Rng;
+  /** [seed, "planned", "field", "seeds"] */
+  seedsRng: Rng;
+  signal?: AbortSignal;
+}
+
+export interface NetNode {
+  at: Vec;
+  /** Id of the anchor end node this node is (kept as is), else undefined. */
+  id?: string;
+}
+
+export interface NetEdge {
+  a: number;
+  b: number;
+  path: Vec[];
+  /** Index into input.anchors for a piece of an anchor, else null. */
+  anchor: number | null;
+  /** Arc position of the piece's start along its anchor (for ordering). */
+  s: number;
+  cls: "avenue" | "street" | null;
+  widthM: number;
+  family: Family | null;
+}
+
+export interface NetworkResult {
+  nodes: NetNode[];
+  edges: NetEdge[];
+  stats: { major: number; minor: number; planned: number; avenues: number };
+}
+
+// ---- small helpers -------------------------------------------------------------------------------
+
+const dist = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
+const plen = (pts: readonly Vec[]): number => { let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1]!, pts[i]!); return s; };
+interface Box { minX: number; minY: number; maxX: number; maxY: number }
+function boxOf(pts: readonly Vec[]): Box {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+  return { minX, minY, maxX, maxY };
+}
+const boxesMeet = (a: Box, b: Box, pad = 0): boolean => a.minX - pad <= b.maxX && a.maxX + pad >= b.minX && a.minY - pad <= b.maxY && a.maxY + pad >= b.minY;
+function foot(p: Vec, a: Vec, b: Vec): { pt: Vec; t: number; d: number } {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+  const pt: Vec = [a[0] + dx * t, a[1] + dy * t];
+  return { pt, t, d: dist(p, pt) };
+}
+
+/** Bucket grid over the segments of numbered polylines; candidates come back sorted. */
+class SegGrid {
+  private readonly cell: number;
+  private readonly buckets = new Map<string, number[]>();
+  readonly segs: { line: number; seg: number; a: Vec; b: Vec }[] = [];
+  constructor(cell: number) { this.cell = cell; }
+  add(line: number, pts: readonly Vec[]): void {
+    for (let i = 1; i < pts.length; i++) {
+      const id = this.segs.length;
+      const a = pts[i - 1]!, b = pts[i]!;
+      this.segs.push({ line, seg: i - 1, a, b });
+      const c = this.cell;
+      for (let x = Math.floor(Math.min(a[0], b[0]) / c); x <= Math.floor(Math.max(a[0], b[0]) / c); x++)
+        for (let y = Math.floor(Math.min(a[1], b[1]) / c); y <= Math.floor(Math.max(a[1], b[1]) / c); y++) {
+          const k = `${x},${y}`;
+          let l = this.buckets.get(k);
+          if (l === undefined) this.buckets.set(k, (l = []));
+          l.push(id);
+        }
+    }
+  }
+  near(b: Box): number[] {
+    const c = this.cell, out = new Set<number>();
+    for (let x = Math.floor(b.minX / c); x <= Math.floor(b.maxX / c); x++)
+      for (let y = Math.floor(b.minY / c); y <= Math.floor(b.maxY / c); y++) for (const i of this.buckets.get(`${x},${y}`) ?? []) out.add(i);
+    return [...out].sort((p, q) => p - q);
+  }
+  /** Closest segment point within r (ties: lowest segment id), optionally filtered. */
+  closest(p: Vec, r: number, keep?: (line: number) => boolean): { line: number; seg: number; t: number; pt: Vec; d: number } | null {
+    let best: { line: number; seg: number; t: number; pt: Vec; d: number } | null = null;
+    for (const i of this.near({ minX: p[0] - r, minY: p[1] - r, maxX: p[0] + r, maxY: p[1] + r })) {
+      const s = this.segs[i]!;
+      if (keep !== undefined && !keep(s.line)) continue;
+      const f = foot(p, s.a, s.b);
+      if (f.d <= r && (best === null || f.d < best.d)) best = { line: s.line, seg: s.seg, t: f.t, pt: f.pt, d: f.d };
+    }
+    return best;
+  }
+}
+
+// ---- field ---------------------------------------------------------------------------------------
+
+/** §6.4 field over E. Radial weight by style; the radial basis has no decay (see DECISIONS.md). */
+export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | "ringLines" | "anchors" | "market" | "style" | "globalRng">): TensorField {
+  const eBox = boxOf(inp.regions.flatMap((r) => r.outer));
+  const reach = 3.5 * 350;
+  const near = (b: BasisField): boolean => b.centre[0] >= eBox.minX - reach && b.centre[0] <= eBox.maxX + reach && b.centre[1] >= eBox.minY - reach && b.centre[1] <= eBox.maxY + reach;
+  const bases: BasisField[] = [];
+  for (const w of inp.waterLines) bases.push(...gridBasesAlong(w.pl, w.closed).filter(near));
+  for (const a of inp.anchors) if (!a.ring) bases.push(...gridBasesAlong(a.path).filter(near));
+  for (const r of inp.ringLines) bases.push(...gridBasesAlong(r.pl, r.closed).filter(near));
+  const rw = RADIAL_WEIGHT[inp.style];
+  if (rw > 0) bases.push(radialBasis(inp.market, rw, null));
+  bases.push(globalGrid(inp.globalRng.float(0, Math.PI / 2)));
+  return new TensorField(bases);
+}
+
+// ---- network -------------------------------------------------------------------------------------
+
+interface Line { pts: Vec[]; anchor: number | null; family: Family | null; sl: number }
+
+export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
+  const field = plannedField(inp);
+  const anchors = inp.anchors;
+  const anchorGrid = new SegGrid(50);
+  anchors.forEach((a, k) => anchorGrid.add(k, a.path));
+  const blockers = new SegmentIndex(50);
+  for (const o of inp.obstacles) blockers.addPolygon(o);
+  for (const b of inp.barriers) blockers.addPolyline(b);
+  const obsBoxes = inp.obstacles.map((o) => boxOf(o.outer));
+
+  // Priority seeds: ring and avenue nodes.
+  const prio: Vec[] = [];
+  const seen = new Set<string>();
+  for (const a of anchors) for (const p of [a.path[0]!, a.path[a.path.length - 1]!]) { const k = `${p[0]},${p[1]}`; if (!seen.has(k)) { seen.add(k); prio.push(p); } }
+
+  // --- trace per component
+  const traced: Streamline[] = [];
+  for (const region of inp.regions) {
+    inp.signal?.throwIfAborted();
+    const rb = boxOf(region.outer);
+    const obstacles = inp.obstacles.filter((_, i) => boxesMeet(obsBoxes[i]!, rb, 1));
+    const barriers = inp.barriers.filter((b) => boxesMeet(boxOf(b), rb, 1));
+    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng });
+    traced.push(...res.major, ...res.minor);
+  }
+  const stats = { major: traced.filter((l) => l.family === "major").length, minor: traced.filter((l) => l.family === "minor").length, planned: 0, avenues: 0 };
+
+  // --- separate streamlines from anchors: near runs that cross an anchor stay, others are cut and
+  // the cut ends are joined to the anchor's nearest point.
+  const lines: Line[] = anchors.map((a, k) => ({ pts: a.path.map((p) => [p[0], p[1]] as Vec), anchor: k, family: null, sl: -1 }));
+  const nAnchor = lines.length;
+  const dsep = (f: Family): number => (f === "major" ? STREAMLINE_DEFAULTS.dsepMajor : STREAMLINE_DEFAULTS.dsepMinor);
+  const joinTo = (end: Vec, r: number): Vec | null => {
+    const c = anchorGrid.closest(end, r);
+    if (c === null || c.d < 1e-6) return null;
+    const hit = blockers.firstCrossing(end, c.pt);
+    return hit === null ? c.pt : null;
+  };
+  const dangling = (k: EndKind): boolean => k !== "joined" && k !== "loop";
+  for (const sl of traced) {
+    const pts = sl.points;
+    const f = sl.family;
+    const thrOf = (k: number): number => Math.max(0.5 * dsep(f), anchors[k]!.widthM / 2 + NET_ANCHOR_CLEAR_EXTRA_M);
+    const maxThr = Math.max(0.5 * dsep(f), ...anchors.map((a) => a.widthM / 2 + NET_ANCHOR_CLEAR_EXTRA_M));
+    const near = pts.map((p) => { const c = anchorGrid.closest(p, maxThr); return c !== null && c.d < thrOf(c.line); });
+    const keep = near.map(() => true);
+    for (let i = 0; i < pts.length; ) {
+      if (!near[i]) { i++; continue; }
+      let j = i;
+      while (j + 1 < pts.length && near[j + 1]) j++;
+      const lo = Math.max(0, i - 1), hi = Math.min(pts.length - 1, j + 1);
+      const run = pts.slice(lo, hi + 1);
+      let crosses = false;
+      for (let q = 1; q < run.length && !crosses; q++) {
+        const a = run[q - 1]!, b = run[q]!;
+        for (const si of anchorGrid.near(boxOf([a, b]))) { const s = anchorGrid.segs[si]!; if (segIntersect(a, b, s.a, s.b) !== null) { crosses = true; break; } }
+      }
+      const thr = 0.5 * dsep(f);
+      const interior = i > 0 && j < pts.length - 1;
+      if (!(crosses && interior && plen(run) <= NET_CROSS_MAX_FACTOR * thr)) for (let q = i; q <= j; q++) keep[q] = false;
+      i = j + 1;
+    }
+    // Pieces of kept points; cut ends (and dangling streamline ends) join the nearest anchor.
+    const cutR = maxThr + 2 * STREAMLINE_DEFAULTS.step;
+    let cur: Vec[] = [];
+    let startCut = false;
+    const flush = (endCut: boolean): void => {
+      if (cur.length >= 2) {
+        const piece = [...cur];
+        const j0 = startCut ? joinTo(piece[0]!, cutR) : piece[0] === pts[0] && dangling(sl.ends[0]) ? joinTo(piece[0]!, NET_JOIN_M) : null;
+        const last = piece[piece.length - 1]!;
+        const j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, NET_JOIN_M) : null;
+        if (j0 !== null) piece.unshift(j0);
+        if (j1 !== null) piece.push(j1);
+        if (plen(piece) > 1) lines.push({ pts: rdp(piece, NET_RDP_M), anchor: null, family: f, sl: sl.id + (f === "minor" ? 1e6 : 0) });
+      }
+      cur = [];
+    };
+    for (let q = 0; q < pts.length; q++) {
+      if (keep[q]) { cur.push(pts[q]!); continue; }
+      if (cur.length > 0) flush(true);
+      cur = [];
+      startCut = true;
+    }
+    if (cur.length > 0) flush(false);
+  }
+
+  // --- planarize: crossings split both lines; ends within NET_SNAP_M of another line split it.
+  const grid = new SegGrid(50);
+  lines.forEach((l, i) => grid.add(i, l.pts));
+  const cuts: { seg: number; t: number; pt: Vec }[][] = lines.map(() => []);
+  for (let i = 0; i < grid.segs.length; i++) {
+    const s = grid.segs[i]!;
+    for (const j of grid.near(boxOf([s.a, s.b]))) {
+      if (j <= i) continue;
+      const o = grid.segs[j]!;
+      if (s.line < nAnchor && o.line < nAnchor) continue;
+      if (s.line === o.line) {
+        const n = lines[s.line]!.pts.length - 1;
+        if (Math.abs(s.seg - o.seg) <= 1 || (Math.min(s.seg, o.seg) === 0 && Math.max(s.seg, o.seg) === n - 1)) continue;
+      }
+      const h = segIntersect(s.a, s.b, o.a, o.b);
+      if (h === null) continue;
+      cuts[s.line]!.push({ seg: s.seg, t: h.t, pt: h.pt });
+      cuts[o.line]!.push({ seg: o.seg, t: h.u, pt: h.pt });
+    }
+  }
+  for (let i = nAnchor; i < lines.length; i++) {
+    const l = lines[i]!;
+    for (const endI of [0, 1] as const) {
+      const e = endI === 0 ? l.pts[0]! : l.pts[l.pts.length - 1]!;
+      const c = grid.closest(e, NET_SNAP_M, (line) => line !== i);
+      if (c === null) continue;
+      cuts[c.line]!.push({ seg: c.seg, t: c.t, pt: c.pt });
+    }
+  }
+
+  // --- node candidates and 6 m snapping (anchor end nodes are fixed and never merge with each other)
+  interface Cand { pt: Vec; id?: string; onAnchor: boolean }
+  const cands: Cand[] = [];
+  const lineCuts: { seg: number; t: number; cand: number }[][] = lines.map((l, i) => {
+    const out: { seg: number; t: number; cand: number }[] = [];
+    const add = (seg: number, t: number, pt: Vec, id?: string): void => { out.push({ seg, t, cand: cands.length }); cands.push({ pt, onAnchor: l.anchor !== null, ...(id !== undefined ? { id } : {}) }); };
+    const a = l.anchor !== null ? anchors[l.anchor]! : null;
+    add(0, 0, l.pts[0]!, a?.from);
+    for (const c of cuts[i]!) add(c.seg, c.t, c.pt);
+    add(l.pts.length - 2, 1, l.pts[l.pts.length - 1]!, a?.to);
+    return out.sort((p, q) => p.seg - q.seg || p.t - q.t || p.cand - q.cand);
+  });
+  const parent = cands.map((_, i) => i);
+  const fixed: (string | undefined)[] = cands.map((c) => c.id);
+  const find = (x: number): number => { while (parent[x] !== x) { parent[x] = parent[parent[x]!]!; x = parent[x]!; } return x; };
+  const cgrid = new Map<string, number[]>();
+  const ck = (x: number, y: number): string => `${Math.floor(x / NET_SNAP_M)},${Math.floor(y / NET_SNAP_M)}`;
+  cands.forEach((c, i) => { const k = ck(c.pt[0], c.pt[1]); const l = cgrid.get(k); if (l === undefined) cgrid.set(k, [i]); else l.push(i); });
+  cands.forEach((c, i) => {
+    const cx = Math.floor(c.pt[0] / NET_SNAP_M), cy = Math.floor(c.pt[1] / NET_SNAP_M);
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const j of cgrid.get(`${x},${y}`) ?? []) {
+      if (j <= i || dist(c.pt, cands[j]!.pt) > NET_SNAP_M) continue;
+      const ri = find(i), rj = find(j);
+      if (ri === rj) continue;
+      const fi = fixed[ri], fj = fixed[rj];
+      if (fi !== undefined && fj !== undefined && fi !== fj) continue;
+      const [lo, hi] = ri < rj ? [ri, rj] : [rj, ri];
+      parent[hi] = lo;
+      fixed[lo] = fi ?? fj;
+    }
+  });
+  // Cluster position: its fixed node, else its first on-anchor candidate, else its first candidate.
+  const rep = new Map<number, number>();
+  cands.forEach((c, i) => {
+    const r = find(i);
+    const cur = rep.get(r);
+    const score = (k: number): number => (cands[k]!.id !== undefined ? 0 : cands[k]!.onAnchor ? 1 : 2);
+    if (cur === undefined || score(i) < score(cur)) rep.set(r, i);
+  });
+  const nodes: NetNode[] = [];
+  const nodeOf = new Map<number, number>();
+  const nodeIdx = (cand: number): number => {
+    const r = find(cand);
+    let n = nodeOf.get(r);
+    if (n === undefined) {
+      const c = cands[rep.get(r)!]!;
+      n = nodes.length;
+      nodes.push({ at: [c.pt[0], c.pt[1]], ...(fixed[r] !== undefined ? { id: fixed[r] } : {}) });
+      nodeOf.set(r, n);
+    }
+    return n;
+  };
+
+  // --- pieces
+  interface E { a: number; b: number; path: Vec[]; anchor: number | null; s: number; family: Family | null; sl: number; alive: boolean; len: number }
+  const edges: E[] = [];
+  lines.forEach((l, li) => {
+    const cs = lineCuts[li]!;
+    let acc = 0;
+    const cum = [0];
+    for (let i = 1; i < l.pts.length; i++) cum.push((acc += dist(l.pts[i - 1]!, l.pts[i]!)));
+    for (let k = 0; k + 1 < cs.length; k++) {
+      const p = cs[k]!, q = cs[k + 1]!;
+      const a = nodeIdx(p.cand), b = nodeIdx(q.cand);
+      const path: Vec[] = [nodes[a]!.at];
+      for (let v = p.seg + 1; v <= q.seg; v++) if (!(v === p.seg + 1 && p.t >= 1 - 1e-9) && !(v === q.seg && q.t <= 1e-9)) path.push(l.pts[v]!);
+      path.push(nodes[b]!.at);
+      const clean = path.filter((v, i) => i === 0 || dist(v, path[i - 1]!) > 1e-6);
+      const len = plen(clean);
+      if (a === b || clean.length < 2) continue; // a piece shorter than the snap radius (or a lone loop)
+      const s = cum[p.seg]! + p.t * (cum[p.seg + 1]! - cum[p.seg]!);
+      edges.push({ a, b, path: clean, anchor: l.anchor, s, family: l.family, sl: l.sl, alive: true, len });
+    }
+  });
+  // Duplicate planned edges between the same nodes.
+  const pairKey = new Map<string, number>();
+  edges.forEach((e, i) => {
+    const k = e.a < e.b ? `${e.a},${e.b}` : `${e.b},${e.a}`;
+    const f = pairKey.get(k);
+    if (f === undefined) { pairKey.set(k, i); return; }
+    const o = edges[f]!;
+    if (e.anchor === null && Math.abs(e.len - o.len) < Math.max(10, 0.2 * o.len)) e.alive = false;
+    else if (o.anchor === null && e.anchor !== null && Math.abs(e.len - o.len) < Math.max(10, 0.2 * o.len)) { o.alive = false; pairKey.set(k, i); }
+  });
+
+  // --- clean-up passes
+  const incident = (): number[][] => {
+    const inc: number[][] = nodes.map(() => []);
+    edges.forEach((e, i) => { if (e.alive) { inc[e.a]!.push(i); inc[e.b]!.push(i); } });
+    return inc;
+  };
+  const dirAt = (e: E, n: number): Vec => {
+    const pts = e.a === n ? e.path : [...e.path].reverse();
+    const o = pts[0]!;
+    let acc = 0, p = pts[1]!;
+    for (let i = 1; i < pts.length; i++) { acc += dist(pts[i - 1]!, pts[i]!); p = pts[i]!; if (acc >= 10) break; }
+    const l = dist(o, p);
+    return l > 0 ? [(p[0] - o[0]) / l, (p[1] - o[1]) / l] : [1, 0];
+  };
+  const cosMin = cosDeg(NET_JUNCTION_MIN_DEG);
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    // Junction angles under NET_JUNCTION_MIN_DEG: the planned (shorter) edge goes.
+    let inc = incident();
+    for (let n = 0; n < nodes.length; n++) {
+      const list = inc[n]!.filter((i) => edges[i]!.alive);
+      for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
+        const ea = edges[list[x]!]!, eb = edges[list[y]!]!;
+        if (!ea.alive || !eb.alive || (ea.anchor !== null && eb.anchor !== null)) continue;
+        const da = dirAt(ea, n), db = dirAt(eb, n);
+        if (da[0] * db[0] + da[1] * db[1] < cosMin) continue;
+        const drop = ea.anchor !== null ? eb : eb.anchor !== null ? ea : ea.len < eb.len || (ea.len === eb.len && list[x]! > list[y]!) ? ea : eb;
+        drop.alive = false;
+        changed = true;
+      }
+    }
+    // Short dangling planned edges.
+    inc = incident();
+    for (let i = 0; i < edges.length; i++) {
+      const e = edges[i]!;
+      if (!e.alive || e.anchor !== null || e.len >= NET_DANGLE_MIN_M) continue;
+      const deg = (n: number): number => inc[n]!.filter((k) => edges[k]!.alive).length;
+      if ((deg(e.a) === 1 && nodes[e.a]!.id === undefined) || (deg(e.b) === 1 && nodes[e.b]!.id === undefined)) { e.alive = false; changed = true; }
+    }
+    if (!changed) break;
+  }
+  // Components that reach no anchor.
+  const up = nodes.map((_, i) => i);
+  const f2 = (x: number): number => { while (up[x] !== x) { up[x] = up[up[x]!]!; x = up[x]!; } return x; };
+  for (const e of edges) if (e.alive) { const ra = f2(e.a), rb = f2(e.b); if (ra !== rb) up[Math.max(ra, rb)] = Math.min(ra, rb); }
+  const anchored = new Set<number>();
+  for (const e of edges) if (e.alive && e.anchor !== null) anchored.add(f2(e.a));
+  for (const e of edges) if (e.alive && e.anchor === null && !anchored.has(f2(e.a))) e.alive = false;
+
+  // --- classes: a major streamline whose both outermost surviving ends sit on the ring is an avenue.
+  const onRing = new Set<number>();
+  for (const e of edges) if (e.alive && e.anchor !== null && anchors[e.anchor]!.ring) { onRing.add(e.a); onRing.add(e.b); }
+  const bySl = new Map<number, E[]>();
+  for (const e of edges) if (e.alive && e.anchor === null && e.family === "major") { const l = bySl.get(e.sl) ?? []; l.push(e); bySl.set(e.sl, l); }
+  const avenueSl = new Set<number>();
+  for (const [sl, list] of bySl) {
+    const deg = new Map<number, number>();
+    for (const e of list) for (const n of [e.a, e.b]) deg.set(n, (deg.get(n) ?? 0) + 1);
+    const ends = [...deg].filter(([, d]) => d === 1).map(([n]) => n);
+    if (ends.length === 2 && ends.every((n) => onRing.has(n))) avenueSl.add(sl);
+  }
+  const out: NetEdge[] = [];
+  for (const e of edges) {
+    if (!e.alive) continue;
+    if (e.anchor !== null) { out.push({ a: e.a, b: e.b, path: e.path, anchor: e.anchor, s: e.s, cls: null, widthM: anchors[e.anchor]!.widthM, family: null }); continue; }
+    const ave = avenueSl.has(e.sl);
+    out.push({ a: e.a, b: e.b, path: e.path, anchor: null, s: 0, cls: ave ? "avenue" : "street", widthM: ave ? AVENUE_WIDTH_M : e.family === "major" ? PLANNED_MAJOR_STREET_M : PLANNED_MINOR_STREET_M, family: e.family });
+    stats.planned++;
+    if (ave) stats.avenues++;
+  }
+  return { nodes, edges: out, stats };
+}
+
+const cosDeg = (deg: number): number => cos((deg * Math.PI) / 180);

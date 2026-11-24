@@ -146,3 +146,21 @@ export const RING_PIN_NEAR_M = 10;
 export const RING_PIN_FADE_M = 40;
 /** The bend around a landmark fades at one metre per RING_BEND_SLOPE metres along the ring. [VERIFY] */
 export const RING_BEND_SLOPE = 1;
+
+// §6.4 planned street network (Step 6), all [VERIFY] at CP-M3a.
+/** Radial basis weight by style (§6.4); the radial basis has no decay (DECISIONS.md). */
+export const RADIAL_WEIGHT = { grid: 0, radial: 1.5, mixed: 0.6 } as const;
+/** Planned street widths (§6.4): major streamlines that are not avenues, and minor streamlines. */
+export const PLANNED_MAJOR_STREET_M = 18;
+export const PLANNED_MINOR_STREET_M = 14;
+/** Graph clean-up (§6.4): RDP tolerance, node snap radius, dangling-edge minimum, junction angle. */
+export const NET_RDP_M = 1;
+export const NET_SNAP_M = 6;
+export const NET_DANGLE_MIN_M = 20;
+export const NET_JUNCTION_MIN_DEG = 25;
+/** Lookahead joining of a dangling streamline end onto a ring or avenue (§6.4). */
+export const NET_JOIN_M = 40;
+/** A streamline stays at least max(dsep/2, anchor width/2 + this) from a ring or avenue it does not cross. */
+export const NET_ANCHOR_CLEAR_EXTRA_M = 5;
+/** A near-anchor run that crosses the anchor is a crossing if no longer than this × dsep/2 (≈ 2/sin 25°). */
+export const NET_CROSS_MAX_FACTOR = 4.7;
