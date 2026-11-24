@@ -22,6 +22,8 @@ export { planSettlement } from "./planner/plan.ts";
 export { planFromCityParams } from "./planner/cityparams.ts";
 export type { CityParamsV1 } from "./planner/cityparams.ts";
 export type { SettlementRequest, PlanResult } from "./planner/plan.ts";
+export { planCity } from "./planner/city.ts";
+export type { CityRequest } from "./planner/city.ts";
 
 /** Adds every M2 strategy, preset and invariant to `reg` (default: the process-wide registries). */
 export function registerLayers(reg: Registries = defaultRegistries): void {
