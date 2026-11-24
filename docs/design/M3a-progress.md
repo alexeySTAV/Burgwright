@@ -22,3 +22,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - stubs added: none.
 - notes for next step: field.ts: `TensorField(bases)`, `gridBasis`, `radialBasis`, `globalGrid(angle, 0.2)`, `gridBasesAlong(polyline, closed, 150)`; FIELD_DECAY_M=350 there. Caller rolls the global angle from [seed,"planned","field","global"] and passes `rng` = [seed,"planned","field","seeds"]. streamlines.ts: `traceStreamlines({field, region, obstacles, barriers, prioritySeeds, centre, rng}, Partial<StreamlineParams>)` → {major, minor}: Streamline {id, family, points, closed, ends:[EndKind,EndKind]}. Ends "boundary"/"obstacle" lie exactly on the edge; "joined" ends sit exactly on a vertex of another streamline (planarize finds the touch). Avenue class (reaches ring at both ends) is Step 6's to decide from ends/geometry. Points are not quantized. Perf: 36 km² mixed field ≈ 3 s, 747 km of lines.
 - open questions: none.
+
+## Step 8 — Derive perimeter and villa buildings — done — d96c88b
+- done-check: node --test packages/core/test/derive-planned.test.ts → 4 pass (narrow, wide+wing, corner L, villa, untagged unchanged); culture.test.ts hash test over all 12 M2 presets (incl. town, ward-town, village) → unchanged; detlint + tsc clean.
+- deviations: none. Corner detection is geometric: buildings.ts (only for form-tagged lots) finds a non-frontage street edge running along one of the lot's edges and passes it as DeriveInput.sideFrontage; no corner tag needed.
+- stubs added: none.
+- notes for next step: DeriveInput gained `form?` and `sideFrontage?`; deriveBuildings reads tag `form`. Perimeter storeys = lot.storeys else 4; villa = lot.storeys else 2–3. Villa house shrinks up to 4x0.85 on awkward lots so can dip below 120 m² on skewed lots. Corner side range is 10–14 m wide, 50–80% of remaining depth.
+- open questions: none.
