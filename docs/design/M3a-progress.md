@@ -162,3 +162,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix (strategy.ts): after planarizing, `ringCoverage` is measured on the ring-role edges that survived; a demolished town wall under 80% goes into `inv.keep` and `attempt` returns `{keepWalls:true}`; `generateExtension` re-runs the attempt (without using a re-grow try) and the wall decision then keeps that wall and its gates. INV-P2 untouched.
 - done-check: grid-port s0 and baroque-residenz s0 → 0 violations (90 s, 81 s); typecheck and detlint clean. s14 and the 20-seed sweeps not run by me.
 - note: a retry costs one more attempt (~doubles time) only on maps where it triggers.
+
+## Step 13b/13c — closure (orchestrator verification) — dfaf3dc
+- 20-seed sweeps at dfaf3dc, one preset at a time: open-town-1900, ring-city, haussmann-city, planned-city,
+  baroque-residenz 20/20 each, zero violations. grid-port 14/20: s7 s8 s10 s11 s17 s19 refuse with the M2
+  "no market site" (M2 `chooseMarket`; out of M3a scope, CP-M3a question). grid-port s14 (13c) 0 violations.
+- `percees.test.ts` (3 seeds) passes. 300k capital s0: 0 violations, 16 005 lots, 193 s, max RSS 2.7 GB.
+- Seed times: open-town 22–70 s, ring-city 98–261 s, planned-city 81–229 s, haussmann-city 273–818 s.
+- Gallery re-rendered (36 maps, spikes/M3a/gallery/index.html). Next: CP-M3a.
