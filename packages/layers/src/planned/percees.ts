@@ -12,8 +12,8 @@
 import type { Id, Lot, Rng, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
 import { SpatialGrid, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { bufferPolyline } from "../geom2/buffer.ts";
-import { difference } from "../geom2/boolean.ts";
+import { bufferPolyline, shrink } from "../geom2/buffer.ts";
+import { difference, intersection, intersectionArea } from "../geom2/boolean.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { arcLengths, closestOnPolyline, closestOnSegment, segIntersect, slice } from "../geom2/util.ts";
 import { lotsInCorridor } from "./corridor.ts";
@@ -36,6 +36,8 @@ const MARGIN_MIN_DEPTH_M = 10;
 const OPEN_MIN_M2 = 15;
 /** Gap between the corridor and the margin lots (absorbs quantization; INV-P4 allows 1 m²). */
 const MARGIN_GAP_M = 0.3;
+/** A margin piece outside its block is clipped to the block shrunk by this (absorbs 0.1 m rounding). */
+const BLOCK_PULL_M = 0.1;
 /** Target junctions lie this far from the market / worship lot. ASSUMPTION [VERIFY] */
 const TARGET_REACH_M = { min: HALF + LANDMARK_CLEAR_M + 0.5, max: 90 } as const;
 const TARGET_NODES = 6;
@@ -364,7 +366,19 @@ export function cutPercees(I: PerceeInput): PerceeResult {
     for (const pc of pieces) { const d = distPolylineRing(pc.path, ring); if (d < best.d) best = { e: pc, d }; }
     return best;
   };
-  const margin = (src: Lot, area: Polygon, k: number): void => {
+  const margin = (src: Lot, area0: Polygon, k: number): void => {
+    // A remainder re-rounded to the 0.1 m grid can stand a few cm outside its block along a slanted side, which
+    // over a long side exceeds INV-L2's 0.5 m²: such a piece is clipped to the block pulled in by 0.1 m.
+    let area: Polygon | null = area0;
+    const blk = I.m.blocks[src.block];
+    if (blk !== undefined && polygonArea(area0) - intersectionArea(area0, blk.area) > 0.05) {
+      let inner: Polygon[] = [];
+      try { inner = shrink(blk.area, BLOCK_PULL_M); } catch { inner = []; }
+      let cut: Polygon[] = [];
+      try { cut = inner.length > 0 ? intersection(area0, inner) : []; } catch { cut = []; }
+      area = cut.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
+      if (area === null || polygonArea(area) - intersectionArea(area, blk.area) > 0.25) return;
+    }
     const near = nearestPiece(area.outer);
     if (near.d > HALF + 0.9) return;
     const a = polygonArea(area);
