@@ -18,7 +18,7 @@ import type { RunIndex } from "./ring.ts";
 import { buildPlannedNetwork } from "./network.ts";
 import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
-import { FORECOURT_M, PolyTest, axisLine, chooseSite, planFan, wallEnclosed } from "./baroque.ts";
+import { FORECOURT_M, PolyTest, axisLine, chooseSites, planFan, wallEnclosed } from "./baroque.ts";
 import type { BaroqueSite, Fan } from "./baroque.ts";
 import { fillBlocks } from "./lots.ts";
 import { plannedProfile } from "./profile.ts";
@@ -200,12 +200,14 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   const sizeOpts = baroque ? { meanStoreys: BAROQUE_MEAN_STOREYS } : {};
   let site: BaroqueSite | null = null;
   let barEnclosed: Polygon[] = [];
+  let sites: BaroqueSite[] = [];
   if (baroque) {
     barEnclosed = wallEnclosed(townWalls, old);
     const mk = Object.values(m.landmarks).filter((l) => l.type === "market" && l.demolishedBy === undefined).sort((a, b) => Number(a.tags?.["goods"] !== undefined) - Number(b.tags?.["goods"] !== undefined) || (a.id < b.id ? -1 : 1))[0];
     const op = old.flatMap((o) => o.outer);
     const market: Vec = mk !== undefined ? (mk.at as Vec) : [op.reduce((s, p) => s + p[0], 0) / op.length, op.reduce((s, p) => s + p[1], 0) / op.length];
-    site = chooseSite(m, { old, enclosed: barEnclosed, market, walls: townWalls, edges: liveEdges });
+    sites = chooseSites(m, { old, enclosed: barEnclosed, market, walls: townWalls, edges: liveEdges });
+    site = sites[0] ?? null;
     if (site === null) return { refuse: { message: "planned.extension: baroque: no gate road to attach a new town to" } };
   }
 
@@ -232,7 +234,13 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
 
   // --- approach routes (lower edges tagged role=approach) feed the area's avenue preference
   const approach = liveEdges.filter((e) => e.tags?.["role"] === "approach" && e.crossing === undefined);
-  const ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: baroque ? [] : approach.map((e) => e.path as Polyline), old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+  let ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: baroque ? [] : approach.map((e) => e.path as Polyline), old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+  // §6.10: a side with no room (water, slope, the frame) hands over to the next best gate.
+  for (let k = 1; baroque && ext.extension.length === 0 && k < Math.min(sites.length, 4); k++) {
+    site = sites[k]!;
+    ringLine = { lines: [axisLine(site, plannedSize(P.population, sizeOpts).targetAreaM2 * scale)], enclosed: barEnclosed };
+    ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: [], old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+  }
   const E = new PolySet(ext.extension);
   const inner = new PolySet(ringWanted ? ringLine.enclosed : []);
   const zoneOf = (p: Vec): Zone => (inner.has(p) ? 2 : E.has(p) ? 1 : 0);

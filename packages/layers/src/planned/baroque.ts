@@ -53,13 +53,13 @@ export function wallEnclosed(walls: readonly Wall[], old: readonly Polygon[]): P
 }
 
 /**
- * §6.10: the side with most flat dry land within 1.5 × R_core of the market (ties by gate id), and the
- * gate road on that side. Land is sampled on a 50 m grid and counted for the gate whose bearing from
+ * §6.10: the sides ranked by flat dry land within 1.5 × R_core of the market (ties by gate id), each with
+ * its gate road. Land is sampled on a 50 m grid and counted for the gate whose bearing from
  * the market is closest to the sample's.
  */
-export function chooseSite(m: Settlement, o: {
+export function chooseSites(m: Settlement, o: {
   old: readonly Polygon[]; enclosed: readonly Polygon[]; market: Vec; walls: readonly Wall[]; edges: readonly Edge[];
-}): BaroqueSite | null {
+}): BaroqueSite[] {
   const oldT = new PolyTest(o.old), encT = new PolyTest(o.enclosed);
   const wetT = new PolyTest(grow(Object.values(m.water).flatMap((w) => w.area), 3));
   const area = o.old.reduce((s, p) => s + polygonArea(p), 0);
@@ -110,9 +110,8 @@ export function chooseSite(m: Settlement, o: {
     }
     score[best]!++;
   }
-  let pick = 0;
-  for (let i = 1; i < sites.length; i++) if (score[i]! > score[pick]!) pick = i;
-  return sites[pick] ?? null;
+  // Best side first (ties: gate order); the strategy falls through the list when a side has no room.
+  return sites.map((st, i) => ({ st, i })).sort((x, y) => score[y.i]! - score[x.i]! || x.i - y.i).map((x) => x.st);
 }
 
 /** The line E grows from (§6.10: the gate road replaces the ring): a straight axis out of the gate. */
@@ -171,7 +170,8 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
           let len = 0;
           for (let l = 5; l <= RAY_MAX_M; l += 5) {
             const p: Vec = [apex[0] + r[0] * l, apex[1] + r[1] * l];
-            if (!o.inE(p) || roadD(p) < ROAD_CLEAR_M) break;
+            // The avenue's corridor (26 m) must stay in E (E has holes round landmark lots).
+            if (!o.inE(p) || !o.inE([p[0] - r[1] * 14, p[1] + r[0] * 14]) || !o.inE([p[0] + r[1] * 14, p[1] - r[0] * 14]) || roadD(p) < ROAD_CLEAR_M) break;
             len = l;
           }
           if (len < RAY_MIN_M) break;

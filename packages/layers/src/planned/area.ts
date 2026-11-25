@@ -6,7 +6,7 @@
 // lower-layer model; no demolition and no streets here.
 import type { Settlement } from "@burgwright/core";
 import { polygonArea } from "@burgwright/core/geom";
-import type { Polygon, Polyline } from "@burgwright/core/geom";
+import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { difference, totalArea, union } from "../geom2/boolean.ts";
 import { capsules, grow, shrink } from "../geom2/buffer.ts";
 import { slopeAt } from "../water/terrain.ts";
@@ -91,15 +91,34 @@ export function oldBuiltArea(m: Settlement): Polygon[] {
 const SHRINK_DIRECT_MAX_VERTS = 2000;
 const SHRINK_CHUNK = 32;
 
+/**
+ * Rings without vertices closer than 0.25 m to the previous one. A 0.14 m step in a lot union
+ * (baroque-residenz s4) made polygon-clipping loop forever on the union of its erosion capsules.
+ */
+function cleanRing(ring: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  for (const q of ring) {
+    const l = out[out.length - 1];
+    if (l === undefined || Math.sqrt((q[0] - l[0]) ** 2 + (q[1] - l[1]) ** 2) >= 0.25) out.push(q);
+  }
+  while (out.length > 3 && Math.sqrt((out[0]![0] - out[out.length - 1]![0]) ** 2 + (out[0]![1] - out[out.length - 1]![1]) ** 2) < 0.25) out.pop();
+  return out.length >= 3 ? out : [...ring];
+}
+
 /** shrink(p, r), with the band unioned in chunks and pairwise first when p is large. */
-function shrinkO(p: Polygon, r: number): Polygon[] {
+function shrinkO(p0: Polygon, r: number): Polygon[] {
+  const p: Polygon = { outer: cleanRing(p0.outer), ...(p0.holes !== undefined ? { holes: p0.holes.map(cleanRing) } : {}) };
   const rings = [p.outer, ...(p.holes ?? [])];
   if (rings.reduce((s, ring) => s + ring.length, 0) <= SHRINK_DIRECT_MAX_VERTS) return shrink(p, r);
   const caps: Polygon[] = [];
   for (const ring of rings) caps.push(...capsules([...ring, ring[0]!], r, 0.05));
   const groups: Polygon[][] = [];
   for (let i = 0; i < caps.length; i += SHRINK_CHUNK) groups.push(union(caps.slice(i, i + SHRINK_CHUNK)));
-  return difference(p, treeUnion(groups));
+  // One n-ary difference with the whole band hung polygon-clipping on a 2 708-vertex piece (baroque-residenz s4):
+  // subtracting the band polygon by polygon gives the same shape and finishes.
+  let rest: Polygon[] = [p];
+  for (const b of treeUnion(groups)) rest = difference(rest, [b]);
+  return rest;
 }
 
 /** A straight (non-smooth) ring line: O grown by `offsetM`, holes filled. Replaced by the real ring in Step 4. */
