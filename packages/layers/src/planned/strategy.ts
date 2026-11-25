@@ -697,6 +697,20 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     netStats["crossings"] = hitsLow.size;
   }
 
+  /** Percée lots in the corridor of edges laid after the lot demolition above are not re-emitted either. */
+  const dropPerceeLotsIn = (es: readonly NewEdge[]): void => {
+    if (perceeLots.length === 0 || es.length === 0) return;
+    const idx = new LotIndex(perceeLots.map((pl, i) => ({ id: String(i), area: pl.area })));
+    const drop = new Set<string>();
+    for (const e of es) for (const id of lotsInCorridor(e.path, e.widthM, idx, STRICT_M2)) drop.add(id);
+    if (drop.size === 0) return;
+    const keep = perceeLots.filter((_, i) => !drop.has(String(i)));
+    perceeLots.length = 0;
+    perceeLots.push(...keep);
+    keepBlocks.clear();
+    for (const l of perceeLots) keepBlocks.add(l.src.block);
+  };
+
   // --- post-1800 crossings (§6.7): grid demands and upgrades of old fords and ferries
   {
     const cs = applyPlannedCrossings({
@@ -707,6 +721,11 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     });
     Object.assign(netStats, { bridgesGrid: cs.grid, bridgesUpgrade: cs.upgrades, bridgeDemands: cs.demands });
     for (const [why, n] of Object.entries(cs.unserved)) netStats[`unserved_${why}`] = n;
+    // A grid bridge (or a planned link) runs from its street end over the bank to the far street: its land approach
+    // takes the lots in its corridor (INV-P4: a ring end's bridge is a 40 m boulevard). Upgrades keep the old path.
+    const bridgeCorr = edges.filter((e) => e.crossing !== undefined && e.tags?.["replaces"] === undefined);
+    for (const be of bridgeCorr) for (const id of lotsInCorridor(be.path, be.widthM, lotIndex, STRICT_M2)) demLot(id, "planned-extension");
+    dropPerceeLotsIn(bridgeCorr);
   }
 
   // --- blocks and lots (§6.5)
