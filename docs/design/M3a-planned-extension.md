@@ -1187,15 +1187,20 @@ Out of scope: anything else.
 **Step 13 — Register presets, gallery and measure.**  model: sonnet · parallel-ok: no · depends: Step 12
 Goal: every §7.3 preset sweeps clean, the gallery exists, and §13's performance is measured.
 Read: §7.3, §13, FR-32
-Files: packages/layers/src/presets.ts, packages/layers/scripts/*.ts, packages/layers/test/m3a-sweep.test.ts, spikes/M3a/gallery/index.html
+Files: packages/layers/src/presets.ts, packages/layers/scripts/*.ts, packages/layers/test/m3a-sweep*.ts, spikes/M3a/gallery/index.html
 Do:
 - Register `grid-port`; preset ≡ `planCity` test (§7.3).
 - Debug SVG and legend per FR-32; gallery set `m3a`.
 - Measure `planCity({P: 300000, year: 1900, capital})` and `ring-city` (median of 3) and peak RSS;
   write the numbers into the progress entry.
-Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/m3a-sweep.test.ts` (one
-  blocking run, timeout 2 h) reports zero violations for every §7.3 preset, and the gallery index
-  lists 6 presets × 6 seeds.
+- One sweep test file per preset (`m3a-sweep-<preset>.test.ts`, sharing a helper) so `node --test`
+  runs them concurrently; slow presets take 75–500 s per seed on this 4-core machine.
+- M2 stability: sha256 of `generate()` for the 12 M2 presets × seeds s0–s4 at a67e0fe (last M2 commit,
+  in a scratch worktree) and at HEAD must be identical; report any that differ, with the commit that
+  changed it (`git bisect`), and don't fix it (it goes to CP-M3a).
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages/layers/test/m3a-sweep-*.test.ts`
+  (one run, timeout 5 h, output to a file) reports zero violations for every §7.3 preset; the gallery
+  index lists 6 presets × 6 seeds; the M2 hash comparison is reported.
 Out of scope: fixing visual issues (they become cards after CP-M3a).
 
 **CP-M3a — Gallery review.** After Step 13. The orchestrator puts `spikes/M3a/gallery/index.html`,
