@@ -363,9 +363,11 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   const ringEdges: NewEdge[] = [];
   runs.forEach((r, k) => {
     const list = [...ringNodes[k]!].sort((a, b) => a.s - b.s);
-    if (list.length === 0) return; // no junction: the run would be an isolated component
+    // A run with no junction (a wall without a gate on it, or one whose gate found no link) still gets its edges, so a
+    // demolished wall stays covered (INV-P2); the link step below joins the piece to the nearest lower street (INV-07).
     const total = r.cum[r.cum.length - 1]!;
     if (r.run.closed) {
+      if (list.length === 0) list.push({ s: 0, id: newNode(subPath(r, 0, 0)[0]!, "junction") });
       if (list.length === 1) { const s = (list[0]!.s + total / 2) % total; list.push({ s, id: newNode(subPath(r, s, s)[0]!, "junction") }); list.sort((a, b) => a.s - b.s); }
       for (let i = 0; i < list.length; i++) {
         const a = list[i]!, b = list[(i + 1) % list.length]!;
