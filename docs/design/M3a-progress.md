@@ -156,3 +156,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - NOT UNDERSTOOD, need data: INV-07 ring-city s2 (2 nodes) s17 (4) haussmann s1 (4) — may be fixed by the link change if the piece has no lower attachment; else run `node scripts/diag07.ts <preset> <seed>` (committed; lists component nodes, edges, nearest main node). INV-L1/L2/INV-06 haussmann s11 s12 s13, 300k s0 INV-06: run `node scripts/diaglots.ts <preset|300k> <seed>` (committed; dumps lots, tags, block, edge named by each violation) and read the producer tags.
 - Seeds are strings: "s11", not 11 (a numeric seed is a different map).
 - No 20-seed sweeps run. Link/ring change touches every planned preset: re-probe ring-city, grid-port, haussmann, open-town-1900 seeds before trusting.
+
+## Step 13c — A demolished wall the ring does not follow (INV-P2, grid-port s14) — done (s14 unverified, orchestrator runs it)
+- diagnosis from the dump: town.0.wl1 is an 85 m, gate-less wall; the nearest final ring edge is 440 m away, yet 24 ring edges exist, so the pre-ring `runs` coverage said "covered" and the ring piece near it was lost later (probable cause: the planarize step drops a ring edge crossing a street fronted by a landmark lot). Not confirmed by a run.
+- fix (strategy.ts): after planarizing, `ringCoverage` is measured on the ring-role edges that survived; a demolished town wall under 80% goes into `inv.keep` and `attempt` returns `{keepWalls:true}`; `generateExtension` re-runs the attempt (without using a re-grow try) and the wall decision then keeps that wall and its gates. INV-P2 untouched.
+- done-check: grid-port s0 and baroque-residenz s0 → 0 violations (90 s, 81 s); typecheck and detlint clean. s14 and the 20-seed sweeps not run by me.
+- note: a retry costs one more attempt (~doubles time) only on maps where it triggers.

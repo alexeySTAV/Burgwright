@@ -155,6 +155,7 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   for (let k = 0; k < 4; k++) {
     const r = attempt(ctx, scale, inv);
     if ("refuse" in r) return r;
+    if ("keepWalls" in r) { k--; continue; }
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
     if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
     // Grow by the shortfall (at least REGROW_SHARE, at most 60%): much of the extra area goes to cut-outs round kept blocks.
@@ -165,9 +166,9 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
 }
 
 /** Work whose inputs and random stream are the same on every re-grow attempt; computed once, cloned per attempt. */
-interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing> }
+interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing>; keep?: Set<string> }
 
-function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { refuse: { message: string } } {
+function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { refuse: { message: string } } | { keepWalls: true } {
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
   const P = ctx.layer.params as { population: number; style: string; culture?: string; capital?: boolean; townPopulation?: number };
@@ -286,6 +287,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const cover = runs.length > 0 ? ringCoverage(runs.map((r) => r.pl), grow(Object.values(m.water).flatMap((w) => w.area), 30)) : null;
     for (const w of townWalls) {
       const c = cover === null ? null : cover(w.path as Vec[], w.closed);
+      if (inv.keep?.has(w.id) === true) { ctx.log.warn("planned.extension: the final ring does not follow a town wall; it stays", { wall: w.id }); continue; }
       if (c !== null && c < 0.8) { ctx.log.warn("planned.extension: the ring cannot follow a town wall; it stays", { wall: w.id, cover: Math.round(100 * c) }); continue; }
       dem("walls", w.id, "ring");
       for (const g of Object.values(m.gates).filter((x) => x.wall === w.id && x.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -934,6 +936,21 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     ts.stats["palace"] = 1;
   }
   ctx.log.info("planned.extension: townscape", ts.stats);
+
+  // INV-P2 against the ring edges that survived planarizing (a ring piece crossing a landmark's street is dropped):
+  // a demolished town wall they do not follow stays after all, and the attempt is made again.
+  if (ringWanted) {
+    const finalRing = edges.filter((e) => e.tags?.["role"] === "ring").map((e) => e.path as Vec[]);
+    if (finalRing.length > 0) {
+      const cov = ringCoverage(finalRing, grow(Object.values(m.water).flatMap((w) => w.area), 30));
+      const bad = townWalls.filter((w) => gone.has(w.id) && !(inv.keep?.has(w.id) === true)).filter((w) => { const c = cov(w.path as Vec[], w.closed); return c !== null && c < 0.8; });
+      if (bad.length > 0) {
+        inv.keep ??= new Set();
+        for (const w of bad) inv.keep.add(w.id);
+        return { keepWalls: true };
+      }
+    }
+  }
 
   // Nodes left without a live edge; new nodes no edge uses are not emitted.
   const used = new Set<Id>();
