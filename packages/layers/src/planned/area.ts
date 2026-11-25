@@ -202,6 +202,9 @@ function distanceField(g: Grid, lines: readonly Polyline[]): Float64Array {
 }
 
 /** Disc offsets (in cells) of radius `r` cells, integer arithmetic only. */
+/** Extra points of a cell (in cells from its centre) whose slope must also be within the limit. */
+const SLOPE_PROBES: readonly (readonly [number, number])[] = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [0, -0.5], [0, 0.5], [-0.5, 0], [0.5, 0], [-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]];
+
 function discOffsets(r: number): [number, number][] {
   const out: [number, number][] = [];
   for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (di * di + dj * dj <= r * r) out.push([di, dj]);
@@ -302,7 +305,11 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
     if (blocked[x] === 1) continue;
     const s = m.terrain === null ? 0 : slopeAt(m.terrain, [g.ox + (i + 0.5) * cell, g.oy + (j + 0.5) * cell]);
     slope[x] = s;
-    if (s <= AREA_SLOPE_MAX) allowed[x] = 1;
+    if (s > AREA_SLOPE_MAX) continue;
+    // The whole cell must be gentle, not only its centre: E is cut from cells, and any point of it may be built on.
+    let gentle = true;
+    if (m.terrain !== null) for (const [fx, fy] of SLOPE_PROBES) if (slopeAt(m.terrain, [g.ox + (i + 0.5 + fx) * cell, g.oy + (j + 0.5 + fy) * cell]) > AREA_SLOPE_MAX) { gentle = false; break; }
+    if (gentle) allowed[x] = 1;
   }
 
   const dRing = distanceField(g, opts.ring.lines);
