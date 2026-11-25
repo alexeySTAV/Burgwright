@@ -1229,9 +1229,14 @@ State at dispatch (20-seed sweep at 5e5eea0, besides INV-L1):
   `planCity({P: 300000, year: 1900, capital})` s0: 11 violations (`scripts/measure.ts`).
   `percees.test.ts` haussmann-city s0: margin lot storeys 7, but §6.8 says 5–6 (Step 11's storeys pass
   overwrites percée margins; keep §6.8).
-  Re-check each against HEAD first: Step 13a may have changed them.
-Read: §6.3, §6.4, §6.5, §6.8, §7.4, C1 (the rows of the invariants above)
-Files: packages/layers/src/planned/*.ts
+  grid-port s7 s8 s10 s11 s17 s19: `strategy-failed` "organic.streets: town layout: could not be placed after
+  8 attempts (last reason: no market site …)" — the M2 town layer finds no market site under this preset's
+  coast/frame. If a §7.3-compatible change to the preset's base parameters fixes it, make it; if the cause
+  is in M2 code, stop and report (shared code outside M3a).
+  Re-checked after Step 13a (3a0d0a6): no INV-L1 left on grid-port s0–s19 or haussmann-city s0–s12; the
+  haussmann-city violations on s1 s8 s11 s12 remain.
+Read: §6.3, §6.4, §6.5, §6.8, §7.3, §7.4, C1 (the rows of the invariants above)
+Files: packages/layers/src/planned/*.ts, packages/layers/src/presets.ts
 Do: fix one invariant family at a time on its smallest failing seed; commit after each.
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages/layers/test/m3a-sweep-*.test.ts`
   (one run, timeout 5 h, output to a file) reports zero violations, the 300k run reports zero violations, and
