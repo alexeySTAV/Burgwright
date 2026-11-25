@@ -82,7 +82,7 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   const roleOf = (l: Lot): string => edgeById.get(l.frontage)?.role ?? "";
   const clsOf = (l: Lot): string => edgeById.get(l.frontage)?.cls ?? "";
   const isAvenueFront = (l: Lot): boolean => (clsOf(l) === "avenue" || clsOf(l) === "boulevard") && roleOf(l) !== "ring";
-  const free = (): Lot[] => lots.filter((l) => isRes(l) && !taken.has(l.id));
+  const free = (): Lot[] => lots.filter((l) => isRes(l) && !taken.has(l.id) && l.tags?.["margin"] !== "percee"); // §6.8: margins stay residential
   const nameAt = (list: readonly string[], i: number): string => (list.length === 0 ? "" : list[i % list.length]!);
 
   const convert = (l: Lot, type: string, use: string, want: [number, number] | null, name: string): boolean => {
@@ -202,12 +202,13 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
     if (open.nearest(c, 30) !== Infinity) w += 0.1;
     if (wet.nearest(c, 40) !== Infinity) w += 0.05;
     w += inp.rng("wealth", l.id).float(-0.05, 0.05);
+    if (l.tags?.["margin"] === "percee") w = Math.max(w, 0.7);
     wealth.set(l.id, Math.round(clamp(w) * 100) / 100);
   }
   const villaCap = Math.floor(VILLA_MAX_SHARE * planned.length);
   const villas = new Set<Id>();
   if (inp.year >= 1860 && !inp.baroque) {
-    const v = planned.filter((l) => wealth.get(l.id)! >= 0.7 && (dOf.get(l.id) ?? 0) / D > 0.6 && roleOf(l) !== "ring" && roleOf(l) !== "percee")
+    const v = planned.filter((l) => wealth.get(l.id)! >= 0.7 && (dOf.get(l.id) ?? 0) / D > 0.6 && roleOf(l) !== "ring" && roleOf(l) !== "percee" && l.tags?.["margin"] !== "percee")
       .sort((a, b) => wealth.get(b.id)! - wealth.get(a.id)! || (a.id < b.id ? -1 : 1));
     for (const l of v.slice(0, villaCap)) villas.add(l.id);
   }
@@ -219,6 +220,7 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
     if (villas.has(l.id)) { l.tags["form"] = "villa"; l.storeys = r.int(2, 3); l.density = 0.5; continue; }
     const role = roleOf(l);
     l.storeys = Math.min(7, r.int(s0, s1) + (role === "ring" || role === "percee" ? 1 : 0));
+    if (l.tags["margin"] === "percee") l.storeys = Math.min(6, Math.max(5, l.storeys)); // §6.8: margins are 5–6
   }
   stats["villas"] = villas.size;
 
