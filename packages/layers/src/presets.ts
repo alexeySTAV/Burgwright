@@ -124,6 +124,15 @@ export const PRESET_BAROQUE_RESIDENZ: Preset = {
     planned({ ...PLANNED_COMMON, population: 8000, style: "baroque", capital: true, townPopulation: 28000 }, { from: 1700, to: 1760 }),
   ],
 };
-export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY, PRESET_BAROQUE_RESIDENZ];
+/** M3a (§7.3) grid-port: walled port town whose planned grid extension runs along the harbour. */
+export const PRESET_GRID_PORT: Preset = {
+  id: "grid-port", summary: "Grid port (12 000 m, 1890): walled port town P 30 000 on a coast with a harbour; planned grid extension P 90 000", frame: square(12000),
+  layers: [
+    base({ coast: { dir: 1.5 }, harbour: { on: "coast", sizeM: [170, 85] } }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 30000, port: true, walls: "wall" } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 90000, style: "grid", port: true, townPopulation: 120000 }, { from: 1840, to: 1890 }),
+  ],
+};
+export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_GRID_PORT, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY, PRESET_BAROQUE_RESIDENZ];
 
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];
