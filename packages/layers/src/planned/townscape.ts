@@ -31,6 +31,9 @@ export interface TownscapeInput {
   population: number;
   townPopulation: number;
   capital: boolean;
+  /** Baroque (§6.10): storeys 2–3, no villas, squares first at `squareNodes` (fan apex, gate). */
+  baroque?: boolean;
+  squareNodes?: readonly Id[];
   profile: PlannedProfile;
   churchNames: readonly string[];
   rng: (...path: (string | number)[]) => Rng;
@@ -120,15 +123,16 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   for (const e of inp.edges) { plannedNodes.add(e.from); plannedNodes.add(e.to); }
   const juncs = [...plannedNodes].filter((n) => (arms.get(n) ?? 0) >= 5 || (hasRing.has(n) && hasAvenue.has(n))).sort((a, b) => (arms.get(b) ?? 0) - (arms.get(a) ?? 0) || (a < b ? -1 : 1));
   const squares: Vec[] = [];
-  const squareAt = (cands: readonly Id[], reach: number): void => {
+  const squareAt = (cands: readonly Id[], reach: number, spacing = SQUARE_SPACING_M): void => {
     for (const n of cands) {
       const p = inp.nodePos.get(n);
-      if (p === undefined || squares.some((q) => dist(p, q) < SQUARE_SPACING_M)) continue;
+      if (p === undefined || squares.some((q) => dist(p, q) < spacing)) continue;
       const near = free().filter((l) => dist(cOf(l), p) <= reach).sort((a, b) => dist(cOf(a), p) - dist(cOf(b), p) || (a.id < b.id ? -1 : 1))[0];
       if (near === undefined) continue;
       if (convert(near, "square", "open", null, nameAt(inp.profile.names.square, squares.length))) squares.push(p);
     }
   };
+  if (inp.baroque && inp.squareNodes !== undefined) squareAt(inp.squareNodes, 90, 150);
   squareAt(juncs, 70);
   // A junction whose neighbourhood was demolished for the ring or avenues: fall back to any planned junction of 3+ arms.
   if (squares.length === 0) squareAt([...plannedNodes].filter((n) => (arms.get(n) ?? 0) >= 3).sort((a, b) => (arms.get(b) ?? 0) - (arms.get(a) ?? 0) || (a < b ? -1 : 1)), 90);
@@ -202,12 +206,12 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   }
   const villaCap = Math.floor(VILLA_MAX_SHARE * planned.length);
   const villas = new Set<Id>();
-  if (inp.year >= 1860) {
+  if (inp.year >= 1860 && !inp.baroque) {
     const v = planned.filter((l) => wealth.get(l.id)! >= 0.7 && (dOf.get(l.id) ?? 0) / D > 0.6 && roleOf(l) !== "ring" && roleOf(l) !== "percee")
       .sort((a, b) => wealth.get(b.id)! - wealth.get(a.id)! || (a.id < b.id ? -1 : 1));
     for (const l of v.slice(0, villaCap)) villas.add(l.id);
   }
-  const [s0, s1] = inp.year < 1850 ? [3, 4] : inp.year < 1890 ? [4, 5] : [5, 6];
+  const [s0, s1] = inp.baroque ? [2, 3] : inp.year < 1850 ? [3, 4] : inp.year < 1890 ? [4, 5] : [5, 6];
   for (const l of planned) {
     const r = inp.rng("storeys", l.id);
     const w = wealth.get(l.id)!;

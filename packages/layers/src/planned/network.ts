@@ -14,7 +14,7 @@ import { cos } from "@burgwright/core/math";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { rdp } from "../geom2/simplify.ts";
 import { segIntersect } from "../geom2/util.ts";
-import { TensorField, globalGrid, gridBasesAlong, radialBasis } from "./field.ts";
+import { TensorField, globalGrid, gridBasesAlong, gridBasis, radialBasis } from "./field.ts";
 import type { BasisField } from "./field.ts";
 import { STREAMLINE_DEFAULTS, traceStreamlines } from "./streamlines.ts";
 import type { EndKind, Family, Streamline } from "./streamlines.ts";
@@ -23,7 +23,7 @@ import {
   PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT,
 } from "./tuning.ts";
 
-export type PlannedStyle = "grid" | "radial" | "mixed";
+export type PlannedStyle = "grid" | "radial" | "mixed" | "baroque";
 
 /** A ring or avenue edge the planned streets attach to; its end nodes keep their ids. */
 export interface Anchor {
@@ -48,6 +48,8 @@ export interface NetworkInput {
   anchors: readonly Anchor[];
   market: Vec;
   style: PlannedStyle;
+  /** Baroque only: the unit direction of the one global grid (the gate road). */
+  gridDir?: Vec;
   /** [seed, "planned", "field", "global"] */
   globalRng: Rng;
   /** [seed, "planned", "field", "seeds"] */
@@ -142,7 +144,9 @@ class SegGrid {
 // ---- field ---------------------------------------------------------------------------------------
 
 /** §6.4 field over E. Radial weight by style; the radial basis has no decay (see DECISIONS.md). */
-export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | "ringLines" | "anchors" | "market" | "style" | "globalRng">): TensorField {
+export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | "ringLines" | "anchors" | "market" | "style" | "globalRng" | "gridDir">): TensorField {
+  // §6.10: one global grid aligned to the gate road, weight 1, nothing else (straight regular streets).
+  if (inp.style === "baroque") return new TensorField([gridBasis([0, 0], inp.gridDir ?? [1, 0], 1, null)]);
   const eBox = boxOf(inp.regions.flatMap((r) => r.outer));
   const reach = 3.5 * 350;
   const near = (b: BasisField): boolean => b.centre[0] >= eBox.minX - reach && b.centre[0] <= eBox.maxX + reach && b.centre[1] >= eBox.minY - reach && b.centre[1] <= eBox.maxY + reach;
@@ -150,7 +154,7 @@ export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | 
   for (const w of inp.waterLines) bases.push(...gridBasesAlong(w.pl, w.closed).filter(near));
   for (const a of inp.anchors) if (!a.ring) bases.push(...gridBasesAlong(a.path).filter(near));
   for (const r of inp.ringLines) bases.push(...gridBasesAlong(r.pl, r.closed).filter(near));
-  const rw = RADIAL_WEIGHT[inp.style];
+  const rw = RADIAL_WEIGHT[inp.style as "grid" | "radial" | "mixed"];
   if (rw > 0) bases.push(radialBasis(inp.market, rw, null));
   bases.push(globalGrid(inp.globalRng.float(0, Math.PI / 2)));
   return new TensorField(bases);

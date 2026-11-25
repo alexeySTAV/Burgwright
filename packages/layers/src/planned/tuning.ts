@@ -198,3 +198,8 @@ export const GRID_LATERAL_M = 60;
 export const GRID_FAR_BANK_M = 150;
 /** An old crossing on an avenue counts as in the extension when within this distance of the avenue axis. */
 export const UPGRADE_AVENUE_M = 30;
+
+/** Baroque (§6.10): storeys are 2–3, so the lot target and extension area use this mean (the default is 5). */
+export const BAROQUE_MEAN_STOREYS = 2.5;
+/** Baroque (§6.10): width of the short street from the fan apex to the palace front. */
+export const FORECOURT_WIDTH_M = 14;

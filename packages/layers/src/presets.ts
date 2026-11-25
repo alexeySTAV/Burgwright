@@ -115,6 +115,15 @@ export const PRESET_HAUSSMANN_CITY: Preset = {
     planned({ ...PLANNED_COMMON, population: 180000, style: "radial", percees: 2, capital: true, townPopulation: 250000 }, { from: 1840, to: 1900 }),
   ],
 };
-export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY];
+/** M3a (§7.3) baroque-residenz: walled capital town (1760) with a regular Neustadt outside the wall and a palace fan. */
+export const PRESET_BAROQUE_RESIDENZ: Preset = {
+  id: "baroque-residenz", summary: "Baroque Residenz (6 000 m, 1760): walled capital P 20 000; baroque Neustadt P 8 000 outside the wall with a palace and a fan of 3 or 5 avenues", frame: square(6000),
+  layers: [
+    base(),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 20000, walls: "wall", capital: true } as never, era: { from: 1100, to: 1700 } },
+    planned({ ...PLANNED_COMMON, population: 8000, style: "baroque", capital: true, townPopulation: 28000 }, { from: 1700, to: 1760 }),
+  ],
+};
+export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY, PRESET_BAROQUE_RESIDENZ];
 
 export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];
