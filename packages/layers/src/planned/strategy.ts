@@ -31,7 +31,7 @@ import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
   LOT_TARGET_BAND, REGROW_SHARE,
-  AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M,
+  AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
 } from "./tuning.ts";
 
 export const PLANNED_PARAMS = {
@@ -389,7 +389,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   if (perceeCount > 0 && ringWanted) {
     ctx.signal?.throwIfAborted();
     // The ring's lots go first: a lot re-emitted by a percée must not sit in the ring corridor.
-    for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex)) demLot(id, "ring");
+    for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex, STRICT_M2)) demLot(id, "ring");
     const pr = cutPercees({
       m, count: perceeCount, starts: perceeStarts,
       lowerEdges: liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id)), newEdges: [...edges],
@@ -542,14 +542,14 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     if (eBoundary.nearest(c, r) === Infinity) { if (eLots.has(l.area.outer[0]!)) demLot(l.id, "planned-extension"); continue; }
     if (intersectionArea(l.area, near.map((o) => o.poly)) > 1) demLot(l.id, "planned-extension");
   }
-  for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex)) demLot(id, "ring");
-  for (const ae of [...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(ae.path, ae.widthM, lotIndex)) demLot(id, "planned-extension");
+  for (const re of ringEdges) for (const id of lotsInCorridor(re.path, re.widthM, lotIndex, STRICT_M2)) demLot(id, "ring");
+  for (const ae of [...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(ae.path, ae.widthM, lotIndex, STRICT_M2)) demLot(id, "planned-extension");
   for (const id of reemitted) { dem("streetEdges", id, "planned-extension"); for (const lid of frontOf.get(id) ?? []) demLot(lid, "planned-extension"); }
   // Percée lots in the extension or in a ring / avenue corridor are not re-emitted (those would take them anyway).
   if (perceeLots.length > 0) {
     const idx = new LotIndex(perceeLots.map((pl, i) => ({ id: String(i), area: pl.area })));
     const drop = new Set<string>();
-    for (const re of [...ringEdges, ...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(re.path, re.widthM, idx)) drop.add(id);
+    for (const re of [...ringEdges, ...avenueEdges, ...linkEdges]) for (const id of lotsInCorridor(re.path, re.widthM, idx, STRICT_M2)) drop.add(id);
     perceeLots.forEach((pl, i) => {
       if (drop.has(String(i))) return;
       let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;

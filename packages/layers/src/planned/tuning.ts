@@ -138,6 +138,8 @@ export const RING_MIN_RUN_M = 40;
 export const GATE_JUNCTION_MAX_M = 20;
 /** Lot overlap with a corridor that counts (m²) — INV-P4 and the matching demolition. */
 export const CORRIDOR_OVERLAP_M2 = 1;
+/** Strategy-side demolition threshold: stricter than INV-P4 so quantizing paths cannot leave a borderline sliver (M3a Step 13b). */
+export const STRICT_M2 = 0.25;
 /** Approach pieces shorter than this take the neighbouring zone. [VERIFY] */
 export const AVENUE_MIN_PIECE_M = 8;
 /** Near a demolished gate the ring is pulled in by RING_PIN_PULL_M and does not bend, within
