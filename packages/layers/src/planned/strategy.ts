@@ -22,6 +22,7 @@ import { FORECOURT_M, PolyTest, axisLine, chooseSites, planFan, wallEnclosed } f
 import type { BaroqueSite, Fan } from "./baroque.ts";
 import { fillBlocks } from "./lots.ts";
 import { plannedProfile } from "./profile.ts";
+import { ringCoverage } from "./invariants.ts";
 import { nameStreets, placeTownscape } from "./townscape.ts";
 import { cultureProfile } from "../culture/index.ts";
 import { applyPlannedCrossings } from "./crossings.ts";
@@ -280,7 +281,12 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   const demolishedGates: string[] = [];
   const perceeStarts: PerceeStart[] = [];
   if (ringWanted) {
+    // A town wall the ring cannot follow (INV-P2's own measure below 80%: e.g. a short harbour stub between a
+    // landmark and the water, where every offset run is cut away) stays standing, with its gates. DECISIONS.md.
+    const cover = runs.length > 0 ? ringCoverage(runs.map((r) => r.pl), grow(Object.values(m.water).flatMap((w) => w.area), 30)) : null;
     for (const w of townWalls) {
+      const c = cover === null ? null : cover(w.path as Vec[], w.closed);
+      if (c !== null && c < 0.8) { ctx.log.warn("planned.extension: the ring cannot follow a town wall; it stays", { wall: w.id, cover: Math.round(100 * c) }); continue; }
       dem("walls", w.id, "ring");
       for (const g of Object.values(m.gates).filter((x) => x.wall === w.id && x.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1))) {
         dem("gates", g.id, "ring");

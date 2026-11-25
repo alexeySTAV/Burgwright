@@ -4,7 +4,7 @@
 // M3a invariants INV-P1…INV-P4 (§7.4). Scoped mode finds the same violations as the full check
 // that involve a scoped entity (it computes all and filters).
 import type { Invariant, Settlement, Violation } from "@burgwright/core";
-import type { Vec } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
 import { SpatialGrid } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
@@ -24,6 +24,27 @@ function sampleLine(pl: readonly Vec[], step: number): Vec[] {
     for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+}
+
+/**
+ * INV-P2's measure: the share of a wall's path (5 m samples, those within `wet` excluded) lying within
+ * RING_WIDTH_M/2 + 25 m of a ring polyline; null when no sample counts. Also used by the strategy, which
+ * keeps a town wall standing when the ring cannot follow it.
+ */
+export function ringCoverage(ringPaths: readonly (readonly Vec[])[], wet: readonly Polygon[]): (path: readonly Vec[], closed: boolean) => number | null {
+  const grid = new SpatialGrid(60);
+  const pts: Vec[] = [];
+  for (const pl of ringPaths) for (const p of sampleLine(pl, 5)) { grid.insert(String(pts.length), { minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] }); pts.push(p); }
+  const R = RING_WIDTH_M / 2 + 25;
+  return (path, closed) => {
+    let total = 0, covered = 0;
+    for (const p of sampleLine(closed ? [...path, path[0]!] : path, 5)) {
+      if (wet.some((poly) => pointInPolygon(p, poly))) continue;
+      total++;
+      if (grid.query({ minX: p[0] - R, minY: p[1] - R, maxX: p[0] + R, maxY: p[1] + R }).some((k) => d2(pts[Number(k)]!, p) <= R)) covered++;
+    }
+    return total > 0 ? covered / total : null;
+  };
 }
 
 const ringEdges = (m: Settlement) => live(m.streetEdges).filter((e) => e.tags?.["role"] === "ring").sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -53,20 +74,11 @@ export const INVP2: Invariant = {
     const ring = ringEdges(m);
     const out: Violation[] = [];
     if (ring.length === 0) return out;
-    const grid = new SpatialGrid(60);
-    const pts: Vec[] = [];
-    for (const e of ring) for (const p of sampleLine(e.path as Vec[], 5)) { grid.insert(String(pts.length), { minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] }); pts.push(p); }
-    const R = RING_WIDTH_M / 2 + 25;
-    const wet = grow(Object.values(m.water).flatMap((w) => w.area), 30);
+    const cover = ringCoverage(ring.map((e) => e.path as Vec[]), grow(Object.values(m.water).flatMap((w) => w.area), 30));
     for (const w of Object.values(m.walls).sort((a, b) => (a.id < b.id ? -1 : 1))) {
       if (w.demolishedBy === undefined || w.tags?.["role"] !== "town") continue;
-      let total = 0, covered = 0;
-      for (const p of sampleLine(w.closed ? [...(w.path as Vec[]), w.path[0] as Vec] : (w.path as Vec[]), 5)) {
-        if (wet.some((poly) => pointInPolygon(p, poly))) continue;
-        total++;
-        if (grid.query({ minX: p[0] - R, minY: p[1] - R, maxX: p[0] + R, maxY: p[1] + R }).some((k) => d2(pts[Number(k)]!, p) <= R)) covered++;
-      }
-      if (total > 0 && covered / total < 0.8) out.push({ invariant: "INV-P2", message: `ring covers only ${Math.round((100 * covered) / total)}% of demolished wall ${w.id}`, entities: [{ kind: "walls", id: w.id }] });
+      const c = cover(w.path as Vec[], w.closed);
+      if (c !== null && c < 0.8) out.push({ invariant: "INV-P2", message: `ring covers only ${Math.round(100 * c)}% of demolished wall ${w.id}`, entities: [{ kind: "walls", id: w.id }] });
     }
     return out.filter((v) => inScope(v, scope as Scope));
   },
