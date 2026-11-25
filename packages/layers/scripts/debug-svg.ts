@@ -18,6 +18,13 @@ const DISTRICT_STROKE: Record<string, string> = {
 };
 const WATER_FILL: Record<string, string> = { sea: "#8fb8d8", river: "#a9cbe6", lake: "#a9cbe6", basin: "#94bcdc", pond: "#a9cbe6", canal: "#a9cbe6" };
 
+/** Colours of the planned classes and landmark types (M3a FR-32); shared by the map and the legend. */
+const STREET_COL: Record<string, string> = { quay: "#d8c9a6", highway: "#fff6dc", boulevard: "#f4d98a", avenue: "#fbeab5" };
+const LM_COL: Record<string, string> = { market: "#c0392b", castle: "#4b3f72", square: "#d98c2b", park: "#2e8b3e" };
+const LM_FILL: Record<string, string> = { castle: "#5b4a7a", park: "#a9d28f", square: "#e6d3a8" };
+const gone = (o: { demolishedBy?: string }): boolean => o.demolishedBy !== undefined;
+const live = <T extends { demolishedBy?: string }>(o: Record<string, T>): T[] => Object.values(o).filter((e) => !gone(e));
+
 const f1 = (x: number): string => (Math.round(x * 10) / 10).toString();
 const ring = (r: readonly Vec[]): string => r.map((v, i) => `${i === 0 ? "M" : "L"}${f1(v[0])} ${f1(v[1])}`).join("") + "Z";
 const poly = (p: Polygon): string => [p.outer, ...(p.holes ?? [])].map(ring).join("");
@@ -56,39 +63,40 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
       out.push(`<rect x="${f1(t.origin[0] + (c - step / 2) * t.cellM)}" y="${f1(t.origin[1] + (r - step / 2) * t.cellM)}" width="${f1(step * t.cellM)}" height="${f1(step * t.cellM)}" fill="#8a6d3b" fill-opacity="${a.toFixed(3)}"/>`);
     }
   }
-  for (const d of Object.values(m.districts)) out.push(`<path d="${poly(d.area)}" fill="${DISTRICT_STROKE[d.use] ?? "#888"}" fill-opacity="0.06" stroke="${DISTRICT_STROKE[d.use] ?? "#888"}" stroke-width="${f1(2 * k)}" stroke-dasharray="${f1(8 * k)} ${f1(5 * k)}"/>`);
-  for (const wb of Object.values(m.water)) out.push(`<path d="${wb.area.map(poly).join("")}" fill="${WATER_FILL[wb.type] ?? "#a9cbe6"}" fill-rule="evenodd" stroke="#6f9cc2" stroke-width="${f1(1 * k)}"/>`);
-  for (const b of Object.values(m.blocks)) out.push(`<path d="${poly(b.area)}" fill="#ebe3cf" stroke="#cbbf9f" stroke-width="${f1(0.6 * k)}"/>`);
-  for (const l of Object.values(m.lots)) {
+  for (const d of live(m.districts)) out.push(`<path d="${poly(d.area)}" fill="${DISTRICT_STROKE[d.use] ?? "#888"}" fill-opacity="0.06" stroke="${DISTRICT_STROKE[d.use] ?? "#888"}" stroke-width="${f1(2 * k)}" stroke-dasharray="${f1(8 * k)} ${f1(5 * k)}"/>`);
+  for (const wb of live(m.water)) out.push(`<path d="${wb.area.map(poly).join("")}" fill="${WATER_FILL[wb.type] ?? "#a9cbe6"}" fill-rule="evenodd" stroke="#6f9cc2" stroke-width="${f1(1 * k)}"/>`);
+  for (const b of live(m.blocks)) out.push(`<path d="${poly(b.area)}" fill="#ebe3cf" stroke="#cbbf9f" stroke-width="${f1(0.6 * k)}"/>`);
+  for (const l of live(m.lots)) {
     const fill = l.tags?.["informal"] === "1" ? "#d9c3e0" : LOT_FILL[l.use] ?? "#ddd";
     out.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#b9a77d" stroke-width="${f1(0.5 * k)}"/>`);
   }
   let buildingParts = 0;
   if (opt.buildings !== false) {
     const parts: string[] = [];
-    for (const id of Object.keys(m.lots)) for (const b of deriveBuildings(m as unknown as ReadonlyModel, id)) parts.push(poly(b.footprint));
+    for (const { id } of live(m.lots)) for (const b of deriveBuildings(m as unknown as ReadonlyModel, id)) parts.push(poly(b.footprint));
     buildingParts = parts.length;
     out.push(`<path d="${parts.join("")}" fill="#7b6a58" stroke="none"/>`);
   }
-  for (const lm of Object.values(m.landmarks)) if (lm.footprint !== undefined) out.push(`<path d="${poly(lm.footprint)}" fill="${lm.type === "castle" ? "#5b4a7a" : "#9c3b30"}" stroke="#3b2b20" stroke-width="${f1(1 * k)}"/>`);
+  for (const lm of live(m.landmarks)) if (lm.footprint !== undefined) out.push(`<path d="${poly(lm.footprint)}" fill="${LM_FILL[lm.type] ?? "#9c3b30"}" stroke="#3b2b20" stroke-width="${f1(1 * k)}"/>`);
   // Streets: casing then fill; crossings styled by type.
-  const edges = Object.values(m.streetEdges);
+  const edges = live(m.streetEdges);
   for (const e of edges) out.push(`<path d="${line(e.path)}" fill="none" stroke="#9b8b70" stroke-width="${f1(e.widthM + 2 * k)}" stroke-linecap="round" stroke-linejoin="round"/>`);
   for (const e of edges) {
     const c = e.crossing?.type;
-    const col = c === "bridge" ? "#b08850" : c === "ford" ? "#6fa3d0" : c === "ferry" ? "#3d6f9e" : e.class === "quay" ? "#d8c9a6" : e.class === "highway" ? "#fff6dc" : "#ffffff";
+    const col = c === "bridge" ? "#b08850" : c === "ford" ? "#6fa3d0" : c === "ferry" ? "#3d6f9e" : STREET_COL[e.class] ?? "#ffffff";
     const dash = c === "ferry" ? ` stroke-dasharray="${f1(6 * k)} ${f1(4 * k)}"` : c === "ford" ? ` stroke-dasharray="${f1(3 * k)} ${f1(2 * k)}"` : "";
     out.push(`<path d="${line(e.path)}" fill="none" stroke="${col}" stroke-width="${f1(e.widthM)}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
   }
   for (const w of Object.values(m.walls)) {
     const p = w.closed ? [...w.path, w.path[0]!] : w.path;
+    if (gone(w)) { out.push(`<path d="${line(p)}" fill="none" stroke="#8c8c8c" stroke-width="${f1(2 * k)}" stroke-dasharray="${f1(8 * k)} ${f1(5 * k)}" stroke-linejoin="round"/>`); continue; }
     out.push(`<path d="${line(p)}" fill="none" stroke="${w.tags?.["role"] === "citadel" ? "#3a2f55" : "#4a4038"}" stroke-width="${w.type === "palisade" ? 2.5 : 4}" stroke-linejoin="round"/>`);
   }
-  for (const g of Object.values(m.gates)) out.push(`<rect x="${f1(g.at[0] - 4)}" y="${f1(g.at[1] - 4)}" width="8" height="8" fill="#2c241e"/>`);
-  for (const lm of Object.values(m.landmarks)) out.push(`<circle cx="${f1(lm.at[0])}" cy="${f1(lm.at[1])}" r="${f1(Math.max(3, 4 * k))}" fill="${lm.type === "market" ? "#c0392b" : lm.type === "castle" ? "#4b3f72" : "#7b241c"}" stroke="#fff" stroke-width="${f1(1 * k)}"/>`);
+  for (const g of live(m.gates)) out.push(`<rect x="${f1(g.at[0] - 4)}" y="${f1(g.at[1] - 4)}" width="8" height="8" fill="#2c241e"/>`);
+  for (const lm of live(m.landmarks)) out.push(`<circle cx="${f1(lm.at[0])}" cy="${f1(lm.at[1])}" r="${f1(Math.max(3, 4 * k))}" fill="${LM_COL[lm.type] ?? "#7b241c"}" stroke="#fff" stroke-width="${f1(1 * k)}"/>`);
   out.push(`</g>`);
   // Labels (unflipped).
-  for (const lm of Object.values(m.landmarks)) if (lm.name !== undefined) out.push(`<text x="${f1(lm.at[0] + 6 * k)}" y="${f1(-lm.at[1] - 6 * k)}" font-family="sans-serif" font-size="${f1(11 * k)}" fill="#3b2b20">${esc(lm.name)}</text>`);
+  for (const lm of live(m.landmarks)) if (lm.name !== undefined) out.push(`<text x="${f1(lm.at[0] + 6 * k)}" y="${f1(-lm.at[1] - 6 * k)}" font-family="sans-serif" font-size="${f1(11 * k)}" fill="#3b2b20">${esc(lm.name)}</text>`);
   const title = opt.title ?? `${m.name} — ${m.preset} / ${m.seed}`;
   out.push(`<text x="${f1(f.minX + 10 * k)}" y="${f1(-f.maxY + 20 * k)}" font-family="sans-serif" font-size="${f1(16 * k)}" fill="#222">${esc(title)}</text>`);
   // Scale bar: the largest round length under a fifth of the frame.
@@ -126,19 +134,19 @@ const swDot = (col: string, square: boolean): LegendItem["swatch"] => (x, y, sw,
 /** The legend's groups at font size fs (metres); every size is linear in fs. Only kinds present are listed. */
 function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number): LegendGroup[] {
   const sh = 0.9 * fs, sk = 2 * k;
-  const lots = Object.values(m.lots);
+  const lots = live(m.lots);
   const lotItems: LegendItem[] = [];
   for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1").map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
   if (lots.some((l) => l.tags?.["informal"] === "1")) lotItems.push({ label: "informal", swatch: swArea("#d9c3e0", "#b9a77d", sk) });
   if (buildings) lotItems.push({ label: "buildings", swatch: swArea("#7b6a58", "#7b6a58", sk) });
   if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block", swatch: swArea("#ebe3cf", "#cbbf9f", sk) });
-  const districtItems: LegendItem[] = uniq(Object.values(m.districts).map((d) => d.use)).map((u) => ({
+  const districtItems: LegendItem[] = uniq(live(m.districts).map((d) => d.use)).map((u) => ({
     label: u, swatch: swArea("#ffffff", DISTRICT_STROKE[u] ?? "#888", sk, `${f1(sh / 4)} ${f1(sh / 6)}`),
   }));
   const streetItems: LegendItem[] = [];
-  const edges = Object.values(m.streetEdges);
+  const edges = live(m.streetEdges);
   for (const cls of uniq(edges.map((e) => e.class))) {
-    const col = cls === "quay" ? "#d8c9a6" : cls === "highway" ? "#fff6dc" : "#ffffff";
+    const col = STREET_COL[cls] ?? "#ffffff";
     streetItems.push({ label: cls, swatch: (x, y, w, h) => swLine("#9b8b70", 0.55 * fs)(x, y, w, h) + swLine(col, 0.35 * fs)(x, y, w, h) });
   }
   const crossings = uniq(edges.map((e) => e.crossing?.type));
@@ -147,14 +155,15 @@ function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number):
   if (crossings.includes("ferry")) streetItems.push({ label: "ferry", swatch: swLine("#3d6f9e", 0.35 * fs, `${f1(0.4 * fs)} ${f1(0.25 * fs)}`) });
   const waterItems: LegendItem[] = [];
   if (m.terrain !== null) waterItems.push({ label: "high ground", swatch: swArea("#8a6d3b", "#8a6d3b", sk) });
-  for (const t of uniq(Object.values(m.water).map((w) => w.type))) waterItems.push({ label: t, swatch: swArea(WATER_FILL[t] ?? "#a9cbe6", "#6f9cc2", sk) });
+  for (const t of uniq(live(m.water).map((w) => w.type))) waterItems.push({ label: t, swatch: swArea(WATER_FILL[t] ?? "#a9cbe6", "#6f9cc2", sk) });
   const siteItems: LegendItem[] = [];
-  const walls = Object.values(m.walls);
+  const walls = live(m.walls);
   for (const t of uniq(walls.map((w) => w.type))) siteItems.push({ label: t, swatch: swLine("#4a4038", t === "palisade" ? 0.25 * fs : 0.4 * fs) });
   if (walls.some((w) => w.tags?.["role"] === "citadel")) siteItems.push({ label: "citadel wall", swatch: swLine("#3a2f55", 0.4 * fs) });
-  if (Object.keys(m.gates).length > 0) siteItems.push({ label: "gate", swatch: swDot("#2c241e", true) });
-  for (const t of uniq(Object.values(m.landmarks).map((lm) => lm.type))) {
-    siteItems.push({ label: t, swatch: swDot(t === "market" ? "#c0392b" : t === "castle" ? "#4b3f72" : "#7b241c", false) });
+  if (Object.values(m.walls).some(gone)) siteItems.push({ label: "demolished wall", swatch: swLine("#8c8c8c", 0.25 * fs, `${f1(0.4 * fs)} ${f1(0.25 * fs)}`) });
+  if (live(m.gates).length > 0) siteItems.push({ label: "gate", swatch: swDot("#2c241e", true) });
+  for (const t of uniq(live(m.landmarks).map((lm) => lm.type))) {
+    siteItems.push({ label: t, swatch: swDot(LM_COL[t] ?? "#7b241c", false) });
   }
   return [
     { title: "Lots", items: lotItems },
