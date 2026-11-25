@@ -1243,6 +1243,26 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages
   `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.test.ts` passes.
 Out of scope: performance; visual issues.
 
+**Step 13c — A demolished wall the ring does not follow (INV-P2, grid-port s14).**  model: sonnet · parallel-ok: no · depends: Step 13b
+Goal: grid-port s14 has zero violations; no wall is demolished for a ring that ends up not following it.
+State at dispatch (20-seed sweep at aaf7d7c): grid-port s14 "INV-P2: ring covers only 0% of demolished wall
+  town.0.wl1" (the only violation; 4339 lots, 255 s per run). The wall-kept rule in `strategy.ts` (the
+  "ring cannot follow a town wall; it stays" branch) measures coverage on the offset runs before the ring
+  edges are built; when `runs` is empty it treats coverage as unknown and demolishes. The final ring edges
+  that INV-P2 measures evidently differ for wl1. baroque-residenz s0–s19 and grid-port s0–s19 (apart from
+  the M2 "no market site" refusals on s7 s8 s10 s11 s17 s19, which are out of scope) are otherwise clean.
+  A full model dump of s14 is at the path given in the dispatch ({violations, model}); a run takes 255 s,
+  longer than an agent's foreground limit, so diagnose from the dump and from code; the orchestrator
+  re-runs s14 and the sweeps after your commit.
+Read: §6.3, §6.4, C1 (INV-P2 row)
+Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/invariants.ts (read only — don't
+  loosen INV-P2)
+Do: decide wall-kept against the same ring geometry INV-P2 later measures (or re-check after the ring edges
+  are final and restore an uncovered wall with its gates); a wall with no ring run near it stays. Commit;
+  `npm run detlint`; run grid-port s0 and baroque-residenz s0 (each under 150 s) to show nothing else moved.
+Done-check: orchestrator-run `node scripts/probe.ts grid-port s14` (from packages/layers) reports 0 violations.
+Out of scope: the M2 market-site refusals; performance.
+
 **CP-M3a — Gallery review.** After Step 13. The orchestrator puts `spikes/M3a/gallery/index.html`,
 the performance numbers and the agents' open questions to Alexey. Nothing after this line starts
 until he answers; his feedback becomes an amendment and fix cards.
