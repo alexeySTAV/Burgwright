@@ -1227,12 +1227,15 @@ State at dispatch (20-seed sweep at 5e5eea0, besides INV-L1):
   INV-P4 lot overlaps a boulevard corridor: planned-city s8, haussmann-city s8 s17;
   INV-L2 lot outside its block and INV-06 frontage: haussmann-city s11 s12 s13;
   `planCity({P: 300000, year: 1900, capital})` s0: 11 violations (`scripts/measure.ts`).
+  `percees.test.ts` haussmann-city s0: margin lot storeys 7, but §6.8 says 5–6 (Step 11's storeys pass
+  overwrites percée margins; keep §6.8).
   Re-check each against HEAD first: Step 13a may have changed them.
 Read: §6.3, §6.4, §6.5, §6.8, §7.4, C1 (the rows of the invariants above)
 Files: packages/layers/src/planned/*.ts
 Do: fix one invariant family at a time on its smallest failing seed; commit after each.
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages/layers/test/m3a-sweep-*.test.ts`
-  (one run, timeout 5 h, output to a file) reports zero violations, and the 300k run reports zero violations.
+  (one run, timeout 5 h, output to a file) reports zero violations, the 300k run reports zero violations, and
+  `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/percees.test.ts` passes.
 Out of scope: performance; visual issues.
 
 **CP-M3a — Gallery review.** After Step 13. The orchestrator puts `spikes/M3a/gallery/index.html`,
