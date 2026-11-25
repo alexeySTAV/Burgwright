@@ -1170,6 +1170,20 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/baroque.t
   zero violations, asserting walls kept, a `palace` landmark, 3 or 5 fan avenues, no ring edge.
 Out of scope: bastions.
 
+**Step 12b — Fix the planned-area regression on open-town-1900.**  model: sonnet · parallel-ok: no · depends: Step 12
+Goal: `planned-area.test.ts` passes again; the cause of the regression is found, not masked.
+State at dispatch: `BURGWRIGHT_SWEEP_SEEDS=1 node --test packages/layers/test/planned-area.test.ts` fails
+  "E over open-town-1900 lower layers" with `steep sample at -490,-165.8`. It passed at Step 3 (f0a0860);
+  Step 12 reports it fails with or without its `area.ts` change.
+Read: §6.2
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/test/planned-area.test.ts
+Do:
+- `git bisect run` between f0a0860 and HEAD with the 1-seed test as the probe (one blocking command).
+- Fix the cause in the code that regressed. Change the test only if it no longer matches §6.2 (say why).
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-area.test.ts` passes, and
+  `BURGWRIGHT_SWEEP_SEEDS=1 node --test packages/layers/test/planned-lots.test.ts packages/layers/test/baroque.test.ts` passes.
+Out of scope: anything else.
+
 **Step 13 — Register presets, gallery and measure.**  model: sonnet · parallel-ok: no · depends: Step 12
 Goal: every §7.3 preset sweeps clean, the gallery exists, and §13's performance is measured.
 Read: §7.3, §13, FR-32
