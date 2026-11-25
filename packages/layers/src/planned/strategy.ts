@@ -5,7 +5,7 @@
 // avenues, plus the demolitions that make room (§6.2 step 4, §6.3). Step 6: the tensor-field street
 // network over E (§6.4, network.ts), split into the ring and avenue edges it meets. No lots yet.
 import type { Block, EntityKind, Id, LayerContext, LayerOutput, Landmark, Lot, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
-import { SpatialGrid, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
+import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
@@ -734,6 +734,24 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     dropPerceeLotsIn(bridgeCorr);
   }
 
+  // --- final connectivity (INV-07): planarizing drops planned edges that cross a landmark's street, which can cut
+  // a piece of the new network off after the link step above. Each piece left without the main graph or the frame
+  // gets one straight link, node to node, that crosses no street, wall, water or landmark.
+  {
+    const links = linkDetached({
+      edges, lower: lowerKept(), posOf, frame: m.frame,
+      walls: Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]),
+      water: Object.values(m.water).filter((w) => w.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((w) => w.area),
+      landmarks: new LotIndex(landmarkPolys.map((p, i) => ({ id: String(i), area: p }))),
+    });
+    for (const ne of links) {
+      addEdge(ne);
+      for (const id of lotsInCorridor(ne.path, ne.widthM, lotIndex, STRICT_M2)) demLot(id, "planned-extension");
+    }
+    dropPerceeLotsIn(links);
+    netStats["finalLinks"] = links.length;
+  }
+
   // --- blocks and lots (§6.5)
   for (const e of edges) {
     e.id ??= ctx.ids.next("streetEdges");
@@ -938,6 +956,103 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     lots: planned,
     target: ext.extension.length > 0 ? targetLots : 0,
   };
+}
+
+/** Longest final link (m); a piece farther from everything stays as it is (and INV-07 reports it). */
+const FINAL_LINK_MAX_M = 400;
+/** A final link keeps this far from every other street, away from its two ends (m). */
+const FINAL_LINK_CLEAR_M = 4;
+
+interface LinkInput {
+  edges: readonly NewEdge[];
+  lower: readonly StreetEdge[];
+  posOf: Map<Id, Vec>;
+  frame: { minX: number; minY: number; maxX: number; maxY: number };
+  walls: readonly Vec[][];
+  water: readonly Polygon[];
+  landmarks: LotIndex;
+}
+
+/**
+ * Straight node-to-node links that join every street-graph component other than the largest (and those that
+ * touch the frame) to one of them (INV-07). A link crosses no street, wall or water, keeps FINAL_LINK_CLEAR_M from
+ * other streets and takes no landmark lot. Components are handled in id order; a joined component can host later links.
+ */
+function linkDetached(I: LinkInput): NewEdge[] {
+  const all: { from: Id; to: Id; path: readonly Vec[] }[] = [...I.lower.map((e) => ({ from: e.from, to: e.to, path: e.path as Vec[] })), ...I.edges];
+  const par = new Map<Id, Id>();
+  const find = (x: Id): Id => { let r = x; while ((par.get(r) ?? r) !== r) r = par.get(r)!; return r; };
+  for (const e of all) { if (!par.has(e.from)) par.set(e.from, e.from); if (!par.has(e.to)) par.set(e.to, e.to); const a = find(e.from), b = find(e.to); if (a !== b) par.set(a < b ? b : a, a < b ? a : b); }
+  const comps = new Map<Id, Id[]>();
+  for (const id of [...par.keys()].sort()) { const r = find(id); const l = comps.get(r) ?? []; l.push(id); comps.set(r, l); }
+  if (comps.size <= 1) return [];
+  const f = I.frame;
+  const onFrame = (p: Vec): boolean => p[0] <= f.minX || p[0] >= f.maxX || p[1] <= f.minY || p[1] >= f.maxY;
+  const list = [...comps.values()].sort((a, b) => b.length - a.length || (a[0]! < b[0]! ? -1 : 1));
+  const good = new SpatialGrid(100);
+  const addGood = (ids: readonly Id[]): void => { for (const id of ids) { const p = I.posOf.get(id)!; good.insert(id, { minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] }); } };
+  const bad: Id[][] = [];
+  list.forEach((c, k) => { if (k === 0 || c.some((id) => onFrame(I.posOf.get(id)!))) addGood(c); else bad.push(c); });
+  if (bad.length === 0) return [];
+  // Street segments, for the crossing and clearance tests.
+  const segs: [Vec, Vec][] = [];
+  const segGrid = new SpatialGrid(60);
+  const addSeg = (a: Vec, b: Vec): void => { segGrid.insert(String(segs.length), { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) }); segs.push([a, b]); };
+  for (const e of all) for (let i = 0; i + 1 < e.path.length; i++) addSeg(e.path[i]!, e.path[i + 1]!);
+  const wallSegs: [Vec, Vec][] = [];
+  for (const pl of I.walls) for (let i = 0; i + 1 < pl.length; i++) wallSegs.push([pl[i]!, pl[i + 1]!]);
+  const wet = boxed(I.water);
+  const ok = (A: Vec, B: Vec): boolean => {
+    const L = d2(A, B);
+    if (L < 2) return false;
+    const box = { minX: Math.min(A[0], B[0]) - FINAL_LINK_CLEAR_M, minY: Math.min(A[1], B[1]) - FINAL_LINK_CLEAR_M, maxX: Math.max(A[0], B[0]) + FINAL_LINK_CLEAR_M, maxY: Math.max(A[1], B[1]) + FINAL_LINK_CLEAR_M };
+    const near = segGrid.query(box).map((k) => segs[Number(k)]!);
+    const atEnd = (p: Vec): boolean => d2(p, A) < 0.5 || d2(p, B) < 0.5;
+    for (const [c, d] of near) {
+      const h = segIntersect(A, B, c, d);
+      // Only streets that meet the link at one of its own nodes may touch it.
+      if (h !== null && !(atEnd(h.pt) && (atEnd(c) || atEnd(d)))) return false;
+    }
+    const n = Math.max(2, Math.ceil(L / 4));
+    for (let k = 1; k < n; k++) {
+      const p = lerp(A, B, k / n);
+      if (d2(p, A) < 6 || d2(p, B) < 6) continue;
+      for (const [c, d] of near) if (distPointSegment(p, c, d) < FINAL_LINK_CLEAR_M) return false;
+    }
+    for (const [c, d] of wallSegs) if (segIntersect(A, B, c, d) !== null) return false;
+    for (let k = 0; k <= n; k++) {
+      const p = lerp(A, B, k / n);
+      for (const o of wet) if (p[0] >= o.minX && p[0] <= o.maxX && p[1] >= o.minY && p[1] <= o.maxY && pointInPolygon(p, o.poly)) return false;
+    }
+    return lotsInCorridor([A, B], PLANNED_MAJOR_STREET_M, I.landmarks, 0).length === 0;
+  };
+  const out: NewEdge[] = [];
+  for (let pass = 0; pass < 4 && bad.length > 0; pass++) {
+    let progress = false;
+    for (let k = 0; k < bad.length; k++) {
+      const c = bad[k]!;
+      const pairs: { u: Id; v: Id; d: number }[] = [];
+      for (const u of c) {
+        const p = I.posOf.get(u)!;
+        for (const v of good.query({ minX: p[0] - FINAL_LINK_MAX_M, minY: p[1] - FINAL_LINK_MAX_M, maxX: p[0] + FINAL_LINK_MAX_M, maxY: p[1] + FINAL_LINK_MAX_M })) {
+          const d = d2(p, I.posOf.get(v)!);
+          if (d <= FINAL_LINK_MAX_M) pairs.push({ u, v, d });
+        }
+      }
+      pairs.sort((a, b) => a.d - b.d || (a.u < b.u ? -1 : a.u > b.u ? 1 : a.v < b.v ? -1 : 1));
+      const hit = pairs.slice(0, 400).find((pr) => ok(I.posOf.get(pr.u)!, I.posOf.get(pr.v)!));
+      if (hit === undefined) continue;
+      const A = I.posOf.get(hit.u)!, B = I.posOf.get(hit.v)!;
+      out.push({ from: hit.u, to: hit.v, path: [A, B], cls: "street", widthM: PLANNED_MAJOR_STREET_M, tags: { role: "planned-link", family: "major" } });
+      addSeg(A, B);
+      addGood(c);
+      bad.splice(k, 1);
+      k--;
+      progress = true;
+    }
+    if (!progress) break;
+  }
+  return out;
 }
 
 function newEdgeKeys(edges: readonly NewEdge[]): { a: Id; b: Id }[] {
