@@ -120,13 +120,19 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   for (const e of inp.edges) { plannedNodes.add(e.from); plannedNodes.add(e.to); }
   const juncs = [...plannedNodes].filter((n) => (arms.get(n) ?? 0) >= 5 || (hasRing.has(n) && hasAvenue.has(n))).sort((a, b) => (arms.get(b) ?? 0) - (arms.get(a) ?? 0) || (a < b ? -1 : 1));
   const squares: Vec[] = [];
-  for (const n of juncs) {
-    const p = inp.nodePos.get(n);
-    if (p === undefined || squares.some((q) => dist(p, q) < SQUARE_SPACING_M)) continue;
-    const near = free().filter((l) => dist(cOf(l), p) <= 45).sort((a, b) => dist(cOf(a), p) - dist(cOf(b), p) || (a.id < b.id ? -1 : 1))[0];
-    if (near === undefined) continue;
-    if (convert(near, "square", "open", null, nameAt(inp.profile.names.square, squares.length))) squares.push(p);
-  }
+  const squareAt = (cands: readonly Id[], reach: number): void => {
+    for (const n of cands) {
+      const p = inp.nodePos.get(n);
+      if (p === undefined || squares.some((q) => dist(p, q) < SQUARE_SPACING_M)) continue;
+      const near = free().filter((l) => dist(cOf(l), p) <= reach).sort((a, b) => dist(cOf(a), p) - dist(cOf(b), p) || (a.id < b.id ? -1 : 1))[0];
+      if (near === undefined) continue;
+      if (convert(near, "square", "open", null, nameAt(inp.profile.names.square, squares.length))) squares.push(p);
+    }
+  };
+  squareAt(juncs, 70);
+  // A junction whose neighbourhood was demolished for the ring or avenues: fall back to any planned junction of 3+ arms.
+  if (squares.length === 0) squareAt([...plannedNodes].filter((n) => (arms.get(n) ?? 0) >= 3).sort((a, b) => (arms.get(b) ?? 0) - (arms.get(a) ?? 0) || (a < b ? -1 : 1)), 90);
+  stats["junctions"] = juncs.length;
   if (squares.length === 0) skip("square", "no junction with a free lot");
 
   // --- parks: whole blocks near the ring
@@ -172,9 +178,10 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   if (inp.year >= 1860) for (let i = 0; i < Math.floor(P / 60_000); i++) {
     if (!place(free().filter((l) => big(l, 300) && isAvenueFront(l)), spread("market-hall"), "market-hall", "commercial", [18, 28], nameAt(inp.profile.names["market-hall"], i))) { skip("market-hall", "no avenue frontage lot"); break; }
   }
-  const ringFront = (l: Lot): boolean => roleOf(l) === "ring";
-  if (T >= 50_000 && !place(free().filter((l) => big(l, 300) && ringFront(l)), (l) => -area(l.area), "theatre", "civic", [20, 32], nameAt(inp.profile.names.theatre, 0))) skip("theatre", "no ring frontage lot");
-  if ((inp.capital || T >= 200_000) && inp.year >= 1850 && !place(free().filter((l) => big(l, 300) && ringFront(l) && nearSquare(l, 80)), (l) => -area(l.area), "opera", "civic", [24, 36], nameAt(inp.profile.names.opera, 0))) skip("opera", "no ring lot facing a square");
+  // Ring frontage first; where the ring lots were demolished or taken, the free lots nearest the ring (or the old centre without a ring).
+  const ringScore = (l: Lot): number => (roleOf(l) === "ring" ? -1e6 : 0) + (dOf.get(l.id) ?? 1e5) - 0.01 * area(l.area);
+  if (T >= 50_000 && !place(free().filter((l) => big(l, 300)), ringScore, "theatre", "civic", [20, 32], nameAt(inp.profile.names.theatre, 0))) skip("theatre", "no free lot");
+  if ((inp.capital || T >= 200_000) && inp.year >= 1850 && !place(free().filter((l) => big(l, 300)), (l) => ringScore(l) + (nearSquare(l, 80) ? -1e5 : 0), "opera", "civic", [24, 36], nameAt(inp.profile.names.opera, 0))) skip("opera", "no free lot");
   if (inp.capital || T >= 100_000) if (!place(free().filter((l) => big(l, 400)), (l) => -(dOf.get(l.id) ?? 0), "barracks", "civic", [30, 50], nameAt(inp.profile.names.barracks, 0))) skip("barracks", "no outer lot");
 
   // --- wealth, storeys, villas
