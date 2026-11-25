@@ -109,3 +109,13 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. Parks are mostly <2 ha (blocks are small). Recommend merging adjacent blocks only if Alexey wants §6.9's 2–8 ha at CP-M3a. Blocks nothing.
   2. Villas are rare (9 of 7907): §6.9's wealth ≥ 0.7 and d/D > 0.6 is reached only by outer avenue lots with a bonus. Recommend keeping, or lowering the wealth threshold. Blocks nothing.
+
+## Step 12 — Generate baroque new towns — done — 15be97e, c6bc81e
+- done-check: BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/baroque.test.ts → pass, zero violations (walls/gates kept, no ring edge, one palace 1.5–3 ha, 25 fan avenues over 5 seeds (5 fans of 5), storeys 2–3, no villas, 10 squares, 1 654 Neustadt lots). Guard (planned-lots, planned-townscape, planned-area, city-plan, 1 seed): 22 pass, 1 fail = planned-area "E over open-town-1900" (steep sample at -490,-165.8), which fails identically with the original area.ts, so it is not from this step. tsc, detlint clean.
+- deviations / DECISIONS.md: two entries (baroque design choices a–f; shared area.ts shrinkO now drops <0.25 m ring steps and subtracts the erosion band polygon by polygon: s4 never finished, polygon-clipping looped on a 0.14 m step). Sites are ranked; a side whose E is empty hands over to the next gate (s4).
+- stubs added: none. Not done: bastions (out of scope), church per table (P 8 000 gives 0), non-capital baroque has no palace/fan.
+- notes for next step: planned/baroque.ts (chooseSites, axisLine, planFan, wallEnclosed); strategy.ts runs baroque with ring off, E grown from the gate-road axis, fan avenues tagged role=fan,ray=k, forecourt street role=forecourt, palace lot tag landmark=palace; network style "baroque" = one global grid (gridDir). Preset baroque-residenz is in M3A_PRESETS (era 1700–1760). Seed s0 takes about 40 s.
+- open questions:
+  1. area.ts shrinkO changed for every preset (tiny, only near-duplicate vertices; pieces over 2 000 vertices use the sequential difference). 20-seed sweeps of ring-city, open-town-1900 and haussmann-city were not run (hours). Recommend running them in the CP-M3a full sweep. Blocks nothing.
+  2. planned-area "E over open-town-1900" fails on HEAD~ as well (steep sample). Recommend a fix card before CP-M3a. Blocks nothing here.
+  3. Baroque Neustadt at P 8 000 has no church (floor(P/15 000) = 0). Recommend one church per baroque Neustadt. Blocks nothing.
