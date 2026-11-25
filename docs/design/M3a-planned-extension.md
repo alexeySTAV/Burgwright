@@ -1203,6 +1203,38 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages
   index lists 6 presets × 6 seeds; the M2 hash comparison is reported.
 Out of scope: fixing visual issues (they become cards after CP-M3a).
 
+**Step 13a — Remove planned lot overlaps (INV-L1).**  model: sonnet · parallel-ok: no · depends: Step 13
+Goal: no planned lot overlaps another planned lot on any §7.3 preset.
+State at dispatch (20-seed sweep at 5e5eea0): INV-L1 "lot planned.0.X overlaps lot planned.0.Y" on
+  haussmann-city s0 s1 s3–s16 s18 (~120 pairs) and grid-port s1–s5 s9 s13 s15 s16 (~9 pairs); no lower-layer
+  lot is involved. The other presets are clean of INV-L1.
+Read: §6.5, §6.7, §6.8, C1 (INV-L1 row)
+Files: packages/layers/src/planned/lots.ts, packages/layers/src/planned/percees.ts, packages/layers/src/planned/crossings.ts, packages/layers/src/planned/strategy.ts
+Do:
+- On haussmann-city s0 and grid-port s1, find which producers emit the overlapping pairs (perimeter,
+  percée margin/copied, bridge-corridor, re-grow, landmark) and fix the cause; don't loosen INV-L1.
+- Commit when both seeds are clean; then check one more failing seed of each.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/m3a-sweep-grid-port.test.ts` and
+  `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/m3a-sweep-haussmann-city.test.ts` (one run each,
+  concurrently, output to files) report no INV-L1; report any other violations without fixing them.
+Out of scope: the other invariants (Step 13b).
+
+**Step 13b — Fix the remaining sweep violations.**  model: sonnet · parallel-ok: no · depends: Step 13a
+Goal: every §7.3 preset sweeps with zero violations over 20 seeds; the 300k capital run is clean.
+State at dispatch (20-seed sweep at 5e5eea0, besides INV-L1):
+  INV-07 disconnected street component: ring-city s2 s17, baroque-residenz s11, haussmann-city s1;
+  INV-P2 ring covers too little of a demolished wall: ring-city s12, grid-port s14, haussmann-city s13;
+  INV-P4 lot overlaps a boulevard corridor: planned-city s8, haussmann-city s8 s17;
+  INV-L2 lot outside its block and INV-06 frontage: haussmann-city s11 s12 s13;
+  `planCity({P: 300000, year: 1900, capital})` s0: 11 violations (`scripts/measure.ts`).
+  Re-check each against HEAD first: Step 13a may have changed them.
+Read: §6.3, §6.4, §6.5, §6.8, §7.4, C1 (the rows of the invariants above)
+Files: packages/layers/src/planned/*.ts
+Do: fix one invariant family at a time on its smallest failing seed; commit after each.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 node --test --test-concurrency=3 packages/layers/test/m3a-sweep-*.test.ts`
+  (one run, timeout 5 h, output to a file) reports zero violations, and the 300k run reports zero violations.
+Out of scope: performance; visual issues.
+
 **CP-M3a — Gallery review.** After Step 13. The orchestrator puts `spikes/M3a/gallery/index.html`,
 the performance numbers and the agents' open questions to Alexey. Nothing after this line starts
 until he answers; his feedback becomes an amendment and fix cards.
