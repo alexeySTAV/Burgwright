@@ -147,7 +147,7 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   const parks: Lot[] = [];
   for (let k = 0; k < parkN; k++) {
     const cands = inp.blocks.map((b) => ({ b, a: area(b.area), ls: lotsOfBlock.get(b.id) ?? [] }))
-      .filter((x) => !inp.laneBlocks.has(x.b.id) && x.ls.length > 0 && x.a >= PARK_M2.floor && x.a <= PARK_M2.hi && x.ls.every((l) => !taken.has(l.id) && (isRes(l) || l.use === "yard")))
+      .filter((x) => !parks.some((p) => p.block === x.b.id) && !inp.laneBlocks.has(x.b.id) && x.ls.length > 0 && x.a >= PARK_M2.floor && x.a <= PARK_M2.hi && x.ls.every((l) => !taken.has(l.id) && (isRes(l) || l.use === "yard")))
       .map((x) => ({ ...x, d: ringDist(areaCentroid(x.b.area)) }));
     if (cands.length === 0) { skip("park", "no whole block of a usable size"); break; }
     const tier = (x: { a: number; d: number }): number => (x.a >= PARK_M2.lo ? 0 : 1) * 1e9 + (x.d > 0.5 * D ? 1e8 : 0);
