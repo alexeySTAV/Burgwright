@@ -249,7 +249,9 @@ class BlockBuilder {
     this.signal?.throwIfAborted();
     const placed = this.perimeter(block);
     let rest: Polygon[];
-    try { rest = placed.length === 0 ? [block] : difference(block, grow(placed.map((l) => l.poly), 0.3)); } catch { rest = []; }
+    // Each lot is grown on its own: grown together, the lots round a block form a ring with a hole, which the
+    // boolean layer may drop when rounding makes it non-simple, and the yard would then cover the whole block.
+    try { rest = placed.length === 0 ? [block] : difference(block, placed.flatMap((l) => grow([l.poly], 0.3))); } catch { rest = []; }
     const big = largest(rest.filter((r) => polygonArea(r) > YARD_MAX_M2));
     if (big !== null && depth < 2) {
       const lane = this.laneFor(block, big);
@@ -268,9 +270,12 @@ class BlockBuilder {
       if (polygonArea(r) < 150 || shrink(r, 2.5).length === 0) continue;
       const y = this.yard(r, out.filter((l) => l.kind === "perimeter"));
       if (y === null) continue;
-      if (y.absorbed !== null) out.splice(out.indexOf(y.absorbed), 1);
       let yp: Polygon | null = y.lot.poly;
       if (polygonArea(yp) - intersectionArea(yp, block) > 0.1) { yp = largest(intersection(yp, block)); yp = yp === null ? null : cleanPoly(yp); }
+      // Never over another placed lot (INV-L1), whatever the boolean layer did above.
+      const others = out.filter((l) => l.kind === "perimeter" && l !== y.absorbed).map((l) => l.poly);
+      if (yp !== null && others.length > 0 && intersectionArea(yp, others) > 0.25) continue;
+      if (y.absorbed !== null) out.splice(out.indexOf(y.absorbed), 1);
       if (yp !== null) out.push({ ...y.lot, poly: yp });
     }
     return out;
