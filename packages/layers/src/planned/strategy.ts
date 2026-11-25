@@ -494,24 +494,35 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       planned++;
       if (cls === "avenue") { avenueEdges.push(ne); plannedAvenues++; }
     }
-    if (anchorList.length === 0 && net.edges.length > 0) {
-      // Each connected piece of the planned network gets one straight link to the nearest kept lower street.
-      const par = net.nodes.map((_, i) => i);
-      const find = (x: number): number => { while (par[x] !== x) { par[x] = par[par[x]!]!; x = par[x]!; } return x; };
-      for (const e of net.edges) par[find(e.a)] = find(e.b);
-      const used = new Set<number>();
-      for (const e of net.edges) { used.add(e.a); used.add(e.b); }
+    if (net.edges.length > 0) {
+      // Each connected piece of the new network that reaches no kept lower street (and not the frame) gets one
+      // straight link to the nearest kept lower street. (A fan or ring with no approach avenue is such a piece.)
       const lows = liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id)).filter((e) => e.crossing === undefined && e.class !== "path" && e.class !== "quay");
-      const comps = new Map<number, number[]>();
-      for (const i of [...used].sort((a, b) => a - b)) { const l = comps.get(find(i)) ?? []; l.push(i); comps.set(find(i), l); }
-      for (const [, list] of [...comps].sort((a, b) => a[0] - b[0])) {
-        let best: { i: number; q: Vec; d: number; low: StreetEdge; seg: number } | null = null;
-        for (const i of list) for (const e of lows) { const c = closestOnPolyline(net.nodes[i]!.at, e.path as Vec[]); if (best === null || c.d < best.d) best = { i, q: c.pt, d: c.d, low: e, seg: c.seg }; }
+      const par = new Map<Id, Id>();
+      const find = (x: Id): Id => { let r = x; while ((par.get(r) ?? r) !== r) r = par.get(r)!; return r; };
+      const union = (a: Id, b: Id): void => { const ra = find(a), rb = find(b); if (ra !== rb) par.set(ra < rb ? rb : ra, ra < rb ? ra : rb); };
+      const lowerNodes = new Set<Id>();
+      for (const e of liveEdges) if (!reemitted.has(e.id) && !gone.has(e.id)) { union(e.from, e.to); lowerNodes.add(e.from); lowerNodes.add(e.to); }
+      const newIds = new Set<Id>();
+      for (const e of edges) { union(e.from, e.to); newIds.add(e.from); newIds.add(e.to); }
+      const comps = new Map<Id, Id[]>();
+      for (const id of [...newIds].sort()) { const r = find(id); const l = comps.get(r) ?? []; l.push(id); comps.set(r, l); }
+      const compAttached = new Set<Id>();
+      for (const id of lowerNodes) compAttached.add(find(id));
+      // A link never crosses a kept wall (INV-C1): the walls here stay (baroque) or are those of lower layers.
+      const wallPls = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]);
+      const crossesWall = (a: Vec, b: Vec): boolean => wallPls.some((pl) => { for (let k = 0; k < pl.length - 1; k++) if (segIntersect(a, b, pl[k]!, pl[k + 1]!) !== null) return true; return false; });
+      const fr = m.frame;
+      const onFrameP = (p: Vec): boolean => p[0] <= fr.minX || p[0] >= fr.maxX || p[1] <= fr.minY || p[1] >= fr.maxY;
+      for (const [root, list] of [...comps].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        if (compAttached.has(root) || list.some((id) => onFrameP(posOf.get(id)!))) continue;
+        let best: { i: Id; q: Vec; d: number; low: StreetEdge; seg: number } | null = null;
+        for (const i of list) for (const e of lows) { const c = closestOnPolyline(posOf.get(i)!, e.path as Vec[]); if ((best === null || c.d < best.d) && !crossesWall(posOf.get(i)!, c.pt)) best = { i, q: c.pt, d: c.d, low: e, seg: c.seg }; }
         if (best === null || best.d < 1) continue;
         const lp = best.low.path as Vec[], q = qVec(best.q);
         const atEnd = d2(q, lp[0]!) < 1 ? best.low.from : d2(q, lp[lp.length - 1]!) < 1 ? best.low.to : null;
         const toId = atEnd ?? newNode(q, "junction");
-        const ne: NewEdge = { from: idOf(best.i), to: toId, path: [net.nodes[best.i]!.at, atEnd !== null ? posOf.get(atEnd)! : q], cls: "street", widthM: PLANNED_MAJOR_STREET_M, tags: { role: "planned-link", family: "major" } };
+        const ne: NewEdge = { from: best.i, to: toId, path: [posOf.get(best.i)!, atEnd !== null ? posOf.get(atEnd)! : q], cls: "street", widthM: PLANNED_MAJOR_STREET_M, tags: { role: "planned-link", family: "major" } };
         if (lotsInCorridor(ne.path, ne.widthM, lotIndex).some((id) => landmarkLots.has(id))) continue;
         // A link that meets water is a bridge over that water (when it crosses exactly one body).
         const wet = Object.values(m.water).filter((w) => w.demolishedBy === undefined && w.area.some((pg) => { const a = ne.path[0]!, b = ne.path[1]!; for (let k = 0; k <= 40; k++) if (pointInPolygon([a[0] + ((b[0] - a[0]) * k) / 40, a[1] + ((b[1] - a[1]) * k) / 40], pg)) return true; return false; }));
