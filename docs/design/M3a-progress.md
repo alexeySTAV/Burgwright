@@ -100,3 +100,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - deviations / DECISIONS.md: none. stubs added: none.
 - notes for next step: haussmann s2 is still about 150 s town + 4 attempts of the non-hoisted work (growExtension, network, lots, percées ~ the rest). Remaining per-attempt cost is not profiled.
 - open questions: none.
+
+## Step 11 — Place planned landmarks, wealth and districts — done — d11fa7a, 6cdc21c
+- done-check: BURGWRIGHT_SWEEP_SEEDS=5 node --test packages/layers/test/planned-townscape.test.ts → pass. ring-city 5 seeds: 20 squares, 5 parks, 20 churches, 35 schools, 4 market halls, 5 theatres, 5 barracks; ring lots 666 wealth 0.85 vs outer 0.40; villas 9/7907. Guard (planned-lots + planned-bridges, 1 seed) 7 pass; tsc, detlint clean.
+- deviations / DECISIONS.md: four entries (year = era.to; no wealth lot-width re-plot; squares = one converted lot, parks = one whole lane-free block; centroid-distance bonuses). Also: square falls back to any 3-arm junction (radius 90 m) when none of the ≥5-arm/ring×avenue junctions has a free lot; theatre/opera take the free lot nearest the ring when no ring-frontage lot is free (s2 has no ring lots). Park blocks are 0.4–8 ha, usually under the 2 ha of §6.9. Street names: ring edges "The Ring", connected avenues by profile order.
+- stubs added: none.
+- notes for next step: new planned/townscape.ts (placeTownscape, nameStreets) runs in strategy.attempt after percée lots; planned/profile.ts has plannedProfile. Landmark lots keep tag form=perimeter (lot-count test counts perimeter|villa). Unknown culture → refuse "invalid-params". Palace/baroque not done. Percée margin lots get wealth/storeys recomputed. Districts: extension/villas/park via districtsFromLots; Block.district set.
+- open questions:
+  1. Parks are mostly <2 ha (blocks are small). Recommend merging adjacent blocks only if Alexey wants §6.9's 2–8 ha at CP-M3a. Blocks nothing.
+  2. Villas are rare (9 of 7907): §6.9's wealth ≥ 0.7 and d/D > 0.6 is reached only by outer avenue lots with a bonus. Recommend keeping, or lowering the wealth threshold. Blocks nothing.
