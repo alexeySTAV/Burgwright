@@ -119,3 +119,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
   1. area.ts shrinkO changed for every preset (tiny, only near-duplicate vertices; pieces over 2 000 vertices use the sequential difference). 20-seed sweeps of ring-city, open-town-1900 and haussmann-city were not run (hours). Recommend running them in the CP-M3a full sweep. Blocks nothing.
   2. planned-area "E over open-town-1900" fails on HEAD~ as well (steep sample). Recommend a fix card before CP-M3a. Blocks nothing here.
   3. Baroque Neustadt at P 8 000 has no church (floor(P/15 000) = 0). Recommend one church per baroque Neustadt. Blocks nothing.
+
+## Step 12b — Fix the planned-area regression on open-town-1900 — done — 25ca46b
+- done-check: SEEDS=5 planned-area.test.ts → 3 pass; SEEDS=1 planned-lots + baroque → 4 pass. detlint clean.
+- cause: bisect (f0a0860..HEAD) first bad = 36bfa6b (Step 7), which changed PLANNED_NET_SHARE 0.28→0.38, so A_t shrank and E's shape changed. area.ts only tested slope at cell centres, so E could contain off-centre points over 10% (a latent bug the old E shape happened to avoid).
+- fix: area.ts `allowed` now also requires slope ≤ 10% at 12 extra probe points per cell (corners, edge midpoints, quarter points). Test unchanged. Conservative: E slightly smaller on hilly ground.
+- deviations / DECISIONS.md: none. stubs: none.
+- notes: area.ts is shared by all planned presets; 20-seed sweeps of ring-city, open-town-1900, haussmann-city, baroque-residenz were not run (hours); recommend in the CP-M3a full sweep.
+- open questions: none.
