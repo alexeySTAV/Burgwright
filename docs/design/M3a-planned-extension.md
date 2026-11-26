@@ -1518,6 +1518,22 @@ Done-check: `npm run detlint` clean; zero violations on all four runs; the orche
   haussmann-city s5: the interiors above are built, planned lots within ±10% of target.
 Out of scope: the polygon boolean's default piece handling.
 
+**Step 19d — Infill copies keep INV-L2; infill cost.**  model: opus · parallel-ok: no · depends: Step 19c
+Goal: zero INV-L2 with Infill on haussmann-city s2 and s5, and no large slowdown from Infill (§6.2 step 4).
+Read: §6.2, §6.5, §7.4, §13
+Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts, packages/layers/src/planned/area.ts
+Do:
+- At 0b067ef the orchestrator's full runs give: haussmann-city s2 32 INV-L2 (30 "lot planned.0.l… lies
+  outside its block planned.0.b9 / b9a", 2 block overlaps), 414 s (168 s at 6c676ba); s5 2 INV-L2
+  ("block planned.0.b4 overlaps block planned.0.b4i / b4j"), 231 s; ring-city s0 0, 83 s. Dumps are given
+  to you. Find the cause from the dumps (blocks b9/ba on s2 and b4/b4i/b4j on s5: which come from
+  fillBlocks, which hold infill copies) and fix it.
+- Find what made s2 2.5× slower (the `exclude` cut in fillBlocks is a suspect) and bring it back near
+  the 6c676ba time.
+Done-check: `npm run detlint` clean; open-town-1900 s0 and baroque-residenz s0 zero violations; the
+  orchestrator regenerates haussmann-city s2, s5 and ring-city s0: zero violations, s2 ≤ 200 s.
+Out of scope: the polygon boolean's default piece handling.
+
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
 
