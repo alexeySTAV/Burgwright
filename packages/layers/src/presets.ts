@@ -90,47 +90,47 @@ const RIVER_60 = { rivers: [{ id: "r1", enter: 1, widthM: 60 }] };
 
 /** M3a (§7.3) ring-city: walled river town whose walls became a ring boulevard. */
 export const PRESET_RING_CITY: Preset = {
-  id: "ring-city", summary: "Ring city (10 000 m, 1880): walled river town P 40 000, citadel; planned grid extension P 60 000 inside a ring boulevard", frame: square(10000),
+  id: "ring-city", summary: "Ring city (10 000 m, 1880): walled river town P 35 000, citadel; planned grid extension P 65 000 inside a ring boulevard", frame: square(10000),
   layers: [
     base(RIVER_60),
-    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 40000, walls: "wall", citadel: true } as never, era: { from: 1100, to: 1840 } },
-    planned({ ...PLANNED_COMMON, population: 60000, style: "grid", townPopulation: 100000 }, { from: 1840, to: 1880 }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 35000, walls: "wall", citadel: true } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 65000, style: "grid", townPopulation: 100000 }, { from: 1840, to: 1880 }),
   ],
 };
 /** M3a (§7.3) open-town-1900: unwalled river town that grew a mixed-plan extension (no ring: P < 20 000). */
 export const PRESET_OPEN_TOWN_1900: Preset = {
-  id: "open-town-1900", summary: "Open town (6 000 m, 1900): unwalled river town P 6 000; planned mixed extension P 19 000", frame: square(6000),
+  id: "open-town-1900", summary: "Open town (6 000 m, 1900): unwalled river town P 6 250; planned mixed extension P 18 750", frame: square(6000),
   layers: [
     base(RIVER_60),
-    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 6000, walls: "none" } as never, era: { from: 1100, to: 1850 } },
-    planned({ ...PLANNED_COMMON, population: 19000, style: "mixed", townPopulation: 25000 }, { from: 1850, to: 1900 }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 6250, walls: "none" } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 18750, style: "mixed", townPopulation: 25000 }, { from: 1840, to: 1900 }),
   ],
 };
 /** M3a (§7.3) haussmann-city: walled river capital with a radial extension and two percées cut through the old core. */
 export const PRESET_HAUSSMANN_CITY: Preset = {
-  id: "haussmann-city", summary: "Haussmann city (16 000 m, 1900): walled river capital P 70 000; planned radial extension P 180 000 with 2 percées", frame: square(16000),
+  id: "haussmann-city", summary: "Haussmann city (16 000 m, 1900): walled river capital P 50 000; planned radial extension P 200 000 with 2 percées", frame: square(16000),
   layers: [
     base(RIVER_60),
-    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 70000, walls: "wall", capital: true, mint: true } as never, era: { from: 1100, to: 1840 } },
-    planned({ ...PLANNED_COMMON, population: 180000, style: "radial", percees: 2, capital: true, townPopulation: 250000 }, { from: 1840, to: 1900 }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 50000, walls: "wall", capital: true, mint: true } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 200000, style: "radial", percees: 2, capital: true, townPopulation: 250000 }, { from: 1840, to: 1900 }),
   ],
 };
 /** M3a (§7.3) baroque-residenz: walled capital town (1760) with a regular Neustadt outside the wall and a palace fan. */
 export const PRESET_BAROQUE_RESIDENZ: Preset = {
-  id: "baroque-residenz", summary: "Baroque Residenz (6 000 m, 1760): walled capital P 20 000; baroque Neustadt P 8 000 outside the wall with a palace and a fan of 3 or 5 avenues", frame: square(6000),
+  id: "baroque-residenz", summary: "Baroque Residenz (6 000 m, 1760): walled capital P 22 400; baroque Neustadt P 5 600 outside the wall with a palace and a fan of 3 or 5 avenues", frame: square(6000),
   layers: [
     base(),
-    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 20000, walls: "wall", capital: true } as never, era: { from: 1100, to: 1700 } },
-    planned({ ...PLANNED_COMMON, population: 8000, style: "baroque", capital: true, townPopulation: 28000 }, { from: 1700, to: 1760 }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 22400, walls: "wall", capital: true, mint: true } as never, era: { from: 1100, to: 1700 } },
+    planned({ ...PLANNED_COMMON, population: 5600, style: "baroque", capital: true, townPopulation: 28000 }, { from: 1700, to: 1760 }),
   ],
 };
 /** M3a (§7.3) grid-port: walled port town whose planned grid extension runs along the harbour. */
 export const PRESET_GRID_PORT: Preset = {
-  id: "grid-port", summary: "Grid port (12 000 m, 1890): walled port town P 30 000 on a coast with a harbour; planned grid extension P 90 000", frame: square(12000),
+  id: "grid-port", summary: "Grid port (12 000 m, 1890): walled port town P 36 000 on a coast with a harbour; planned grid extension P 84 000", frame: square(12000),
   layers: [
     base({ coast: { dir: 1.5 }, harbour: { on: "coast", sizeM: [170, 85] } }),
-    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 30000, port: true, walls: "wall" } as never, era: { from: 1100, to: 1840 } },
-    planned({ ...PLANNED_COMMON, population: 90000, style: "grid", port: true, townPopulation: 120000 }, { from: 1840, to: 1890 }),
+    { id: "town", kind: "organic", strategy: "organic.streets", params: { population: 36000, port: true, walls: "wall" } as never, era: { from: 1100, to: 1840 } },
+    planned({ ...PLANNED_COMMON, population: 84000, style: "grid", port: true, townPopulation: 120000 }, { from: 1840, to: 1890 }),
   ],
 };
 export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_GRID_PORT, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY, PRESET_BAROQUE_RESIDENZ];

@@ -10,8 +10,9 @@ import { generate, validate } from "@burgwright/core";
 import { fullRegistries } from "./helpers.ts";
 import { SEEDS } from "./sweep.ts";
 
-export function sweepPreset(preset: string): void {
-  for (const seed of SEEDS) {
+export function sweepPreset(preset: string, shard?: 0 | 1): void {
+  SEEDS.forEach((seed, i) => {
+    if (shard !== undefined && i % 2 !== shard) return;
     test(`${preset} ${seed}: generates, zero violations, valid`, () => {
       const t0 = performance.now();
       const r = generate({ preset, seed }, { registries: fullRegistries() });
@@ -22,5 +23,5 @@ export function sweepPreset(preset: string): void {
       assert.deepEqual(r.violations.map((v) => `${v.invariant}: ${v.message}`), [], `${preset} ${seed} violations`);
       assert.deepEqual(validate(r.model), [], `${preset} ${seed} validate`);
     });
-  }
+  });
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a Step 13: grid-port sweep (BURGWRIGHT_SWEEP_SEEDS seeds, default 20).
+// M3a Step 16: planned-city sweep, shard b (odd seeds; shards run in parallel).
 import { sweepPreset } from "./m3a-sweep.ts";
 
-sweepPreset("grid-port");
+sweepPreset("planned-city", 1);
