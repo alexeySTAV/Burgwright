@@ -1356,10 +1356,14 @@ Out of scope: generation code; re-rendering the full gallery (orchestrator).
 **Step 16 — Set the preset populations to the planner's split.**  model: sonnet · parallel-ok: yes (with Step 20) · depends: Step 14b
 Goal: every §7.3 preset equals `planCity` with its stated values, populations and eras included.
 Read: §7.3, §7.2
-Files: packages/layers/src/presets.ts, packages/layers/test/m3a-preset-equiv.test.ts
+Files: packages/layers/src/presets.ts, packages/layers/test/m3a-preset-equiv.test.ts, packages/layers/test/m3a-sweep*.ts
 Do: set the town/planned populations and planned era per §7.3; make the equivalence test assert
   populations and eras equal, and add `baroque-residenz` to it (`planned: "force"`).
-Done-check: `node --test packages/layers/test/m3a-preset-equiv.test.ts` passes for all 5 fixed presets.
+- Sweep sharding (orchestrator request, Step 14b times: haussmann-city ~300–360 s per seed, so its one
+  file alone takes ~2 h): split each `m3a-sweep-<preset>.test.ts` into `…-a` (even seeds) and `…-b`
+  (odd seeds) sharing the helper, so `--test-concurrency=3` runs a slow preset's halves in parallel.
+Done-check: `node --test packages/layers/test/m3a-preset-equiv.test.ts` passes for all 5 fixed presets;
+  `BURGWRIGHT_SWEEP_SEEDS=2 node --test packages/layers/test/m3a-sweep-open-town-1900-*.test.ts` runs s0 and s1, one per file.
 Out of scope: re-tuning anything the new populations expose (report it).
 
 **Step 17 — Every planned street serves houses (INV-P5).**  model: sonnet · parallel-ok: no · depends: Step 16
