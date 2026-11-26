@@ -793,14 +793,16 @@ else in C3 holds.
 - **Villa quarter** (year ≥ 1860, not baroque): one contiguous group of whole blocks in the outer
   part of `E` (d/D > 0.5), the group with the highest mean wealth, preferring blocks next to a park or
   water. Every residential lot in it is `form=villa`; there are no villas elsewhere; its lots are
-  5–10% of planned residential lots [VERIFY]. Its district `use` is `villas`. [Amendment 1]
+  5–10% of planned residential lots [VERIFY]. Its district `use` is `villas`. If the outer part
+  cannot reach 5%, the d/D cut relaxes to 0.3, then 0 (logged). A villa lot under 150 m² (no
+  building derives) becomes `yard`. [Amendment 1, Step 18]
 - **Landmarks** (each on its own lot with a footprint, like C7's civic rules; names from
   `plannedProfile(culture)`, §7.5; a rule with no free site is skipped and logged at INFO):
 
   | type | lot use | count | site | year ≥ |
   |---|---|---|---|---|
   | `square` | open | every junction of ≥ 5 arms or ring×avenue, ≤ 1 per 400 m | the junction | — |
-  | `park` | open (tag `park=1`) | 1 per 50 000 planned P, ≥ 1 if P_planned ≥ 15 000; 2–8 ha | whole block(s) near the ring, merged with adjacent blocks to reach ≥ 2 ha; none under 2 ha (logged) | — |
+  | `park` | open (tag `park=1`) | 1 per 50 000 planned P, ≥ 1 if P_planned ≥ 15 000; 2–8 ha | whole block(s) near the ring, merged with adjacent blocks to reach ≥ 2 ha; none under 2 ha (logged); every merged lot carries `park=1` and `parkOf=<landmark lot id>` | — |
   | `church` | religious | 1 per 15 000 planned P, ≥ 1 per planned layer | block facing a square or avenue | — |
   | `school` | civic | 1 per 8 000 planned P | any planned block | 1870 |
   | `market-hall` | commercial | 1 per 60 000 planned P | avenue frontage | 1860 |
@@ -905,7 +907,7 @@ The fixed presets are equivalent to `planCity` with the stated values, populatio
 | INV-P2 | If a higher layer demolished a wall tagged `role=town` and lays a ring, some edges tagged `role=ring` lie within `RING_WIDTH_M/2 + 25` m of that wall's path along ≥ 80% of its length (parts within 30 m of water excluded). |
 | INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
 | INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
-| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than `role=gate-link`, `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, or a landmark lot (any use, parks included), whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
+| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than `role=gate-link`, `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
 
 Scoped mode per C1.
 
@@ -1392,7 +1394,22 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/planned-t
   district holding 5–10% of planned lots, every park ≥ 2 ha, and a church on baroque-residenz.
 Out of scope: §6.9 wealth formula.
 
-**Step 19 — Shape of the extension area.**  model: opus · parallel-ok: no · depends: Step 18
+**Step 18b — A palace for a small baroque Neustadt.**  model: sonnet · parallel-ok: no · depends: Step 18
+Goal: every baroque capital gets its `palace` and fan (§6.10), at the planner's split.
+State at dispatch: since Step 16 (baroque-residenz planned P 8 000 → 5 600, the planner's split),
+  `planFan` in `baroque.ts` finds no site ("no site for the palace fan", WARN) and `baroque.test.ts`
+  fails at "one palace" on s0 (also without Step 18's changes).
+Read: §6.10, §6.2
+Files: packages/layers/src/planned/baroque.ts, packages/layers/src/planned/tuning.ts, packages/layers/test/baroque.test.ts
+Do: find why the fan has no site at this size (the far end of `E` too shallow for a 1.5–3 ha palace
+  plus forecourt and 3 or 5 rays?) and scale the fan to `E` (shorter rays, 3 rays, palace at the low
+  end of its range) rather than skipping it; a capital's Neustadt always gets its palace. Don't change
+  §7.2's split.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=2 node --test packages/layers/test/baroque.test.ts` passes (run the
+  seeds that fit; ~50 s each) with zero violations, a palace, 3 or 5 fan avenues and a church.
+Out of scope: bastions; the villa quarter (baroque has none).
+
+**Step 19 — Shape of the extension area.**  model: opus · parallel-ok: no · depends: Step 18b
 Goal: `E` grows in wedges along the avenues and has no enclosed buildable hole (§6.2 step 3).
 Read: §6.2, §6.3, §6.4, §6.8
 Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/tuning.ts
