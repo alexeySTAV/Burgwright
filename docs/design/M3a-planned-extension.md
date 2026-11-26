@@ -1383,6 +1383,26 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/m3a-sweep
   passes with zero violations including INV-P5; the orchestrator runs the other presets.
 Out of scope: shape of `E` (Step 19).
 
+**Step 17b — INV-P5 on the other presets.**  model: sonnet · parallel-ok: no · depends: Step 18b
+Goal: INV-P5 holds on every §7.3 preset, not only open-town-1900.
+State at dispatch (4-seed sweep started at 87d32de, Step 18 landed mid-run): 68 INV-P5 violations, e.g.
+  planned-city s0 "planned street planned.0.sedx … sedy, see1, see2 is fronted by no lot with a
+  building and no landmark lot", s1 lanes sef8 sef9 sefe seff + street sefa, s2 seez sef0 sef1 sef3
+  sef5 sef7, s3 (2); haussmann-city s1 se2 se3 se4 se5, s2 se6g, s3 se7 se18i; grid-port s0 (1), s2 (4),
+  s3 (4); ring-city s3 (1). baroque-residenz s0–s3 and ring-city s0–s2 clean. Low ids (se2…se7) are
+  among the first planned edges emitted (ring links, re-emitted lower streets, approaches?). Model
+  dumps ({violations, model}) of planned-city s0 and s1 and grid-port s0 at 5a66c7b are given in the
+  dispatch; a planned-city run is ~90–130 s, haussmann ~5 min (too long for you).
+Read: §6.5 (Served streets), §7.4 (INV-P5), §6.3, §6.8
+Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/invariants.ts, packages/layers/src/planned/tuning.ts
+Do: for each violating edge in the dumps, find which producer emitted it and why the served-street
+  pass kept it (exempt role missing from the pass, removed lots after the pass, a re-emitted lower
+  edge, a pass ordering issue); fix the cause so the pass and INV-P5 agree. Don't loosen INV-P5 beyond
+  the row; report any edge kind the row should exempt.
+Done-check: `node scripts/probe.ts planned-city s0` and `open-town-1900 s0` (from packages/layers) give
+  0 violations; the orchestrator reruns the other failing seeds.
+Out of scope: shape of `E` (Step 19).
+
 **Step 18 — Villa quarter, parks of ≥ 2 ha, a church per Neustadt.**  model: sonnet · parallel-ok: no · depends: Step 17
 Goal: §6.9 and §6.10 as amended.
 Read: §6.9, §6.10, §8.2
@@ -1409,7 +1429,7 @@ Done-check: `BURGWRIGHT_SWEEP_SEEDS=2 node --test packages/layers/test/baroque.t
   seeds that fit; ~50 s each) with zero violations, a palace, 3 or 5 fan avenues and a church.
 Out of scope: bastions; the villa quarter (baroque has none).
 
-**Step 19 — Shape of the extension area.**  model: opus · parallel-ok: no · depends: Step 18b
+**Step 19 — Shape of the extension area.**  model: opus · parallel-ok: no · depends: Step 17b
 Goal: `E` grows in wedges along the avenues and has no enclosed buildable hole (§6.2 step 3).
 Read: §6.2, §6.3, §6.4, §6.8
 Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/tuning.ts
