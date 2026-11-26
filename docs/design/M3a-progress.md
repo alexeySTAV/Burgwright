@@ -210,3 +210,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - done-check: SWEEP_SEEDS=2 baroque.test.ts → pass (s0, s1: 0 violations, palace, fan, church); probe s0 0 violations 44 s; detlint clean.
 - baroque.ts planFan: tries three levels (180x120 m, rays >= 100 m, site t >= 300 / 160x104 m = 1.66 ha, rays >= 70, t >= 200 / same, rays >= 45, t >= 100). Palace is 1.5-3 ha either way (150x100 gave exactly 1.50 and failed the >= 1.5 test after rounding; hence 160x104). tuning.ts untouched.
 - not run: other presets use no planFan (baroque only).
+
+## Step 17b — INV-P5 on the other presets — done (haussmann s5 unverified, > 150 s) — see commit "M3a: Step 17b"
+- done-check: probe planned-city s0 → 0 violations (56 s); open-town-1900 s0 → 0 (20 s); detlint clean. haussmann-city s5 and other failing seeds not rerun (orchestrator).
+- gate links: tuning.ts `isGateLink(tags)` (role=gate-link, or role=ring with link=gate) now used by INV-P5 and the served-street pass; other role=ring edges stay boulevards outside INV-P5's classes (INV-P5 still only filters by class street/lane, so ring boulevards are not checked).
+- haussmann s5 `planned.0.seup` cause (dump): its only nearby lot was villa planned.0.l1y8 (7.5 m, density 0.5), but deriveBuildings returns 0 footprints for it (villa rule rejects the irregular 9-vertex lot), while the served pass counted any lot with use residential and density > 0. Fix: the pass now counts a new lot (ts.lots) only if deriveBuildings on a stub model (seed, the lot, new edges, no landmarks) yields a footprint, or it is a landmark/park lot. Lower-layer lots still count by density.
+- notes: villa lots with no derivable footprint still exist in the model (empty villa plots); townscape could turn them into yard, not done.

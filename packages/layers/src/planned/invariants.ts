@@ -9,7 +9,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { SpatialGrid, distPolylineRing } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
-import { GATE_JUNCTION_MAX_M, RING_WIDTH_M } from "./tuning.ts";
+import { GATE_JUNCTION_MAX_M, RING_WIDTH_M, isGateLink } from "./tuning.ts";
 import { pointInPolygon } from "@burgwright/core/geom";
 
 type Scope = "all" | { ids: readonly string[]; bbox?: unknown };
@@ -125,13 +125,14 @@ export const INVP4: Invariant = {
 /** INV-P5 tolerance beyond half the street width (m); equals the core FRONTAGE_TOLERANCE_M. */
 const P5_TOLERANCE_M = 1.0;
 
+
 export const INVP5: Invariant = {
   id: "INV-P5",
   summary: "Every live planned street or lane (not a gate-link, planned-link, approach or bridge) has a non-open lot with a building, or a landmark lot, within widthM/2 + FRONTAGE_TOLERANCE_M, unless removing it would disconnect a component.",
   kinds: ["streetEdges", "lots", "landmarks"],
   check(model, scope) {
     const m = model as unknown as Settlement;
-    const edges = live(m.streetEdges).filter((e) => e.layer === "planned" && (e.class === "street" || e.class === "lane") && e.tags?.["role"] !== "gate-link" && e.tags?.["role"] !== "planned-link" && e.tags?.["role"] !== "approach" && e.crossing === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const edges = live(m.streetEdges).filter((e) => e.layer === "planned" && (e.class === "street" || e.class === "lane") && !isGateLink(e.tags) && e.tags?.["role"] !== "planned-link" && e.tags?.["role"] !== "approach" && e.crossing === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
     const out: Violation[] = [];
     if (edges.length === 0) return out;
     const lm = new Set<string>();

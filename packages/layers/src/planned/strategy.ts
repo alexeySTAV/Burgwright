@@ -4,6 +4,7 @@
 // Strategy "planned.extension" (M3a §7.5). Step 4: the ring boulevard, the gate junctions and the
 // avenues, plus the demolitions that make room (§6.2 step 4, §6.3). Step 6: the tensor-field street
 // network over E (§6.4, network.ts), split into the ring and avenue edges it meets. No lots yet.
+import { deriveBuildings } from "@burgwright/core";
 import type { Block, EntityKind, Id, LayerContext, LayerOutput, Landmark, Lot, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
 import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
@@ -34,6 +35,7 @@ import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
   LOT_TARGET_BAND, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
+  isGateLink,
 } from "./tuning.ts";
 
 export const PLANNED_PARAMS = {
@@ -1051,7 +1053,16 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       rings.push(area.outer as Vec[]);
     };
     const builds = (l: Lot): boolean => lmLots.has(l.id) || (l.use !== "open" && l.use !== "yard" && (l.density ?? 0) > 0);
-    for (const l of ts.lots) if (builds(l)) addLot(l.area);
+    // INV-P5 counts derived buildings: a villa or perimeter lot whose footprint rule yields nothing serves nobody.
+    const stubEdges: Record<string, { path: Vec[] }> = {};
+    for (const e of edges) if (e.id !== undefined) stubEdges[e.id] = { path: e.path as Vec[] };
+    const stub = { seed: ctx.below.seed, lots: {} as Record<string, Lot>, streetEdges: stubEdges, landmarks: {}, buildings: {} };
+    const derives = (l: Lot): boolean => {
+      if (lmLots.has(l.id) || l.tags?.["park"] === "1") return true;
+      stub.lots = { [l.id]: l };
+      return deriveBuildings(stub as never, l.id).length > 0;
+    };
+    for (const l of ts.lots) if (builds(l) && derives(l)) addLot(l.area);
     for (const l of liveLots) if (!lotWhy.has(l.id) && builds(l)) addLot(l.area);
     const served = (e: NewEdge): boolean => {
       const r = e.widthM / 2 + 1;
@@ -1059,7 +1070,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
       return grid.query({ minX: xs - r, minY: ys - r, maxX: xe + r, maxY: ye + r }).some((k) => distPolylineRing(e.path, rings[Number(k)]!) <= r);
     };
-    const cands = edges.filter((e) => (e.cls === "street" || e.cls === "lane") && !(e.tags?.["role"] !== undefined && exempt.has(e.tags["role"])) && e.crossing === undefined && !served(e));
+    const cands = edges.filter((e) => (e.cls === "street" || e.cls === "lane") && !isGateLink(e.tags) && !(e.tags?.["role"] !== undefined && exempt.has(e.tags["role"])) && e.crossing === undefined && !served(e));
     if (cands.length > 0) {
       const adj = new Map<Id, { from: Id; to: Id }[]>();
       const link = (e: { from: Id; to: Id }): void => { for (const n of [e.from, e.to]) { const l = adj.get(n); if (l === undefined) adj.set(n, [e]); else l.push(e); } };

@@ -136,6 +136,8 @@ export const RING_BEND_SLACK_M = 3;
 export const RING_MIN_RUN_M = 40;
 /** A gate's ring junction lies within this distance of the gate (INV-P3). */
 export const GATE_JUNCTION_MAX_M = 20;
+/** A gate link carries role=gate-link, or role=ring with link=gate when the gate is far from the ring (strategy.ts). INV-P5 and the served-street pass share this. */
+export const isGateLink = (tags: Readonly<Record<string, string>> | undefined): boolean => tags?.["role"] === "gate-link" || (tags?.["role"] === "ring" && tags?.["link"] === "gate");
 /** Lot overlap with a corridor that counts (m²) — INV-P4 and the matching demolition. */
 export const CORRIDOR_OVERLAP_M2 = 1;
 /** Strategy-side demolition threshold: stricter than INV-P4 so quantizing paths cannot leave a borderline sliver (M3a Step 13b). */
