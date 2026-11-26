@@ -905,7 +905,7 @@ The fixed presets are equivalent to `planCity` with the stated values, populatio
 | INV-P2 | If a higher layer demolished a wall tagged `role=town` and lays a ring, some edges tagged `role=ring` lie within `RING_WIDTH_M/2 + 25` m of that wall's path along ≥ 80% of its length (parts within 30 m of water excluded). |
 | INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
 | INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
-| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than `role=gate-link` or `planned-link`, has a non-open lot with a building, or a landmark lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
+| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than `role=gate-link`, `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, or a landmark lot (any use, parks included), whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
 
 Scoped mode per C1.
 
