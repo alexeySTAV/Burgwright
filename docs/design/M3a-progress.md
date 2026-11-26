@@ -189,3 +189,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - equivalence test now deepEquals town/planned params and eras (frame still only preset >= planner).
 - sharding: m3a-sweep-<preset>-a/-b.test.ts (even/odd seed index) via sweepPreset(preset, 0|1); old single files removed.
 - not re-run: full sweeps with the new populations (orchestrator); old populations' tuning may shift (haussmann 200k planned is bigger than before).
+
+## Step 17 — Every planned street serves houses (INV-P5) — done — 4db94fa (+410aaba)
+- done-check: BURGWRIGHT_SWEEP_SEEDS=6 open-town-1900-{a,b} → pass, 0 violations. Also: ring-city s0 0 (65 s), grid-port s17 0 (50 s; was 5 × INV-06), open-town s0-s4 0. planned-lots (1 seed) preset tests pass (its suburb test needs more seeds).
+- cause (open-town s0): planned edges, not lower ones: 79 edges served <=1 lot; the old pruning removed only planned leaf edges that no lot fronted, but yard lots and lane-fronting yards counted as "fronting", and interior edges were never tested. Lots were present but yards (no building) or absent beside them.
+- fix (strategy.ts, after townscape): remove planned street/lane edges (not ring/approach/percee/gate-link/planned-link/fan/forecourt/bridges) that no building lot (use not open/yard, density>0) or landmark lot is within widthM/2+1 of; leaf first, else non-bridges; bridges between pieces stay (logged servedKeptInv07). Yard lots fronting a removed edge go with it. Block pruning now stops at target +2% (PRUNE_STOP), was +10%.
+- INV-P5 registered (invariants.ts, uses deriveBuildings). Deviation to fold: it exempts role=approach and edges with a crossing (a 276 m grid bridge has no lots beside it); the §7.4 row names only gate-link/planned-link. Landmark lots count even when use=open (squares, parks).
+- grid-port s17 cause (INV-06): lane ends snapped to an existing node up to 1 m away, shifting the lane past INV-06's 1 m for its lots (also ring-city s0 after Step 16). LANE_SNAP_M = 0.5.
+- not run: other presets' 20-seed sweeps (orchestrator). The tuning of lot counts after PRUNE_STOP is unchecked beyond open-town/ring-city s0.
+- M2 (not touched): the dashed paths / cream lanes in open-town s0's NW core are town.0 edges (e.g. se11 path, se1d path, se1l path, se8z lane) with no lot within reach; kept by M2 / the §6.2 step-4 rule only inside E.
