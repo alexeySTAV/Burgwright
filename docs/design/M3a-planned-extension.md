@@ -1319,6 +1319,26 @@ Done-check: your hand-back gives before/after times for open-town-1900 s0 and ri
   sweep against §13, and runs the M2 hash check (12 presets × s0–s4 against a67e0fe).
 Out of scope: changing any §6 rule; Step 15's rendering.
 
+**Step 14b — Finish Step 14.**  model: opus · parallel-ok: no · depends: Step 14
+Goal: as Step 14 (§13 targets, the ≤ 2 h sweep), for what Step 14 did not reach before its turn limit.
+State at dispatch: Step 14 committed three output-identical speed-ups (29521bc PolyIndex for large
+  polygons and a plain slope grid; 9bcfd80 clipper calls skipped when the answer is known; 5a31b9e
+  bbox-filtered simplicity test). Orchestrator check at 5a31b9e (two runs in parallel, so times are
+  noisy): 67 hashes identical to a3c14c9 (12 M2 presets × s0–s4, open-town-1900 s0–s2,
+  baroque-residenz s0, ring-city s0 s1 s4). Times before → after: open-town-1900 s0–s2 36/56/29 →
+  14/19/10 s; baroque-residenz s0 110 → 60 s; ring-city s4/s0/s1 145/179/225 → 76/115/165 s
+  (target median 60 s); M2 `city` and `ward-city` unchanged (33–108 s). Not done: the re-grow
+  estimate, the 300k lot-count report, the progress entry. Dev scripts left by Step 14:
+  `scripts/hash.ts <preset> <seed>…` (hash, violations, time; `BW_DEADLINE_S` stops a run so
+  `--cpu-prof` still writes) and the uncommitted `scripts/cachetown.ts` (town layer cached on disk,
+  so a slow preset's planned layer can be profiled alone) — commit it if you use it.
+Read: §13, §5, §6.2, §6.4, §6.5, §9b
+Files: as Step 14
+Do: Step 14's bullets that remain, ring-city first (profile ring-city s4 and s0 through cachetown);
+  write the Step 14 + 14b progress entry before your last long batch.
+Done-check: as Step 14.
+Out of scope: as Step 14.
+
 **Step 15 — Make the debug map readable.**  model: sonnet · parallel-ok: yes (with Step 14) · depends: CP-M3a
 Goal: the debug SVG and gallery meet FR-32 (Amendment 1).
 Read: FR-32, §8.1
@@ -1333,7 +1353,7 @@ Done-check: both PNGs show the whole town, the legend beside or below it, and no
   map; report the PNG paths.
 Out of scope: generation code; re-rendering the full gallery (orchestrator).
 
-**Step 16 — Set the preset populations to the planner's split.**  model: sonnet · parallel-ok: yes (with Step 20) · depends: Step 14
+**Step 16 — Set the preset populations to the planner's split.**  model: sonnet · parallel-ok: yes (with Step 20) · depends: Step 14b
 Goal: every §7.3 preset equals `planCity` with its stated values, populations and eras included.
 Read: §7.3, §7.2
 Files: packages/layers/src/presets.ts, packages/layers/test/m3a-preset-equiv.test.ts
@@ -1350,6 +1370,8 @@ Do:
 - Register INV-P5. On open-town-1900 s0–s5 (Alexey: streets and lanes lead nowhere or serve one house;
   s5 "mostly correct") find whether the edges are planned or kept lower edges, and whether the lots
   beside them lack buildings (a derivation gap) or are absent; fix the cause.
+- grid-port s17 (generates since M2 Step 20, 61108b1): 5 × INV-06 "lot planned.0.lk2…lk6 does not
+  front its street edge planned.0.seet" (111 s per run; the orchestrator re-runs it after your commit).
 - Served-street removal per §6.5 after lots and landmarks; pruning stops at ≤ target + 2%.
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/m3a-sweep-open-town-1900.test.ts`
   passes with zero violations including INV-P5; the orchestrator runs the other presets.
