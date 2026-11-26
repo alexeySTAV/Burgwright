@@ -182,3 +182,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - 14b, output-identical: street pruning's connectivity test (strategy.ts) answers non-bridges by a local bidirectional search and leaf/bridge removals from a kept component summary; full union-find count no longer called (ring-city s4: 259 full counts → 0; was 7–13 s on haussmann). Hash ring-city s4 e6cd7c60…, open-town-1900 s0 0f54bf84… unchanged.
 - 14b, output-changing (re-grow loop only): next A_t from the measured lots per m² of E (secant after two attempts), aiming at target +4% (REGROW_AIM), ≤ ×3 per step (REGROW_MAX); stop when E stops growing.
 - 300k lot count, from `scripts/citycount.ts 60000 s0` (planCity 1900 capital): core 12 000 → 1 880 town lots (M2, ~6.4 people/lot); planned 48 000 → target 1 231, 1 313 perimeter + 139 yard/other + 6 villas; 1 379 base-lot equivalents ≈ 47 400 people; E 114.5 ha, gross density 419 p/ha (§8.2 band 250–500): no breach. At 300k the core holds up to 80 000 (ORGANIC_MAX_POPULATION) at M2's small lots, so most of the 16 005 lots are core lots.
+
+## Step 16 — Preset populations = planner's split; sweep sharding — done — see commit "M3a: Step 16"
+- done-check: m3a-preset-equiv (5 presets incl. baroque-residenz planned:"force") → 5/5 pass; SWEEP_SEEDS=2 open-town-1900-{a,b} → s0 (33 s) and s1 (32 s), 0 violations; typecheck clean.
+- presets now: ring 35k/65k, grid-port 36k/84k, open-town 6 250/18 750 (era 1840), haussmann 50k/200k, baroque 22 400/5 600 (+ mint:true, as the planner adds it). planned-city preset left as is (planCity fills it).
+- equivalence test now deepEquals town/planned params and eras (frame still only preset >= planner).
+- sharding: m3a-sweep-<preset>-a/-b.test.ts (even/odd seed index) via sweepPreset(preset, 0|1); old single files removed.
+- not re-run: full sweeps with the new populations (orchestrator); old populations' tuning may shift (haussmann 200k planned is bigger than before).
