@@ -205,3 +205,8 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - strategy.ts + invariants.ts INV-P5: lots tagged park=1 count as serving (merged-park blocks have no landmark of their own).
 - deviation to fold: park landmark `lot` is the largest block's lot only; the group is found via tags parkOf. VILLA_MAX_SHARE (0.15) still used by size.ts; the quarter is 5–10%.
 - not run: ring-city/planned-city/haussmann/grid-port sweeps (orchestrator); ring-city existing townscape test (villas <= 15% still holds by construction). Villa quarter might be < 5% on tiny E (logged skip).
+
+## Step 18b — A palace for a small baroque Neustadt — done — see commit "M3a: Step 18b"
+- done-check: SWEEP_SEEDS=2 baroque.test.ts → pass (s0, s1: 0 violations, palace, fan, church); probe s0 0 violations 44 s; detlint clean.
+- baroque.ts planFan: tries three levels (180x120 m, rays >= 100 m, site t >= 300 / 160x104 m = 1.66 ha, rays >= 70, t >= 200 / same, rays >= 45, t >= 100). Palace is 1.5-3 ha either way (150x100 gave exactly 1.50 and failed the >= 1.5 test after rounding; hence 160x104). tuning.ts untouched.
+- not run: other presets use no planFan (baroque only).
