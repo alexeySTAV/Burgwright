@@ -1041,6 +1041,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const exempt = new Set(["ring", "approach", "percee", "gate-link", "planned-link", "fan", "forecourt"]);
     const lmLots = new Set<string>(landmarkLots);
     for (const l of ts.landmarks) if (l.lot !== null && l.lot !== undefined) lmLots.add(l.lot);
+    for (const l of ts.lots) if (l.tags?.["park"] === "1") lmLots.add(l.id); // the blocks merged into a park (§6.9) serve too
     const grid = new SpatialGrid(60);
     const rings: Vec[][] = [];
     const addLot = (area: Polygon): void => {

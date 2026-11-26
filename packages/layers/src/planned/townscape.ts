@@ -12,7 +12,6 @@ import { closestOnPolyline } from "../geom2/util.ts";
 import { districtsFromLots } from "../shared/districts.ts";
 import { footprintIn } from "../shared/landmarks.ts";
 import type { PlannedProfile } from "./profile.ts";
-import { VILLA_MAX_SHARE } from "./tuning.ts";
 
 export interface TsEdge { id: Id; from: Id; to: Id; path: readonly Vec[]; cls: string; role?: string }
 export interface TownscapeInput {
@@ -46,6 +45,8 @@ export interface TownscapeOut { lots: Lot[]; landmarks: Landmark[]; districts: D
 const dist = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 const SQUARE_SPACING_M = 400;
 const MIN_FOOTPRINT_M2 = 80;
+const VILLA_MIN_M2 = 150; // below this no villa footprint derives
+const BLOCK_GAP_M = 30; // blocks this close count as neighbours (one street apart)
 const PARK_M2 = { lo: 20_000, hi: 80_000, floor: 4_000 } as const;
 
 /** Names the ring edges and the connected planned avenues from the profile (used in order, then unnamed). */
@@ -145,25 +146,71 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   for (const l of lots) { const a = lotsOfBlock.get(l.block) ?? []; a.push(l); lotsOfBlock.set(l.block, a); }
   const area = (p: Polygon): number => Math.abs(p.outer.reduce((s, v, i) => { const q = p.outer[(i + 1) % p.outer.length]!; return s + v[0] * q[1] - q[0] * v[1]; }, 0)) / 2 - (p.holes ?? []).reduce((s, h) => s + Math.abs(h.reduce((t, v, i) => { const q = h[(i + 1) % h.length]!; return t + v[0] * q[1] - q[0] * v[1]; }, 0)) / 2, 0);
   const parks: Lot[] = [];
+  const parkBlocks = new Set<Id>();
+  const bbox = (poly: Polygon): [number, number, number, number] => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const v of poly.outer) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }
+    return [x0, y0, x1, y1];
+  };
+  const bb = new Map<Id, [number, number, number, number]>();
+  for (const b of inp.blocks) bb.set(b.id, bbox(b.area));
+  const closeM = (p: Polygon, q: Polygon): number => {
+    let d = Infinity;
+    for (const [from, to] of [[p, q], [q, p]] as const) for (const v of from.outer) d = Math.min(d, closestOnPolyline(v, [...to.outer, to.outer[0]!] as Vec[]).d);
+    return d;
+  };
+  const adjCache = new Map<string, boolean>();
+  /** Two blocks are neighbours when a street's width apart at most (<= BLOCK_GAP_M). */
+  const adjacent = (a: Block, b: Block): boolean => {
+    const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    let r = adjCache.get(key);
+    if (r === undefined) {
+      const A = bb.get(a.id)!, B = bb.get(b.id)!;
+      r = !(A[2] + BLOCK_GAP_M < B[0] || B[2] + BLOCK_GAP_M < A[0] || A[3] + BLOCK_GAP_M < B[1] || B[3] + BLOCK_GAP_M < A[1]) && closeM(a.area, b.area) <= BLOCK_GAP_M;
+      adjCache.set(key, r);
+    }
+    return r;
+  };
   for (let k = 0; k < parkN; k++) {
     const cands = inp.blocks.map((b) => ({ b, a: area(b.area), ls: lotsOfBlock.get(b.id) ?? [] }))
-      .filter((x) => !parks.some((p) => p.block === x.b.id) && !inp.laneBlocks.has(x.b.id) && x.ls.length > 0 && x.a >= PARK_M2.floor && x.a <= PARK_M2.hi && x.ls.every((l) => !taken.has(l.id) && (isRes(l) || l.use === "yard")))
+      .filter((x) => !parkBlocks.has(x.b.id) && !inp.laneBlocks.has(x.b.id) && x.ls.length > 0 && x.a >= PARK_M2.floor && x.a <= PARK_M2.hi && x.ls.every((l) => !taken.has(l.id) && (isRes(l) || l.use === "yard")))
       .map((x) => ({ ...x, d: ringDist(areaCentroid(x.b.area)) }));
     if (cands.length === 0) { skip("park", "no whole block of a usable size"); break; }
     const tier = (x: { a: number; d: number }): number => (x.a >= PARK_M2.lo ? 0 : 1) * 1e9 + (x.d > 0.5 * D ? 1e8 : 0);
     cands.sort((x, y) => tier(x) - tier(y) || (tier(x) >= 1e9 ? y.a - x.a : x.d - y.d) || (x.b.id < y.b.id ? -1 : 1));
-    const c = cands[0]!;
-    const gone = new Set(c.ls.map((l) => l.id));
-    lots = lots.filter((l) => !gone.has(l.id));
-    const at = pointInPolygon(areaCentroid(c.b.area), c.b.area) ? areaCentroid(c.b.area) : cOf(c.ls[0]!);
-    const park: Lot = { id: inp.ids.next("lots"), layer: inp.layer, origin: "generated", area: c.b.area, block: c.b.id, frontage: c.ls[0]!.frontage, use: "open", buildings: "derived", density: 0, tags: { park: "1" } };
-    lots.push(park);
-    cen.set(park.id, at);
-    taken.add(park.id);
-    parks.push(park);
-    landmarks.push({ id: inp.ids.next("landmarks"), layer: inp.layer, origin: "generated", type: "park", name: nameAt(inp.profile.names.park, k), at, footprint: c.b.area, lot: park.id } as Landmark);
+    // The seed block, merged with adjacent whole blocks (largest first) until the park holds >= 2 ha (§6.9).
+    let group: typeof cands = [];
+    for (const seed of cands.slice(0, 12)) {
+      const g = [seed];
+      let sum = seed.a;
+      while (sum < PARK_M2.lo) {
+        const next = cands.filter((x) => !g.includes(x) && sum + x.a <= PARK_M2.hi && g.some((m) => adjacent(m.b, x.b))).sort((x, y) => y.a - x.a || (x.b.id < y.b.id ? -1 : 1))[0];
+        if (next === undefined) break;
+        g.push(next);
+        sum += next.a;
+      }
+      if (sum >= PARK_M2.lo) { group = g; break; }
+    }
+    if (group.length === 0) { skip("park", "no block or group of adjacent blocks reaching 2 ha"); break; }
+    const total = group.reduce((s, x) => s + x.a, 0);
+    group.sort((x, y) => y.a - x.a || (x.b.id < y.b.id ? -1 : 1));
+    let main: Lot | null = null;
+    for (const c of group) {
+      const gone = new Set(c.ls.map((l) => l.id));
+      lots = lots.filter((l) => !gone.has(l.id));
+      const park: Lot = { id: inp.ids.next("lots"), layer: inp.layer, origin: "generated", area: c.b.area, block: c.b.id, frontage: c.ls[0]!.frontage, use: "open", buildings: "derived", density: 0, tags: { park: "1" } };
+      if (main === null) main = park;
+      park.tags = { park: "1", parkOf: main.id, parkM2: String(Math.round(total)) };
+      lots.push(park);
+      cen.set(park.id, pointInPolygon(areaCentroid(c.b.area), c.b.area) ? areaCentroid(c.b.area) : cOf(c.ls[0]!));
+      taken.add(park.id);
+      parkBlocks.add(c.b.id);
+      parks.push(park);
+    }
+    const c0 = group[0]!;
+    landmarks.push({ id: inp.ids.next("landmarks"), layer: inp.layer, origin: "generated", type: "park", name: nameAt(inp.profile.names.park, k), at: cen.get(main!.id)!, footprint: c0.b.area, lot: main!.id } as Landmark);
     stats["park"] = (stats["park"] ?? 0) + 1;
-    stats["parkM2"] = (stats["parkM2"] ?? 0) + Math.round(c.a);
+    stats["parkM2"] = (stats["parkM2"] ?? 0) + Math.round(total);
   }
 
   // --- the other rules, in table order
@@ -171,10 +218,13 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
   const nearSquare = (l: Lot, r: number): boolean => squareLots.some((s) => dist(cOf(s), cOf(l)) <= r);
   const P = inp.population, T = inp.townPopulation;
   const big = (l: Lot, m2: number): boolean => area(l.area) >= m2;
-  const churches = Math.floor(P / 15_000);
+  const churches = P > 0 ? Math.max(1, Math.floor(P / 15_000)) : 0; // §6.9: >= 1 per planned layer
   for (let i = 0; i < churches; i++) {
     const c = free().filter((l) => big(l, 250) && (isAvenueFront(l) || nearSquare(l, 60)));
-    if (!place(c, (l) => spread("church")(l) + (nearSquare(l, 60) ? -1e4 : 0), "church", "religious", [14, 24], nameAt(inp.churchNames, i))) { skip("church", "no block facing a square or avenue"); break; }
+    const sc = (l: Lot): number => spread("church")(l) + (nearSquare(l, 60) ? -1e4 : 0);
+    if (place(c, sc, "church", "religious", [14, 24], nameAt(inp.churchNames, i))) continue;
+    // The layer's only church (or any further one) may take any free planned lot of size when no site faces a square or avenue.
+    if (!place(free().filter((l) => big(l, 250)), (l) => spread("church")(l) + (dOf.get(l.id) ?? 0), "church", "religious", [14, 24], nameAt(inp.churchNames, i))) { skip("church", "no free planned lot"); break; }
   }
   if (inp.year >= 1870) for (let i = 0; i < Math.floor(P / 8_000); i++) {
     if (!place(free().filter((l) => big(l, 300)), spread("school"), "school", "civic", [18, 28], nameAt(inp.profile.names.school, i))) { skip("school", "no free planned lot"); break; }
@@ -205,18 +255,53 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
     if (l.tags?.["margin"] === "percee") w = Math.max(w, 0.7);
     wealth.set(l.id, Math.round(clamp(w) * 100) / 100);
   }
-  const villaCap = Math.floor(VILLA_MAX_SHARE * planned.length);
   const villas = new Set<Id>();
-  if (inp.year >= 1860 && !inp.baroque) {
-    const v = planned.filter((l) => wealth.get(l.id)! >= 0.7 && (dOf.get(l.id) ?? 0) / D > 0.6 && roleOf(l) !== "ring" && roleOf(l) !== "percee" && l.tags?.["margin"] !== "percee")
-      .sort((a, b) => wealth.get(b.id)! - wealth.get(a.id)! || (a.id < b.id ? -1 : 1));
-    for (const l of v.slice(0, villaCap)) villas.add(l.id);
+  if (inp.year >= 1860 && !inp.baroque && planned.length > 0) {
+    // One contiguous group of whole blocks in the outer part of E: 5-10% of the planned residential lots,
+    // the group with the highest mean wealth, preferring blocks beside a park or water (§6.9, Amendment 1).
+    const n = planned.length, lo = Math.ceil(0.05 * n), hi = Math.floor(0.1 * n), aim = Math.round(0.075 * n);
+    const plannedOfBlock = new Map<Id, Lot[]>();
+    for (const l of planned) (plannedOfBlock.get(l.block) ?? plannedOfBlock.set(l.block, []).get(l.block)!).push(l);
+    const near = (b: Block): boolean => b.area.outer.some((v) => open.nearest(v, 40) !== Infinity || wet.nearest(v, 60) !== Infinity);
+    const mk = (cut: number) => inp.blocks.filter((b) => {
+      const ls = plannedOfBlock.get(b.id);
+      return ls !== undefined && ls.length <= hi && ringDist(areaCentroid(b.area)) / D > cut && ls.every((l) => roleOf(l) !== "ring" && roleOf(l) !== "percee" && l.tags?.["margin"] !== "percee");
+    }).map((b) => { const ls = plannedOfBlock.get(b.id)!; return { b, ls, w: ls.reduce((s2, l) => s2 + wealth.get(l.id)!, 0) / ls.length + (near(b) ? 0.03 : 0) }; })
+      .sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1));
+    type Cand = ReturnType<typeof mk>[number];
+    let best: { g: Cand[]; cnt: number; w: number } | null = null;
+    for (const cut of [0.5, 0.3, 0]) {
+      const cands = mk(cut);
+      for (const seed of cands.slice(0, 12)) {
+        const g = [seed];
+        let cnt = seed.ls.length;
+        while (cnt < aim) {
+          const nx = cands.filter((x) => !g.includes(x) && cnt + x.ls.length <= hi && g.some((m) => adjacent(m.b, x.b))).sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1))[0];
+          if (nx === undefined) break;
+          g.push(nx);
+          cnt += nx.ls.length;
+        }
+        const w = g.reduce((s2, x) => s2 + x.w * x.ls.length, 0) / cnt;
+        const ok = cnt >= lo, bestOk = best !== null && best.cnt >= lo;
+        if (best === null || (ok && (!bestOk || w > best.w)) || (!ok && !bestOk && cnt > best.cnt)) best = { g, cnt, w };
+      }
+      if (best !== null && best.cnt >= lo) break;
+      if (cut > 0) inp.info("planned.extension: villa quarter below 5% with the outer-part rule, relaxed", { cut, cnt: best?.cnt ?? 0, lo });
+    }
+    if (best === null) skip("villa quarter", "no whole block in the outer part");
+    else {
+      if (best.cnt < lo) skip("villa quarter", `largest contiguous group holds ${best.cnt} lots, below 5%`);
+      for (const x of best.g) for (const l of x.ls) villas.add(l.id);
+    }
   }
   const [s0, s1] = inp.baroque ? [2, 3] : inp.year < 1850 ? [3, 4] : inp.year < 1890 ? [4, 5] : [5, 6];
   for (const l of planned) {
     const r = inp.rng("storeys", l.id);
     const w = wealth.get(l.id)!;
     l.tags = { ...(l.tags ?? {}), wealth: w.toFixed(2) };
+    if (villas.has(l.id) && area(l.area) < VILLA_MIN_M2) { // a sliver no villa fits on: yard, as elsewhere in the plan
+      l.use = "yard"; l.density = 0; delete l.storeys; delete l.tags["form"]; delete l.tags["wealth"]; villas.delete(l.id); continue;
+    }
     if (villas.has(l.id)) { l.tags["form"] = "villa"; l.storeys = r.int(2, 3); l.density = 0.5; continue; }
     const role = roleOf(l);
     l.storeys = Math.min(7, r.int(s0, s1) + (role === "ring" || role === "percee" ? 1 : 0));

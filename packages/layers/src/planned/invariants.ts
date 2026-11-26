@@ -137,14 +137,14 @@ export const INVP5: Invariant = {
     const lm = new Set<string>();
     for (const l of live(m.landmarks)) if (l.lot !== null && l.lot !== undefined) lm.add(l.lot);
     const grid = new SpatialGrid(60);
-    const lots = live(m.lots).filter((l) => l.use !== "open" || lm.has(l.id));
+    const lots = live(m.lots).filter((l) => l.use !== "open" || lm.has(l.id) || l.tags?.["park"] === "1");
     for (const l of lots) {
       let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
       for (const [x, y] of l.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
       grid.insert(l.id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
     }
     const builds = new Map<string, boolean>();
-    const has = (id: string): boolean => { let b = builds.get(id); if (b === undefined) { b = lm.has(id) || deriveBuildings(model as never, id).length > 0; builds.set(id, b); } return b; };
+    const has = (id: string): boolean => { let b = builds.get(id); if (b === undefined) { b = lm.has(id) || m.lots[id]?.tags?.["park"] === "1" || deriveBuildings(model as never, id).length > 0; builds.set(id, b); } return b; };
     const unserved: typeof edges = [];
     for (const e of edges) {
       const r = e.widthM / 2 + P5_TOLERANCE_M;

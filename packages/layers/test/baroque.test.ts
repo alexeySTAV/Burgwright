@@ -33,6 +33,8 @@ test("baroque-residenz: walls kept, palace, fan, regular Neustadt", () => {
       if (!w.closed) continue;
       for (const l of res) assert.ok(!pointInPolygon(areaCentroid(l.area), poly), `${seed}: lot ${l.id} outside the wall`);
     }
+    assert.ok(live(m.landmarks).filter((l) => l.layer === layer.id && l.type === "church").length >= 1, `${seed}: a church in the Neustadt`);
+    for (const l of live(m.landmarks).filter((l) => l.layer === layer.id && l.type === "park")) assert.ok(polygonArea(m.lots[l.lot!]!.area) > 0);
     // Palace.
     const palaces = live(m.landmarks).filter((l) => l.layer === layer.id && l.type === "palace");
     assert.equal(palaces.length, 1, `${seed}: one palace`);
