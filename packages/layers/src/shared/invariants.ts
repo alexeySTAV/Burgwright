@@ -20,8 +20,12 @@ function liveOf(m: ReadonlyModel, kind: "lots" | "blocks"): Ent[] {
   for (const id of Object.keys(map).sort()) {
     const e = map[id]!;
     if (e.demolishedBy !== undefined) continue;
-    const bbox = bboxOfPolygon(e.area as Polygon);
-    if (bbox !== null) out.push({ id, poly: e.area as Polygon, bbox });
+    // A plain copy (same numbers): the pairwise tests below read each vertex many times, and the
+    // model is a read-only Proxy view (Step 14, speed only).
+    const a = e.area as Polygon;
+    const poly: Polygon = a.holes !== undefined ? { outer: a.outer.map((v): Vec => [v[0], v[1]]), holes: a.holes.map((h) => h.map((v): Vec => [v[0], v[1]])) } : { outer: a.outer.map((v): Vec => [v[0], v[1]]) };
+    const bbox = bboxOfPolygon(poly);
+    if (bbox !== null) out.push({ id, poly, bbox });
   }
   return out;
 }
@@ -43,7 +47,7 @@ function overlaps(all: Ent[], subj: Set<string> | null, inv: string, kind: "lots
       const j = Number(k);
       const b = all[j]!;
       if (j === i || (j < i && (subj === null || subj.has(b.id)))) continue;
-      if (!polygonsOverlap(a.poly, b.poly)) continue;
+      if (!rectsIntersect(a.bbox, b.bbox) || !polygonsOverlap(a.poly, b.poly)) continue;
       if (intersectionArea(a.poly, b.poly) > L_TOLERANCE_M2) {
         const [x, y] = a.id < b.id ? [a, b] : [b, a];
         out.push({ invariant: inv, message: `${kind === "lots" ? "lot" : "block"} ${x.id} overlaps ${kind === "lots" ? "lot" : "block"} ${y.id}`, entities: [{ kind, id: x.id }, { kind, id: y.id }] });

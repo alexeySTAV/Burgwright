@@ -5,7 +5,7 @@
 // bit-identical to the core predicates it replaces (pointInPolygon, pointOnRingBoundary, the edge scan
 // of `contained`): the buckets only skip edges that cannot change the answer; the per-edge arithmetic
 // is the core one. Indexes are cached per polygon object (polygons are never mutated in place).
-import { EPS, pointInPolygon, pointOnRingBoundary, pointOnSegment } from "@burgwright/core/geom";
+import { EPS, pointInPolygon, pointOnRingBoundary, pointOnSegment, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 
 /** Below this many vertices the plain scans are as fast. */
@@ -146,4 +146,42 @@ export function inOrOn(v: Vec, c: Polygon): boolean {
   const ix = polyIndex(c);
   if (ix === null) return pointInPolygon(v, c) || [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
   return ix.inPolygon(v) || ix.onBoundary(v);
+}
+
+/**
+ * Conservative test that p lies in the closure of c (false means "not shown", not "outside"). True only
+ * when every vertex of p's outer ring and the midpoint of every piece of its edges (split where c's
+ * vertices lie on them) is inside or on c, no edge of p properly crosses c, and no hole of c is near p.
+ * Then area(p ∩ c) = area(p), so callers may skip a clipper call that only measures what sticks out.
+ */
+export function withinClosure(p: Polygon, c: Polygon): boolean {
+  const r = p.outer, n = r.length;
+  if (n < 3) return false;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const v of r) { if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0]; if (v[1] < minY) minY = v[1]; if (v[1] > maxY) maxY = v[1]; }
+  for (const h of c.holes ?? []) for (const v of h) if (v[0] >= minX - 1 && v[0] <= maxX + 1 && v[1] >= minY - 1 && v[1] <= maxY + 1) return false;
+  const ix = polyIndex(c);
+  const inC = (v: Vec): boolean => (ix !== null ? ix.inPolygon(v) || ix.onBoundary(v) : pointInPolygon(v, c) || pointOnRingBoundary(v, c.outer));
+  for (const v of r) if (!inC(v)) return false;
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!, b = r[(i + 1) % n]!;
+    const ts: number[] = [0, 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
+    if (len2 === 0) continue;
+    const visit = (x: Vec, y: Vec): boolean => {
+      if (segmentsCrossProperly(a, b, x, y)) return true;
+      if (pointOnSegment(x, a, b)) ts.push(((x[0] - a[0]) * dx + (x[1] - a[1]) * dy) / len2);
+      return false;
+    };
+    const lx = Math.min(a[0], b[0]) - 2 * EPS, hx = Math.max(a[0], b[0]) + 2 * EPS, ly = Math.min(a[1], b[1]) - 2 * EPS, hy = Math.max(a[1], b[1]) + 2 * EPS;
+    if (ix !== null) { if (ix.someEdgeNear(lx, ly, hx, hy, visit)) return false; }
+    else { const o = c.outer, m = o.length; for (let k = 0; k < m; k++) if (visit(o[k]!, o[(k + 1) % m]!)) return false; }
+    ts.sort((u, w) => u - w);
+    for (let k = 1; k < ts.length; k++) {
+      if (ts[k]! - ts[k - 1]! <= 0) continue;
+      const t = (ts[k - 1]! + ts[k]!) / 2;
+      if (!inC([a[0] + dx * t, a[1] + dy * t])) return false;
+    }
+  }
+  return true;
 }

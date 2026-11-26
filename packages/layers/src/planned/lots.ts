@@ -7,7 +7,8 @@
 // side; the longer street gets the corner lot; the block centre is one `yard` lot, or a second ring
 // of lots on an inserted lane when it exceeds YARD_MAX_M2. Pure: no ids, no model.
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { SpatialGrid, areaCentroid, isSimplePolygon, pointInPolygon, polygonArea, qVec, distPolylineRing } from "@burgwright/core/geom";
+import { SpatialGrid, areaCentroid, distPointSegment, isSimplePolygon, pointInPolygon, pointStrictlyInPolygon, polygonArea, polygonsOverlap, qVec, distPolylineRing } from "@burgwright/core/geom";
+import { withinClosure } from "../geom2/polyindex.ts";
 import type { Rng } from "@burgwright/core";
 import { bufferPolyline, grow } from "../geom2/buffer.ts";
 import { difference, intersection, intersectionArea, union } from "../geom2/boolean.ts";
@@ -27,6 +28,13 @@ const bboxOf = (pts: readonly Vec[]): { minX: number; minY: number; maxX: number
   return { minX, minY, maxX, maxY };
 };
 const inBlock = (p: Vec, b: Polygon): boolean => pointInPolygon(p, b);
+/** The centroid of p lies inside it at least `r` m from every ring: shrink(p, r') for r' well below r is not empty. */
+function deepInside(p: Polygon, r: number): boolean {
+  const c = areaCentroid(p);
+  if (!pointStrictlyInPolygon(c, p)) return false;
+  for (const ring of [p.outer, ...(p.holes ?? [])]) for (let i = 0; i < ring.length; i++) if (distPointSegment(c, ring[i]!, ring[(i + 1) % ring.length]!) < r) return false;
+  return true;
+}
 const largest = (ps: readonly Polygon[]): Polygon | null => ps.reduce<Polygon | null>((best, p) => (best === null || polygonArea(p) > polygonArea(best) ? p : best), null);
 
 /** Street chunks in a grid: which street (if any) a block-boundary point is the carriageway edge of. */
@@ -111,6 +119,13 @@ class BlockBuilder {
   readonly lanes: LaneOut[];
   readonly blockId: number;
   readonly signal: AbortSignal | undefined;
+  /** grow([lot], 0.15), once per placed lot (a pure function of the lot). */
+  private readonly grownCache = new Map<Polygon, Polygon[]>();
+  private grown(p: Polygon): Polygon[] {
+    let g = this.grownCache.get(p);
+    if (g === undefined) { g = grow([p], 0.15); this.grownCache.set(p, g); }
+    return g;
+  }
   constructor(look: StreetLookup, rng: Rng, lanes: LaneOut[], blockId: number, signal?: AbortSignal) {
     this.look = look; this.rng = rng; this.lanes = lanes; this.blockId = blockId; this.signal = signal;
   }
@@ -193,19 +208,20 @@ class BlockBuilder {
         const ob = bboxOf(o.poly.outer);
         if (ob.minX > bb.maxX || ob.maxX < bb.minX || ob.minY > bb.maxY || ob.maxY < bb.minY) continue;
         // A 0.15 m margin keeps rounding to the 0.1 m grid from creating overlaps along shared sides.
-        const gro = grow([o.poly], 0.15);
-        if (intersectionArea(poly!, gro) > 0.01) { poly = largest(difference(poly!, gro)); if (poly === null) break; }
+        const gro = this.grown(o.poly);
+        if (gro.some((g) => polygonsOverlap(poly!, g)) && intersectionArea(poly!, gro) > 0.01) { poly = largest(difference(poly!, gro)); if (poly === null) break; }
       }
       if (poly === null) continue;
       // The lot must lie inside its block (the point samples above can miss a narrow bay).
-      if (polygonArea(poly) - intersectionArea(poly, block) > 0.1) { poly = largest(intersection(poly, block)); if (poly === null) continue; }
+      if (!withinClosure(poly, block) && polygonArea(poly) - intersectionArea(poly, block) > 0.1) { poly = largest(intersection(poly, block)); if (poly === null) continue; }
       let clean = cleanPoly(poly);
       // Rounding to the 0.1 m grid can push a vertex out of the block: clip once more, else drop the lot.
-      for (let k = 0; k < 2 && clean !== null && polygonArea(clean) - intersectionArea(clean, block) > 0.25; k++) {
+      const sticksOut = (x: Polygon): boolean => !withinClosure(x, block) && polygonArea(x) - intersectionArea(x, block) > 0.25;
+      for (let k = 0; k < 2 && clean !== null && sticksOut(clean); k++) {
         const again = largest(intersection(clean, block));
         clean = again === null ? null : cleanPoly(again);
       }
-      if (clean !== null && polygonArea(clean) - intersectionArea(clean, block) > 0.25) continue;
+      if (clean !== null && sticksOut(clean)) continue;
       if (clean === null || polygonArea(clean) < Math.max(LOT_MIN_AREA_M2, 0.4 * w * PLANNED_LOT_D.lo)) continue;
       // A cut that left only the back of the strip no longer fronts the street.
       const sp = run.street.path as Vec[];
@@ -267,14 +283,14 @@ class BlockBuilder {
     }
     const out = [...placed];
     for (const r of rest) {
-      if (polygonArea(r) < 150 || shrink(r, 2.5).length === 0) continue;
+      if (polygonArea(r) < 150 || (!deepInside(r, 4) && shrink(r, 2.5).length === 0)) continue;
       const y = this.yard(r, out.filter((l) => l.kind === "perimeter"));
       if (y === null) continue;
       let yp: Polygon | null = y.lot.poly;
-      if (polygonArea(yp) - intersectionArea(yp, block) > 0.1) { yp = largest(intersection(yp, block)); yp = yp === null ? null : cleanPoly(yp); }
+      if (!withinClosure(yp, block) && polygonArea(yp) - intersectionArea(yp, block) > 0.1) { yp = largest(intersection(yp, block)); yp = yp === null ? null : cleanPoly(yp); }
       // Never over another placed lot (INV-L1), whatever the boolean layer did above.
       const others = out.filter((l) => l.kind === "perimeter" && l !== y.absorbed).map((l) => l.poly);
-      if (yp !== null && others.length > 0 && intersectionArea(yp, others) > 0.25) continue;
+      if (yp !== null && others.some((o) => polygonsOverlap(yp!, o)) && intersectionArea(yp, others) > 0.25) continue;
       if (y.absorbed !== null) out.splice(out.indexOf(y.absorbed), 1);
       if (yp !== null) out.push({ ...y.lot, poly: yp });
     }
@@ -361,8 +377,9 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
     // Final guard against the block itself (sub-blocks, rounding): clip a lot that sticks out, drop it if that fails.
     for (const l of b.run(poly, 0)) {
       let q: Polygon | null = l.poly;
-      for (let k = 0; k < 3 && q !== null && polygonArea(q) - intersectionArea(q, poly) > 0.2; k++) { const c = largest(intersection(q, poly)); q = c === null ? null : cleanPoly(c); }
-      if (q !== null && polygonArea(q) - intersectionArea(q, poly) <= 0.2 && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push(q === l.poly ? l : { ...l, poly: q });
+      const out = (x: Polygon): boolean => !withinClosure(x, poly) && polygonArea(x) - intersectionArea(x, poly) > 0.2;
+      for (let k = 0; k < 3 && q !== null && out(q); k++) { const c = largest(intersection(q, poly)); q = c === null ? null : cleanPoly(c); }
+      if (q !== null && !out(q) && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push(q === l.poly ? l : { ...l, poly: q });
     }
     blocks.push({ id, poly, lots, centroid: areaCentroid(poly), areaM2: area });
   }

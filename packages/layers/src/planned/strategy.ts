@@ -8,6 +8,7 @@ import type { Block, EntityKind, Id, LayerContext, LayerOutput, Landmark, Lot, S
 import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
+import { polyIndex } from "../geom2/polyindex.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { difference, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
@@ -57,7 +58,7 @@ class PolySet {
   private readonly b: BoxPoly[];
   constructor(polys: readonly Polygon[]) { this.b = boxed(polys); }
   has(p: Vec): boolean {
-    for (const o of this.b) if (p[0] >= o.minX && p[0] <= o.maxX && p[1] >= o.minY && p[1] <= o.maxY && pointInPolygon(p, o.poly)) return true;
+    for (const o of this.b) if (p[0] >= o.minX && p[0] <= o.maxX && p[1] >= o.minY && p[1] <= o.maxY && (polyIndex(o.poly)?.inPolygon(p) ?? pointInPolygon(p, o.poly))) return true;
     return false;
   }
   overlaps(r: { minX: number; minY: number; maxX: number; maxY: number }): boolean {
