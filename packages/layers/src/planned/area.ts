@@ -635,9 +635,18 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
         const over = polys.filter((p) => { const [a, b, c, d] = bboxOf(p); return a <= x1 && c >= x0 && b <= y1 && d >= y0; });
         let add: Polygon[] = [gp];
         // E near the piece grown by 0.25 m: differenceKeepingHoles pulls touching holes in by 0.2 m, which would
-        // leave the added piece overlapping E (two planned blocks overlapping on ring-city s0).
+        // leave the added piece overlapping E (two planned blocks overlapping on ring-city s0). The grown E is
+        // passed as E plus capsules along its rings, not as one grow() result: a quantized grow() of an E piece
+        // whose hole holds the infill piece came out with its hole edge 0.2 m past E's (haussmann-city s5, 0.8 m²
+        // overlap of two planned blocks, Step 19e).
         const box: Vec[] = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]];
-        if (over.length > 0) { try { add = differenceKeepingHoles([gp], grow(intersection(over, { outer: box }), 0.25)); } catch { add = []; } }
+        if (over.length > 0) {
+          try {
+            const near = intersection(over, { outer: box });
+            const band = near.flatMap((p) => [p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], 0.25, 0.05)));
+            add = near.length > 0 ? differenceKeepingHoles([gp], near, band) : [gp];
+          } catch { add = []; }
+        }
         polys.push(...add.filter((p) => polygonArea(p) >= 1));
       }
     }
