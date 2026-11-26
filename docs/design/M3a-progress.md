@@ -170,3 +170,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - `percees.test.ts` (3 seeds) passes. 300k capital s0: 0 violations, 16 005 lots, 193 s, max RSS 2.7 GB.
 - Seed times: open-town 22–70 s, ring-city 98–261 s, planned-city 81–229 s, haussmann-city 273–818 s.
 - Gallery re-rendered (36 maps, spikes/M3a/gallery/index.html). Next: CP-M3a.
+
+## Step 15 — Make the debug map readable — done
+- done-check: gallery --set m3a open-town-1900,baroque-residenz s0 rendered with rsvg-convert -w 1200; whole town shown, legend in a panel below, no text on the map; typecheck clean.
+- PNGs: spikes/M3a/gallery/open-town-1900-s0.png, spikes/M3a/gallery/baroque-residenz-s0.png (git-ignored).
+- change: view = built extent (lots, blocks, non-road streets, walls, gates, landmarks) + 5%; roads/highways/tracks excluded from the extent (they run to the frame edge) and clipped. Title, scale bar, legend moved to a panel below the map. Per-class street colours (path/track dashed), per-landmark-type colours (explicit palette, hash fallback), landmarks as dots only (footprints tinted by type), no names, district outlines drawn above lots as heavy dashed saturated lines. Gallery index blurb updated. M2 gallery path unchanged (same script).
+- not run: M2 preset render (only m3a presets); full gallery re-render left to the orchestrator.
