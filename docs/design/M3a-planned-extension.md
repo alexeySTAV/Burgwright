@@ -1534,6 +1534,20 @@ Done-check: `npm run detlint` clean; open-town-1900 s0 and baroque-residenz s0 z
   orchestrator regenerates haussmann-city s2, s5 and ring-city s0: zero violations, s2 ≤ 200 s.
 Out of scope: the polygon boolean's default piece handling.
 
+**Step 19e — Last infill block overlap.**  model: opus · parallel-ok: no · depends: Step 19d
+Goal: zero INV-L2 on haussmann-city s5 (§6.2 step 4, §7.4).
+Read: §6.2, §7.4
+Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/area.ts
+Do:
+- At 141679d the orchestrator's full run of haussmann-city s5 gives one INV-L2: "block planned.0.b4v
+  overlaps block planned.0.b59" (dump given). haussmann-city s2 and ring-city s0 are clean. Find which
+  of the two is a copy block and why the 0.15 m subtraction of Step 19d missed it; fix it.
+- Seeds are strings: the gallery seeds are "s0", "s2", "s5", not "0", "2", "5". A cached-town run
+  must use the same seed string, or it checks a different town.
+Done-check: `npm run detlint` clean; a cached-town run of haussmann-city "s5" has zero violations;
+  open-town-1900 s0 and baroque-residenz s0 zero violations.
+Out of scope: geom2 `intersectConvex` holes (CP-M3a2 question).
+
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
 
