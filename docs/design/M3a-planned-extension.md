@@ -655,7 +655,9 @@ Domain: procedural geometry library (plugin layer).
 2. **Ring line** (§6.3) and **target area** `A_t` = planned residential lot target × mean planned lot
    area / `PLANNED_NET_SHARE` (0.38, settled at CP-M3a: gross 296–450 people/ha).
 3. **Growth.** Grow outward from the ring line: candidate cells (grid `cellM` = 20 m) scored by
-   distance to the ring (−), distance to an approach avenue (−, weight 0.5), slope (> 10% excluded),
+   `dRing × (1 + AREA_AVENUE_WEIGHT × min(dAve, AREA_AVENUE_REACH_M) / AREA_AVENUE_REACH_M)` plus slope
+   cost (weight 2, reach 600 m; `dAve` counts only avenue cells outside the ring and `O`; no avenue →
+   factor 1) [Step 19a], slope (> 10% excluded),
    water (excluded, plus 3 m bank clearance), frame margin 100 m (excluded). Take cells in score
    order (ties by cell index) until the area reaches `A_t`; then smooth (one closing of 40 m) and
    drop components under 2 ha. Both banks of a river are allowed. The result is `E`, the extension
@@ -663,7 +665,10 @@ Domain: procedural geometry library (plugin layer).
    avenues (the avenue-distance weight is a tuning constant) so that, on ring-style presets, the
    deepest of 8 sectors around the market reaches ≥ 2× the depth of the shallowest non-water sector
    [VERIFY at CP-M3a2]. `E` has no enclosed hole ≥ 2 ha that is dry, gentle (≤ 10%), not `O`, not a
-   kept lower block or landmark; such a hole is added to `E`. [Amendment 1]
+   kept lower block or landmark; such a hole is added to `E`. A hole is land enclosed by `E`, `O`, the
+   ring line and water (+3 m), and land inside the ring counts as enclosed. [Amendment 1, Step 19a]
+   Polygon differences in this layer keep pieces whose rings only touch (holes pulled in by 0.2 m);
+   no piece of `E`, `O`, the lot region or a yard is dropped silently. [Step 19a]
 4. **Demolition.** Every non-demolished lower lot that is not a landmark lot and overlaps `E`, a
    ring or avenue corridor, or a percée corridor by > 1 m² is demolished (with reason
    `planned-extension`, `ring`, or `percee`). Lower street edges inside `E` that, after lot
@@ -1490,11 +1495,12 @@ Do:
   lot copies tagged `from`, interior pieces ≥ 2 ha joined to `E` before growth is measured against
   `A_t`; the copies must satisfy INV-L1 and INV-L2 against the planned blocks of §6.5.
 - The < 50% WARN of §6.5.
-- Use the cached-town driver from Step 19a on haussmann-city s2 (blocks town.0.b1 92 ha, b2 51 ha,
-  bgr 21 ha at 5fb81e4 hold the empty land between the star arms). Check open-town-1900 s0 and
-  baroque-residenz s0 at zero violations.
-Done-check: `npm run detlint` clean; the orchestrator regenerates haussmann-city s2: zero violations,
-  planned residential lots within ±10% of target, no WARN of §6.5.
+- Work on haussmann-city s5 with the cached-town driver (`scratchpad/dbg/drive.ts`, `hcheck19a.ts`):
+  after Step 19a, land is still empty inside the town south of the river (the middle of the southern
+  core) and in a band north of the core, inside the ring. Find which kept blocks hold it and infill
+  them. Check open-town-1900 s0 and baroque-residenz s0 at zero violations.
+Done-check: `npm run detlint` clean; the orchestrator regenerates haussmann-city s2 and s5: zero
+  violations, planned residential lots within ±10% of target, no WARN of §6.5, the s5 voids built.
 Out of scope: the polygon boolean's default piece handling (CP-M3a2 question).
 
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
