@@ -336,3 +336,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Files: packages/layers/README.md, spikes/M2/gallery/index.html (regenerated). stubs: none. DECISIONS.md: none.
 - notes for the next step: the gallery figure captions and legend come from the code, no change needed.
 - open questions: none.
+
+## 20 — Finer market search when the first finds none — done — (see commit "M2: Step 20")
+- done-check: new test "chooseMarket: second finer pass…" passes (Node 22); detlint run. M2 preset hashes and M3a grid-port seeds NOT run (orchestrator's job).
+- `chooseMarket` now = first pass (`scanMarket`, step side/60, untouched, same rng draws) then, only if null, `scanMarket` with step min(50, side/180) over the same extent. No DECISIONS entry.
+- stubs: none. open questions: none.

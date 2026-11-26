@@ -85,10 +85,17 @@ export const organicStreets: LayerStrategy = {
 
 /** Market site (§6.5.1 step 2): minimizes the distance to the entry→centre lines; dry, gentle, ≥ 30 m from water, ports ≤ 150 m from a bank. */
 export function chooseMarket(site: Site, entries: readonly Vec[], port: boolean, clear: number, rng: Rng, room = 0): Vec | null {
-  const step = site.side / 60;
+  const first = scanMarket(site, entries, port, clear, rng, room, site.side / 60);
+  if (first !== null) return first;
+  // [Amendment 11] Second, finer pass (step ≤ 50 m) only when the first finds nothing; the first pass is unchanged.
+  const fine = Math.min(50, site.side / 60 / 3);
+  return scanMarket(site, entries, port, clear, rng, room, fine, Math.ceil((21 * (site.side / 60)) / fine));
+}
+
+function scanMarket(site: Site, entries: readonly Vec[], port: boolean, clear: number, rng: Rng, room: number, step: number, half = 21): Vec | null {
   let best: Vec | null = null;
   let bestS = Infinity;
-  for (let dy = -21; dy <= 21; dy++) for (let dx = -21; dx <= 21; dx++) {
+  for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) {
     const p: Vec = [site.centre[0] + dx * step, site.centre[1] + dy * step];
     if (site.slope(p) >= 0.05) continue;
     const wd = site.waterDist(p, 400);

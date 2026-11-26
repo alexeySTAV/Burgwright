@@ -8,6 +8,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Settlement } from "@burgwright/core";
+import { streamFor } from "@burgwright/core";
+import type { Vec } from "@burgwright/core/geom";
+import type { Site } from "../src/shared/site.ts";
+import { chooseMarket } from "../src/strategies/organic-streets.ts";
 import { SEEDS, gen } from "./sweep.ts";
 import { MARKET_SPACING } from "../src/tuning.ts";
 import { westernEuropean } from "../src/culture/western-european.ts";
@@ -44,4 +48,26 @@ for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
     if (preset === "city") assert.equal(fish, SEEDS.length, "city: a fish market in every seed");
     else assert.equal(fish, 0);
   });
+}
+
+// [Amendment 11] A port whose only dry band (30–180 m from the shore for clear 0) is narrower than the
+// first-pass step finds no market on the coarse grid; the finer second pass finds one.
+test("chooseMarket: second finer pass finds a band narrower than the first-pass step", () => {
+  const side = 6000; // first-pass step 100 m
+  const centre: Vec = [0, 0];
+  const rng = streamFor("market-test", "a");
+  // Dry band: only x in (410, 440) m (wd 60) qualifies; the first-pass grid (x = multiples of 100) misses it.
+  const thin = { side, centre, slope: () => 0, waterDist: (p: Vec) => (p[0] > 410 && p[0] < 440 ? 60 : 1000) } as unknown as Site;
+  assert.equal(scanFirst(thin), null, "no first-pass grid point lies in the 30 m band");
+  const m = chooseMarket(thin, [[3000, 0]], true, 0, rng);
+  assert.ok(m !== null && m[0] > 410 && m[0] < 440, `market ${JSON.stringify(m)}`);
+});
+
+function scanFirst(site: Site): Vec | null {
+  const step = site.side / 60;
+  for (let dy = -21; dy <= 21; dy++) for (let dx = -21; dx <= 21; dx++) {
+    const p: Vec = [site.centre[0] + dx * step, site.centre[1] + dy * step];
+    if (site.waterDist(p, 400) < 1000) return p;
+  }
+  return null;
 }
