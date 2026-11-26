@@ -250,3 +250,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - notes: geom2 intersectConvex fast path ignores a hole that crosses or contains the box with no hole vertex inside it (wrong result); not fixed (out of my files), avoided here. Other callers may be affected.
 - notes: the cached ring-city s0 town (/tmp/bw-town-cache/ring-city-0.json, written by my first run) has 5 209 lots / 669 blocks, the v19c dump's town 5 270 / 536: the orchestrator's full ring-city run is the real check.
 - not run: 20-seed sweeps (area.ts/strategy.ts shared by all planned presets).
+
+## Step 19e — Last infill block overlap — done — da07cd2
+- done-check (cached town, string seeds): detlint + typecheck clean; haussmann-city "s5" 0v (was 1v, reproduced first: same INV-L2 b4v/b59, 98 s → 110 s); open-town-1900 "s0" 0v 11 s; baroque-residenz "s0" 0v 19 s (its "no site for the palace fan" and "lots short" WARNs are there before this change too); ring-city "s0" 0v 56 s. plannedDropped 0 on all.
+- cause: neither block is a copy block (copy blocks are planned.0.b1..br). b4v is fillBlocks over an infill piece added to E in area.ts; b59 is fillBlocks over E's main piece. The piece is gp − grow(E near, 0.25); that quantized grow() result was not a valid region at one corner (polygon-clipping took a point inside it, 0.2 m from E's edge, as outside), so the piece kept 0.81 m² of E.
+- fix (area.ts only): subtract E near plus capsules along its rings as separate operands of differenceKeepingHoles, no intermediate grow(). 0.17 s per run. DECISIONS entry.
+- not run: haussmann-city "s2" (cache built at /tmp/bw-town-cache/haussmann-city-s2.json; the full run exceeded 140 s): `cd packages/layers && node scripts/hcheck19a.ts haussmann-city s2`. 20-seed sweeps not run (area.ts shared by planned presets).
+- notes: /tmp/bw-town-cache files named `<preset>-0/2/5.json` are the wrong (numeric-seed) towns; the `-s0/-s2/-s5` ones are the gallery towns.
