@@ -1447,6 +1447,29 @@ Done-check: the orchestrator regenerates those three seeds: the sector-depth rat
   s0 and haussmann-city s2, no enclosed dry hole ≥ 2 ha on haussmann-city s5, zero violations.
 Out of scope: performance beyond keeping Step 14's gains.
 
+**Step 19a — Finish the shape of `E` from the Step 19 work in progress.**  model: opus · parallel-ok: no · depends: Step 19
+Goal: Step 19's uncommitted diff, cleaned, tuned and committed (§6.2 step 3).
+Read: §6.2, §6.5
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/tuning.ts, packages/layers/src/geom2/boolean.ts
+Do:
+- The working tree holds Step 19's diff (copy: `spikes/M3a/step19-wip.patch`, untracked, never commit
+  it). Already in it: `clearPinches` before polygonising E; `enclosedHoles` hole fill (also land between
+  the ring and `O` that touches the ring line); `shrinkSafe` for `O`; avenue distance only from avenue
+  cells outside the ring and `O`; block pruning ordered by `ext.costAt`; additive
+  `differenceKeepingHoles` in boolean.ts (touching holes pulled in by 0.2 m instead of dropping the
+  piece), used for E's cuts, the `O` hole cut and `region`.
+- Remove the debug code (`BW_T`/`BW_AW` env reads, `performance.now`, `console.log`,
+  `globalThis.__areaDbg`, the REGION print). Do not cut the big M2 blocks out of `E` (that gave 79
+  INV-L2 violations; Step 19b handles them).
+- Tune `AREA_AVENUE_WEIGHT` on ring-city s0 (cached town): measured ratio 1.53 at 0.5 with all
+  sources; with sources outside only, weight 1 already leaves three sectors at 0–97 m. Aim for sector
+  ratio 2–4 with every non-water sector ≥ 100 m deep [VERIFY].
+- Check haussmann-city s5 with the cached-town driver for enclosed dry holes ≥ 2 ha.
+- detlint; open-town-1900 s0 and baroque-residenz s0 at zero violations.
+Done-check: `npm run detlint` clean; the orchestrator regenerates ring-city s0, haussmann-city s2 and
+  s5: zero violations, ring-city ratio ≥ 2, no `booleanStats.dropped` piece in the planned layer.
+Out of scope: the land inside big kept M2 blocks (Step 19b); changing `fromPc`'s default.
+
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
 
