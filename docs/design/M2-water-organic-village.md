@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -605,7 +605,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    estimate).
 2. **Market site.** Choose the point that minimizes the sum of distances to the approach routes,
    subject to slope < 5%, dry land, at least 30 m from water, and (for ports) at most 150 m from a
-   quayable bank. Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
+   quayable bank. If no grid point qualifies, a second pass searches the same extent on a grid of
+   step ≤ 50 m; the first pass is unchanged, so every output that found a market before is identical.
+   [Amendment 11] Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
    citadel footprint.
 3. **Main streets.** The approach routes inside R, joined at the plaza. Spines (§6.5.7) are added
    after step 7. [Amendment 5]
@@ -1504,6 +1506,17 @@ Out of scope: code changes.
 
 **CP-M2b — Final gallery review.** After Step 15; re-review after Step 17g (amendment 4). The orchestrator puts spikes/M2/gallery/index.html,
 shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
+
+**Step 20 — Finer market search when the first finds none.**  model: sonnet · parallel-ok: yes (with M3a Step 16) · depends: — [Amendment 11]
+Goal: a port town on a coast whose 150 m band falls between the first-pass grid points still gets a market.
+Read: §6.5.1 step 2
+Files: packages/layers/src/strategies/organic-streets.ts, packages/layers/test/organic-streets.test.ts
+Do: in `chooseMarket`, if the first pass finds nothing, search the same extent with a step ≤ 50 m
+  (same filters and score); the first pass is untouched. Add a unit test with a site whose only dry
+  band is narrower than the first-pass step. `npm run detlint`.
+Done-check: the new test passes; the orchestrator then confirms the M2 preset hashes (12 presets × s0–s4)
+  are unchanged and grid-port s7 s8 s10 s11 s17 s19 (M3a) generate.
+Out of scope: market scoring; any other M2 rule.
 
 ## Section 11 — Extensibility Notes
 
