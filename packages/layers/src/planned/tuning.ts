@@ -181,6 +181,10 @@ export const LOT_MIN_AREA_M2 = 60;
 export const LOT_TARGET_BAND = 0.1;
 /** E grows by this share per regrow attempt (§6.5). */
 export const REGROW_SHARE = 0.1;
+/** A re-grow aims this share above the lot target (pruning trims an overshoot; a shortfall costs another attempt). [VERIFY] */
+export const REGROW_AIM = 0.04;
+/** A re-grow grows E by at most this factor per attempt. [VERIFY] */
+export const REGROW_MAX = 3;
 
 // --- Post-1800 crossings (§6.7; Step 9) -----------------------------------------------------------
 /** Budget points per person of the planned population, fresh per planned layer. Monopoly is 1 for every class. [VERIFY] */

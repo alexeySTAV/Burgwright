@@ -32,7 +32,7 @@ import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
-  LOT_TARGET_BAND, REGROW_SHARE,
+  LOT_TARGET_BAND, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
 } from "./tuning.ts";
 
@@ -129,7 +129,7 @@ function splitZones(path: readonly Vec[], zoneOf: (p: Vec) => Zone): Piece[] {
 
 interface NewEdge { crossing?: { type: "bridge" | "ford" | "ferry"; over: Id }; id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
 
-interface Attempt { out: LayerOutput; lots: number; target: number }
+interface Attempt { out: LayerOutput; lots: number; target: number; /** E's area, m². */ areaM2: number }
 
 /** One piece of a path between consecutive hits (each hit lies on segment `seg`, `f` along it). */
 interface PathHit { seg: number; f: number; pt: Vec; node: Id }
@@ -153,17 +153,36 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   let best: Attempt | null = null;
   let scale = 1;
   const inv: Invariant = {};
+  const seen: { area: number; lots: number; scale: number }[] = [];
   for (let k = 0; k < 4; k++) {
     const r = attempt(ctx, scale, inv);
     if ("refuse" in r) return r;
     if ("keepWalls" in r) { k--; continue; }
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
     if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
-    // Grow by the shortfall (at least REGROW_SHARE, at most 60%): much of the extra area goes to cut-outs round kept blocks.
-    scale *= Math.min(1.6, Math.max(1 + REGROW_SHARE, (r.target * (1 - LOT_TARGET_BAND / 2)) / Math.max(1, r.lots)));
-    ctx.log.warn("planned.extension: lots short of the target, growing the extension", { attempt: k, lots: r.lots, target: Math.round(r.target) });
+    const prev = seen[seen.length - 1];
+    seen.push({ area: r.areaM2, lots: r.lots, scale });
+    // E could not grow any further (land, water, frame): another attempt would only repeat this one.
+    if (prev !== undefined && r.areaM2 <= prev.area * 1.01) break;
+    scale = regrowScale(seen, r.target * (1 + REGROW_AIM));
+    ctx.log.warn("planned.extension: lots short of the target, growing the extension", { attempt: k, lots: r.lots, target: Math.round(r.target), areaM2: Math.round(r.areaM2), nextScale: Math.round(scale * 1000) / 1000 });
   }
   return best!.out;
+}
+
+/**
+ * The next re-grow's A_t scale (§6.5): E's area that should yield `aim` lots, from the lots each earlier
+ * attempt measured on its area. One attempt: lots taken proportional to area (the measured net yield).
+ * Two or more: the secant through the last two, which also accounts for the fixed share (ring corridor,
+ * cut-outs round kept blocks) that does not grow with E. At least REGROW_SHARE more area, at most ×REGROW_MAX.
+ */
+function regrowScale(seen: readonly { area: number; lots: number; scale: number }[], aim: number): number {
+  const b = seen[seen.length - 1]!, a = seen[seen.length - 2];
+  let area = (b.area * aim) / Math.max(1, b.lots);
+  if (a !== undefined && b.area > a.area && b.lots > a.lots) area = b.area + ((aim - b.lots) * (b.area - a.area)) / (b.lots - a.lots);
+  const ratio = Math.min(REGROW_MAX, Math.max(1 + REGROW_SHARE, area / Math.max(1, b.area)));
+  // Scale A_t by the area ratio wanted (E's achieved area tracks A_t, so the ratio carries over).
+  return b.scale * ratio;
 }
 
 /** Work whose inputs and random stream are the same on every re-grow attempt; computed once, cloned per attempt. */
@@ -601,23 +620,59 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const find = (x: Id): Id => { let r = x; while (parent.get(r) !== r) r = parent.get(r)!; let c = x; while (parent.get(c) !== r) { const n = parent.get(c)!; parent.set(c, r); c = n; } return r; };
     for (const { a, b } of alive.values()) { if (!parent.has(a)) parent.set(a, a); if (!parent.has(b)) parent.set(b, b); }
     for (const { a, b } of alive.values()) { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); }
-    const comps = new Map<Id, { n: number; frame: boolean }>();
-    for (const id of parent.keys()) { const r = find(id); const c = comps.get(r) ?? { n: 0, frame: false }; c.n++; if (onFrame(posOf.get(id)!)) c.frame = true; comps.set(r, c); }
+    const comps = new Map<Id, { n: number; frame: boolean; fc: number }>();
+    compOf.clear();
+    for (const id of parent.keys()) { const r = find(id); const c = comps.get(r) ?? { n: 0, frame: false, fc: 0 }; c.n++; if (onFrame(posOf.get(id)!)) { c.frame = true; c.fc++; } comps.set(r, c); compOf.set(id, c); }
+    summary = [...comps.values()];
     if (comps.size <= 1) return true;
     const big = [...comps.entries()].sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))[0]![0];
     return [...comps.entries()].every(([r, c]) => r === big || c.frame);
+  };
+  // The components of the last connected() count, updated when a removal only drops end nodes.
+  const compOf = new Map<Id, { n: number; fc: number }>();
+  let summary: { n: number; fc: number }[] = [];
+  const deg = new Map<Id, number>();
+  for (const { a, b } of alive.values()) { deg.set(a, (deg.get(a) ?? 0) + 1); deg.set(b, (deg.get(b) ?? 0) + 1); }
+  /** connected() after removing an edge whose end(s) `gone` lost their last edge (the rest of each component unchanged); null if unsure (a tie for the largest component). */
+  /** connected() on the summary; null on a tie for the largest component (the full count breaks ties by root id). */
+  const valid = (): boolean | null => {
+    let max = -1, ties = 0;
+    for (const c of summary) { if (c.n > max) { max = c.n; ties = 1; } else if (c.n === max) ties++; }
+    const live = summary.filter((c) => c.n > 0);
+    return live.length <= 1 ? true : ties > 1 ? null : live.every((c) => c.n === max || c.fc > 0);
+  };
+  /** connected() after removing an edge whose end(s) `goneNodes` lost their last edge (the rest of each component unchanged). */
+  const afterDrop = (goneNodes: readonly Id[]): boolean | null => {
+    for (const x of goneNodes) { const c = compOf.get(x)!; c.n--; if (onFrame(posOf.get(x)!)) c.fc--; }
+    const ok = valid();
+    if (ok !== true) for (const x of goneNodes) { const c = compOf.get(x)!; c.n++; if (onFrame(posOf.get(x)!)) c.fc++; }
+    else for (const x of goneNodes) compOf.delete(x);
+    return ok;
+  };
+  /** connected() after removing a bridge that cut `side` (a whole component now) off the rest of its component. */
+  const afterSplit = (side: ReadonlySet<Id>): boolean | null => {
+    let first: Id | undefined, fc = 0;
+    for (const x of side) { first ??= x; if (onFrame(posOf.get(x)!)) fc++; }
+    const c = compOf.get(first!)!, ns = { n: side.size, fc };
+    c.n -= ns.n; c.fc -= fc;
+    summary.push(ns);
+    const ok = valid();
+    if (ok === true) for (const x of side) compOf.set(x, ns);
+    else { summary.pop(); c.n += ns.n; c.fc += fc; }
+    return ok;
   };
   // Speed-up (same answers as connected() alone): while connected() holds, removing an edge whose ends stay
   // joined by another path leaves every component as it was, so connected() still holds. A bidirectional
   // search answers that locally; only a bridge needs the full count.
   const adj = new Map<Id, string[]>();
   for (const [k, { a, b }] of alive) { for (const n of [a, b]) { const l = adj.get(n); if (l === undefined) adj.set(n, [k]); else l.push(k); } }
-  const stillJoined = (a: Id, b: Id): boolean => {
+  /** true if a and b are still joined, else the (closed) component found on one side. */
+  const stillJoined = (a: Id, b: Id): true | Set<Id> => {
     if (a === b) return true;
     const seen = [new Set<Id>([a]), new Set<Id>([b])], front: Id[][] = [[a], [b]];
     for (;;) {
       const s = front[0]!.length <= front[1]!.length ? 0 : 1;
-      if (front[s]!.length === 0) return false;
+      if (front[s]!.length === 0) return seen[s]!;
       const next: Id[] = [];
       for (const x of front[s]!) for (const k of adj.get(x) ?? []) {
         const r = alive.get(k);
@@ -636,7 +691,27 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
         const rec = alive.get(e.id);
         if (rec === undefined) continue;
         alive.delete(e.id);
-        if (stillJoined(rec.a, rec.b) || connected()) { dem("streetEdges", e.id, "planned-extension"); changed = true; } else alive.set(e.id, rec);
+        const da = deg.get(rec.a)! - 1, db = rec.a === rec.b ? da - 1 : deg.get(rec.b)! - 1;
+        const goneNodes = rec.a === rec.b ? (db === 0 ? [rec.a] : []) : [...(da === 0 ? [rec.a] : []), ...(db === 0 ? [rec.b] : [])];
+        const sj = goneNodes.length > 0 ? null : stillJoined(rec.a, rec.b);
+        let ok: boolean | null = goneNodes.length > 0 ? afterDrop(goneNodes) : sj === true ? true : afterSplit(sj!);
+        if (ok === null) {
+          ok = connected();
+          // Refused: the summary describes the graph without the edge; put the edge back into it.
+          if (!ok) {
+            const ca = compOf.get(rec.a), cb = compOf.get(rec.b), fa = onFrame(posOf.get(rec.a)!) ? 1 : 0, fb = onFrame(posOf.get(rec.b)!) ? 1 : 0;
+            if (ca === undefined && cb === undefined) { const c = { n: rec.a === rec.b ? 1 : 2, fc: rec.a === rec.b ? fa : fa + fb }; summary.push(c); compOf.set(rec.a, c); compOf.set(rec.b, c); }
+            else if (ca === undefined) { cb!.n++; cb!.fc += fa; compOf.set(rec.a, cb!); }
+            else if (cb === undefined) { ca.n++; ca.fc += fb; compOf.set(rec.b, ca); }
+            else if (ca !== cb) {
+              ca.n += cb.n; ca.fc += cb.fc;
+              summary.splice(summary.indexOf(cb), 1);
+              for (const [k, c] of compOf) if (c === cb) compOf.set(k, ca);
+            }
+          }
+        }
+        if (ok) { dem("streetEdges", e.id, "planned-extension"); changed = true; deg.set(rec.a, deg.get(rec.a)! - 1); if (rec.b !== rec.a) deg.set(rec.b, deg.get(rec.b)! - 1); else deg.set(rec.a, deg.get(rec.a)! - 1); }
+        else alive.set(e.id, rec);
       }
       if (!changed) break;
     }
@@ -995,6 +1070,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: ts.lots, landmarks: ts.landmarks, districts: ts.districts }, demolish },
     lots: planned,
     target: ext.extension.length > 0 ? targetLots : 0,
+    areaM2: ext.areaM2,
   };
 }
 

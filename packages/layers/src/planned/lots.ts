@@ -35,6 +35,25 @@ function deepInside(p: Polygon, r: number): boolean {
   for (const ring of [p.outer, ...(p.holes ?? [])]) for (let i = 0; i < ring.length; i++) if (distPointSegment(c, ring[i]!, ring[(i + 1) % ring.length]!) < r) return false;
   return true;
 }
+/**
+ * A sufficient test for shrink(p, r) being non-empty (speed only; same answers): some point of a coarse
+ * grid lies inside p more than r + 1 m from every ring. The shrink band is a union of capsules inscribed
+ * in the true r-band, so a 1 m disc round that point (over MIN_AREA_M2) survives the difference.
+ */
+function hasDeepPoint(p: Polygon, r: number): boolean {
+  const b = bboxOf(p.outer), need = r + 1;
+  if (b.maxX - b.minX < 2 * need || b.maxY - b.minY < 2 * need) return false;
+  const rings = [p.outer, ...(p.holes ?? [])];
+  const N = 8;
+  for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) {
+    const q: Vec = [b.minX + ((b.maxX - b.minX) * i) / N, b.minY + ((b.maxY - b.minY) * j) / N];
+    if (!pointStrictlyInPolygon(q, p)) continue;
+    let ok = true;
+    for (const ring of rings) { for (let k = 0; k < ring.length && ok; k++) if (distPointSegment(q, ring[k]!, ring[(k + 1) % ring.length]!) <= need) ok = false; if (!ok) break; }
+    if (ok) return true;
+  }
+  return false;
+}
 const largest = (ps: readonly Polygon[]): Polygon | null => ps.reduce<Polygon | null>((best, p) => (best === null || polygonArea(p) > polygonArea(best) ? p : best), null);
 
 /** Street chunks in a grid: which street (if any) a block-boundary point is the carriageway edge of. */
@@ -283,7 +302,7 @@ class BlockBuilder {
     }
     const out = [...placed];
     for (const r of rest) {
-      if (polygonArea(r) < 150 || (!deepInside(r, 4) && shrink(r, 2.5).length === 0)) continue;
+      if (polygonArea(r) < 150 || (!deepInside(r, 4) && !hasDeepPoint(r, 2.5) && shrink(r, 2.5).length === 0)) continue;
       const y = this.yard(r, out.filter((l) => l.kind === "perimeter"));
       if (y === null) continue;
       let yp: Polygon | null = y.lot.poly;

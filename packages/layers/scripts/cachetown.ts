@@ -42,7 +42,12 @@ const cached: LayerStrategy = {
 };
 reg.strategies.set("organic.streets", cached);
 const t0 = performance.now();
-const say = (lvl: string) => (m: string, c?: object): void => console.log(((performance.now() - t0) / 1000).toFixed(1), lvl, m, JSON.stringify(c ?? {}).slice(0, 300));
-const r = generate({ preset, seed }, { registries: reg, logger: { debug() {}, info: process.env.BW_INFO ? say("I") : () => {}, warn: say("W"), error: say("E") } });
+const say = (lvl: string) => (m: string, c?: object): void => console.log(((performance.now() - t0) / 1000).toFixed(1), lvl, m, JSON.stringify(c ?? {}).slice(0, Number(process.env.BW_W ?? 300)));
+// BW_DEADLINE_S: stop cooperatively (so --cpu-prof still writes its profile on a long seed).
+const dl = Number(process.env.BW_DEADLINE_S ?? 0) * 1000;
+const signal = { get aborted() { return dl > 0 && performance.now() - t0 > dl; }, reason: "deadline", throwIfAborted() { if (this.aborted) throw new Error("deadline"); }, addEventListener() {}, removeEventListener() {} } as unknown as AbortSignal;
+let r: ReturnType<typeof generate>;
+try { r = generate({ preset, seed }, { registries: reg, signal, logger: { debug() {}, info: process.env.BW_INFO ? say("I") : () => {}, warn: say("W"), error: say("E") } }); } catch (e) { console.log("aborted", String(e)); process.exit(0); }
 const h = r.ok ? createHash("sha256").update(serialize(r.model)).digest("hex").slice(0, 16) : "refused " + JSON.stringify(r.refusals).slice(0, 200);
+if (process.env.BW_C) console.log(JSON.stringify((globalThis as any).__c));
 console.log(`${preset}\t${seed}\t${h}\t${r.ok ? r.violations.length : "-"}v\t${((performance.now() - t0) / 1000).toFixed(1)}s`);
