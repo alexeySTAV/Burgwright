@@ -607,6 +607,28 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const big = [...comps.entries()].sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))[0]![0];
     return [...comps.entries()].every(([r, c]) => r === big || c.frame);
   };
+  // Speed-up (same answers as connected() alone): while connected() holds, removing an edge whose ends stay
+  // joined by another path leaves every component as it was, so connected() still holds. A bidirectional
+  // search answers that locally; only a bridge needs the full count.
+  const adj = new Map<Id, string[]>();
+  for (const [k, { a, b }] of alive) { for (const n of [a, b]) { const l = adj.get(n); if (l === undefined) adj.set(n, [k]); else l.push(k); } }
+  const stillJoined = (a: Id, b: Id): boolean => {
+    if (a === b) return true;
+    const seen = [new Set<Id>([a]), new Set<Id>([b])], front: Id[][] = [[a], [b]];
+    for (;;) {
+      const s = front[0]!.length <= front[1]!.length ? 0 : 1;
+      if (front[s]!.length === 0) return false;
+      const next: Id[] = [];
+      for (const x of front[s]!) for (const k of adj.get(x) ?? []) {
+        const r = alive.get(k);
+        if (r === undefined) continue;
+        const y = r.a === x ? r.b : r.a;
+        if (seen[1 - s]!.has(y)) return true;
+        if (!seen[s]!.has(y)) { seen[s]!.add(y); next.push(y); }
+      }
+      front[s] = next;
+    }
+  };
   if (candidates.length > 0 && connected()) {
     for (let pass = 0; pass < 4; pass++) {
       let changed = false;
@@ -614,7 +636,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
         const rec = alive.get(e.id);
         if (rec === undefined) continue;
         alive.delete(e.id);
-        if (connected()) { dem("streetEdges", e.id, "planned-extension"); changed = true; } else alive.set(e.id, rec);
+        if (stillJoined(rec.a, rec.b) || connected()) { dem("streetEdges", e.id, "planned-extension"); changed = true; } else alive.set(e.id, rec);
       }
       if (!changed) break;
     }
