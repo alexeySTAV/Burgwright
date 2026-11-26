@@ -1377,7 +1377,7 @@ Do:
 - grid-port s17 (generates since M2 Step 20, 61108b1): 5 × INV-06 "lot planned.0.lk2…lk6 does not
   front its street edge planned.0.seet" (111 s per run; the orchestrator re-runs it after your commit).
 - Served-street removal per §6.5 after lots and landmarks; pruning stops at ≤ target + 2%.
-Done-check: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/m3a-sweep-open-town-1900.test.ts`
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/m3a-sweep-open-town-1900-*.test.ts`
   passes with zero violations including INV-P5; the orchestrator runs the other presets.
 Out of scope: shape of `E` (Step 19).
 
