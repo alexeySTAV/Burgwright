@@ -11,6 +11,7 @@ import { bboxOfPolygon, dist, distPolylineRing, isCCW, isSimplePolygon, pointInP
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
+import { inOrOn } from "../geom2/polyindex.ts";
 import { add, angleDiff, angleOf, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
@@ -234,7 +235,7 @@ function snapOutside(p: Polygon, others: readonly Polygon[]): Polygon | undefine
  * Returns undefined if the result is not a valid ring (the caller then skips the lot).
  */
 function snapInside(p: Polygon, c: Polygon): Polygon | undefined {
-  const inC = (v: Vec): boolean => pointInPolygon(v, c) || [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
+  const inC = (v: Vec): boolean => inOrOn(v, c);
   let moved = false;
   const outer = p.outer.map((v): Vec => {
     if (inC(v)) return v;

@@ -10,6 +10,8 @@ import pc from "polygon-clipping";
 import type { MultiPolygon as PcMulti, Ring as PcRing } from "polygon-clipping";
 import { bboxOfPolygon, isCCW, isSimplePolygon, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
+import { polyIndex } from "./polyindex.ts";
+import type { PolyIndex } from "./polyindex.ts";
 
 /** Pieces and holes smaller than this are dropped (M2 FR-04). */
 export const MIN_AREA_M2 = 1;
@@ -370,6 +372,8 @@ function trimOutside(subject: Polygon, cv: readonly Vec[]): Polygon {
 
 /** p lies inside c (touching allowed): every vertex inside or on c, no edge properly crossing c. */
 export function contained(p: Polygon, c: Polygon): boolean {
+  const ix = polyIndex(c);
+  if (ix !== null) return containedIndexed(p, c, ix);
   const cb = bboxOfPolygon(c)!;
   const onB = (v: Vec): boolean => [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
   for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(pointInPolygon(v, c) || onB(v))) return false;
@@ -385,4 +389,17 @@ export function contained(p: Polygon, c: Polygon): boolean {
     for (const [x, y] of near) if (segmentsCrossProperly(a, b, x, y)) return false;
   }
   return true;
+}
+
+/** contained() through a PolyIndex of c: same tests, only on the edges near p. */
+function containedIndexed(p: Polygon, c: Polygon, ix: PolyIndex): boolean {
+  const cb = bboxOfPolygon(c)!;
+  for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(ix.inPolygon(v) || ix.onBoundary(v))) return false;
+  const pb = bboxOfPolygon(p)!;
+  const ring = p.outer;
+  return !ix.someEdgeNear(pb.minX, pb.minY, pb.maxX, pb.maxY, (x, y) => {
+    if (Math.max(x[0], y[0]) < pb.minX || Math.min(x[0], y[0]) > pb.maxX || Math.max(x[1], y[1]) < pb.minY || Math.min(x[1], y[1]) > pb.maxY) return false;
+    for (let i = 0; i < ring.length; i++) if (segmentsCrossProperly(ring[i]!, ring[(i + 1) % ring.length]!, x, y)) return true;
+    return false;
+  });
 }

@@ -9,7 +9,7 @@ import { polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { difference, totalArea, union } from "../geom2/boolean.ts";
 import { capsules, grow, shrink } from "../geom2/buffer.ts";
-import { slopeAt } from "../water/terrain.ts";
+import { gridOf, sampleHeights } from "../water/terrain.ts";
 import {
   AREA_AVENUE_WEIGHT, AREA_CELL_M, AREA_CLOSE_M, AREA_FRAME_MARGIN_M, AREA_MAX_ATTEMPTS, AREA_MIN_COMPONENT_M2, AREA_SLOPE_COST_M, AREA_SLOPE_MAX,
   AREA_TOLERANCE, AREA_WATER_CLEARANCE_M, LANDMARK_HOLE_M, OLD_AREA_EXCLUDED_USES, OLD_AREA_GROW_M, OLD_AREA_SHRINK_M, PROVISIONAL_RING_OFFSET_M,
@@ -300,6 +300,14 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   const allowed = new Uint8Array(N);
   const slope = new Float64Array(N);
   const mi = Math.ceil(AREA_FRAME_MARGIN_M / cell);
+  // slopeAt with the heights copied out of the read-only view once (same arithmetic, bit for bit).
+  const t = m.terrain, tg = t === null ? null : gridOf(t), th = t === null ? null : Float64Array.from(t.heights);
+  const slopeAt = (_t: unknown, p: readonly [number, number]): number => {
+    const c = tg!.cellM;
+    const gx = (sampleHeights(tg!, th!, [p[0] + c / 2, p[1]]) - sampleHeights(tg!, th!, [p[0] - c / 2, p[1]])) / c;
+    const gy = (sampleHeights(tg!, th!, [p[0], p[1] + c / 2]) - sampleHeights(tg!, th!, [p[0], p[1] - c / 2])) / c;
+    return Math.sqrt(gx * gx + gy * gy);
+  };
   for (let j = mi; j < g.rows - mi; j++) for (let i = mi; i < g.cols - mi; i++) {
     const x = j * g.cols + i;
     if (blocked[x] === 1) continue;

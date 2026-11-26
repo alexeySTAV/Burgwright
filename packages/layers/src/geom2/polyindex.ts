@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Bucketed point/segment queries against one large polygon (M3a Step 14, speed only). Every answer is
+// bit-identical to the core predicates it replaces (pointInPolygon, pointOnRingBoundary, the edge scan
+// of `contained`): the buckets only skip edges that cannot change the answer; the per-edge arithmetic
+// is the core one. Indexes are cached per polygon object (polygons are never mutated in place).
+import { EPS, pointInPolygon, pointOnRingBoundary, pointOnSegment } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+
+/** Below this many vertices the plain scans are as fast. */
+const MIN_VERTICES = 48;
+
+interface RingBands { ring: readonly Vec[]; y0: number; h: number; bands: Int32Array[] }
+
+export class PolyIndex {
+  private readonly rings: (readonly Vec[])[];
+  private readonly bands: RingBands[];
+  private readonly ox: number;
+  private readonly oy: number;
+  private readonly cs: number;
+  private readonly gx: number;
+  private readonly gy: number;
+  /** Per cell: flat list of (ring, edge start index) pairs whose EPS-grown bbox meets the cell. */
+  private readonly cells: Int32Array[];
+  private stamp = 0;
+  private readonly seen: Int32Array[];
+
+  constructor(p: Polygon) {
+    this.rings = [p.outer, ...(p.holes ?? [])];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+    for (const r of this.rings) for (const v of r) { n++; if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0]; if (v[1] < minY) minY = v[1]; if (v[1] > maxY) maxY = v[1]; }
+    this.bands = this.rings.map((r) => {
+      const m = r.length;
+      let y0 = Infinity, y1 = -Infinity;
+      for (const v of r) { if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; }
+      const nb = Math.max(1, Math.min(4096, m >> 1));
+      const h = (y1 - y0) / nb || 1;
+      const lists: number[][] = Array.from({ length: nb }, () => []);
+      for (let i = 0; i < m; i++) {
+        const a = r[i]!, b = r[i === 0 ? m - 1 : i - 1]!;
+        const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]);
+        const b0 = Math.max(0, Math.floor((lo - y0) / h)), b1 = Math.min(nb - 1, Math.floor((hi - y0) / h));
+        for (let k = b0; k <= b1; k++) lists[k]!.push(i);
+      }
+      return { ring: r, y0, h, bands: lists.map((l) => Int32Array.from(l)) };
+    });
+    const side = Math.max(maxX - minX, maxY - minY, 1);
+    const per = Math.max(1, Math.ceil(Math.sqrt(n)));
+    this.cs = side / per;
+    this.ox = minX - 2 * EPS;
+    this.oy = minY - 2 * EPS;
+    this.gx = Math.floor((maxX + 2 * EPS - this.ox) / this.cs) + 1;
+    this.gy = Math.floor((maxY + 2 * EPS - this.oy) / this.cs) + 1;
+    const lists: number[][] = Array.from({ length: this.gx * this.gy }, () => []);
+    this.rings.forEach((r, ri) => {
+      const m = r.length;
+      for (let i = 0; i < m; i++) {
+        const a = r[i]!, b = r[(i + 1) % m]!;
+        const [c0, r0] = this.cellOf(Math.min(a[0], b[0]) - EPS, Math.min(a[1], b[1]) - EPS);
+        const [c1, r1] = this.cellOf(Math.max(a[0], b[0]) + EPS, Math.max(a[1], b[1]) + EPS);
+        for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) lists[y * this.gx + x]!.push(ri, i);
+      }
+    });
+    this.cells = lists.map((l) => Int32Array.from(l));
+    this.seen = this.rings.map((r) => new Int32Array(r.length));
+  }
+
+  private cellOf(x: number, y: number): [number, number] {
+    return [Math.min(this.gx - 1, Math.max(0, Math.floor((x - this.ox) / this.cs))), Math.min(this.gy - 1, Math.max(0, Math.floor((y - this.oy) / this.cs)))];
+  }
+
+  /** core pointInRing, scanning only the edges of p's y band (the parity is order-independent). */
+  private inRing(p: Vec, rb: RingBands): boolean {
+    // Clamped like the build, so a point a rounding step below the top still finds its band.
+    const k = Math.min(rb.bands.length - 1, Math.floor((p[1] - rb.y0) / rb.h));
+    if (!(k >= 0)) return false;
+    const r = rb.ring, n = r.length;
+    let inside = false;
+    for (const i of rb.bands[k]!) {
+      const a = r[i]!;
+      const b = r[i === 0 ? n - 1 : i - 1]!;
+      if (a[1] > p[1] !== b[1] > p[1]) {
+        const x = a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1]);
+        if (p[0] < x) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  /** = pointInPolygon(p, poly). */
+  inPolygon(p: Vec): boolean {
+    if (!this.inRing(p, this.bands[0]!)) return false;
+    for (let h = 1; h < this.bands.length; h++) if (this.inRing(p, this.bands[h]!)) return false;
+    return true;
+  }
+
+  /** = some ring of poly has p on its boundary (pointOnRingBoundary). */
+  onBoundary(p: Vec): boolean {
+    const x = Math.floor((p[0] - this.ox) / this.cs), y = Math.floor((p[1] - this.oy) / this.cs);
+    if (x < 0 || y < 0 || x >= this.gx || y >= this.gy) return false;
+    const c = this.cells[y * this.gx + x]!;
+    for (let k = 0; k < c.length; k += 2) {
+      const r = this.rings[c[k]!]!, i = c[k + 1]!;
+      if (pointOnSegment(p, r[i]!, r[(i + 1) % r.length]!)) return true;
+    }
+    return false;
+  }
+
+  /** Calls f on every edge [a, b] whose bbox may meet the rect (a superset; each edge once). Stops when f returns true. */
+  someEdgeNear(minX: number, minY: number, maxX: number, maxY: number, f: (a: Vec, b: Vec) => boolean): boolean {
+    const [c0, r0] = this.cellOf(minX, minY);
+    const [c1, r1] = this.cellOf(maxX, maxY);
+    const st = ++this.stamp;
+    for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
+      const c = this.cells[y * this.gx + x]!;
+      for (let k = 0; k < c.length; k += 2) {
+        const ri = c[k]!, i = c[k + 1]!;
+        const s = this.seen[ri]!;
+        if (s[i] === st) continue;
+        s[i] = st;
+        const r = this.rings[ri]!;
+        if (f(r[i]!, r[(i + 1) % r.length]!)) return true;
+      }
+    }
+    return false;
+  }
+}
+
+const cache = new WeakMap<Polygon, { outer: readonly Vec[]; n: number; holes: readonly (readonly Vec[])[] | undefined; idx: PolyIndex }>();
+
+/** The cached index of a polygon with at least MIN_VERTICES vertices, else null (use the plain scans). */
+export function polyIndex(p: Polygon): PolyIndex | null {
+  const c = cache.get(p);
+  if (c !== undefined && c.outer === p.outer && c.n === p.outer.length && c.holes === p.holes) return c.idx;
+  let n = p.outer.length;
+  for (const h of p.holes ?? []) n += h.length;
+  if (n < MIN_VERTICES) return null;
+  const idx = new PolyIndex(p);
+  cache.set(p, { outer: p.outer, n: p.outer.length, holes: p.holes, idx });
+  return idx;
+}
+
+/** pointInPolygon(v, c) || v on a ring of c — through the index when c is large. */
+export function inOrOn(v: Vec, c: Polygon): boolean {
+  const ix = polyIndex(c);
+  if (ix === null) return pointInPolygon(v, c) || [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
+  return ix.inPolygon(v) || ix.onBoundary(v);
+}
