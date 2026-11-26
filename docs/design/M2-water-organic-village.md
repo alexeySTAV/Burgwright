@@ -1510,7 +1510,7 @@ shape metrics and timings to Alexey. M2 is set to `done` only after he accepts.
 **Step 20 — Finer market search when the first finds none.**  model: sonnet · parallel-ok: yes (with M3a Step 16) · depends: — [Amendment 11]
 Goal: a port town on a coast whose 150 m band falls between the first-pass grid points still gets a market.
 Read: §6.5.1 step 2
-Files: packages/layers/src/strategies/organic-streets.ts, packages/layers/test/organic-streets.test.ts
+Files: packages/layers/src/strategies/organic-streets.ts, packages/layers/test/markets.test.ts
 Do: in `chooseMarket`, if the first pass finds nothing, search the same extent with a step ≤ 50 m
   (same filters and score); the first pass is untouched. Add a unit test with a site whose only dry
   band is narrower than the first-pass step. `npm run detlint`.
