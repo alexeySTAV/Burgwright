@@ -8,9 +8,9 @@
 // polygon-clipping on the rounded coordinates (a few rounds), else dropped.
 import pc from "polygon-clipping";
 import type { MultiPolygon as PcMulti, Ring as PcRing } from "polygon-clipping";
-import { bboxOfPolygon, isCCW, isSimplePolygon, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
+import { bboxOfPolygon, isCCW, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { polyIndex } from "./polyindex.ts";
+import { isSimplePolygonFast, polyIndex } from "./polyindex.ts";
 import type { PolyIndex } from "./polyindex.ts";
 
 /** Pieces and holes smaller than this are dropped (M2 FR-04). */
@@ -98,7 +98,7 @@ function fromPcOnce(mp: PcMulti): { good: Polygon[]; bad: PcMulti } {
     }
     const p: Polygon = holes.length > 0 ? { outer, holes } : { outer };
     if (polygonArea(p) < MIN_AREA_M2) continue;
-    if (isSimplePolygon(p)) good.push(p);
+    if (isSimplePolygonFast(p)) good.push(p);
     else bad.push([outer, ...holes] as PcRing[]);
   }
   return { good, bad };

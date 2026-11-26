@@ -14,7 +14,7 @@ for (const [k, v] of defaultRegistries.operations) reg.operations.set(k, v);
 registerLayers(reg);
 const [preset, ...seeds] = process.argv.slice(2);
 for (const seed of seeds) {
-  const t0 = performance.now();
+  const t0 = performance.now(), c0 = process.cpuUsage().user;
   // BW_DEADLINE_S: stop cooperatively (so --cpu-prof still writes its profile on a long seed).
   const dl = Number(process.env.BW_DEADLINE_S ?? 0) * 1000;
   const signal = { get aborted() { return dl > 0 && performance.now() - t0 > dl; }, reason: "deadline", throwIfAborted() { if (this.aborted) throw new Error("deadline"); }, addEventListener() {}, removeEventListener() {} } as unknown as AbortSignal;
@@ -23,5 +23,5 @@ for (const seed of seeds) {
   const s = ((performance.now() - t0) / 1000).toFixed(1);
   const h = r.ok ? createHash("sha256").update(serialize(r.model)).digest("hex").slice(0, 16) : "refused";
   if (process.env.BW_C) console.log(JSON.stringify((globalThis as any).__c));
-  console.log(`${preset}\t${seed}\t${h}\t${r.ok ? r.violations.length : "-"}v\t${s}s`);
+  console.log(`${preset}\t${seed}\t${h}\t${r.ok ? r.violations.length : "-"}v\t${s}s	cpu ${((process.cpuUsage().user - c0) / 1e6).toFixed(1)}s`);
 }

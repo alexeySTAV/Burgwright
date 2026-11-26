@@ -5,7 +5,7 @@
 // bit-identical to the core predicates it replaces (pointInPolygon, pointOnRingBoundary, the edge scan
 // of `contained`): the buckets only skip edges that cannot change the answer; the per-edge arithmetic
 // is the core one. Indexes are cached per polygon object (polygons are never mutated in place).
-import { EPS, pointInPolygon, pointOnRingBoundary, pointOnSegment, segmentsCrossProperly } from "@burgwright/core/geom";
+import { EPS, isSimpleRing, pointInPolygon, pointInRing, pointOnRingBoundary, pointOnSegment, segmentsCrossProperly, segmentsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 
 /** Below this many vertices the plain scans are as fast. */
@@ -181,6 +181,60 @@ export function withinClosure(p: Polygon, c: Polygon): boolean {
       if (ts[k]! - ts[k - 1]! <= 0) continue;
       const t = (ts[k - 1]! + ts[k]!) / 2;
       if (!inC([a[0] + dx * t, a[1] + dy * t])) return false;
+    }
+  }
+  return true;
+}
+
+/** Edges [i, i+1] of r whose bbox comes within 2·EPS of the rect. */
+function edgesNear(r: readonly Vec[], minX: number, minY: number, maxX: number, maxY: number): number[] {
+  const out: number[] = [], n = r.length, m = 2 * EPS;
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!, b = r[(i + 1) % n]!;
+    if (Math.max(a[0], b[0]) < minX - m || Math.min(a[0], b[0]) > maxX + m || Math.max(a[1], b[1]) < minY - m || Math.min(a[1], b[1]) > maxY + m) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+const ringBox = (r: readonly Vec[]): [number, number, number, number] => {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const v of r) { if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0]; if (v[1] < minY) minY = v[1]; if (v[1] > maxY) maxY = v[1]; }
+  return [minX, minY, maxX, maxY];
+};
+
+/** core ringsTouch, skipping edge pairs whose bboxes are more than 2·EPS apart (they cannot touch). */
+function ringsTouchFast(r1: readonly Vec[], r2: readonly Vec[]): boolean {
+  const b1 = ringBox(r1), b2 = ringBox(r2);
+  const e1 = edgesNear(r1, b2[0], b2[1], b2[2], b2[3]);
+  if (e1.length === 0) return false;
+  const e2 = edgesNear(r2, b1[0], b1[1], b1[2], b1[3]);
+  const n1 = r1.length, n2 = r2.length, m = 2 * EPS;
+  for (const i of e1) {
+    const a = r1[i]!, b = r1[(i + 1) % n1]!;
+    const lx = Math.min(a[0], b[0]) - m, hx = Math.max(a[0], b[0]) + m, ly = Math.min(a[1], b[1]) - m, hy = Math.max(a[1], b[1]) + m;
+    for (const j of e2) {
+      const c = r2[j]!, d = r2[(j + 1) % n2]!;
+      if (Math.max(c[0], d[0]) < lx || Math.min(c[0], d[0]) > hx || Math.max(c[1], d[1]) < ly || Math.min(c[1], d[1]) > hy) continue;
+      if (segmentsIntersect(a, b, c, d)) return true;
+    }
+  }
+  return false;
+}
+
+/** = core isSimplePolygon (same tests, same answers), with the ring-against-ring scans bbox-filtered. */
+export function isSimplePolygonFast(p: Polygon): boolean {
+  const holes = p.holes ?? [];
+  if (holes.length === 0) return isSimpleRing(p.outer);
+  if (!isSimpleRing(p.outer)) return false;
+  for (let i = 0; i < holes.length; i++) {
+    const h = holes[i]!;
+    if (!isSimpleRing(h)) return false;
+    if (ringsTouchFast(p.outer, h)) return false;
+    if (!pointInRing(h[0]!, p.outer)) return false;
+    for (let j = i + 1; j < holes.length; j++) {
+      const k = holes[j]!;
+      if (ringsTouchFast(h, k) || pointInRing(k[0]!, h) || pointInRing(h[0]!, k)) return false;
     }
   }
   return true;
