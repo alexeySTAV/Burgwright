@@ -240,3 +240,13 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - outside the card's file list: lots.ts fillBlocks new optional `exclude` input (cuts each region piece by kept blocks/copies +0.3 m once more; fixes chord overlaps of the previous attempt on s2). DECISIONS entry.
 - s5 at that point: 5 blocks infilled (32 ha block area), lotsActual 5232 vs target 5130 (+2%).
 - cmd: cd packages/layers && node scripts/hcheck19a.ts haussmann-city 5 (driver copies in scratchpad drv/, not committed; cache via BW_TOWN_ONLY=1 first).
+
+## Step 19d — Infill copies keep INV-L2; infill cost — done (orchestrator full runs pending) — 36df1b7
+- done-check (own runs, cached town, solo): detlint + typecheck clean; haussmann s2 0v 121.9 s (was 32v), s5 0v 102.8 s (was 2v), open-town-1900 s0 0v, baroque-residenz s0 0v, ring-city s0 0v 26.5 s (cached town; see note).
+- cause INV-L2 s2: copy blocks = union(old block − E, copies) re-quantized to 0.1 m shaved 0.5–2 m² slivers off copies (b9/ba are copy blocks, all 30 lots copies from town.0.b2). s5: copy block b4 overlapped fillBlocks blocks b4i/b4j by 1–2 m². Fix: copy blocks built after fillBlocks, minus overlapping planned blocks + 0.15 m, sticking-out copies re-added + 0.12 m. DECISIONS entry.
+- cause slowdown: not the `exclude` cut (0.4 s); area.ts grow(lots, 8 m) on the now-eligible landmark blocks (34 s on s2: 1 317 lots in one grow). Now per-lot capsules (0.5 m tol) + pairwise union: 4 s. Copy blocks 8.7 → 4.2 s (pairwise union, containment-first assignment, E clipped to the block's box).
+- area.ts: infill pieces added to E subtract nearby E grown 0.25 m (E pieces overlapped by up to 0.6 m², giving overlapping planned blocks on ring-city s0).
+- s5 infilled area 278 156 → 320 649 m² (coarser 8 m buffer lets more interior qualify); s2 176 452 m², same 4 blocks.
+- notes: geom2 intersectConvex fast path ignores a hole that crosses or contains the box with no hole vertex inside it (wrong result); not fixed (out of my files), avoided here. Other callers may be affected.
+- notes: the cached ring-city s0 town (/tmp/bw-town-cache/ring-city-0.json, written by my first run) has 5 209 lots / 669 blocks, the v19c dump's town 5 270 / 536: the orchestrator's full ring-city run is the real check.
+- not run: 20-seed sweeps (area.ts/strategy.ts shared by all planned presets).
