@@ -151,12 +151,24 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
   const u = o.site.dir, v: Vec = [-u[1], u[0]];
   const roadD = (p: Vec): number => { let d = Infinity; for (const r of o.roads) d = Math.min(d, closestOnPolyline(p, r as Vec[]).d); return d; };
   const at = (t: number, lat: number): Vec => [o.site.at[0] + u[0] * t + v[0] * lat, o.site.at[1] + u[1] * t + v[1] * lat];
-  for (let t = Math.floor((o.extent - PALACE_D_M - FORECOURT_M - 20) / 20) * 20; t >= 300; t -= 20) {
-    for (const lat of [PALACE_W_M * 0.75, -PALACE_W_M * 0.75, PALACE_W_M, -PALACE_W_M, PALACE_W_M * 1.3, -PALACE_W_M * 1.3]) {
+  // Scaled to E: the full palace first, then the smallest allowed (1.5 ha), with shorter rays and a nearer site.
+  const levels = [
+    { pw: PALACE_W_M, pd: PALACE_D_M, rayMin: RAY_MIN_M, tMin: 300 },
+    { pw: 160, pd: 104, rayMin: 70, tMin: 200 },
+    { pw: 160, pd: 104, rayMin: 45, tMin: 100 },
+  ];
+  for (const lv of levels) {
+    const f = tryFan(lv.pw, lv.pd, lv.rayMin, lv.tMin);
+    if (f !== null) return f;
+  }
+  return null;
+  function tryFan(pw: number, pd: number, rayMin: number, tMin: number): Fan | null {
+  for (let t = Math.floor((o.extent - pd - FORECOURT_M - 20) / 20) * 20; t >= tMin; t -= 20) {
+    for (const lat of [pw * 0.75, -pw * 0.75, pw, -pw, pw * 1.3, -pw * 1.3]) {
       const apex = at(t, lat);
-      const c: Vec = [apex[0] + u[0] * (FORECOURT_M + PALACE_D_M / 2), apex[1] + u[1] * (FORECOURT_M + PALACE_D_M / 2)];
+      const c: Vec = [apex[0] + u[0] * (FORECOURT_M + pd / 2), apex[1] + u[1] * (FORECOURT_M + pd / 2)];
       const corner = (a: number, b: number): Vec => [c[0] + u[0] * a + v[0] * b, c[1] + u[1] * a + v[1] * b];
-      const hw = PALACE_W_M / 2, hd = PALACE_D_M / 2, g = 8;
+      const hw = pw / 2, hd = pd / 2, g = 8;
       const probes: Vec[] = [];
       for (const a of [-hd - g, 0, hd + g]) for (const b of [-hw - g, 0, hw + g]) probes.push(corner(a, b));
       probes.push(apex);
@@ -174,7 +186,7 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
             if (!o.inE(p) || !o.inE([p[0] - r[1] * 14, p[1] + r[0] * 14]) || !o.inE([p[0] + r[1] * 14, p[1] - r[0] * 14]) || roadD(p) < ROAD_CLEAR_M) break;
             len = l;
           }
-          if (len < RAY_MIN_M) break;
+          if (len < rayMin) break;
           rays.push([apex, [apex[0] + r[0] * len, apex[1] + r[1] * len]]);
         }
         if (rays.length !== n) continue;
@@ -183,4 +195,5 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
     }
   }
   return null;
+  }
 }
