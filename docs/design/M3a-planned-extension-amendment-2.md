@@ -39,6 +39,10 @@ Cause: M2 builds 21–92 ha core blocks whose lots line only their edges. The em
 
 NEW **Step 19b** (opus), after Step 19a. CP-M3a2 then follows.
 
+## 4b. Follow-up (Step 19b hand-back)
+
+B1 is widened: blocks that hold a landmark lot are also eligible. Most empty interiors on haussmann-city s5 sit in such blocks. The landmark lot stays live in its lower layer and keeps its (now demolished) block reference; INV-01 checks only that the reference exists, and INV-L2 measures the lot against the block polygon. NEW card **Step 19c**.
+
 ## 5. Open questions (CP-M3a2)
 
 - B3: should the polygon boolean stop dropping pieces silently by default (with a warning)? This changes M2 outputs, so it needs Alexey and a hash re-baseline.

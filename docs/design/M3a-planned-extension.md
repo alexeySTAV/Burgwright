@@ -676,12 +676,13 @@ Domain: procedural geometry library (plugin layer).
    they are approach routes (re-emitted per §6.3). Landmark lots plus 5 m are holes in `E`.
    **Infill.** A non-demolished lower block (any lower layer) whose *interior* (the block minus its
    lots grown by 8 m, minus landmark lots + 5 m) contains a dry, gentle (≤ 10%) piece ≥ 2 ha inside
-   the ring line or touching `E`, and which holds no landmark lot, is demolished (reason
-   `planned-infill`). Each of its non-demolished lots is demolished and re-emitted in the planned
-   layer with the same polygon, use and tags plus `from=<old id>` (re-emitted lots count toward
-   neither the planned target nor the planned density). The interior pieces ≥ 2 ha join `E`, and the
-   block's area takes part in the planned blocks of §6.5 like any other part of `E`. A block holding
-   a landmark lot is kept (logged INFO). [Amendment 2]
+   the ring line or touching `E` is demolished (reason `planned-infill`). Each of its non-demolished
+   non-landmark lots is demolished and re-emitted in the planned layer with the same polygon, use and
+   tags plus `from=<old id>` (re-emitted lots count toward neither the planned target nor the planned
+   density). A landmark lot in it is never demolished: it stays live in its lower layer, still
+   referencing the demolished block (INV-L2 measures it against that block's polygon), and it plus
+   5 m stays a hole in `E`. The interior pieces ≥ 2 ha join `E`, and the block's area takes part in
+   the planned blocks of §6.5 like any other part of `E`. [Amendment 2]
 
 ### 6.3 Ring boulevard and avenues
 - **Walled town** (a lower wall tagged `role=town`), ring style: demolish that wall and its gates
@@ -1502,6 +1503,20 @@ Do:
 Done-check: `npm run detlint` clean; the orchestrator regenerates haussmann-city s2 and s5: zero
   violations, planned residential lots within ±10% of target, no WARN of §6.5, the s5 voids built.
 Out of scope: the polygon boolean's default piece handling (CP-M3a2 question).
+
+**Step 19c — Infill also of blocks that hold a landmark.**  model: sonnet · parallel-ok: no · depends: Step 19b
+Goal: §6.2 step 4 Infill no longer excludes blocks that hold a landmark lot.
+Read: §6.2, §7.4
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts
+Do:
+- Drop the landmark exclusion of Step 19b. The landmark lot is not demolished or re-emitted; it keeps
+  its lower block reference; planned blocks and copies keep clear of it (it plus 5 m is a hole in `E`).
+- Use the cached-town driver (scratchpad `dbg/drive.ts`, `dbg/hcheck19a.ts`) on haussmann-city s5
+  (kept-for-landmark interiors at 619ef03: town.0.b1 3.0 ha, b1x 1.8, b3 2.6, b4 6.4, b5 4.8) and s2.
+  Run open-town-1900 s0 and baroque-residenz s0 (they gain infill: b1 12.9 ha / b1 8.8 ha).
+Done-check: `npm run detlint` clean; zero violations on all four runs; the orchestrator regenerates
+  haussmann-city s5: the interiors above are built, planned lots within ±10% of target.
+Out of scope: the polygon boolean's default piece handling.
 
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
