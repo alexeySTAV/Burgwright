@@ -98,8 +98,12 @@ export const AREA_SLOPE_COST_M = 200;
 export const AREA_WATER_CLEARANCE_M = 3;
 /** Frame margin E never enters, m. */
 export const AREA_FRAME_MARGIN_M = 100;
-/** Weight of the distance to the nearest approach avenue in the growth score. */
-export const AREA_AVENUE_WEIGHT = 0.5;
+/** Avenue pull in the growth score (§6.2 step 3): the ring distance of a cell far from every approach
+ *  avenue counts (1 + this) times; on ring-style presets the deepest sector is then about that many
+ *  times the shallowest. [VERIFY at CP-M3a2] */
+export const AREA_AVENUE_WEIGHT = 2;
+/** Distance from an approach avenue at which the avenue pull is spent, m (wedge half-width). */
+export const AREA_AVENUE_REACH_M = 600;
 /** Smoothing closing radius, m (one closing of 40 m: dilate then erode by this). */
 export const AREA_CLOSE_M = 40;
 /** Components of E below this area are dropped, m². */

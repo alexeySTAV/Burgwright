@@ -10,6 +10,7 @@ import pc from "polygon-clipping";
 import type { MultiPolygon as PcMulti, Ring as PcRing } from "polygon-clipping";
 import { bboxOfPolygon, isCCW, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
+import { shrink } from "./buffer.ts";
 import { isSimplePolygonFast, polyIndex } from "./polyindex.ts";
 import type { PolyIndex } from "./polyindex.ts";
 
@@ -105,7 +106,7 @@ function fromPcOnce(mp: PcMulti): { good: Polygon[]; bad: PcMulti } {
 }
 
 /** Converts a polygon-clipping result into clean, valid, quantized core Polygons. */
-export function fromPc(mp: PcMulti): Polygon[] {
+export function fromPc(mp: PcMulti, pullTouchingHoles = false): Polygon[] {
   let { good, bad } = fromPcOnce(mp);
   for (let round = 0; round < 3 && bad.length > 0; round++) {
     // Re-resolve self-touching rings created by rounding.
@@ -117,10 +118,61 @@ export function fromPc(mp: PcMulti): Polygon[] {
     // Last resort: a hole-free piece whose outer ring is simple is kept; a piece with holes is dropped
     // (keeping its outer ring alone would cover what the holes excluded).
     const outer = cleanRing(b[0]!);
-    if (b.length === 1 && outer.length >= 3 && isSimpleRing(outer) && Math.abs(ringSignedArea(outer)) >= MIN_AREA_M2) good.push({ outer: isCCW(outer) ? outer : outer.reverse() });
+    if (b.length === 1 && outer.length >= 3 && isSimpleRing(outer) && Math.abs(ringSignedArea(outer)) >= MIN_AREA_M2) { good.push({ outer: isCCW(outer) ? outer : outer.reverse() }); continue; }
+    const pulled = pullTouchingHoles && b.length > 1 ? pullHoles(b) : null;
+    if (pulled !== null) good.push(pulled);
     else booleanStats.dropped++;
   }
   return sortPolys(good);
+}
+
+/** Hole pull-in of pullHoles(), m: two quanta, so rings that touched after rounding stay apart once re-quantized. */
+const HOLE_PULL_M = 0.2;
+
+/**
+ * A piece whose outer ring and holes are each simple but touch one another (a 0.1 m rounding makes a
+ * hole meet the outer ring or another hole at a point): every hole is pulled into itself by
+ * HOLE_PULL_M (vertex offset along the miter, at most 3 × that), so the piece stays, 0.2 m larger
+ * round its holes (a hole the pull folds is eroded by shrink() instead). Holes under MIN_AREA_M2 are
+ * left out. Null if the outer ring is not simple, a hole is lost, or the pulled piece is still not valid.
+ */
+function pullHoles(b: PcRing[]): Polygon | null {
+  let outer = cleanRing(b[0]!);
+  if (outer.length < 3 || !isSimpleRing(outer)) return null;
+  if (!isCCW(outer)) outer = outer.reverse();
+  const holes: Vec[][] = [];
+  for (const h0 of b.slice(1)) {
+    let h = cleanRing(h0);
+    if (h.length < 3 || Math.abs(ringSignedArea(h)) < MIN_AREA_M2) continue;
+    if (isCCW(h)) h = h.reverse();
+    // A clockwise ring's interior lies right of each edge: right normal of (dx, dy) is (dy, −dx).
+    const n = h.length;
+    const nrm = (a: Vec, c: Vec): [number, number] => { const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); return l > 0 ? [dy / l, -dx / l] : [0, 0]; };
+    const out: Vec[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = h[(i + n - 1) % n]!, v = h[i]!, c = h[(i + 1) % n]!;
+      const n1 = nrm(a, v), n2 = nrm(v, c);
+      const den = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+      let mx = den > 1e-9 ? ((n1[0] + n2[0]) / den) * HOLE_PULL_M : 0, my = den > 1e-9 ? ((n1[1] + n2[1]) / den) * HOLE_PULL_M : 0;
+      const ml = Math.sqrt(mx * mx + my * my);
+      if (ml > 3 * HOLE_PULL_M) { mx *= (3 * HOLE_PULL_M) / ml; my *= (3 * HOLE_PULL_M) / ml; }
+      out.push([v[0] + mx, v[1] + my]);
+    }
+    const hr = cleanRing(out);
+    if (hr.length >= 3 && isSimpleRing(hr) && !isCCW(hr) && Math.abs(ringSignedArea(hr)) >= MIN_AREA_M2) { holes.push(hr); continue; }
+    // The miter pull folded the hole (a part thinner than 0.4 m, or a hole touching itself): erode it as a
+    // polygon instead. A hole that vanishes is kept out only if it was that thin all along (area at most
+    // perimeter × HOLE_PULL_M); otherwise the piece fails, since leaving the hole out would cover what it excluded.
+    const parts = shrink({ outer: [...h].reverse() }, HOLE_PULL_M).filter((sp) => polygonArea(sp) >= MIN_AREA_M2);
+    if (parts.length === 0) {
+      let per = 0;
+      for (let i = 0; i < n; i++) { const a = h[i]!, c = h[(i + 1) % n]!; per += Math.sqrt((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2); }
+      if (Math.abs(ringSignedArea(h)) > per * HOLE_PULL_M) return null;
+    }
+    for (const sp of parts) holes.push([...sp.outer].reverse());
+  }
+  const p: Polygon = holes.length > 0 ? { outer, holes } : { outer };
+  return polygonArea(p) >= MIN_AREA_M2 && isSimplePolygonFast(p) ? p : null;
 }
 
 /** Deterministic order: by min x, then min y of the outer ring, then area. */
@@ -271,6 +323,19 @@ export function intersection(a: Geom, ...bs: Geom[]): Polygon[] {
   const pb = bs.map(toPc);
   if (pa.length === 0 || pb.some((m) => m.length === 0)) return [];
   return fromPc(robust((ms) => pc.intersection(ms[0]!, ...ms.slice(1)), [pa, ...pb], "intersection"));
+}
+
+/**
+ * difference(), except that a result piece whose rings only touch one another is kept with its holes
+ * pulled in by 0.2 m (pullHoles) instead of being dropped. Used where losing a piece loses a whole
+ * district (M3a's extension area: a 2 km² piece with 30 holes vanished on haussmann-city s2).
+ */
+export function differenceKeepingHoles(a: Geom, ...bs: Geom[]): Polygon[] {
+  const pa = toPc(a);
+  if (pa.length === 0) return [];
+  const pb = bs.map(toPc).filter((m) => m.length > 0);
+  if (pb.length === 0) return fromPc(robust((ms) => pc.union(ms[0]!), [pa]), true);
+  return fromPc(robust((ms) => pc.difference(ms[0]!, ...ms.slice(1)), [pa, ...pb], "difference"), true);
 }
 
 export function difference(a: Geom, ...bs: Geom[]): Polygon[] {

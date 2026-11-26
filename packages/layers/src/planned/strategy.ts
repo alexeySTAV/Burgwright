@@ -11,7 +11,7 @@ import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { polyIndex } from "../geom2/polyindex.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
-import { difference, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
+import { difference, differenceKeepingHoles, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
 import { growExtension, oldBuiltArea, provisionalRing } from "./area.ts";
 import type { RingLine } from "./area.ts";
@@ -205,7 +205,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     demolish.push({ kind, id, reason });
   };
 
-  inv.old ??= oldBuiltArea(m);
+  inv.old ??= oldBuiltArea(m, (msg, d) => ctx.log.warn(msg, d));
   const old = structuredClone(inv.old);
   if (old.length === 0) return { refuse: { message: "planned.extension: the lower layers have no built area to extend" } };
   ctx.signal?.throwIfAborted();
@@ -866,7 +866,8 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   let regionM2 = 0;
   if (ext.extension.length > 0) {
     const streets: LotStreet[] = [
-      ...edges.map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: true })),
+      // A lane may not end on a bridge: splitting it leaves a piece over land that still carries the crossing (INV-05).
+      ...edges.map((e): LotStreet => ({ id: e.id!, path: e.path, widthM: e.widthM, isNew: e.crossing === undefined })),
       ...lowerKept().filter((e) => e.crossing === undefined).map((e): LotStreet => ({ id: e.id, path: e.path as Vec[], widthM: e.widthM, isNew: false })),
     ];
     // Lower blocks that keep a lot stay and are cut out of the region; blocks left without lots go.
@@ -887,7 +888,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     }
     if (fan !== null) cutOut.push(...grow([fan.palace], 0.3));
     let region: Polygon[] = ext.extension;
-    if (cutOut.length > 0) { try { region = difference(ext.extension, cutOut); } catch { region = ext.extension; } }
+    if (cutOut.length > 0) { try { region = differenceKeepingHoles(ext.extension, cutOut); } catch { region = ext.extension; } }
     regionM2 = totalArea(region);
     const r = fillBlocks({ streets, region, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
     blocks = r.blocks;
@@ -898,12 +899,9 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   let lotCount = perimeterCount(blocks) + perceeLots.filter((l) => l.kind === "margin").length;
   const lotsBefore = lotCount;
   if (lotCount > targetLots * (1 + LOT_TARGET_BAND)) {
-    // Too many: drop whole blocks from the outer edge (farthest from the ring first, ties by block id).
-    const ringPl = runs.map((r) => r.pl as Vec[]);
-    const oldPts = old.flatMap((o) => o.outer);
-    const o0: Vec = [oldPts.reduce((s, p) => s + p[0], 0) / oldPts.length, oldPts.reduce((s, p) => s + p[1], 0) / oldPts.length];
-    const dist = (b: BlockOut): number => (ringPl.length > 0 ? Math.min(...ringPl.map((pl) => closestOnPolyline(b.centroid, pl).d)) : d2(b.centroid, o0));
-    const order = blocks.map((b) => ({ b, d: dist(b) })).sort((x, y) => y.d - x.d || x.b.id - y.b.id);
+    // Too many: drop whole blocks in reverse growth order (§6.2 step 3's score: the latest-grown first,
+    // so E keeps its avenue wedges; filled holes go last), ties by block id.
+    const order = blocks.map((b) => ({ b, d: ext.costAt(b.centroid) })).sort((x, y) => y.d - x.d || x.b.id - y.b.id);
     const drop = new Set<number>();
     for (const { b } of order) {
       if (lotCount <= targetLots * (1 + PRUNE_STOP)) break;

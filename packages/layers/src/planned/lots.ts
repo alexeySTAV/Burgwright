@@ -11,7 +11,7 @@ import { SpatialGrid, areaCentroid, distPointSegment, isSimplePolygon, pointInPo
 import { withinClosure } from "../geom2/polyindex.ts";
 import type { Rng } from "@burgwright/core";
 import { bufferPolyline, grow } from "../geom2/buffer.ts";
-import { difference, intersection, intersectionArea, union } from "../geom2/boolean.ts";
+import { difference, differenceKeepingHoles, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
 import { arcLengths, closestOnPolyline, obb, segIntersect, slice } from "../geom2/util.ts";
 import { LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
@@ -286,7 +286,7 @@ class BlockBuilder {
     let rest: Polygon[];
     // Each lot is grown on its own: grown together, the lots round a block form a ring with a hole, which the
     // boolean layer may drop when rounding makes it non-simple, and the yard would then cover the whole block.
-    try { rest = placed.length === 0 ? [block] : difference(block, placed.flatMap((l) => grow([l.poly], 0.3))); } catch { rest = []; }
+    try { rest = placed.length === 0 ? [block] : differenceKeepingHoles(block, placed.flatMap((l) => grow([l.poly], 0.3))); } catch { rest = []; }
     const big = largest(rest.filter((r) => polygonArea(r) > YARD_MAX_M2));
     if (big !== null && depth < 2) {
       const lane = this.laneFor(block, big);

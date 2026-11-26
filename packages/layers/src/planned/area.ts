@@ -7,11 +7,11 @@
 import type { Settlement } from "@burgwright/core";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
-import { difference, totalArea, union } from "../geom2/boolean.ts";
+import { booleanStats, difference, differenceKeepingHoles, intersection, totalArea, union } from "../geom2/boolean.ts";
 import { capsules, grow, shrink } from "../geom2/buffer.ts";
 import { gridOf, sampleHeights } from "../water/terrain.ts";
 import {
-  AREA_AVENUE_WEIGHT, AREA_CELL_M, AREA_CLOSE_M, AREA_FRAME_MARGIN_M, AREA_MAX_ATTEMPTS, AREA_MIN_COMPONENT_M2, AREA_SLOPE_COST_M, AREA_SLOPE_MAX,
+  AREA_AVENUE_REACH_M, AREA_AVENUE_WEIGHT, AREA_CELL_M, AREA_CLOSE_M, AREA_FRAME_MARGIN_M, AREA_MAX_ATTEMPTS, AREA_MIN_COMPONENT_M2, AREA_SLOPE_COST_M, AREA_SLOPE_MAX,
   AREA_TOLERANCE, AREA_WATER_CLEARANCE_M, LANDMARK_HOLE_M, OLD_AREA_EXCLUDED_USES, OLD_AREA_GROW_M, OLD_AREA_SHRINK_M, PROVISIONAL_RING_OFFSET_M,
 } from "./tuning.ts";
 
@@ -41,6 +41,8 @@ export interface ExtensionResult {
   attempts: number;
   /** Landmark lots grown by LANDMARK_HOLE_M and water grown by the clearance (both subtracted from E). */
   holes: Polygon[];
+  /** Growth score at a point (lower = taken earlier; filled holes 0): block pruning drops the highest first. */
+  costAt: (p: Vec) => number;
 }
 
 /** Landmark lot ids of a model (lots a landmark stands on). */
@@ -51,11 +53,12 @@ function landmarkLotIds(m: Settlement): Set<string> {
 }
 
 /** Pairwise (balanced) union: far cheaper than one n-ary union of thousands of touching lots. */
-function treeUnion(groups: readonly Polygon[][]): Polygon[] {
+function treeUnion(groups: readonly Polygon[][], outlines = false): Polygon[] {
   let level: Polygon[][] = [...groups];
+  const o = (ps: Polygon[]): Polygon[] => (outlines ? ps.map((p): Polygon => ({ outer: p.outer })) : ps);
   while (level.length > 1) {
     const next: Polygon[][] = [];
-    for (let i = 0; i < level.length; i += 2) next.push(i + 1 < level.length ? union(level[i]!, level[i + 1]!) : level[i]!);
+    for (let i = 0; i < level.length; i += 2) next.push(i + 1 < level.length ? o(union(level[i]!, level[i + 1]!)) : level[i]!);
     level = next;
   }
   return level[0] ?? [];
@@ -66,7 +69,7 @@ function treeUnion(groups: readonly Polygon[][]): Polygon[] {
  * district) and landmark lots, closed by +8/−4 m. ASSUMPTION: "core" = any district use outside
  * OLD_AREA_EXCLUDED_USES, so market, castle, religious and waterfront lots count with the core.
  */
-export function oldBuiltArea(m: Settlement): Polygon[] {
+export function oldBuiltArea(m: Settlement, warn?: OldAreaWarn): Polygon[] {
   const keep = landmarkLotIds(m);
   const polys: Polygon[] = [];
   for (const l of Object.values(m.lots)) {
@@ -78,8 +81,57 @@ export function oldBuiltArea(m: Settlement): Polygon[] {
   if (polys.length === 0) return [];
   // Per-lot dilation (capsules at 0.5 m tolerance: the 0.05 m of geom2 grow() is needlessly fine for
   // a 20 m raster input), merged pairwise; then the −4 m erosion of each resulting piece.
-  const grown = treeUnion(polys.map((p): Polygon[] => union(p, ...[p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], OLD_AREA_GROW_M, 0.5)))));
-  return grown.flatMap((p) => shrinkO(p, OLD_AREA_SHRINK_M));
+  const dilated = polys.map((p): Polygon[] => union(p, ...[p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], OLD_AREA_GROW_M, 0.5))));
+  const d0 = booleanStats.dropped;
+  let grown = treeUnion(dilated);
+  if (booleanStats.dropped !== d0) {
+    // A merge came out self-touching with holes and was dropped (fromPc): merge outlines only, so no piece is lost.
+    warn?.("planned.extension: old built area: the lot union lost a piece; O's holes are filled", { dropped: booleanStats.dropped - d0 });
+    grown = treeUnion(dilated, true);
+  }
+  return grown.flatMap((p) => shrinkSafe(p, OLD_AREA_SHRINK_M, warn));
+}
+
+export type OldAreaWarn = (msg: string, data: Record<string, unknown>) => void;
+
+/**
+ * shrinkO(p, r), checked: fromPc() drops a result piece that has holes and comes out self-touching, and
+ * on a large O piece that was the whole town (haussmann-city s2: 231 ha of O became 3.5 ha, so E
+ * ignored the town). On a drop: erode the outline alone and subtract the holes grown by r; if that
+ * subtraction drops too, the holes stay part of O; if the outline's erosion drops, O keeps the
+ * outline of the +8 m closing (4 m wider). Each fallback is logged.
+ */
+function shrinkSafe(p: Polygon, r: number, warn?: OldAreaWarn): Polygon[] {
+  const big = [p.outer, ...(p.holes ?? [])].reduce((s, ring) => s + ring.length, 0) > SHRINK_DIRECT_MAX_VERTS;
+  const d0 = booleanStats.dropped;
+  // A large piece goes straight to the outline-then-holes erosion (same shape; the one-pass band
+  // difference lost haussmann-city s2's whole town and cost 10 s before failing).
+  const res = big ? [] : shrinkO(p, r);
+  if (!big && booleanStats.dropped === d0) return res;
+  const outline: Polygon = { outer: p.outer };
+  const d1 = booleanStats.dropped;
+  let er = shrinkO(outline, r);
+  if (booleanStats.dropped !== d1 || er.length === 0) {
+    warn?.("planned.extension: old built area: erosion failed; O keeps the +8 m outline", { areaM2: Math.round(polygonArea(outline)) });
+    return [outline];
+  }
+  const holes = p.holes ?? [];
+  if (holes.length > 0) {
+    const d2 = booleanStats.dropped;
+    // Hole by hole: one grow() over all of them unions every capsule at once (13 s on haussmann-city s2).
+    const hg = holes.flatMap((h) => grow([{ outer: ringIsCCW(h) ? [...h] : [...h].reverse() }], r));
+    const cut = differenceKeepingHoles(er, hg);
+    if (booleanStats.dropped === d2) er = cut;
+    else warn?.("planned.extension: old built area: holes could not be cut; they stay in O", { holes: holes.length });
+  }
+  if (!big) warn?.("planned.extension: old built area: erosion lost a piece; outline eroded and holes cut separately", { areaM2: Math.round(totalArea(er)) });
+  return er;
+}
+
+function ringIsCCW(r: readonly Vec[]): boolean {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; }
+  return a > 0;
 }
 
 /**
@@ -123,7 +175,8 @@ function shrinkO(p0: Polygon, r: number): Polygon[] {
 
 /** A straight (non-smooth) ring line: O grown by `offsetM`, holes filled. Replaced by the real ring in Step 4. */
 export function provisionalRing(old: readonly Polygon[], offsetM = PROVISIONAL_RING_OFFSET_M): RingLine {
-  const enclosed = grow(old, offsetM).map((p): Polygon => ({ outer: p.outer }));
+  // Holes do not move the outer boundary of a dilation, and growing them is most of the cost on a large O.
+  const enclosed = grow(old.map((p): Polygon => ({ outer: p.outer })), offsetM).map((p): Polygon => ({ outer: p.outer }));
   const lines = enclosed.map((p) => [...p.outer, p.outer[0]!] as Polyline);
   return { lines, enclosed };
 }
@@ -162,8 +215,8 @@ function fillPolygons(g: Grid, polys: readonly Polygon[], mask: Uint8Array): voi
   }
 }
 
-/** Chamfer distance (m) from the cells touched by the polylines. Infinity where there are no sources. */
-function distanceField(g: Grid, lines: readonly Polyline[]): Float64Array {
+/** Chamfer distance (m) from the cells touched by the polylines (only cells where `only` is 1, if given). Infinity where there are no sources. */
+function distanceField(g: Grid, lines: readonly Polyline[], only?: Uint8Array): Float64Array {
   const d = new Float64Array(g.cols * g.rows).fill(Infinity);
   for (const pl of lines) {
     for (let k = 0; k + 1 < pl.length; k++) {
@@ -171,7 +224,7 @@ function distanceField(g: Grid, lines: readonly Polyline[]): Float64Array {
       const n = Math.max(1, Math.ceil(Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) / (g.cell / 2)));
       for (let t = 0; t <= n; t++) {
         const i = Math.floor((a[0] + ((b[0] - a[0]) * t) / n - g.ox) / g.cell), j = Math.floor((a[1] + ((b[1] - a[1]) * t) / n - g.oy) / g.cell);
-        if (i >= 0 && j >= 0 && i < g.cols && j < g.rows) d[j * g.cols + i] = 0;
+        if (i >= 0 && j >= 0 && i < g.cols && j < g.rows && (only === undefined || only[j * g.cols + i] === 1)) d[j * g.cols + i] = 0;
       }
     }
   }
@@ -256,8 +309,30 @@ function smooth(g: Grid, sel: Uint8Array, allowed: Uint8Array, bbox: [number, nu
   return out;
 }
 
+/**
+ * Clears cells until no 2×2 window is a checkerboard (two cells touching only at a corner). Such a
+ * corner is where the mask's outline touches itself; the union of the cell rectangles then comes out
+ * as a self-touching ring, which fromPc() cannot repair when the piece has holes, and drops: E that
+ * wrapped around the ring vanished (haussmann-city s2: 4.8 km² of cells gave 0 m²). Of the two
+ * diagonal cells the later one (by index) goes; repeated until stable (each pass only clears cells).
+ */
+function clearPinches(g: Grid, mask: Uint8Array): Uint8Array {
+  const out = Uint8Array.from(mask);
+  const C = g.cols;
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let j = 0; j + 1 < g.rows; j++) for (let i = 0; i + 1 < C; i++) {
+      const a = j * C + i, b = a + 1, c = a + C, d = c + 1;
+      if (out[a] === 1 && out[d] === 1 && out[b] === 0 && out[c] === 0) { out[d] = 0; changed = true; }
+      else if (out[b] === 1 && out[c] === 1 && out[a] === 0 && out[d] === 0) { out[c] = 0; changed = true; }
+    }
+  }
+  return out;
+}
+
 /** The mask as polygons: row runs merged vertically, then unioned. */
-function maskPolygons(g: Grid, mask: Uint8Array): Polygon[] {
+function maskPolygons(g: Grid, mask0: Uint8Array): Polygon[] {
+  const mask = clearPinches(g, mask0);
   const rects: Polygon[] = [];
   for (let j = 0; j < g.rows; j++) {
     let i = 0;
@@ -273,12 +348,58 @@ function maskPolygons(g: Grid, mask: Uint8Array): Polygon[] {
   return rects.length === 0 ? [] : union(rects);
 }
 
+/** 4-neighbour steps on the grid (dx, dy). */
+const NB4: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/**
+ * Hole fill (§6.2 step 3, Amendment 1): cells that are not E, not O, not on the ring line and not water
+ * (+ clearance), and that the grid border cannot reach through such cells, are enclosed. Each 4-connected
+ * group of enclosed `fillable` cells (dry, gentle, outside O, landmarks, kept lower lots and the frame
+ * margin) of at least `minCells` that touches E or the ring line, or lies inside the ring, is a hole of E
+ * and is returned (1 = add to E). Land between the ring and the old town counts (also where a river,
+ * not the ring line, closes it off): the ring is where E grows from.
+ */
+function enclosedHoles(g: Grid, sel: Uint8Array, oldMask: Uint8Array, lineMask: Uint8Array, waterMask: Uint8Array, encMask: Uint8Array, fillable: Uint8Array, minCells: number): Uint8Array {
+  const C = g.cols, R = g.rows, N = C * R;
+  const barrier = (x: number): boolean => sel[x] === 1 || oldMask[x] === 1 || lineMask[x] === 1 || waterMask[x] === 1;
+  // Outside: flood from the border through non-barrier cells.
+  const out = new Uint8Array(N);
+  const stack: number[] = [];
+  const push = (x: number): void => { if (out[x] === 0 && !barrier(x)) { out[x] = 1; stack.push(x); } };
+  for (let i = 0; i < C; i++) { push(i); push((R - 1) * C + i); }
+  for (let j = 0; j < R; j++) { push(j * C); push(j * C + C - 1); }
+  while (stack.length > 0) {
+    const x = stack.pop()!, i = x % C, j = (x - i) / C;
+    for (const [dx, dy] of NB4) { const a = i + dx, b = j + dy; if (a >= 0 && b >= 0 && a < C && b < R) push(b * C + a); }
+  }
+  const fill = new Uint8Array(N), seen = new Uint8Array(N);
+  for (let s = 0; s < N; s++) {
+    if (seen[s] === 1 || out[s] === 1 || fillable[s] === 0 || barrier(s)) continue;
+    const comp: number[] = [s];
+    seen[s] = 1;
+    let touches = false;
+    for (let q = 0; q < comp.length; q++) {
+      const x = comp[q]!, i = x % C, j = (x - i) / C;
+      for (const [dx, dy] of NB4) {
+        const a = i + dx, b = j + dy;
+        if (a < 0 || b < 0 || a >= C || b >= R) continue;
+        const n = b * C + a;
+        if (sel[n] === 1 || lineMask[n] === 1 || encMask[n] === 1) touches = true;
+        if (seen[n] === 0 && out[n] === 0 && fillable[n] === 1 && !barrier(n)) { seen[n] = 1; comp.push(n); }
+      }
+    }
+    if (touches && comp.length >= minCells) for (const x of comp) fill[x] = 1;
+  }
+  return fill;
+}
+
 /**
  * Grow E (§6.2 step 3): cells outside the ring scored by distance to the ring line, distance to an
- * approach avenue (weight 0.5) and slope; slope above 10%, water (+3 m), the 100 m frame margin and
- * landmark lots (+5 m) are excluded. Cells are taken in score order (ties by cell index) until the
- * result, after closing (40 m) and dropping components under 2 ha, reaches A_t (re-grown up to
- * AREA_MAX_ATTEMPTS times; the closest result wins). Both banks of a river are allowed.
+ * approach avenue (AREA_AVENUE_WEIGHT) and slope; slope above 10%, water (+3 m), the 100 m frame margin
+ * and landmark lots (+5 m) are excluded. Cells are taken in score order (ties by cell index); the
+ * selection is closed (40 m), components under 2 ha are dropped and enclosed holes of at least 2 ha
+ * (enclosedHoles) are added, until the result reaches A_t (re-grown up to AREA_MAX_ATTEMPTS times; the
+ * closest result wins). Both banks of a river are allowed.
  */
 export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResult {
   const cell = AREA_CELL_M, f = m.frame;
@@ -293,16 +414,24 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   for (const l of Object.values(m.landmarks)) if (l.lot === null && l.footprint !== undefined) holePolys.push(...grow([l.footprint], LANDMARK_HOLE_M));
   const holes = [...waterGrown, ...holePolys];
 
-  // Allowed cells: outside the ring, O, water, holes, steep land and the frame margin.
-  const blocked = new Uint8Array(N);
   // One polygon at a time: the fill is even-odd, so overlapping inputs would cancel.
-  for (const p of [...opts.ring.enclosed, ...old, ...holes]) fillPolygons(g, [p], blocked);
-  const allowed = new Uint8Array(N);
+  const encMask = new Uint8Array(N), oldMask = new Uint8Array(N), holeMask = new Uint8Array(N), lowerMask = new Uint8Array(N);
+  for (const p of opts.ring.enclosed) fillPolygons(g, [p], encMask);
+  for (const p of old) fillPolygons(g, [p], oldMask);
+  for (const p of holes) fillPolygons(g, [p], holeMask);
+  const waterMask = new Uint8Array(N);
+  for (const p of waterGrown) fillPolygons(g, [p], waterMask);
+  // Kept lower blocks and lots (suburbs, farmsteads, and core blocks with open land inside): never a hole
+  // to fill (§6.2 step 3); the planned layer cannot overlap them (INV-L2).
+  for (const b of Object.values(m.blocks).filter((x) => x.demolishedBy === undefined).sort((a, c) => (a.id < c.id ? -1 : 1))) fillPolygons(g, [b.area], lowerMask);
+  for (const l of Object.values(m.lots).filter((x) => x.demolishedBy === undefined && !keep.has(x.id)).sort((a, c) => (a.id < c.id ? -1 : 1))) fillPolygons(g, [l.area], lowerMask);
+  // Gentle cells: dry, outside O and landmarks, within the frame margin, the whole cell at most 10%.
+  const gentle = new Uint8Array(N);
   const slope = new Float64Array(N);
   const mi = Math.ceil(AREA_FRAME_MARGIN_M / cell);
   // slopeAt with the heights copied out of the read-only view once (same arithmetic, bit for bit).
   const t = m.terrain, tg = t === null ? null : gridOf(t), th = t === null ? null : Float64Array.from(t.heights);
-  const slopeAt = (_t: unknown, p: readonly [number, number]): number => {
+  const slopeAt = (p: readonly [number, number]): number => {
     const c = tg!.cellM;
     const gx = (sampleHeights(tg!, th!, [p[0] + c / 2, p[1]]) - sampleHeights(tg!, th!, [p[0] - c / 2, p[1]])) / c;
     const gy = (sampleHeights(tg!, th!, [p[0], p[1] + c / 2]) - sampleHeights(tg!, th!, [p[0], p[1] - c / 2])) / c;
@@ -310,32 +439,44 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   };
   for (let j = mi; j < g.rows - mi; j++) for (let i = mi; i < g.cols - mi; i++) {
     const x = j * g.cols + i;
-    if (blocked[x] === 1) continue;
-    const s = m.terrain === null ? 0 : slopeAt(m.terrain, [g.ox + (i + 0.5) * cell, g.oy + (j + 0.5) * cell]);
+    if (oldMask[x] === 1 || holeMask[x] === 1) continue;
+    const s = t === null ? 0 : slopeAt([g.ox + (i + 0.5) * cell, g.oy + (j + 0.5) * cell]);
     slope[x] = s;
     if (s > AREA_SLOPE_MAX) continue;
     // The whole cell must be gentle, not only its centre: E is cut from cells, and any point of it may be built on.
-    let gentle = true;
-    if (m.terrain !== null) for (const [fx, fy] of SLOPE_PROBES) if (slopeAt(m.terrain, [g.ox + (i + 0.5 + fx) * cell, g.oy + (j + 0.5 + fy) * cell]) > AREA_SLOPE_MAX) { gentle = false; break; }
-    if (gentle) allowed[x] = 1;
+    let ok = true;
+    if (t !== null) for (const [fx, fy] of SLOPE_PROBES) if (slopeAt([g.ox + (i + 0.5 + fx) * cell, g.oy + (j + 0.5 + fy) * cell]) > AREA_SLOPE_MAX) { ok = false; break; }
+    if (ok) gentle[x] = 1;
+  }
+  const allowed = new Uint8Array(N), fillable = new Uint8Array(N);
+  for (let x = 0; x < N; x++) {
+    if (gentle[x] === 0) continue;
+    if (encMask[x] === 0) allowed[x] = 1;
+    if (lowerMask[x] === 0) fillable[x] = 1;
   }
 
   const dRing = distanceField(g, opts.ring.lines);
-  const dAve = opts.avenues !== undefined && opts.avenues.length > 0 ? distanceField(g, opts.avenues) : null;
+  const lineMask = new Uint8Array(N);
+  for (let x = 0; x < N; x++) if (dRing[x] === 0) lineMask[x] = 1;
+  // The pull comes from the avenues proper: approach routes beyond the ring and O (§6.3), not their old-town stretches.
+  const outside = new Uint8Array(N);
+  for (let x = 0; x < N; x++) if (encMask[x] === 0 && oldMask[x] === 0) outside[x] = 1;
+  const dAve = opts.avenues !== undefined && opts.avenues.length > 0 ? distanceField(g, opts.avenues, outside) : null;
   const order: number[] = [];
   const cost = new Float64Array(N);
   for (let x = 0; x < N; x++) {
-    if (allowed[x] === 0 || dRing[x] === Infinity) continue;
-    cost[x] = dRing[x]! + (dAve !== null && dAve[x] !== Infinity ? AREA_AVENUE_WEIGHT * dAve[x]! : 0) + AREA_SLOPE_COST_M * slope[x]!;
-    order.push(x);
+    if (dRing[x] === Infinity) continue;
+    cost[x] = growthCost(dRing[x]!, dAve === null ? Infinity : dAve[x]!, slope[x]!);
+    if (allowed[x] === 1) order.push(x);
   }
   order.sort((a, b) => cost[a]! - cost[b]! || a - b);
 
   const closeCells = Math.round(AREA_CLOSE_M / cell), minCells = Math.ceil(AREA_MIN_COMPONENT_M2 / (cell * cell));
   const cuts = [...holes, ...opts.ring.enclosed, ...old];
   // Cell centres decide the raster; the exact shapes are cut out of the polygons, so the area is
-  // measured after the cut and k is re-calibrated against it.
-  const run = (k: number): { polys: Polygon[]; area: number } => {
+  // measured after the cut and k is re-calibrated against it. Cells inside the ring (hole fill) are
+  // clipped to the ring's enclosed area instead, and reach the ring line through its cells.
+  const run = (k: number): { polys: Polygon[]; area: number; fill: Uint8Array } => {
     const sel = new Uint8Array(N);
     let b0 = g.cols, b1 = g.rows, b2 = 0, b3 = 0;
     for (let q = 0; q < Math.min(k, order.length); q++) {
@@ -345,27 +486,68 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       if (i < b0) b0 = i; if (j < b1) b1 = j; if (i > b2) b2 = i; if (j > b3) b3 = j;
     }
     const mask = smooth(g, sel, allowed, [b0, b1, b2, b3], closeCells, minCells);
-    let polys = maskPolygons(g, mask);
-    if (polys.length > 0) polys = difference(polys, cuts);
+    const fill = enclosedHoles(g, mask, oldMask, lineMask, waterMask, encMask, fillable, minCells);
+    const outer = new Uint8Array(N), inner = new Uint8Array(N);
+    let anyInner = false;
+    for (let x = 0; x < N; x++) {
+      if (mask[x] === 0 && fill[x] === 0) continue;
+      if (encMask[x] === 1) { inner[x] = 1; anyInner = true; } else outer[x] = 1;
+    }
+    if (anyInner) {
+      for (let x = 0; x < N; x++) {
+        if (lineMask[x] === 0 || inner[x] === 1) continue;
+        const i = x % g.cols, j = (x - i) / g.cols;
+        for (const [dx, dy] of NB4) { const a = i + dx, b = j + dy; if (a >= 0 && b >= 0 && a < g.cols && b < g.rows && inner[b * g.cols + a] === 1 && lineMask[b * g.cols + a] === 0) { inner[x] = 2; break; } }
+      }
+      for (let x = 0; x < N; x++) if (inner[x] === 2) inner[x] = 1;
+    }
+    let polys = maskPolygons(g, outer);
+    if (polys.length > 0) polys = differenceKeepingHoles(polys, cuts);
+    if (anyInner) {
+      let ip = maskPolygons(g, inner);
+      if (ip.length > 0) ip = intersection(ip, opts.ring.enclosed);
+      if (ip.length > 0) ip = differenceKeepingHoles(ip, [...holes, ...old]);
+      polys = [...polys, ...ip];
+    }
     polys = polys.filter((p) => polygonArea(p) >= 1);
-    return { polys, area: totalArea(polys) };
+    return { polys, area: totalArea(polys), fill };
   };
 
   // Bracketing search on the cell count k, converging on A_t.
   let lo = 0, hi = order.length, k = Math.min(order.length, Math.round(opts.targetAreaM2 / (cell * cell)));
-  let best: { polys: Polygon[]; err: number } | null = null;
+  let best: { polys: Polygon[]; err: number; fill: Uint8Array } | null = null;
   let attempts = 0;
   while (attempts < AREA_MAX_ATTEMPTS) {
     opts.signal?.throwIfAborted();
     attempts++;
     const r = run(k);
     const err = Math.abs(r.area - opts.targetAreaM2) / opts.targetAreaM2;
-    if (best === null || err < best.err) best = { polys: r.polys, err };
+    if (best === null || err < best.err) best = { polys: r.polys, err, fill: r.fill };
     if (err <= AREA_TOLERANCE || hi - lo <= 1) break;
     if (r.area < opts.targetAreaM2) lo = k; else hi = k;
     const guess = Math.round(k * (opts.targetAreaM2 / Math.max(r.area, cell * cell)));
     k = guess > lo && guess < hi ? guess : Math.floor((lo + hi) / 2);
   }
   const extension = best!.polys;
-  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes };
+  const fill = best!.fill;
+  /** Growth score of the cell holding `p` (0 for filled holes: they go last when blocks are pruned). */
+  const costAt = (p: Vec): number => {
+    const i = Math.floor((p[0] - g.ox) / cell), j = Math.floor((p[1] - g.oy) / cell);
+    if (i < 0 || j < 0 || i >= g.cols || j >= g.rows) return Infinity;
+    const x = j * g.cols + i;
+    return fill[x] === 1 ? 0 : cost[x]!;
+  };
+  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes, costAt };
+}
+
+/**
+ * Growth score of a cell (§6.2 step 3): distance to the ring, stretched by up to (1 + AREA_AVENUE_WEIGHT)
+ * away from the approach avenues (full stretch from AREA_AVENUE_REACH_M on), plus slope. The stretch is
+ * a factor, not an added term: an added avenue distance left the sectors without an avenue empty
+ * (ring-city s0), while a factor keeps a belt everywhere, about 1 / (1 + weight) as deep as the wedges.
+ */
+function growthCost(dRing: number, dAve: number, slope: number): number {
+  // No avenue at all (Infinity): no pull, a uniform belt.
+  const stretch = dAve === Infinity ? 1 : 1 + (AREA_AVENUE_WEIGHT * Math.min(dAve, AREA_AVENUE_REACH_M)) / AREA_AVENUE_REACH_M;
+  return dRing * stretch + AREA_SLOPE_COST_M * slope;
 }
