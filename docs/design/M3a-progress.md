@@ -233,3 +233,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - WARN < 50% of target: generateExtension, after the attempts (LOT_WARN_SHARE in tuning.ts).
 - open questions: 1. The remaining voids are interiors of blocks holding a landmark lot, which §6.2 step 4 keeps. Recommendation: make them eligible too: the landmark lot stays live (INV-P1) and keeps its demolished block as a reference (INV-01 checks existence only, INV-L2 checks the lot against its block's polygon even if demolished, block overlap only among live blocks); it is cut out of E like other landmark lots. Blocks: "s5 voids built" in this card.
 - not run: 20-seed sweeps (area.ts/strategy.ts are shared by all planned presets).
+
+## Step 19c — Infill also of blocks that hold a landmark — done in code, haussmann s2/s5 UNVERIFIED (runs > 140 s) — see commit "M3a: Step 19c"
+- done-check (own runs, cached town): detlint + typecheck clean; open-town-1900 s0 0v (2 blocks infilled, 487/481 lots, plannedDropped 0); baroque-residenz s0 0v (65 s, plannedDropped 0). haussmann s2 and s5 did not finish within 140 s (planned layer ends ~120 s, then derive + invariants): orchestrator to run.
+- area.ts: landmark exclusion dropped (keptForLandmark now empty). strategy.ts: landmark lots not demolished by planned-infill; fillBlocks gets `exclude: cutOut`; nearE grow 0.35.
+- outside the card's file list: lots.ts fillBlocks new optional `exclude` input (cuts each region piece by kept blocks/copies +0.3 m once more; fixes chord overlaps of the previous attempt on s2). DECISIONS entry.
+- s5 at that point: 5 blocks infilled (32 ha block area), lotsActual 5232 vs target 5130 (+2%).
+- cmd: cd packages/layers && node scripts/hcheck19a.ts haussmann-city 5 (driver copies in scratchpad drv/, not committed; cache via BW_TOWN_ONLY=1 first).

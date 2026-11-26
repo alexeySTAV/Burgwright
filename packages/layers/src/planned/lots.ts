@@ -361,6 +361,9 @@ function cleanPoly(p: Polygon): Polygon | null {
 export interface FillInput {
   streets: readonly LotStreet[];
   region: readonly Polygon[];
+  /** Polygons no block may overlap (kept lower blocks, copies grown by 0.3 m): the region's cut-outs can leave a
+   * block with a chord across a cut-out where a hole meets a street corridor, so each piece is cut once more. */
+  exclude?: readonly Polygon[];
   rng: (blockIndex: number) => Rng;
   signal?: AbortSignal;
 }
@@ -383,6 +386,18 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
     }
     const dd = corr.length === 0 ? [E] : difference(E, corr);
     pieces.push(...dd);
+  }
+  if (input.exclude !== undefined && input.exclude.length > 0) {
+    const ex = input.exclude.map((p) => ({ p, b: bboxOf(p.outer) }));
+    for (let k = 0; k < pieces.length; k++) {
+      const q = pieces[k]!, qb = bboxOf(q.outer);
+      const near = ex.filter((o) => o.b.minX <= qb.maxX && o.b.maxX >= qb.minX && o.b.minY <= qb.maxY && o.b.maxY >= qb.minY && intersectionArea(q, [o.p]) > 0.05).map((o) => o.p);
+      if (near.length === 0) continue;
+      let cut: Polygon[];
+      try { cut = differenceKeepingHoles(q, near); } catch { continue; }
+      pieces.splice(k, 1, ...cut);
+      k += cut.length - 1;
+    }
   }
   pieces.sort((a, b) => a.outer[0]![0] - b.outer[0]![0] || a.outer[0]![1] - b.outer[0]![1]);
   for (const p of pieces) {

@@ -909,7 +909,6 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     for (const l of infillCopies) cutOut.push(grow([l.area], 0.3)[0] ?? l.area);
     for (const pl of perceeLots) if (infillBlocks.has(pl.src.block)) cutOut.push(grow([pl.area], 0.3)[0] ?? pl.area);
     let region: Polygon[] = ext.extension;
-    if (cutOut.length > 0) { try { region = differenceKeepingHoles(ext.extension, cutOut); } catch { region = ext.extension; } }
     regionM2 = totalArea(region);
     for (const id of [...infillBlocks.keys()].sort()) {
       const b = m.blocks[id]!;
@@ -920,7 +919,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       if (held.length === 0) continue;
       const [x0, y0, x1, y1] = polyBox(b.area);
       // The region, not E: its touching-ring pieces have holes pulled in by 0.2 m (differenceKeepingHoles).
-      const nearE = grow(region.filter((p) => { const [a, c, d, e] = polyBox(p); return a <= x1 && d >= x0 && c <= y1 && e >= y0; }), 0.25);
+      const nearE = grow(region.filter((p) => { const [a, c, d, e] = polyBox(p); return a <= x1 && d >= x0 && c <= y1 && e >= y0; }), 0.35);
       let rest: Polygon[] = [b.area];
       try {
         if (nearE.length > 0) rest = difference([b.area], nearE);
@@ -937,7 +936,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       }
       for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: pc.p, ...(b.district !== undefined ? { district: b.district } : {}) });
     }
-    const r = fillBlocks({ streets, region, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    const r = fillBlocks({ streets, region, exclude: cutOut, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
     blocks = r.blocks;
     lanes = r.lanes;
   }
@@ -1187,7 +1186,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   for (const e of lowerKept()) { used.add(e.from); used.add(e.to); }
   for (const n of Object.values(m.streetNodes).sort((a, b) => (a.id < b.id ? -1 : 1))) if (n.demolishedBy === undefined && !used.has(n.id)) dem("streetNodes", n.id, "planned-extension");
   for (const [id, why] of [...lotWhy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) dem("lots", id, why);
-  for (const l of liveLots) if (infillBlocks.has(l.block) && !lotWhy.has(l.id)) dem("lots", l.id, "planned-infill");
+  for (const l of liveLots) if (infillBlocks.has(l.block) && !lotWhy.has(l.id) && !landmarkLots.has(l.id)) dem("lots", l.id, "planned-infill");
 
   // --- emit
   const outEdges: StreetEdge[] = edges.map((e) => {

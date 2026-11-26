@@ -473,13 +473,11 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   const infillKeptLandmark: { block: string; areaM2: number }[] = [];
   {
     const lotsOf = new Map<string, Polygon[]>();
-    const lmBlocks = new Set<string>();
     for (const l of Object.values(m.lots).filter((x) => x.demolishedBy === undefined).sort((a, c) => (a.id < c.id ? -1 : 1))) {
-      if (keep.has(l.id)) { lmBlocks.add(l.block); continue; }
+      if (keep.has(l.id)) continue;
       const a = lotsOf.get(l.block);
       if (a === undefined) lotsOf.set(l.block, [l.area]); else a.push(l.area);
     }
-    for (const id of keep) lmBlocks.add(m.lots[id]!.block);
     const boxOf = bboxOf;
     const holeBoxes = holes.map((h) => ({ h, bb: boxOf(h) }));
     const scratch = new Uint8Array(N), seen = new Uint8Array(N), lotCells = new Uint8Array(N);
@@ -488,8 +486,8 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       if (polygonArea(b.area) < INFILL_MIN_M2) continue;
       const bb = boxOf(b.area);
       // Raster pre-check (the exact interior is costly on blocks of hundreds of lots): the largest 4-connected
-      // group of the block's gentle cells outside every lot must reach 3/4 of 2 ha. A landmark block stops here
-      // (kept; its estimate is logged).
+      // group of the block's gentle cells outside every lot must reach 3/4 of 2 ha. A block that holds a landmark lot is
+      // a candidate like any other (landmark lot + 5 m is cut from its interior).
       const bi0 = Math.max(0, Math.floor((bb[0] - g.ox) / cell) - 1), bj0 = Math.max(0, Math.floor((bb[1] - g.oy) / cell) - 1);
       const bi1 = Math.min(g.cols - 1, Math.ceil((bb[2] - g.ox) / cell) + 1), bj1 = Math.min(g.rows - 1, Math.ceil((bb[3] - g.oy) / cell) + 1);
       fillPolygons(g, [b.area], scratch);
@@ -512,7 +510,6 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       }
       for (let j = bj0; j <= bj1; j++) for (let i = bi0; i <= bi1; i++) scratch[j * g.cols + i] = 0;
       if (bigCells * cell * cell < 0.75 * INFILL_MIN_M2) continue;
-      if (lmBlocks.has(b.id)) { infillKeptLandmark.push({ block: b.id, areaM2: bigCells * cell * cell }); continue; }
       const near = holeBoxes.filter((o) => o.bb[0] <= bb[2] && o.bb[2] >= bb[0] && o.bb[1] <= bb[3] && o.bb[3] >= bb[1]).map((o) => o.h);
       const cut = [...grow(lotsOf.get(b.id) ?? [], INFILL_LOT_BUFFER_M), ...near];
       let interior: Polygon[];
