@@ -62,7 +62,10 @@ before doing anything else.
    - send long command output to a file and read back only a summary (`tail`, `grep`), never the
      whole file; never re-read a truncated tool-output file in full;
    - long runs: one blocking command with a `timeout`, never background-and-poll
-     (`sleep` loops, repeated `TaskStop`/`Monitor`); polling cost 78 turns and about 14% of M2;
+     (`sleep` loops, `until grep` loops, repeated `TaskStop`/`Monitor`); polling cost 78 turns and
+     about 14% of M2. If a run cannot finish inside your tool's foreground time limit, do not start
+     it detached and wait on it: make it shorter (cached inputs, fewer seeds, a deadline), or stop
+     and hand the exact command back to the orchestrator, which runs it for you;
    - a visual self-check of generated output is fine: at most one small rendered image per thing
      you are checking, per iteration;
    - if you change shared code (code that presets or modules outside your card also use), run the
