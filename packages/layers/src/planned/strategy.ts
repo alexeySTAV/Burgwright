@@ -936,7 +936,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     let bestPc: NewEdge | null = null, bd = Infinity;
     for (const pc of pieces) { const d = closestOnPolyline(at, pc.path).d; if (d < bd) { bd = d; bestPc = pc; } }
     if (bestPc === null || bd > 3) return null;
-    for (const nd of [bestPc.from, bestPc.to]) if (d2(posOf.get(nd)!, at) < 1) return nd;
+    for (const nd of [bestPc.from, bestPc.to]) if (d2(posOf.get(nd)!, at) < LANE_SNAP_M) return nd;
     const c = closestOnPolyline(at, bestPc.path);
     const node = newNode(qVec(c.pt), "junction");
     const f = d2(bestPc.path[c.seg]!, bestPc.path[c.seg + 1]!);
@@ -1139,6 +1139,8 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
 
 /** Longest final link (m); a piece farther from everything stays as it is (and INV-07 reports it). */
 const FINAL_LINK_MAX_M = 400;
+/** A lane end within this of an existing node of its street joins that node (a larger shift can push the lane's lots out of INV-06's 1 m) (m). */
+const LANE_SNAP_M = 0.5;
 /** A final link keeps this far from every other street, away from its two ends (m). */
 const FINAL_LINK_CLEAR_M = 4;
 
