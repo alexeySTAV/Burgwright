@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–10)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -669,6 +669,14 @@ Domain: procedural geometry library (plugin layer).
    `planned-extension`, `ring`, or `percee`). Lower street edges inside `E` that, after lot
    demolition, serve no kept lot or landmark are demolished unless removing them breaks INV-07 or
    they are approach routes (re-emitted per §6.3). Landmark lots plus 5 m are holes in `E`.
+   **Infill.** A non-demolished lower block (any lower layer) whose *interior* (the block minus its
+   lots grown by 8 m, minus landmark lots + 5 m) contains a dry, gentle (≤ 10%) piece ≥ 2 ha inside
+   the ring line or touching `E`, and which holds no landmark lot, is demolished (reason
+   `planned-infill`). Each of its non-demolished lots is demolished and re-emitted in the planned
+   layer with the same polygon, use and tags plus `from=<old id>` (re-emitted lots count toward
+   neither the planned target nor the planned density). The interior pieces ≥ 2 ha join `E`, and the
+   block's area takes part in the planned blocks of §6.5 like any other part of `E`. A block holding
+   a landmark lot is kept (logged INFO). [Amendment 2]
 
 ### 6.3 Ring boulevard and avenues
 - **Walled town** (a lower wall tagged `role=town`), ring style: demolish that wall and its gates
@@ -731,7 +739,9 @@ Domain: procedural geometry library (plugin layer).
 - Lots carry tags `form=perimeter` (or `form=villa`, §6.9), `wealth`, and `storeys` (§8.2).
 - Pruning: if the planned residential count exceeds the target by > 10%, drop whole blocks from
   `E`'s outer edge (by distance to the ring, ties by block id) until the count is ≤ target + 2%. If
-  it falls short by > 10%, grow `E` and re-run §6.4 (at most 3 re-grows, §9b). [Amendment 1]
+  it falls short by > 10%, grow `E` and re-run §6.4 (at most 3 re-grows, §9b). [Amendment 1] If the
+  count ends below 50% of the target, log WARN with the target, the count and the area of `E`.
+  [Amendment 2]
 - **Served streets** (always, after lots and landmarks): every planned street edge of class `street`
   or `lane` that no non-open lot with a building and no landmark lot fronts is removed, dead ends
   first, unless INV-07 needs it (then it stays and is logged). Ring, avenue, percée, gate-link and
@@ -1469,6 +1479,23 @@ Do:
 Done-check: `npm run detlint` clean; the orchestrator regenerates ring-city s0, haussmann-city s2 and
   s5: zero violations, ring-city ratio ≥ 2, no `booleanStats.dropped` piece in the planned layer.
 Out of scope: the land inside big kept M2 blocks (Step 19b); changing `fromPc`'s default.
+
+**Step 19b — Infill of empty town blocks.**  model: opus · parallel-ok: no · depends: Step 19a
+Goal: large empty interiors of kept town blocks become part of `E` (§6.2 step 4 Infill); a planned
+layer far below target warns (§6.5).
+Read: §6.2, §6.5, §7.4
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/tuning.ts
+Do:
+- Implement Infill per §6.2 step 4: eligible blocks, demolition (reason `planned-infill`), re-emitted
+  lot copies tagged `from`, interior pieces ≥ 2 ha joined to `E` before growth is measured against
+  `A_t`; the copies must satisfy INV-L1 and INV-L2 against the planned blocks of §6.5.
+- The < 50% WARN of §6.5.
+- Use the cached-town driver from Step 19a on haussmann-city s2 (blocks town.0.b1 92 ha, b2 51 ha,
+  bgr 21 ha at 5fb81e4 hold the empty land between the star arms). Check open-town-1900 s0 and
+  baroque-residenz s0 at zero violations.
+Done-check: `npm run detlint` clean; the orchestrator regenerates haussmann-city s2: zero violations,
+  planned residential lots within ±10% of target, no WARN of §6.5.
+Out of scope: the polygon boolean's default piece handling (CP-M3a2 question).
 
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
