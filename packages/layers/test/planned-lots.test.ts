@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { gen, SEEDS } from "./sweep.ts";
 import { plannedSize } from "../src/planned/size.ts";
+import { distPolylineRing } from "@burgwright/core/geom";
 
 const live = <T extends { demolishedBy?: string }>(o: Record<string, T>): T[] => Object.values(o).filter((e) => e.demolishedBy === undefined);
 
@@ -62,6 +63,15 @@ function check(m: Settlement, label: string, tally: Tally): void {
     }
   }
   assert.ok(checked > 0, `${label}: planarity check exercised`);
+  // INV-P5: every planned street or lane is fronted by a lot that builds, or by a landmark lot.
+  const lmLots = new Set(live(m.landmarks).map((l) => l.lot));
+  const builders = live(m.lots).filter((l) => (l.use !== "open" && l.use !== "yard") || lmLots.has(l.id));
+  let streetsChecked = 0;
+  for (const e of live(m.streetEdges).filter((x) => x.layer === layer.id && (x.class === "street" || x.class === "lane") && x.crossing === undefined && !["gate-link", "planned-link", "approach"].includes(x.tags?.["role"] ?? ""))) {
+    streetsChecked++;
+    assert.ok(builders.some((l) => distPolylineRing(e.path as [number, number][], l.area.outer) <= e.widthM / 2 + 1), `${label}: planned ${e.class} ${e.id} serves no lot`);
+  }
+  assert.ok(streetsChecked > 0, `${label}: served-street check exercised`);
   const suburb = Object.values(m.lots).filter((l) => l.demolishedBy === layer.id && l.layer !== layer.id && m.districts[m.blocks[l.block]?.district ?? ""]?.use === "suburb").length;
   tally.perimeter += perimeter.length;
   tally.yard += yards.length;

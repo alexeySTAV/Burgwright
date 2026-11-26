@@ -179,6 +179,8 @@ export const LOT_FRONT_PULL_M = 0.5;
 export const LOT_MIN_AREA_M2 = 60;
 /** Residential lot count must be within this share of the §8.2 target (prune above, regrow below). [VERIFY] */
 export const LOT_TARGET_BAND = 0.1;
+/** Block pruning (§6.5) stops once the planned lot count is within this share above the target. */
+export const PRUNE_STOP = 0.02;
 /** E grows by this share per regrow attempt (§6.5). */
 export const REGROW_SHARE = 0.1;
 /** A re-grow aims this share above the lot target (pruning trims an overshoot; a shortfall costs another attempt). [VERIFY] */

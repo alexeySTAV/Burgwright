@@ -32,7 +32,7 @@ import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
-  LOT_TARGET_BAND, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
+  LOT_TARGET_BAND, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
 } from "./tuning.ts";
 
@@ -904,7 +904,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const order = blocks.map((b) => ({ b, d: dist(b) })).sort((x, y) => y.d - x.d || x.b.id - y.b.id);
     const drop = new Set<number>();
     for (const { b } of order) {
-      if (lotCount <= targetLots * (1 + LOT_TARGET_BAND)) break;
+      if (lotCount <= targetLots * (1 + PRUNE_STOP)) break;
       const n = b.lots.filter((l) => l.kind === "perimeter").length;
       if (lotCount - n < targetLots * (1 - LOT_TARGET_BAND)) continue;
       drop.add(b.id);
@@ -1034,6 +1034,69 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     ts.stats["palace"] = 1;
   }
   ctx.log.info("planned.extension: townscape", ts.stats);
+
+  // --- served streets (§6.5, INV-P5): a planned street or lane that no lot with a building and no landmark lot
+  // fronts is removed, dead ends first, unless that would cut a piece with edges of its own off its component.
+  {
+    const exempt = new Set(["ring", "approach", "percee", "gate-link", "planned-link", "fan", "forecourt"]);
+    const lmLots = new Set<string>(landmarkLots);
+    for (const l of ts.landmarks) if (l.lot !== null && l.lot !== undefined) lmLots.add(l.lot);
+    const grid = new SpatialGrid(60);
+    const rings: Vec[][] = [];
+    const addLot = (area: Polygon): void => {
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      grid.insert(String(rings.length), { minX: xs, minY: ys, maxX: xe, maxY: ye });
+      rings.push(area.outer as Vec[]);
+    };
+    const builds = (l: Lot): boolean => lmLots.has(l.id) || (l.use !== "open" && l.use !== "yard" && (l.density ?? 0) > 0);
+    for (const l of ts.lots) if (builds(l)) addLot(l.area);
+    for (const l of liveLots) if (!lotWhy.has(l.id) && builds(l)) addLot(l.area);
+    const served = (e: NewEdge): boolean => {
+      const r = e.widthM / 2 + 1;
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      return grid.query({ minX: xs - r, minY: ys - r, maxX: xe + r, maxY: ye + r }).some((k) => distPolylineRing(e.path, rings[Number(k)]!) <= r);
+    };
+    const cands = edges.filter((e) => (e.cls === "street" || e.cls === "lane") && !(e.tags?.["role"] !== undefined && exempt.has(e.tags["role"])) && e.crossing === undefined && !served(e));
+    if (cands.length > 0) {
+      const adj = new Map<Id, { from: Id; to: Id }[]>();
+      const link = (e: { from: Id; to: Id }): void => { for (const n of [e.from, e.to]) { const l = adj.get(n); if (l === undefined) adj.set(n, [e]); else l.push(e); } };
+      const unlink = (e: { from: Id; to: Id }): void => { for (const n of [e.from, e.to]) { const l = adj.get(n)!; const i = l.indexOf(e); if (i >= 0) l.splice(i, 1); } };
+      for (const e of edges) link(e);
+      for (const e of lowerKept()) link(e);
+      const bridge = (e: { from: Id; to: Id }): boolean => {
+        const seen = new Set<Id>([e.from]);
+        const stack = [e.from];
+        while (stack.length > 0 && !seen.has(e.to)) {
+          const x = stack.pop()!;
+          for (const f of adj.get(x) ?? []) { if (f === e) continue; const y = f.from === x ? f.to : f.from; if (!seen.has(y)) { seen.add(y); stack.push(y); } }
+        }
+        return !seen.has(e.to);
+      };
+      const removed = new Set<NewEdge>();
+      let kept = 0;
+      for (let pass = 0; pass < 8; pass++) {
+        let changed = false;
+        kept = 0;
+        for (const e of cands) {
+          if (removed.has(e)) continue;
+          const leaf = (adj.get(e.from)?.length ?? 0) <= 1 || (adj.get(e.to)?.length ?? 0) <= 1;
+          if (leaf || e.from === e.to || !bridge(e)) { removed.add(e); unlink(e); changed = true; } else kept++;
+        }
+        if (!changed) break;
+      }
+      if (removed.size > 0) {
+        const keep = edges.filter((e) => !removed.has(e));
+        edges.length = 0;
+        edges.push(...keep);
+        const gone2 = new Set<Id>([...removed].map((e) => e.id!));
+        ts.lots = ts.lots.filter((l) => !gone2.has(l.frontage));
+      }
+      netStats["servedRemoved"] = removed.size;
+      if (kept > 0) { netStats["servedKeptInv07"] = kept; ctx.log.info("planned.extension: unserved streets kept for INV-07", { count: kept }); }
+    }
+  }
 
   // INV-P2 against the ring edges that survived planarizing (a ring piece crossing a landmark's street is dropped):
   // a demolished town wall they do not follow stays after all, and the attempt is made again.

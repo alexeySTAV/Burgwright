@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a invariants INV-P1…INV-P4 (§7.4). Scoped mode finds the same violations as the full check
+// M3a invariants INV-P1…INV-P5 (§7.4). Scoped mode finds the same violations as the full check
 // that involve a scoped entity (it computes all and filters).
+import { deriveBuildings } from "@burgwright/core";
 import type { Invariant, Settlement, Violation } from "@burgwright/core";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { SpatialGrid } from "@burgwright/core/geom";
+import { SpatialGrid, distPolylineRing } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
 import { GATE_JUNCTION_MAX_M, RING_WIDTH_M } from "./tuning.ts";
@@ -121,4 +122,60 @@ export const INVP4: Invariant = {
   },
 };
 
-export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4];
+/** INV-P5 tolerance beyond half the street width (m); equals the core FRONTAGE_TOLERANCE_M. */
+const P5_TOLERANCE_M = 1.0;
+
+export const INVP5: Invariant = {
+  id: "INV-P5",
+  summary: "Every live planned street or lane (not a gate-link, planned-link, approach or bridge) has a non-open lot with a building, or a landmark lot, within widthM/2 + FRONTAGE_TOLERANCE_M, unless removing it would disconnect a component.",
+  kinds: ["streetEdges", "lots", "landmarks"],
+  check(model, scope) {
+    const m = model as unknown as Settlement;
+    const edges = live(m.streetEdges).filter((e) => e.layer === "planned" && (e.class === "street" || e.class === "lane") && e.tags?.["role"] !== "gate-link" && e.tags?.["role"] !== "planned-link" && e.tags?.["role"] !== "approach" && e.crossing === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const out: Violation[] = [];
+    if (edges.length === 0) return out;
+    const lm = new Set<string>();
+    for (const l of live(m.landmarks)) if (l.lot !== null && l.lot !== undefined) lm.add(l.lot);
+    const grid = new SpatialGrid(60);
+    const lots = live(m.lots).filter((l) => l.use !== "open" || lm.has(l.id));
+    for (const l of lots) {
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of l.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      grid.insert(l.id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
+    }
+    const builds = new Map<string, boolean>();
+    const has = (id: string): boolean => { let b = builds.get(id); if (b === undefined) { b = lm.has(id) || deriveBuildings(model as never, id).length > 0; builds.set(id, b); } return b; };
+    const unserved: typeof edges = [];
+    for (const e of edges) {
+      const r = e.widthM / 2 + P5_TOLERANCE_M;
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      const near = grid.query({ minX: xs - r, minY: ys - r, maxX: xe + r, maxY: ye + r }).sort();
+      if (!near.some((id) => distPolylineRing(e.path as Vec[], m.lots[id]!.area.outer) <= r + 1e-9 && has(id))) unserved.push(e);
+    }
+    if (unserved.length === 0) return out;
+    // Needed for INV-07: an edge whose removal would cut a piece with edges of its own off its component.
+    const all = live(m.streetEdges);
+    const adj = new Map<string, string[]>();
+    for (const e of all) for (const n of [e.from, e.to]) { const l = adj.get(n) ?? []; l.push(e.id); adj.set(n, l); }
+    const byId = new Map(all.map((e) => [e.id, e]));
+    for (const e of unserved) {
+      const leaf = (adj.get(e.from)?.length ?? 0) <= 1 || (adj.get(e.to)?.length ?? 0) <= 1;
+      let needed = false;
+      if (!leaf && e.from !== e.to) {
+        // Is the end `to` still reachable from `from` without `e`? If not, `e` is a bridge between two pieces.
+        const seen = new Set<string>([e.from]);
+        const stack = [e.from];
+        while (stack.length > 0 && !seen.has(e.to)) {
+          const x = stack.pop()!;
+          for (const k of adj.get(x) ?? []) { if (k === e.id) continue; const f = byId.get(k)!; const y = f.from === x ? f.to : f.from; if (!seen.has(y)) { seen.add(y); stack.push(y); } }
+        }
+        needed = !seen.has(e.to);
+      }
+      if (!needed) out.push({ invariant: "INV-P5", message: `planned ${e.class} ${e.id} is fronted by no lot with a building and no landmark lot`, entities: [{ kind: "streetEdges", id: e.id }] });
+    }
+    return out.filter((v) => inScope(v, scope as Scope));
+  },
+};
+
+export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5];
