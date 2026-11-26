@@ -907,7 +907,7 @@ The fixed presets are equivalent to `planCity` with the stated values, populatio
 | INV-P2 | If a higher layer demolished a wall tagged `role=town` and lays a ring, some edges tagged `role=ring` lie within `RING_WIDTH_M/2 + 25` m of that wall's path along ≥ 80% of its length (parts within 30 m of water excluded). |
 | INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
 | INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
-| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than `role=gate-link`, `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
+| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than a gate link (`role=gate-link`, or `role=ring` with `link=gate`), `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
 
 Scoped mode per C1.
 
@@ -1389,16 +1389,20 @@ State at dispatch (4-seed sweep started at 87d32de, Step 18 landed mid-run): 68 
   planned-city s0 "planned street planned.0.sedx … sedy, see1, see2 is fronted by no lot with a
   building and no landmark lot", s1 lanes sef8 sef9 sefe seff + street sefa, s2 seez sef0 sef1 sef3
   sef5 sef7, s3 (2); haussmann-city s1 se2 se3 se4 se5, s2 se6g, s3 se7 se18i; grid-port s0 (1), s2 (4),
-  s3 (4); ring-city s3 (1). baroque-residenz s0–s3 and ring-city s0–s2 clean. Low ids (se2…se7) are
-  among the first planned edges emitted (ring links, re-emitted lower streets, approaches?). Model
-  dumps ({violations, model}) of planned-city s0 and s1 and grid-port s0 at 5a66c7b are given in the
-  dispatch; a planned-city run is ~90–130 s, haussmann ~5 min (too long for you).
+  s3 (4); ring-city s3 (1). baroque-residenz s0–s3 and ring-city s0–s2 clean.
+  Orchestrator's reading of the dumps at 5a66c7b: every violating edge in planned-city s0/s1, grid-port
+  s0, haussmann-city s2 and haussmann-city s5 (se3 se4 se5) is a gate link tagged `{role: "ring",
+  link: "gate"}` (strategy.ts emits that tag when the gate is > GATE_JUNCTION_MAX_M − 1 from the ring,
+  else `role=gate-link`). The served-street pass exempts `role=ring`; INV-P5 exempts only
+  `role=gate-link`, so the two disagree. One genuine case: haussmann-city s5 `planned.0.seup`
+  (`{role: "planned", family: "minor"}`). Dumps of planned-city s0/s1, grid-port s0 and
+  haussmann-city s5 are given in the dispatch; a planned-city run is ~90–130 s, haussmann ~5 min.
 Read: §6.5 (Served streets), §7.4 (INV-P5), §6.3, §6.8
 Files: packages/layers/src/planned/strategy.ts, packages/layers/src/planned/invariants.ts, packages/layers/src/planned/tuning.ts
-Do: for each violating edge in the dumps, find which producer emitted it and why the served-street
-  pass kept it (exempt role missing from the pass, removed lots after the pass, a re-emitted lower
-  edge, a pass ordering issue); fix the cause so the pass and INV-P5 agree. Don't loosen INV-P5 beyond
-  the row; report any edge kind the row should exempt.
+Do: make INV-P5 and the served-street pass use one shared exemption rule: gate links count as
+  gate-links whichever tag they carry (`role=gate-link`, or `role=ring` with `link=gate`); other
+  `role=ring` edges are boulevards and outside INV-P5's classes. Then find why haussmann-city s5
+  `planned.0.seup` survived the pass (from the dump) and fix that cause.
 Done-check: `node scripts/probe.ts planned-city s0` and `open-town-1900 s0` (from packages/layers) give
   0 violations; the orchestrator reruns the other failing seeds.
 Out of scope: shape of `E` (Step 19).
