@@ -6,14 +6,14 @@
 // network over E (§6.4, network.ts), split into the ring and avenue edges it meets. No lots yet.
 import { deriveBuildings } from "@burgwright/core";
 import type { Block, EntityKind, Id, LayerContext, LayerOutput, Landmark, Lot, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
-import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
+import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { polyIndex } from "../geom2/polyindex.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
-import { difference, differenceKeepingHoles, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
+import { contained, difference, differenceKeepingHoles, intersection, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
-import { growExtension, oldBuiltArea, provisionalRing } from "./area.ts";
+import { growExtension, oldBuiltArea, provisionalRing, treeUnion } from "./area.ts";
 import type { RingLine } from "./area.ts";
 import { buildRing, indexRun, nearestOnRuns, subPath } from "./ring.ts";
 import type { RunIndex } from "./ring.ts";
@@ -908,8 +908,15 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     // and held by planned blocks of their own (the infilled block minus E), so INV-L1 and INV-L2 hold.
     for (const l of infillCopies) cutOut.push(grow([l.area], 0.3)[0] ?? l.area);
     for (const pl of perceeLots) if (infillBlocks.has(pl.src.block)) cutOut.push(grow([pl.area], 0.3)[0] ?? pl.area);
-    let region: Polygon[] = ext.extension;
+    const region: Polygon[] = ext.extension;
     regionM2 = totalArea(region);
+    const r = fillBlocks({ streets, region, exclude: cutOut, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    blocks = r.blocks;
+    lanes = r.lanes;
+    // Copy blocks: (infilled block − E) ∪ its copies, minus the planned blocks just laid (+0.15 m), so no block
+    // overlaps another; a copy the union's re-quantization left sticking out is re-added grown by 0.12 m (the
+    // planned blocks keep ≥ 0.25 m from copies: fillBlocks cuts copies + 0.3 m).
+    const boxes = [...blocks.map((x) => ({ p: x.poly, bb: polyBox(x.poly) })), ...(fan !== null ? [{ p: fan.palace, bb: polyBox(fan.palace) }] : [])];
     for (const id of [...infillBlocks.keys()].sort()) {
       const b = m.blocks[id]!;
       const held: { area: Polygon; key: unknown }[] = [
@@ -918,27 +925,32 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       ];
       if (held.length === 0) continue;
       const [x0, y0, x1, y1] = polyBox(b.area);
-      // The region, not E: its touching-ring pieces have holes pulled in by 0.2 m (differenceKeepingHoles).
-      const nearE = grow(region.filter((p) => { const [a, c, d, e] = polyBox(p); return a <= x1 && d >= x0 && c <= y1 && e >= y0; }), 0.35);
+      const box: Vec[] = [[x0 - 2, y0 - 2], [x1 + 2, y0 - 2], [x1 + 2, y1 + 2], [x0 - 2, y1 + 2]];
+      const hit = (bb: [number, number, number, number]): boolean => bb[0] <= x1 + 2 && bb[2] >= x0 - 2 && bb[1] <= y1 + 2 && bb[3] >= y0 - 2;
       let rest: Polygon[] = [b.area];
       try {
+        // E clipped to the block's box first: growing all of E (2 km², dozens of holes) per block is slow.
+        const nearE = grow(intersection(region.filter((p) => hit(polyBox(p))), { outer: box }), 0.35);
         if (nearE.length > 0) rest = difference([b.area], nearE);
-        if (fan !== null) rest = difference(rest, [fan.palace]);
-        rest = union(rest, held.map((h) => h.area));
+        // Pairwise: one n-ary union of hundreds of touching copies is slow.
+        rest = treeUnion([rest, ...held.map((h) => [h.area])]);
+        const out = held.filter((h) => !rest.some((pc) => contained(h.area, pc)) && polygonArea(h.area) - intersectionArea(h.area, rest) > 0.05);
+        if (out.length > 0) rest = union(rest, grow(out.map((h) => h.area), 0.12));
+        const cut = boxes.filter((x) => hit(x.bb) && rest.some((pc) => polygonsOverlap(pc, x.p))).map((x) => x.p);
+        if (cut.length > 0) rest = difference(rest, grow(cut, 0.15));
       } catch { rest = union(held.map((h) => h.area)); }
       const pieces = rest.filter((p) => polygonArea(p) >= 1).map((p) => ({ p, id: "" as Id }));
       for (const h of held) {
         let best = -1, ba = 0;
-        pieces.forEach((pc, k) => { const a = pieces.length === 1 ? 1 : intersectionArea(h.area, [pc.p]); if (a > ba) { ba = a; best = k; } });
+        // A copy lies in one piece: the indexed containment test first, the area of overlap only if it fails.
+        best = pieces.length === 1 ? 0 : pieces.findIndex((pc) => contained(h.area, pc.p));
+        if (best < 0) pieces.forEach((pc, k) => { const a = intersectionArea(h.area, [pc.p]); if (a > ba) { ba = a; best = k; } });
         if (best < 0) continue;
         if (pieces[best]!.id === "") pieces[best]!.id = ctx.ids.next("blocks");
         copyBlockOf.set(h.key, pieces[best]!.id);
       }
       for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: pc.p, ...(b.district !== undefined ? { district: b.district } : {}) });
     }
-    const r = fillBlocks({ streets, region, exclude: cutOut, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
-    blocks = r.blocks;
-    lanes = r.lanes;
   }
   const perimeterCount = (bs: readonly BlockOut[]): number => bs.reduce((s, b) => s + b.lots.filter((l) => l.kind === "perimeter").length, 0);
   // Percée margin lots count toward the planned target (§6.8).

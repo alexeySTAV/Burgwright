@@ -57,7 +57,7 @@ function landmarkLotIds(m: Settlement): Set<string> {
 }
 
 /** Pairwise (balanced) union: far cheaper than one n-ary union of thousands of touching lots. */
-function treeUnion(groups: readonly Polygon[][], outlines = false): Polygon[] {
+export function treeUnion(groups: readonly Polygon[][], outlines = false): Polygon[] {
   let level: Polygon[][] = [...groups];
   const o = (ps: Polygon[]): Polygon[] => (outlines ? ps.map((p): Polygon => ({ outer: p.outer })) : ps);
   while (level.length > 1) {
@@ -66,6 +66,11 @@ function treeUnion(groups: readonly Polygon[][], outlines = false): Polygon[] {
     level = next;
   }
   return level[0] ?? [];
+}
+
+/** Each polygon grown by r with capsules at 0.5 m tolerance (geom2 grow()'s 0.05 m is needlessly fine at metre scale). */
+function dilateEach(polys: readonly Polygon[], r: number): Polygon[][] {
+  return polys.map((p): Polygon[] => union(p, ...[p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], r, 0.5))));
 }
 
 /**
@@ -85,7 +90,7 @@ export function oldBuiltArea(m: Settlement, warn?: OldAreaWarn): Polygon[] {
   if (polys.length === 0) return [];
   // Per-lot dilation (capsules at 0.5 m tolerance: the 0.05 m of geom2 grow() is needlessly fine for
   // a 20 m raster input), merged pairwise; then the −4 m erosion of each resulting piece.
-  const dilated = polys.map((p): Polygon[] => union(p, ...[p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], OLD_AREA_GROW_M, 0.5))));
+  const dilated = dilateEach(polys, OLD_AREA_GROW_M);
   const d0 = booleanStats.dropped;
   let grown = treeUnion(dilated);
   if (booleanStats.dropped !== d0) {
@@ -511,7 +516,12 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       for (let j = bj0; j <= bj1; j++) for (let i = bi0; i <= bi1; i++) scratch[j * g.cols + i] = 0;
       if (bigCells * cell * cell < 0.75 * INFILL_MIN_M2) continue;
       const near = holeBoxes.filter((o) => o.bb[0] <= bb[2] && o.bb[2] >= bb[0] && o.bb[1] <= bb[3] && o.bb[3] >= bb[1]).map((o) => o.h);
-      const cut = [...grow(lotsOf.get(b.id) ?? [], INFILL_LOT_BUFFER_M), ...near];
+      // Lots + 8 m: per-lot dilation merged pairwise (one grow() over 1 300 lots took 17 s on haussmann-city s2).
+      // A dropped merge (self-touching piece with holes) would leave lots out of the cut: then the fine grow().
+      const bl = lotsOf.get(b.id) ?? [], d0 = booleanStats.dropped;
+      let grownLots = treeUnion(dilateEach(bl, INFILL_LOT_BUFFER_M));
+      if (booleanStats.dropped !== d0) grownLots = grow(bl, INFILL_LOT_BUFFER_M);
+      const cut = [...grownLots, ...near];
       let interior: Polygon[];
       try { interior = cut.length > 0 ? difference([b.area], cut) : [b.area]; } catch { continue; }
 
@@ -624,7 +634,10 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
         const [x0, y0, x1, y1] = bboxOf(gp);
         const over = polys.filter((p) => { const [a, b, c, d] = bboxOf(p); return a <= x1 && c >= x0 && b <= y1 && d >= y0; });
         let add: Polygon[] = [gp];
-        if (over.length > 0) { try { add = differenceKeepingHoles([gp], over); } catch { add = []; } }
+        // E near the piece grown by 0.25 m: differenceKeepingHoles pulls touching holes in by 0.2 m, which would
+        // leave the added piece overlapping E (two planned blocks overlapping on ring-city s0).
+        const box: Vec[] = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]];
+        if (over.length > 0) { try { add = differenceKeepingHoles([gp], grow(intersection(over, { outer: box }), 0.25)); } catch { add = []; } }
         polys.push(...add.filter((p) => polygonArea(p) >= 1));
       }
     }
