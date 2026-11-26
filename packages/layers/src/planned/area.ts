@@ -12,7 +12,7 @@ import { capsules, grow, shrink } from "../geom2/buffer.ts";
 import { gridOf, sampleHeights } from "../water/terrain.ts";
 import {
   AREA_AVENUE_REACH_M, AREA_AVENUE_WEIGHT, AREA_CELL_M, AREA_CLOSE_M, AREA_FRAME_MARGIN_M, AREA_MAX_ATTEMPTS, AREA_MIN_COMPONENT_M2, AREA_SLOPE_COST_M, AREA_SLOPE_MAX,
-  AREA_TOLERANCE, AREA_WATER_CLEARANCE_M, LANDMARK_HOLE_M, OLD_AREA_EXCLUDED_USES, OLD_AREA_GROW_M, OLD_AREA_SHRINK_M, PROVISIONAL_RING_OFFSET_M,
+  AREA_TOLERANCE, AREA_WATER_CLEARANCE_M, INFILL_LOT_BUFFER_M, INFILL_MIN_M2, LANDMARK_HOLE_M, OLD_AREA_EXCLUDED_USES, OLD_AREA_GROW_M, OLD_AREA_SHRINK_M, PROVISIONAL_RING_OFFSET_M,
 } from "./tuning.ts";
 
 /** The ring line E grows from: polylines (closed rings repeat their first point) and the land they enclose. */
@@ -41,8 +41,12 @@ export interface ExtensionResult {
   attempts: number;
   /** Landmark lots grown by LANDMARK_HOLE_M and water grown by the clearance (both subtracted from E). */
   holes: Polygon[];
-  /** Growth score at a point (lower = taken earlier; filled holes 0): block pruning drops the highest first. */
+  /** Growth score at a point (lower = taken earlier; filled holes and infill 0): block pruning drops the highest first. */
   costAt: (p: Vec) => number;
+  /** Infilled lower blocks (§6.2 step 4, Amendment 2), by id order, with the interior pieces that joined E. */
+  infill: { block: string; pieces: Polygon[] }[];
+  /** Blocks whose interior qualifies but which hold a landmark lot: kept (logged INFO by the caller). */
+  infillKeptLandmark: { block: string; areaM2: number }[];
 }
 
 /** Landmark lot ids of a model (lots a landmark stands on). */
@@ -348,6 +352,12 @@ function maskPolygons(g: Grid, mask0: Uint8Array): Polygon[] {
   return rects.length === 0 ? [] : union(rects);
 }
 
+function bboxOf(p: Polygon): [number, number, number, number] {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const [x, y] of p.outer) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
+  return [a, b, c, d];
+}
+
 /** 4-neighbour steps on the grid (dx, dy). */
 const NB4: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -455,6 +465,94 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
     if (lowerMask[x] === 0) fillable[x] = 1;
   }
 
+  // Infill candidates (§6.2 step 4, Amendment 2): the interior of a kept lower block (the block minus its
+  // lots + INFILL_LOT_BUFFER_M, minus landmark lots + 5 m and water + 3 m); each 4-connected group of its
+  // gentle cells of at least 2 ha is a candidate, its polygon the interior piece clipped to those cells
+  // (grown by one cell, so the cell staircase does not cut the piece's edge).
+  const infillGroups: { block: string; cells: number[]; polys: Polygon[] }[] = [];
+  const infillKeptLandmark: { block: string; areaM2: number }[] = [];
+  {
+    const lotsOf = new Map<string, Polygon[]>();
+    const lmBlocks = new Set<string>();
+    for (const l of Object.values(m.lots).filter((x) => x.demolishedBy === undefined).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+      if (keep.has(l.id)) { lmBlocks.add(l.block); continue; }
+      const a = lotsOf.get(l.block);
+      if (a === undefined) lotsOf.set(l.block, [l.area]); else a.push(l.area);
+    }
+    for (const id of keep) lmBlocks.add(m.lots[id]!.block);
+    const boxOf = bboxOf;
+    const holeBoxes = holes.map((h) => ({ h, bb: boxOf(h) }));
+    const scratch = new Uint8Array(N), seen = new Uint8Array(N), lotCells = new Uint8Array(N);
+    for (const ps of lotsOf.values()) for (const p of ps) fillPolygons(g, [p], lotCells);
+    for (const b of Object.values(m.blocks).filter((x) => x.demolishedBy === undefined).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+      if (polygonArea(b.area) < INFILL_MIN_M2) continue;
+      const bb = boxOf(b.area);
+      // Raster pre-check (the exact interior is costly on blocks of hundreds of lots): the largest 4-connected
+      // group of the block's gentle cells outside every lot must reach 3/4 of 2 ha. A landmark block stops here
+      // (kept; its estimate is logged).
+      const bi0 = Math.max(0, Math.floor((bb[0] - g.ox) / cell) - 1), bj0 = Math.max(0, Math.floor((bb[1] - g.oy) / cell) - 1);
+      const bi1 = Math.min(g.cols - 1, Math.ceil((bb[2] - g.ox) / cell) + 1), bj1 = Math.min(g.rows - 1, Math.ceil((bb[3] - g.oy) / cell) + 1);
+      fillPolygons(g, [b.area], scratch);
+      let bigCells = 0;
+      for (let j = bj0; j <= bj1; j++) for (let i = bi0; i <= bi1; i++) {
+        const s0 = j * g.cols + i;
+        if (scratch[s0] !== 1 || gentle[s0] === 0 || lotCells[s0] === 1) continue;
+        const comp = [s0];
+        scratch[s0] = 2;
+        for (let q = 0; q < comp.length; q++) {
+          const x = comp[q]!, ci = x % g.cols, cj = (x - ci) / g.cols;
+          for (const [dx, dy] of NB4) {
+            const a = ci + dx, c = cj + dy;
+            if (a < 0 || c < 0 || a >= g.cols || c >= g.rows) continue;
+            const n = c * g.cols + a;
+            if (scratch[n] === 1 && gentle[n] === 1 && lotCells[n] === 0) { scratch[n] = 2; comp.push(n); }
+          }
+        }
+        if (comp.length > bigCells) bigCells = comp.length;
+      }
+      for (let j = bj0; j <= bj1; j++) for (let i = bi0; i <= bi1; i++) scratch[j * g.cols + i] = 0;
+      if (bigCells * cell * cell < 0.75 * INFILL_MIN_M2) continue;
+      if (lmBlocks.has(b.id)) { infillKeptLandmark.push({ block: b.id, areaM2: bigCells * cell * cell }); continue; }
+      const near = holeBoxes.filter((o) => o.bb[0] <= bb[2] && o.bb[2] >= bb[0] && o.bb[1] <= bb[3] && o.bb[3] >= bb[1]).map((o) => o.h);
+      const cut = [...grow(lotsOf.get(b.id) ?? [], INFILL_LOT_BUFFER_M), ...near];
+      let interior: Polygon[];
+      try { interior = cut.length > 0 ? difference([b.area], cut) : [b.area]; } catch { continue; }
+
+      for (const piece of interior) {
+        if (polygonArea(piece) < INFILL_MIN_M2) continue;
+        const pb = boxOf(piece);
+        const i0 = Math.max(0, Math.floor((pb[0] - g.ox) / cell) - 1), j0 = Math.max(0, Math.floor((pb[1] - g.oy) / cell) - 1);
+        const i1 = Math.min(g.cols - 1, Math.ceil((pb[2] - g.ox) / cell) + 1), j1 = Math.min(g.rows - 1, Math.ceil((pb[3] - g.oy) / cell) + 1);
+        fillPolygons(g, [piece], scratch);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const s = j * g.cols + i;
+          if (scratch[s] === 0 || seen[s] === 1 || gentle[s] === 0) continue;
+          const comp = [s];
+          seen[s] = 1;
+          for (let q = 0; q < comp.length; q++) {
+            const x = comp[q]!, ci = x % g.cols, cj = (x - ci) / g.cols;
+            for (const [dx, dy] of NB4) {
+              const a = ci + dx, c = cj + dy;
+              if (a < 0 || c < 0 || a >= g.cols || c >= g.rows) continue;
+              const n = c * g.cols + a;
+              if (scratch[n] === 1 && seen[n] === 0 && gentle[n] === 1) { seen[n] = 1; comp.push(n); }
+            }
+          }
+          if (comp.length * cell * cell < INFILL_MIN_M2) continue;
+          const grown = new Uint8Array(N);
+          for (const x of comp) {
+            const ci = x % g.cols, cj = (x - ci) / g.cols;
+            for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, c = cj + dj; if (a >= 0 && c >= 0 && a < g.cols && c < g.rows) grown[c * g.cols + a] = 1; }
+          }
+          let polys: Polygon[] = [];
+          try { polys = intersection(maskPolygons(g, grown), [piece]).filter((p) => polygonArea(p) >= 1); } catch { polys = []; }
+          if (totalArea(polys) >= INFILL_MIN_M2) infillGroups.push({ block: b.id, cells: comp, polys });
+        }
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) scratch[j * g.cols + i] = 0;
+      }
+    }
+  }
+
   const dRing = distanceField(g, opts.ring.lines);
   const lineMask = new Uint8Array(N);
   for (let x = 0; x < N; x++) if (dRing[x] === 0) lineMask[x] = 1;
@@ -476,7 +574,7 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   // Cell centres decide the raster; the exact shapes are cut out of the polygons, so the area is
   // measured after the cut and k is re-calibrated against it. Cells inside the ring (hole fill) are
   // clipped to the ring's enclosed area instead, and reach the ring line through its cells.
-  const run = (k: number): { polys: Polygon[]; area: number; fill: Uint8Array } => {
+  const run = (k: number): { polys: Polygon[]; area: number; fill: Uint8Array; groups: number[] } => {
     const sel = new Uint8Array(N);
     let b0 = g.cols, b1 = g.rows, b2 = 0, b3 = 0;
     for (let q = 0; q < Math.min(k, order.length); q++) {
@@ -486,7 +584,21 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       if (i < b0) b0 = i; if (j < b1) b1 = j; if (i > b2) b2 = i; if (j > b3) b3 = j;
     }
     const mask = smooth(g, sel, allowed, [b0, b1, b2, b3], closeCells, minCells);
-    const fill = enclosedHoles(g, mask, oldMask, lineMask, waterMask, encMask, fillable, minCells);
+    // Infill (§6.2 step 4): a candidate inside the ring line or touching E (or the ring line) joins E; joined
+    // candidates bound holes like E does, and a candidate touching a filled hole joins too.
+    const near = (cells: readonly number[], a: Uint8Array, b?: Uint8Array): boolean => cells.some((x) => {
+      const i = x % g.cols, j = (x - i) / g.cols;
+      if (a[x] === 1 || b?.[x] === 1) return true;
+      for (const [dx, dy] of NB4) { const u = i + dx, v = j + dy; if (u >= 0 && v >= 0 && u < g.cols && v < g.rows && (a[v * g.cols + u] === 1 || b?.[v * g.cols + u] === 1)) return true; }
+      return false;
+    });
+    const groups: number[] = [];
+    infillGroups.forEach((gr, q) => { if (gr.cells.some((x) => encMask[x] === 1) || near(gr.cells, mask, lineMask)) groups.push(q); });
+    let selH = mask;
+    if (groups.length > 0) { selH = Uint8Array.from(mask); for (const q of groups) for (const x of infillGroups[q]!.cells) selH[x] = 1; }
+    const fill = enclosedHoles(g, selH, oldMask, lineMask, waterMask, encMask, fillable, minCells);
+    if (groups.length < infillGroups.length) infillGroups.forEach((gr, q) => { if (!groups.includes(q) && near(gr.cells, fill)) groups.push(q); });
+    groups.sort((a, b) => a - b);
     const outer = new Uint8Array(N), inner = new Uint8Array(N);
     let anyInner = false;
     for (let x = 0; x < N; x++) {
@@ -509,35 +621,52 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
       if (ip.length > 0) ip = differenceKeepingHoles(ip, [...holes, ...old]);
       polys = [...polys, ...ip];
     }
+    // Infill pieces lie inside kept blocks, where E (cut from cells) may already reach: only what E lacks is added.
+    for (const q of groups) {
+      for (const gp of infillGroups[q]!.polys) {
+        const [x0, y0, x1, y1] = bboxOf(gp);
+        const over = polys.filter((p) => { const [a, b, c, d] = bboxOf(p); return a <= x1 && c >= x0 && b <= y1 && d >= y0; });
+        let add: Polygon[] = [gp];
+        if (over.length > 0) { try { add = differenceKeepingHoles([gp], over); } catch { add = []; } }
+        polys.push(...add.filter((p) => polygonArea(p) >= 1));
+      }
+    }
     polys = polys.filter((p) => polygonArea(p) >= 1);
-    return { polys, area: totalArea(polys), fill };
+    return { polys, area: totalArea(polys), fill, groups };
   };
 
   // Bracketing search on the cell count k, converging on A_t.
   let lo = 0, hi = order.length, k = Math.min(order.length, Math.round(opts.targetAreaM2 / (cell * cell)));
-  let best: { polys: Polygon[]; err: number; fill: Uint8Array } | null = null;
+  let best: { polys: Polygon[]; err: number; fill: Uint8Array; groups: number[] } | null = null;
   let attempts = 0;
   while (attempts < AREA_MAX_ATTEMPTS) {
     opts.signal?.throwIfAborted();
     attempts++;
     const r = run(k);
     const err = Math.abs(r.area - opts.targetAreaM2) / opts.targetAreaM2;
-    if (best === null || err < best.err) best = { polys: r.polys, err, fill: r.fill };
+    if (best === null || err < best.err) best = { polys: r.polys, err, fill: r.fill, groups: r.groups };
     if (err <= AREA_TOLERANCE || hi - lo <= 1) break;
     if (r.area < opts.targetAreaM2) lo = k; else hi = k;
     const guess = Math.round(k * (opts.targetAreaM2 / Math.max(r.area, cell * cell)));
     k = guess > lo && guess < hi ? guess : Math.floor((lo + hi) / 2);
   }
   const extension = best!.polys;
-  const fill = best!.fill;
-  /** Growth score of the cell holding `p` (0 for filled holes: they go last when blocks are pruned). */
+  const fill = Uint8Array.from(best!.fill);
+  const infill: { block: string; pieces: Polygon[] }[] = [];
+  for (const q of best!.groups) {
+    const gr = infillGroups[q]!;
+    for (const x of gr.cells) fill[x] = 1;
+    const last = infill[infill.length - 1];
+    if (last !== undefined && last.block === gr.block) last.pieces.push(...gr.polys); else infill.push({ block: gr.block, pieces: [...gr.polys] });
+  }
+  /** Growth score of the cell holding `p` (0 for filled holes and infill: they go last when blocks are pruned). */
   const costAt = (p: Vec): number => {
     const i = Math.floor((p[0] - g.ox) / cell), j = Math.floor((p[1] - g.oy) / cell);
     if (i < 0 || j < 0 || i >= g.cols || j >= g.rows) return Infinity;
     const x = j * g.cols + i;
     return fill[x] === 1 ? 0 : cost[x]!;
   };
-  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes, costAt };
+  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes, costAt, infill, infillKeptLandmark };
 }
 
 /**

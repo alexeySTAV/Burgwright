@@ -33,7 +33,7 @@ import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
-  LOT_TARGET_BAND, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
+  LOT_TARGET_BAND, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
   isGateLink,
 } from "./tuning.ts";
@@ -169,7 +169,15 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
     scale = regrowScale(seen, r.target * (1 + REGROW_AIM));
     ctx.log.warn("planned.extension: lots short of the target, growing the extension", { attempt: k, lots: r.lots, target: Math.round(r.target), areaM2: Math.round(r.areaM2), nextScale: Math.round(scale * 1000) / 1000 });
   }
+  // §6.5 (Amendment 2): a planned layer far below its target says so.
+  if (best!.lots < best!.target * LOT_WARN_SHARE) ctx.log.warn("planned.extension: planned lots below half the target", { target: Math.round(best!.target), lots: best!.lots, areaM2: Math.round(best!.areaM2) });
   return best!.out;
+}
+
+function polyBox(p: Polygon): [number, number, number, number] {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const [x, y] of p.outer) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
+  return [a, b, c, d];
 }
 
 /**
@@ -265,6 +273,9 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     ringLine = { lines: [axisLine(site, plannedSize(P.population, sizeOpts).targetAreaM2 * scale)], enclosed: barEnclosed };
     ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: [], old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
   }
+  // Infill (§6.2 step 4, Amendment 2): blocks whose empty interior joined E are demolished; their lots are re-emitted.
+  const infillBlocks = new Map(ext.infill.map((x) => [x.block, x.pieces] as const));
+  if (ext.infill.length > 0 || ext.infillKeptLandmark.length > 0) ctx.log.info("planned.extension: infill of empty lower blocks", { blocks: ext.infill.length, areaM2: Math.round(ext.infill.reduce((a, x) => a + totalArea(x.pieces), 0)), keptForLandmark: ext.infillKeptLandmark });
   const E = new PolySet(ext.extension);
   const inner = new PolySet(ringWanted ? ringLine.enclosed : []);
   const zoneOf = (p: Vec): Zone => (inner.has(p) ? 2 : E.has(p) ? 1 : 0);
@@ -864,6 +875,10 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   const targetLots = plannedSize(P.population, sizeOpts).lots;
   let blocks: BlockOut[] = [], lanes: LaneOut[] = [];
   let regionM2 = 0;
+  /** Infill copies (§6.2 step 4), the planned blocks that hold them, and the block of each copy / percée lot. */
+  let infillCopies: Lot[] = [];
+  const copyBlocks: Block[] = [];
+  const copyBlockOf = new Map<unknown, Id>();
   if (ext.extension.length > 0) {
     const streets: LotStreet[] = [
       // A lane may not end on a bridge: splitting it leaves a piece over land that still carries the crossing (INV-05).
@@ -874,8 +889,10 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const lotsOfBlock = new Map<string, string[]>();
     for (const l of liveLots) { const a = lotsOfBlock.get(l.block) ?? []; a.push(l.id); lotsOfBlock.set(l.block, a); }
     const cutOut: Polygon[] = [];
+    infillCopies = liveLots.filter((l) => infillBlocks.has(l.block) && !lotWhy.has(l.id) && !landmarkLots.has(l.id) && !gone.has(l.frontage));
     for (const b of Object.values(m.blocks).sort((a, c) => (a.id < c.id ? -1 : 1))) {
       if (b.demolishedBy !== undefined) continue;
+      if (infillBlocks.has(b.id)) { dem("blocks", b.id, "planned-infill"); continue; }
       const ls = lotsOfBlock.get(b.id) ?? [];
       if (ls.length > 0 && ls.every((id) => lotWhy.has(id)) && !keepBlocks.has(b.id)) { dem("blocks", b.id, "planned-extension"); continue; }
       let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
@@ -887,9 +904,39 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       cutOut.push(grow([b.area], 0.3)[0] ?? b.area);
     }
     if (fan !== null) cutOut.push(...grow([fan.palace], 0.3));
+    // Infill copies (and percée lots of an infilled block) stay where they are: cut out of the planned region,
+    // and held by planned blocks of their own (the infilled block minus E), so INV-L1 and INV-L2 hold.
+    for (const l of infillCopies) cutOut.push(grow([l.area], 0.3)[0] ?? l.area);
+    for (const pl of perceeLots) if (infillBlocks.has(pl.src.block)) cutOut.push(grow([pl.area], 0.3)[0] ?? pl.area);
     let region: Polygon[] = ext.extension;
     if (cutOut.length > 0) { try { region = differenceKeepingHoles(ext.extension, cutOut); } catch { region = ext.extension; } }
     regionM2 = totalArea(region);
+    for (const id of [...infillBlocks.keys()].sort()) {
+      const b = m.blocks[id]!;
+      const held: { area: Polygon; key: unknown }[] = [
+        ...infillCopies.filter((l) => l.block === id).map((l) => ({ area: l.area, key: l.id })),
+        ...perceeLots.filter((pl) => pl.src.block === id).map((pl) => ({ area: pl.area, key: pl })),
+      ];
+      if (held.length === 0) continue;
+      const [x0, y0, x1, y1] = polyBox(b.area);
+      // The region, not E: its touching-ring pieces have holes pulled in by 0.2 m (differenceKeepingHoles).
+      const nearE = grow(region.filter((p) => { const [a, c, d, e] = polyBox(p); return a <= x1 && d >= x0 && c <= y1 && e >= y0; }), 0.25);
+      let rest: Polygon[] = [b.area];
+      try {
+        if (nearE.length > 0) rest = difference([b.area], nearE);
+        if (fan !== null) rest = difference(rest, [fan.palace]);
+        rest = union(rest, held.map((h) => h.area));
+      } catch { rest = union(held.map((h) => h.area)); }
+      const pieces = rest.filter((p) => polygonArea(p) >= 1).map((p) => ({ p, id: "" as Id }));
+      for (const h of held) {
+        let best = -1, ba = 0;
+        pieces.forEach((pc, k) => { const a = pieces.length === 1 ? 1 : intersectionArea(h.area, [pc.p]); if (a > ba) { ba = a; best = k; } });
+        if (best < 0) continue;
+        if (pieces[best]!.id === "") pieces[best]!.id = ctx.ids.next("blocks");
+        copyBlockOf.set(h.key, pieces[best]!.id);
+      }
+      for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: pc.p, ...(b.district !== undefined ? { district: b.district } : {}) });
+    }
     const r = fillBlocks({ streets, region, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
     blocks = r.blocks;
     lanes = r.lanes;
@@ -986,7 +1033,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     let fr: NewEdge | null = null, bd = Infinity;
     for (const e of edges) { if (!key(e)) continue; const d = distPolylineRing(e.path, pl.area.outer); if (d < bd) { bd = d; fr = e; } }
     if (fr === null || bd > fr.widthM / 2 + 0.95) continue;
-    const base = { id: ctx.ids.next("lots"), layer: L, origin: "generated" as const, area: pl.area, block: pl.src.block, frontage: fr.id! };
+    const base = { id: ctx.ids.next("lots"), layer: L, origin: "generated" as const, area: pl.area, block: copyBlockOf.get(pl) ?? pl.src.block, frontage: fr.id! };
     if (pl.kind === "copy") {
       // The lower model is a read-only view: copy plain data.
       const { id: _i, layer: _l, origin: _o, demolishedBy: _d, ...rest } = JSON.parse(JSON.stringify(pl.src)) as Lot;
@@ -1034,6 +1081,17 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     ts.stats["palace"] = 1;
   }
   ctx.log.info("planned.extension: townscape", ts.stats);
+  // Infill copies: the same polygon, use and tags, plus from=<old id>; not counted toward the planned target.
+  outBlocks.push(...copyBlocks);
+  let infillCopied = 0;
+  for (const src of infillCopies) {
+    const block = copyBlockOf.get(src.id);
+    if (block === undefined) continue;
+    const { id: _i, layer: _l, origin: _o, demolishedBy: _d, ...rest } = JSON.parse(JSON.stringify(src)) as Lot;
+    ts.lots.push({ ...rest, id: ctx.ids.next("lots"), layer: L, origin: "generated", block, buildings: "derived", tags: { ...(rest.tags ?? {}), from: src.id } });
+    infillCopied++;
+  }
+  if (infillBlocks.size > 0) netStats["infillCopies"] = infillCopied;
 
   // --- served streets (§6.5, INV-P5): a planned street or lane that no lot with a building and no landmark lot
   // fronts is removed, dead ends first, unless that would cut a piece with edges of its own off its component.
@@ -1129,6 +1187,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   for (const e of lowerKept()) { used.add(e.from); used.add(e.to); }
   for (const n of Object.values(m.streetNodes).sort((a, b) => (a.id < b.id ? -1 : 1))) if (n.demolishedBy === undefined && !used.has(n.id)) dem("streetNodes", n.id, "planned-extension");
   for (const [id, why] of [...lotWhy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) dem("lots", id, why);
+  for (const l of liveLots) if (infillBlocks.has(l.block) && !lotWhy.has(l.id)) dem("lots", l.id, "planned-infill");
 
   // --- emit
   const outEdges: StreetEdge[] = edges.map((e) => {

@@ -112,6 +112,10 @@ export const AREA_MIN_COMPONENT_M2 = 20_000;
 export const OLD_AREA_GROW_M = 8;
 export const OLD_AREA_SHRINK_M = 4;
 export const LANDMARK_HOLE_M = 5;
+/** Infill (§6.2 step 4, Amendment 2): a kept lower block's interior is the block minus its lots grown by
+ *  this, m; a dry, gentle interior piece of at least INFILL_MIN_M2 makes the block eligible. */
+export const INFILL_LOT_BUFFER_M = 8;
+export const INFILL_MIN_M2 = 20_000;
 /** Lower-layer district uses that are NOT part of the old built area O (§6.2 step 1). */
 export const OLD_AREA_EXCLUDED_USES: readonly string[] = ["suburb", "shanty", "farmstead"];
 /** Offset of the provisional straight ring line from O, m (until the real ring, Step 4). */
@@ -185,6 +189,8 @@ export const LOT_FRONT_PULL_M = 0.5;
 export const LOT_MIN_AREA_M2 = 60;
 /** Residential lot count must be within this share of the §8.2 target (prune above, regrow below). [VERIFY] */
 export const LOT_TARGET_BAND = 0.1;
+/** Below this share of the target the planned layer logs WARN (§6.5, Amendment 2). */
+export const LOT_WARN_SHARE = 0.5;
 /** Block pruning (§6.5) stops once the planned lot count is within this share above the target. */
 export const PRUNE_STOP = 0.02;
 /** E grows by this share per regrow attempt (§6.5). */
