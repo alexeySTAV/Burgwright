@@ -257,3 +257,8 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix (area.ts only): subtract E near plus capsules along its rings as separate operands of differenceKeepingHoles, no intermediate grow(). 0.17 s per run. DECISIONS entry.
 - not run: haussmann-city "s2" (cache built at /tmp/bw-town-cache/haussmann-city-s2.json; the full run exceeded 140 s): `cd packages/layers && node scripts/hcheck19a.ts haussmann-city s2`. 20-seed sweeps not run (area.ts shared by planned presets).
 - notes: /tmp/bw-town-cache files named `<preset>-0/2/5.json` are the wrong (numeric-seed) towns; the `-s0/-s2/-s5` ones are the gallery towns.
+
+## Step 19f — per-seed time limit and timings in sweeps — done — 5ac3f00
+- done-check: open-town-1900 a (SEEDS=2) passes, line "s0: 1485 lots, 0 violations, 51 s (budget 60 s)"; baroque-residenz a with TIMEOUT_S=3 fails "timeout after 3 s", exits in 4.6 s; detlint clean (via tools/bin/bwtool; npm not on PATH here).
+- m3a-sweep.ts now runs each seed in a worker_threads Worker (new test/m3a-sweep-worker.ts) and terminate()s at the limit (3 x budget; BURGWRIGHT_SWEEP_TIMEOUT_S overrides). Budgets as in the card ([VERIFY] unchanged); OVER BUDGET is reported only. No src changes; sweep.ts untouched.
+- notes: SEEDS=2 with shard a runs only s0. Per-test node:test timeout is limit+30 s.
