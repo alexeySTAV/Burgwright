@@ -68,6 +68,8 @@ class PolySet {
   }
 }
 
+/** Distance a baroque fan ray ends short of a kept wall it would cross, m (Step 19h). */
+const FAN_WALL_CLEAR_M = 10;
 const d2 = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 const pathLen = (pts: readonly Vec[]): number => { let s = 0; for (let i = 1; i < pts.length; i++) s += d2(pts[i - 1]!, pts[i]!); return s; };
 const lerp = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -275,6 +277,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   }
   // Infill (§6.2 step 4, Amendment 2): blocks whose empty interior joined E are demolished; their lots are re-emitted.
   const infillBlocks = new Map(ext.infill.map((x) => [x.block, x.pieces] as const));
+  if (ext.overlapDropped > 0) ctx.log.warn("planned.extension: pieces of E dropped: their overlap with another piece could not be cut away", { pieces: ext.overlapDropped });
   if (ext.infill.length > 0 || ext.infillKeptLandmark.length > 0) ctx.log.info("planned.extension: infill of empty lower blocks", { blocks: ext.infill.length, areaM2: Math.round(ext.infill.reduce((a, x) => a + totalArea(x.pieces), 0)), keptForLandmark: ext.infillKeptLandmark });
   const E = new PolySet(ext.extension);
   const inner = new PolySet(ringWanted ? ringLine.enclosed : []);
@@ -461,8 +464,24 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       fanApex = newNode(fan.apex, "junction");
       const front = newNode(fan.front, "end");
       addEdge({ from: fanApex, to: front, path: [posOf.get(fanApex)!, posOf.get(front)!], cls: "street", widthM: FORECOURT_WIDTH_M, tags: { role: "forecourt" } });
+      // planFan samples the corridor along the ray only: its round end cap (13 m past the end) can reach a landmark
+      // lot, which is never demolished (INV-P4, baroque-residenz s7). Such a ray is shortened 5 m at a time.
+      // Nor does it see a kept wall: with infill, E lies on both sides of one, and a ray crossed it away from its
+      // gates (INV-C1, baroque-residenz s6). Such a ray ends FAN_WALL_CLEAR_M before the wall.
+      const lmIdx = new LotIndex(landmarkPolys.map((p, i) => ({ id: String(i), area: p })));
+      const wallPaths = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).sort((x, y) => (x.id < y.id ? -1 : 1)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]);
       fan.rays.forEach((r, k) => {
-        const e = newNode(r[1]!, "end");
+        const a = r[0]!, len0 = d2(a, r[1]!);
+        let tw = Infinity;
+        for (const wp of wallPaths) for (let i = 0; i < wp.length - 1; i++) { const x = segIntersect(a, r[1]!, wp[i]!, wp[i + 1]!); if (x !== null && x.t < tw) tw = x.t; }
+        let lenW = len0;
+        if (tw !== Infinity) lenW = Math.max(5, Math.floor((tw * len0 - FAN_WALL_CLEAR_M) / 5) * 5);
+        let end = lenW < len0 ? lerp(a, r[1]!, lenW / len0) : r[1]!;
+        for (let len = lenW; len > 5 && lotsInCorridor([a, end], AVENUE_WIDTH_M, lmIdx, 0.5).length > 0; ) {
+          len -= 5;
+          end = lerp(a, r[1]!, len / len0);
+        }
+        const e = newNode(end, "end");
         const ne: NewEdge = { from: fanApex!, to: e, path: [posOf.get(fanApex!)!, posOf.get(e)!], cls: "avenue", widthM: AVENUE_WIDTH_M, tags: { role: "fan", ray: String(k) } };
         addEdge(ne);
         avenueEdges.push(ne);
@@ -872,6 +891,10 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     e.path[0] = [...posOf.get(e.from)!] as Vec;
     e.path[e.path.length - 1] = [...posOf.get(e.to)!] as Vec;
   }
+  // Percée lots against the final avenue and boulevard paths (quantized, ends on their nodes): cutPercees tests its
+  // own corridors at INV-P4's 1 m², so a copy at 0.98 m² came out at 1.0 m² against the final path (haussmann-city
+  // s11, Step 19h). The strict tolerance here, as for edges laid after the percées.
+  dropPerceeLotsIn(edges.filter((e) => e.cls === "avenue" || e.cls === "boulevard"));
   const targetLots = plannedSize(P.population, sizeOpts).lots;
   let blocks: BlockOut[] = [], lanes: LaneOut[] = [];
   let regionM2 = 0;
@@ -934,10 +957,24 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
         if (nearE.length > 0) rest = difference([b.area], nearE);
         // Pairwise: one n-ary union of hundreds of touching copies is slow.
         rest = treeUnion([rest, ...held.map((h) => [h.area])]);
-        const out = held.filter((h) => !rest.some((pc) => contained(h.area, pc)) && polygonArea(h.area) - intersectionArea(h.area, rest) > 0.05);
+        // Outside area against the pieces near the copy only; contained() alone misses a hole whose edges pass
+        // through the copy's vertices without crossing an edge properly (planned-city s7, Step 19h).
+        const sticksOut = (h: { area: Polygon }): boolean => {
+          const hb = polyBox(h.area);
+          const nearR = rest.filter((pc) => { const q = polyBox(pc); return q[0] <= hb[2] && q[2] >= hb[0] && q[1] <= hb[3] && q[3] >= hb[1]; });
+          return polygonArea(h.area) - intersectionArea(h.area, nearR) > 0.05;
+        };
+        const out = held.filter(sticksOut);
         if (out.length > 0) rest = union(rest, grow(out.map((h) => h.area), 0.12));
         const cut = boxes.filter((x) => hit(x.bb) && rest.some((pc) => polygonsOverlap(pc, x.p))).map((x) => x.p);
         if (cut.length > 0) rest = difference(rest, grow(cut, 0.15));
+        // A planned block can come within 0.1 m of a copy (fillBlocks' cut pulls a touching hole in by 0.2 m), so the
+        // 0.15 m cut bit 0.63 m² off a copy (INV-L2 on planned-city s7, Step 19h): copies left sticking out are
+        // re-added as they are (they do not overlap the planned blocks).
+        if (cut.length > 0) {
+          const out2 = held.filter(sticksOut);
+          if (out2.length > 0) rest = union(rest, out2.map((h) => h.area));
+        }
       } catch { rest = union(held.map((h) => h.area)); }
       const pieces = rest.filter((p) => polygonArea(p) >= 1).map((p) => ({ p, id: "" as Id }));
       for (const h of held) {

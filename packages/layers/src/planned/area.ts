@@ -7,7 +7,7 @@
 import type { Settlement } from "@burgwright/core";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
-import { booleanStats, difference, differenceKeepingHoles, intersection, totalArea, union } from "../geom2/boolean.ts";
+import { booleanStats, difference, differenceKeepingHoles, intersection, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { capsules, grow, shrinkConvex } from "../geom2/buffer.ts";
 import { gridOf, sampleHeights } from "../water/terrain.ts";
 import {
@@ -47,6 +47,8 @@ export interface ExtensionResult {
   infill: { block: string; pieces: Polygon[] }[];
   /** Blocks whose interior qualifies but which hold a landmark lot: kept (logged INFO by the caller). */
   infillKeptLandmark: { block: string; areaM2: number }[];
+  /** Pieces of E dropped because their overlap with another piece could not be cut away (logged WARN). */
+  overlapDropped: number;
 }
 
 /** Landmark lot ids of a model (lots a landmark stands on). */
@@ -598,7 +600,7 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
   // Cell centres decide the raster; the exact shapes are cut out of the polygons, so the area is
   // measured after the cut and k is re-calibrated against it. Cells inside the ring (hole fill) are
   // clipped to the ring's enclosed area instead, and reach the ring line through its cells.
-  const run = (k: number): { polys: Polygon[]; area: number; fill: Uint8Array; groups: number[] } => {
+  const run = (k: number): { polys: Polygon[]; area: number; fill: Uint8Array; groups: number[]; dropped: number } => {
     const sel = new Uint8Array(N);
     let b0 = g.cols, b1 = g.rows, b2 = 0, b3 = 0;
     for (let q = 0; q < Math.min(k, order.length); q++) {
@@ -659,7 +661,9 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
         const box: Vec[] = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]];
         if (over.length > 0) {
           try {
-            const near = intersection(over, { outer: box });
+            // One piece at a time: E's pieces may touch (pulled-in holes), and a multi-polygon operand whose members
+            // overlap gave an invalid result piece that was dropped, so nothing was cut (planned-city s17, Step 19h).
+            const near = over.flatMap((p) => intersection([p], { outer: box }));
             const band = near.flatMap((p) => [p.outer, ...(p.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], 0.25, 0.05)));
             add = near.length > 0 ? differenceKeepingHoles([gp], near, band) : [gp];
           } catch { add = []; }
@@ -667,20 +671,21 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
         polys.push(...add.filter((p) => polygonArea(p) >= 1));
       }
     }
-    polys = polys.filter((p) => polygonArea(p) >= 1);
-    return { polys, area: totalArea(polys), fill, groups };
+    const dj = disjointPieces(polys.filter((p) => polygonArea(p) >= 1));
+    polys = dj.polys.filter((p) => polygonArea(p) >= 1);
+    return { polys, area: totalArea(polys), fill, groups, dropped: dj.dropped };
   };
 
   // Bracketing search on the cell count k, converging on A_t.
   let lo = 0, hi = order.length, k = Math.min(order.length, Math.round(opts.targetAreaM2 / (cell * cell)));
-  let best: { polys: Polygon[]; err: number; fill: Uint8Array; groups: number[] } | null = null;
+  let best: { polys: Polygon[]; err: number; fill: Uint8Array; groups: number[]; dropped: number } | null = null;
   let attempts = 0;
   while (attempts < AREA_MAX_ATTEMPTS) {
     opts.signal?.throwIfAborted();
     attempts++;
     const r = run(k);
     const err = Math.abs(r.area - opts.targetAreaM2) / opts.targetAreaM2;
-    if (best === null || err < best.err) best = { polys: r.polys, err, fill: r.fill, groups: r.groups };
+    if (best === null || err < best.err) best = { polys: r.polys, err, fill: r.fill, groups: r.groups, dropped: r.dropped };
     if (err <= AREA_TOLERANCE || hi - lo <= 1) break;
     if (r.area < opts.targetAreaM2) lo = k; else hi = k;
     const guess = Math.round(k * (opts.targetAreaM2 / Math.max(r.area, cell * cell)));
@@ -702,8 +707,48 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
     const x = j * g.cols + i;
     return fill[x] === 1 ? 0 : cost[x]!;
   };
-  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes, costAt, infill, infillKeptLandmark };
+  return { extension, old, areaM2: totalArea(extension), targetAreaM2: opts.targetAreaM2, attempts, holes, costAt, infill, infillKeptLandmark, overlapDropped: best!.dropped };
 }
+
+/**
+ * E's pieces made pairwise disjoint (Step 19h): each piece minus the earlier pieces it overlaps by more than
+ * OVERLAP_EPS_M2. Pieces overlap where differenceKeepingHoles pulled a hole in by 0.2 m round a piece inside that
+ * hole, or where an infill piece's cut failed; overlapping pieces give overlapping planned blocks (INV-L2) and lots
+ * (INV-L1). The earlier pieces are subtracted clipped to the piece's box plus capsules of OVERLAP_CLEAR_M along
+ * their rings (a plain difference re-quantized to 0.1 m left 0.6 m² of a 0.2 m pull-in on planned-city s17). A
+ * piece left overlapping by more than OVERLAP_KEEP_M2 in all is dropped and counted (the caller logs WARN).
+ */
+function disjointPieces(ps: readonly Polygon[]): { polys: Polygon[]; dropped: number } {
+  const out: { p: Polygon; bb: [number, number, number, number] }[] = [];
+  let dropped = 0;
+  const hits = (bb: [number, number, number, number]): Polygon[] =>
+    out.filter((o) => o.bb[0] <= bb[2] && o.bb[2] >= bb[0] && o.bb[1] <= bb[3] && o.bb[3] >= bb[1]).map((o) => o.p);
+  const overlap = (p: Polygon, bb: [number, number, number, number]): number => hits(bb).reduce((t, o) => t + intersectionArea(p, o), 0);
+  for (const p of ps) {
+    const bb = bboxOf(p);
+    const ov = hits(bb).filter((o) => intersectionArea(p, o) > OVERLAP_EPS_M2);
+    if (ov.length === 0) { out.push({ p, bb }); continue; }
+    const box: Vec[] = [[bb[0] - 1, bb[1] - 1], [bb[2] + 1, bb[1] - 1], [bb[2] + 1, bb[3] + 1], [bb[0] - 1, bb[3] + 1]];
+    let parts: Polygon[];
+    try {
+      const near = ov.flatMap((o) => intersection([o], { outer: box }));
+      const band = near.flatMap((q) => [q.outer, ...(q.holes ?? [])].flatMap((ring) => capsules([...ring, ring[0]!], OVERLAP_CLEAR_M, 0.05)));
+      parts = differenceKeepingHoles([p], ...near.map((q) => [q]), band);
+    } catch { dropped++; continue; }
+    for (const q of parts) {
+      const qb = bboxOf(q);
+      if (overlap(q, qb) <= OVERLAP_KEEP_M2) out.push({ p: q, bb: qb });
+      else if (polygonArea(q) >= 1) dropped++;
+    }
+  }
+  return { polys: out.map((o) => o.p), dropped };
+}
+/** Overlap of two pieces of E taken as real, m². */
+const OVERLAP_EPS_M2 = 0.05;
+/** Clearance kept from an earlier piece of E when cutting an overlap away, m. */
+const OVERLAP_CLEAR_M = 0.25;
+/** Overlap a cut piece may keep (its blocks then overlap by less than INV-L2's 0.5 m² tolerance), m². */
+const OVERLAP_KEEP_M2 = 0.2;
 
 /**
  * Growth score of a cell (§6.2 step 3): distance to the ring, stretched by up to (1 + AREA_AVENUE_WEIGHT)
