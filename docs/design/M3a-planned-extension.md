@@ -1612,7 +1612,28 @@ Done-check: `npm run detlint` clean; `node scripts/hash.ts planned-city s17 s19`
   full sweeps of every planned preset before accepting the card.
 Out of scope: speed (Step 19i); the polygon boolean's default piece handling.
 
-**Step 19i — Bring planned-city back to its Step 14 speed.**  model: opus · parallel-ok: no · depends: Step 19h
+**Step 19h2 — Finish Step 19h.**  model: opus · parallel-ok: no · depends: Step 19h
+Goal: as Step 19h: zero violations on the failing seeds of planned-city, baroque-residenz and
+  haussmann-city (§7.4).
+Read: §6.2, §6.5, §7.4
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
+Do:
+- Step 19h (4ce2cdd; its progress entry lists causes A–D and their fixes) left: planned-city s7 1 INV-L2
+  (copy lot l2mu sticks out of copy block b2; cause D's fix is unverified: `node scripts/cachetown.ts
+  planned-city s7`, town cached in /tmp/bw-town-cache); haussmann-city s11 1 INV-P5 on `planned.0.se8e`
+  ("Mill Street", replaces `town.0.se202`), not investigated (19h's guess: the served-street pass
+  deletes lots whose frontage it removed after testing which streets are served); haussmann-city s1
+  (≈ 49 INV-L1, 8 INV-L2 at b210e2c; probably cause A, unchecked). Dumps at b210e2c in
+  `~/.cache/burgwright-runs/dumps/`; untracked `scripts/x19h-cache.ts` is cachetown plus
+  `BW_DUMP=<file>` writing `{violations, model}`.
+- Haussmann seeds take > 400 s in full; use the cached-town drivers (planned layer only) for them.
+Done-check: `npm run detlint` clean; cached-town runs 0v on planned-city s7, s0, s2, s14, haussmann-city
+  s1, s11; `node scripts/hash.ts open-town-1900 s0 s1` 0v. The orchestrator runs the full sweeps of every
+  planned preset before accepting.
+Out of scope: speed (Step 19i); the polygon boolean's default piece handling and `toPc`'s despike
+  threshold (CP-M3a2 questions).
+
+**Step 19i — Bring planned-city back to its Step 14 speed.**  model: opus · parallel-ok: no · depends: Step 19h2
 Goal: planned-city and haussmann-city seeds back near their pre-Infill times (§13).
 Read: §6.2, §13
 Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
