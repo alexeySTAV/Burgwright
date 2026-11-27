@@ -1592,8 +1592,8 @@ Done-check: `npm run detlint` clean; `timeout 140 node scripts/hash.ts ring-city
   open-town-1900 s0 s1` 0v. Hand the 20-seed sweeps to the orchestrator (they exceed your limit).
 Out of scope: the planned-city and baroque violations (Step 19h); general speed (Step 19i).
 
-**Step 19h — planned-city and baroque-residenz violations after Infill.**  model: opus · parallel-ok: no · depends: Step 19g
-Goal: zero violations on all 20 seeds of planned-city and baroque-residenz (§7.4).
+**Step 19h — planned-city, baroque-residenz and haussmann-city violations after Infill.**  model: opus · parallel-ok: no · depends: Step 19g
+Goal: zero violations on all 20 seeds of planned-city, baroque-residenz and haussmann-city (§7.4).
 Read: §6.2, §6.5, §7.4
 Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
 Do:
@@ -1601,8 +1601,10 @@ Do:
   s13 67, s14 1, s16 109, s17 35, s18 128, s19 66 violations (mostly INV-L2 block overlaps, some lots
   outside their block, one INV-P4); baroque-residenz s6 and s7 one each (INV-C1 "street edge
   planned.0.seg crosses wall town.0.wl1 away from its gates", INV-P4 "lot town.0.l2ka overlaps the
-  corridor of avenue planned.0.see"). The orchestrator gives you dumps of planned-city s0, s2, s14 and
-  baroque-residenz s6, s7 (`{violations, model}`, from `scripts/dump.ts`). Group the violations by
+  corridor of avenue planned.0.see"); haussmann-city 18/20: s1 ≈ 49 INV-L1 lot overlaps and 8 INV-L2
+  block overlaps, s11 one INV-P4 and one INV-P5 (each haussmann seed > 190 s: dumps only). The
+  orchestrator gives you dumps of planned-city s0, s2, s14, baroque-residenz s6, s7 and haussmann-city
+  s1, s11 (`{violations, model}`, from `scripts/dump.ts`). Group the violations by
   cause first; expect two or three causes, not one per seed.
 - Work on the fastest failing seeds (planned-city s17, s19, s7 ≈ 75–85 s; baroque s6, s7 ≈ 60 s).
 Done-check: `npm run detlint` clean; `node scripts/hash.ts planned-city s17 s19` and
