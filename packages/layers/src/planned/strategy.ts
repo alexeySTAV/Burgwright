@@ -986,7 +986,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
         if (pieces[best]!.id === "") pieces[best]!.id = ctx.ids.next("blocks");
         copyBlockOf.set(h.key, pieces[best]!.id);
       }
-      for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: pc.p, ...(b.district !== undefined ? { district: b.district } : {}) });
+      for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: holesBySpike(pc.p), ...(b.district !== undefined ? { district: b.district } : {}) });
     }
   }
   const perimeterCount = (bs: readonly BlockOut[]): number => bs.reduce((s, b) => s + b.lots.filter((l) => l.kind === "perimeter").length, 0);
@@ -1064,7 +1064,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   let planned = 0;
   for (const b of blocks) {
     const bid = ctx.ids.next("blocks");
-    outBlocks.push({ id: bid, layer: L, origin: "generated", area: b.poly });
+    outBlocks.push({ id: bid, layer: L, origin: "generated", area: holesBySpike(b.poly) });
     for (const l of b.lots) {
       const fr = frontageOf(l);
       if (fr === null) continue;
@@ -1159,6 +1159,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     const builds = (l: Lot): boolean => lmLots.has(l.id) || (l.use !== "open" && l.use !== "yard" && (l.density ?? 0) > 0);
     // INV-P5 counts derived buildings: a villa or perimeter lot whose footprint rule yields nothing serves nobody.
     const stubEdges: Record<string, { path: Vec[] }> = {};
+    for (const e of liveEdges) stubEdges[e.id] = { path: e.path as Vec[] };
     for (const e of edges) if (e.id !== undefined) stubEdges[e.id] = { path: e.path as Vec[] };
     const stub = { seed: ctx.below.seed, lots: {} as Record<string, Lot>, streetEdges: stubEdges, landmarks: {}, buildings: {} };
     const derives = (l: Lot): boolean => {
@@ -1167,12 +1168,23 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
       return deriveBuildings(stub as never, l.id).length > 0;
     };
     for (const l of ts.lots) if (builds(l) && derives(l)) addLot(l.area);
-    for (const l of liveLots) if (!lotWhy.has(l.id) && builds(l)) addLot(l.area);
+    // A kept lower lot serves only if it derives a building too (INV-P5; a jagged remnant lot may derive none). Tested
+    // lazily, only for lots near a candidate street.
+    const lowerAt = new Map<number, Lot>();
+    for (const l of liveLots) if (!lotWhy.has(l.id) && builds(l)) { lowerAt.set(rings.length, l); addLot(l.area); }
+    const lowerDerives = new Map<number, boolean>();
+    const ringServes = (k: number): boolean => {
+      const l = lowerAt.get(k);
+      if (l === undefined) return true;
+      let v = lowerDerives.get(k);
+      if (v === undefined) { v = derives(l); lowerDerives.set(k, v); }
+      return v;
+    };
     const served = (e: NewEdge): boolean => {
       const r = e.widthM / 2 + 1;
       let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
       for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
-      return grid.query({ minX: xs - r, minY: ys - r, maxX: xe + r, maxY: ye + r }).some((k) => distPolylineRing(e.path, rings[Number(k)]!) <= r);
+      return grid.query({ minX: xs - r, minY: ys - r, maxX: xe + r, maxY: ye + r }).some((k) => distPolylineRing(e.path, rings[Number(k)]!) <= r && ringServes(Number(k)));
     };
     const cands = edges.filter((e) => (e.cls === "street" || e.cls === "lane") && !isGateLink(e.tags) && !(e.tags?.["role"] !== undefined && exempt.has(e.tags["role"])) && e.crossing === undefined && !served(e));
     if (cands.length > 0) {
@@ -1252,6 +1264,21 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     target: ext.extension.length > 0 ? targetLots : 0,
     areaM2: ext.areaM2,
   };
+}
+
+/**
+ * The block's holes ordered by their smallest vertex triangle, smallest first. geom2's toPc despikes hole i with
+ * threshold i m² (CP-M3a2 open question), which erased a 0.6 m² notch of a copy block's hole around a copy's
+ * corner, so INV-L2 saw the copy 0.63 m² outside its block (planned-city s7, Step 19h2). Hole order carries no
+ * meaning, and with the most notched hole first the thresholds bite least. Remove once toPc is fixed.
+ */
+function holesBySpike(p: Polygon): Polygon {
+  if (p.holes === undefined || p.holes.length < 2) return p;
+  const tri = (a: Vec, b: Vec, c: Vec): number => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+  const minTri = (r: readonly Vec[]): number => { let m = Infinity; for (let i = 0; i < r.length; i++) m = Math.min(m, tri(r[(i + r.length - 1) % r.length]!, r[i]!, r[(i + 1) % r.length]!)); return m; };
+  const keyed = p.holes.map((h, i) => ({ h, k: minTri(h as Vec[]), i }));
+  keyed.sort((a, b) => a.k - b.k || a.i - b.i);
+  return { outer: p.outer, holes: keyed.map((x) => x.h) };
 }
 
 /** Longest final link (m); a piece farther from everything stays as it is (and INV-07 reports it). */
