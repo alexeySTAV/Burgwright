@@ -277,3 +277,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - next action: `cd packages/layers && node scripts/cachetown.ts planned-city s7` (town cached in /tmp/bw-town-cache) → expect 0v; then hash.ts planned-city s17 s19, baroque-residenz s6 s7, open-town-1900 s0 s1; then INV-P5 on haussmann s11 (cachetown, ~8 min loaded).
 - untracked dev helper left: packages/layers/scripts/x19h-cache.ts (cachetown + BW_DUMP=<file> writes {violations, model}); worth keeping.
 - not run: 20-seed sweeps (area.ts/strategy.ts shared by all planned presets).
+
+## Step 19h2 — Finish Step 19h — done — acdca89
+- done-check (machine loaded, 4 runs at once): detlint rc 0, tsc clean. Cached-town (scripts/x19h-cache.ts): planned-city s7 1f2cf6a295f023c9 0v (292 s), s0 f68e03151f4b7f16 0v, s2 8aa75143a104b2cd 0v, s14 951e77934a48b68a 0v; haussmann-city s1 da0fbc4080a9951a 0v (837 s), s11 4f8c9c737500d0bf 0v (938 s). `hash.ts open-town-1900 s0 s1` ca9bb53146442fa3 / fe33c4e13b9e7d0a 0v (unchanged from 19g). s0 was run before the hole-order change only.
+- planned-city s7 INV-L2: cause D's fix was right (copy block b2's hole has the 0.6 m² notch around copy l2mu), but geom2 toPc despikes hole i at threshold i m² (19g's open question), so the notch of hole 1 vanished in every boolean incl. INV-L2. Workaround: holesBySpike() orders planned/copy block holes by smallest vertex triangle (most notched at index 0). DECISIONS entry.
+- haussmann-city s11 INV-P5 se8e: the only lot near it, town.0.lmb, is a jagged remnant that derives no building; the served pass counted kept lower lots without deriving. Now lazily derives them. DECISIONS entry.
+- haussmann-city s1: 0v with no further change (19h's cause-A fix covered it).
+- committed scripts/x19h-cache.ts (cachetown + BW_DUMP); outside the card's file list, dev only.
+- not run: 20-seed sweeps (strategy.ts shared by all planned presets): orchestrator.
+- open questions: 1. Fix toPc's `holes.map(despike)` (CP-M3a2); then holesBySpike can go. Blocks nothing now.
