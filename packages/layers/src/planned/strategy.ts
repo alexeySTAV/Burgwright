@@ -1158,13 +1158,30 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     };
     const builds = (l: Lot): boolean => lmLots.has(l.id) || (l.use !== "open" && l.use !== "yard" && (l.density ?? 0) > 0);
     // INV-P5 counts derived buildings: a villa or perimeter lot whose footprint rule yields nothing serves nobody.
-    const stubEdges: Record<string, { path: Vec[] }> = {};
-    for (const e of liveEdges) stubEdges[e.id] = { path: e.path as Vec[] };
-    for (const e of edges) if (e.id !== undefined) stubEdges[e.id] = { path: e.path as Vec[] };
-    const stub = { seed: ctx.below.seed, lots: {} as Record<string, Lot>, streetEdges: stubEdges, landmarks: {}, buildings: {} };
+    // deriveBuildings' side-street search scans every street edge of the model it is given; with the whole town's
+    // edges that was ~90 s on ring-city s2 (Step 19i). Each lot gets a stub holding its frontage plus only the edges
+    // whose box comes within 1 m of the lot's box: a side street must pass within 0.5 m of a lot edge's midpoint, so
+    // the result is the same. Paths are copied once out of the model's read-only views.
+    const allEdges = new Map<string, { path: Vec[] }>();
+    for (const e of liveEdges) allEdges.set(e.id, { path: e.path.map((p) => [p[0], p[1]] as Vec) });
+    for (const e of edges) if (e.id !== undefined) allEdges.set(e.id, { path: e.path as Vec[] });
+    const edgeGrid = new SpatialGrid(60);
+    for (const [id, e] of allEdges) {
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      if (e.path.length > 0) edgeGrid.insert(id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
+    }
+    const stub = { seed: ctx.below.seed, lots: {} as Record<string, Lot>, streetEdges: {} as Record<string, { path: Vec[] }>, landmarks: {}, buildings: {} };
     const derives = (l: Lot): boolean => {
       if (lmLots.has(l.id) || l.tags?.["park"] === "1") return true;
       stub.lots = { [l.id]: l };
+      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+      for (const [x, y] of l.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+      const se: Record<string, { path: Vec[] }> = {};
+      for (const id of edgeGrid.query({ minX: xs - 1, minY: ys - 1, maxX: xe + 1, maxY: ye + 1 })) se[id] = allEdges.get(id)!;
+      const fe = allEdges.get(l.frontage);
+      if (fe !== undefined) se[l.frontage] = fe;
+      stub.streetEdges = se;
       return deriveBuildings(stub as never, l.id).length > 0;
     };
     for (const l of ts.lots) if (builds(l) && derives(l)) addLot(l.area);
