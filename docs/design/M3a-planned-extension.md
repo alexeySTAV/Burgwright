@@ -1548,6 +1548,80 @@ Done-check: `npm run detlint` clean; a cached-town run of haussmann-city "s5" ha
   open-town-1900 s0 and baroque-residenz s0 zero violations.
 Out of scope: geom2 `intersectConvex` holes (CP-M3a2 question).
 
+**Step 19f — A per-seed time limit and timings in the sweeps.**  model: sonnet · parallel-ok: yes (with Step 19g) · depends: Step 19e
+Goal: a sweep seed that runs too long fails as "timeout after N s" instead of hanging the run, and every
+  seed's time is reported against a budget (§13).
+Read: §7.4, §13
+Files: packages/layers/test/m3a-sweep.ts, packages/layers/test/sweep.ts (only if a shared helper belongs there)
+Do:
+- At b210e2c a CP-M3a2 sweep shard (ring-city odd seeds) ran 1 h 47 min at 100% CPU before it was
+  killed: ring-city s5 never finishes (Step 19g fixes that). `generate` is synchronous, so node:test's
+  own `timeout` cannot interrupt it. Run each seed in a `worker_threads` Worker and `terminate()` it at
+  the limit; the test then fails with `${preset} ${seed}: timeout after N s`. (A cooperative `signal`
+  deadline alone is not enough: a hang inside a loop that never checks it is exactly the case.)
+- Per-preset budget in seconds (typical solo time per seed at b210e2c, rounded up): open-town-1900 60,
+  baroque-residenz 120, grid-port 180, planned-city 180, ring-city 180, haussmann-city 300 [VERIFY].
+  Limit = 3 × budget; `BURGWRIGHT_SWEEP_TIMEOUT_S` overrides the limit for every preset (for tests of
+  the harness itself).
+- Keep the per-seed line, and add the budget: `${preset} ${seed}: N lots, V violations, T s (budget B s)`,
+  with ` OVER BUDGET` appended when T > B. Over budget is not a failure.
+- Generation output must be unchanged (same hashes); only the harness changes.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=2 node --test test/m3a-sweep-open-town-1900-a.test.ts` passes with the
+  budget lines; `BURGWRIGHT_SWEEP_SEEDS=1 BURGWRIGHT_SWEEP_TIMEOUT_S=3 node --test
+  test/m3a-sweep-baroque-residenz-a.test.ts` fails in ≈ 3 s with "timeout after 3 s" and the process exits;
+  `npm run detlint` clean. The orchestrator checks ring-city s5 against the real limit.
+Out of scope: anything under packages/*/src.
+
+**Step 19g — ring-city s5 never finishes.**  model: opus · parallel-ok: yes (with Step 19f) · depends: Step 19e
+Goal: ring-city s5 generates within its sweep budget (180 s, Step 19f) with zero violations (§7.4, §13).
+Read: §6.2, §6.5, §7.4, §13
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts, packages/layers/src/geom2/ (only the function that loops)
+Do:
+- At b210e2c, `timeout 600 node scripts/hash.ts ring-city s5` (in packages/layers) is killed at 600 s;
+  the other odd ring-city seeds finish in 97–172 s with 0 violations (s1 105 s, s3 97 s, s7 159 s).
+  The infill work (Steps 19b–19e) is the likely origin; it was never swept.
+- Find where it loops without your tool's time limit: `BW_DEADLINE_S=120 BW_LOG=2 node scripts/hash.ts
+  ring-city s5` (cooperative stop; the log shows the last stage reached), and `node --cpu-prof` with the
+  same deadline for the hot function. If the loop never checks the deadline, use `timeout 140` and the
+  log instead. Fix the cause (a loop with no progress bound, a geometry case that never converges), not
+  the symptom; if a loop needs a bound, also log a WARN naming the entity when it is hit.
+- Check that ring-city s1 and s3 keep their hashes (above: s1 e64817467bb30f1c, s3 9d9df743f18e8f58) or,
+  if they change, that they still have 0 violations; say which in your report.
+Done-check: `npm run detlint` clean; `timeout 140 node scripts/hash.ts ring-city s5` prints 0v in under
+  140 s (if it needs longer, report the time and hand the run to the orchestrator); `node scripts/hash.ts
+  open-town-1900 s0 s1` 0v. Hand the 20-seed sweeps to the orchestrator (they exceed your limit).
+Out of scope: the planned-city and baroque violations (Step 19h); general speed (Step 19i).
+
+**Step 19h — planned-city and baroque-residenz violations after Infill.**  model: opus · parallel-ok: no · depends: Step 19g
+Goal: zero violations on all 20 seeds of planned-city and baroque-residenz (§7.4).
+Read: §6.2, §6.5, §7.4
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
+Do:
+- At b210e2c the 20-seed sweep gives planned-city 10/20 failing: s0 324, s2 129, s7 54, s11 160,
+  s13 67, s14 1, s16 109, s17 35, s18 128, s19 66 violations (mostly INV-L2 block overlaps, some lots
+  outside their block, one INV-P4); baroque-residenz s6 and s7 one each (INV-C1 "street edge
+  planned.0.seg crosses wall town.0.wl1 away from its gates", INV-P4 "lot town.0.l2ka overlaps the
+  corridor of avenue planned.0.see"). The orchestrator gives you dumps of planned-city s0, s2, s14 and
+  baroque-residenz s6, s7 (`{violations, model}`, from `scripts/dump.ts`). Group the violations by
+  cause first; expect two or three causes, not one per seed.
+- Work on the fastest failing seeds (planned-city s17, s19, s7 ≈ 75–85 s; baroque s6, s7 ≈ 60 s).
+Done-check: `npm run detlint` clean; `node scripts/hash.ts planned-city s17 s19` and
+  `node scripts/hash.ts baroque-residenz s6 s7` 0v; open-town-1900 s0 s1 0v. The orchestrator runs the
+  full sweeps of every planned preset before accepting the card.
+Out of scope: speed (Step 19i); the polygon boolean's default piece handling.
+
+**Step 19i — Bring planned-city back to its Step 14 speed.**  model: opus · parallel-ok: no · depends: Step 19h
+Goal: planned-city and haussmann-city seeds back near their pre-Infill times (§13).
+Read: §6.2, §13
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
+Do:
+- planned-city seeds took 56–71 s before Infill and 73–175 s at b210e2c (s6 175 s, s0 141 s);
+  haussmann-city s2 156 s at da07cd2. Profile two slow seeds with `BW_DEADLINE_S=130 node --cpu-prof
+  scripts/hash.ts planned-city s6` and fix the top costs. Hashes may change only where you say why.
+Done-check: `npm run detlint` clean; planned-city s6 and s0 each ≤ 100 s solo with 0v; open-town-1900
+  s0 s1 0v. The orchestrator runs the full sweeps before accepting the card.
+Out of scope: changing what is generated.
+
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
 
