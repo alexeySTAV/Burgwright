@@ -286,3 +286,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - committed scripts/x19h-cache.ts (cachetown + BW_DUMP); outside the card's file list, dev only.
 - not run: 20-seed sweeps (strategy.ts shared by all planned presets): orchestrator.
 - open questions: 1. Fix toPc's `holes.map(despike)` (CP-M3a2); then holesBySpike can go. Blocks nothing now.
+
+## Step 19i — Undo the Step 19h slowdown — done — eed583b
+- done-check (solo, machine idle): detlint rc 0; `hash.ts ring-city s2` 5026e94f81ae5b69 0v 40.6 s (cpu 61.1 s; 37.4 s in a profiled run), was 137.6 s with the same hash; planned-city s17 7dc2ef8e09a1718e 0v 47.2 s; open-town-1900 s0 ca9bb53146442fa3 0v 13.7 s, s1 fe33c4e13b9e7d0a 0v 13.8 s (both unchanged).
+- cause: Step 19h2 (acdca89), not 19h. The served pass's stub model for deriveBuildings got every live town edge; core's sideStreet() scans all street edges (sorted, through read-only views) per perimeter/villa lot: ~93 s of 138 s on ring-city s2 (cpu profile).
+- fix (strategy.ts only): edge SpatialGrid built once; each lot's stub holds its frontage plus edges whose box is within 1 m of the lot box (sideStreet needs ≤ 0.5 m from an edge midpoint, so same result); paths copied once out of the views. Output unchanged (ring-city s2 hash identical).
+- pre-Infill gap: planned-city s17 is now 47 s (pre-Infill range 56–71 s); the rest of the profile is spread over polygon-clipping (town ~15 s, planned booleans ~23 s); no further change.
+- notes: core sideStreet() is O(all edges) per lot for every deriveBuildings caller (renderer, INV checks); a bbox prefilter there would help everyone but is out of this card's files.
+- not run: 20-seed sweeps (strategy.ts shared by all planned presets): orchestrator.
