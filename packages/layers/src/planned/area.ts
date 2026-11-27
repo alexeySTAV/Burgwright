@@ -8,7 +8,7 @@ import type { Settlement } from "@burgwright/core";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
 import { booleanStats, difference, differenceKeepingHoles, intersection, totalArea, union } from "../geom2/boolean.ts";
-import { capsules, grow, shrink } from "../geom2/buffer.ts";
+import { capsules, grow, shrinkConvex } from "../geom2/buffer.ts";
 import { gridOf, sampleHeights } from "../water/terrain.ts";
 import {
   AREA_AVENUE_REACH_M, AREA_AVENUE_WEIGHT, AREA_CELL_M, AREA_CLOSE_M, AREA_FRAME_MARGIN_M, AREA_MAX_ATTEMPTS, AREA_MIN_COMPONENT_M2, AREA_SLOPE_COST_M, AREA_SLOPE_MAX,
@@ -128,7 +128,7 @@ function shrinkSafe(p: Polygon, r: number, warn?: OldAreaWarn): Polygon[] {
   if (holes.length > 0) {
     const d2 = booleanStats.dropped;
     // Hole by hole: one grow() over all of them unions every capsule at once (13 s on haussmann-city s2).
-    const hg = holes.flatMap((h) => grow([{ outer: ringIsCCW(h) ? [...h] : [...h].reverse() }], r));
+    const hg = holes.flatMap((h) => { const ring = ringIsCCW(h) ? [...h] : [...h].reverse(); return union([{ outer: ring }, ...erosionBand([ring], r)]); });
     const cut = differenceKeepingHoles(er, hg);
     if (booleanStats.dropped === d2) er = cut;
     else warn?.("planned.extension: old built area: holes could not be cut; they stay in O", { holes: holes.length });
@@ -166,13 +166,30 @@ function cleanRing(ring: readonly Vec[]): Vec[] {
   return out.length >= 3 ? out : [...ring];
 }
 
-/** shrink(p, r), with the band unioned in chunks and pairwise first when p is large. */
+/** Grid of O's erosion band vertices (m); see erosionBand. */
+const BAND_GRID_M = 1e-3;
+
+/**
+ * The capsules of a width-r band along closed rings (geom2 grow/shrink's band), vertices on a 1 mm
+ * grid. Raw, the float noise of capsules around a sub-metre zigzag (ring-city s5: a 0.8 m spike on a
+ * hole edge of O, capsule centres 0.45 m apart) gives near-coincident, near-parallel edges once the
+ * clipper's despike drops a hull vertex of one capsule but not of its neighbour: polygon-clipping's
+ * sweep then looped forever, in the band difference and in a hole's grow(), with no exception for
+ * boolean.ts's snap fallbacks to catch. On the grid it finishes or throws (then the fallbacks run).
+ */
+function erosionBand(rings: readonly (readonly Vec[])[], r: number): Polygon[] {
+  const g = (x: number): number => Math.round(x / BAND_GRID_M) * BAND_GRID_M;
+  const out: Polygon[] = [];
+  for (const ring of rings) for (const c of capsules([...ring, ring[0]!], r, 0.05)) out.push({ outer: c.outer.map((v): Vec => [g(v[0]), g(v[1])]) });
+  return out;
+}
+
+/** shrink(p, r) on the 1 mm band (erosionBand), with the band unioned in chunks and pairwise first when p is large. */
 function shrinkO(p0: Polygon, r: number): Polygon[] {
   const p: Polygon = { outer: cleanRing(p0.outer), ...(p0.holes !== undefined ? { holes: p0.holes.map(cleanRing) } : {}) };
   const rings = [p.outer, ...(p.holes ?? [])];
-  if (rings.reduce((s, ring) => s + ring.length, 0) <= SHRINK_DIRECT_MAX_VERTS) return shrink(p, r);
-  const caps: Polygon[] = [];
-  for (const ring of rings) caps.push(...capsules([...ring, ring[0]!], r, 0.05));
+  if (rings.reduce((s, ring) => s + ring.length, 0) <= SHRINK_DIRECT_MAX_VERTS) return shrinkConvex(p, r) ?? difference(p, erosionBand(rings, r));
+  const caps = erosionBand(rings, r);
   const groups: Polygon[][] = [];
   for (let i = 0; i < caps.length; i += SHRINK_CHUNK) groups.push(union(caps.slice(i, i + SHRINK_CHUNK)));
   // One n-ary difference with the whole band hung polygon-clipping on a 2 708-vertex piece (baroque-residenz s4):

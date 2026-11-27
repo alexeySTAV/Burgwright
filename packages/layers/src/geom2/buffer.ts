@@ -56,7 +56,7 @@ export function shrink(p: Polygon, r: number): Polygon[] {
  * itself). Returns null when the polygon is not convex or the result is degenerate (the general
  * path then decides).
  */
-function shrinkConvex(p: Polygon, r: number): Polygon[] | null {
+export function shrinkConvex(p: Polygon, r: number): Polygon[] | null {
   if (p.holes !== undefined && p.holes.length > 0) return null;
   const ring = isCCW(p.outer) ? p.outer : [...p.outer].reverse();
   const n = ring.length;
