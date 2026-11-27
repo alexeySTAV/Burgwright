@@ -1633,17 +1633,28 @@ Done-check: `npm run detlint` clean; cached-town runs 0v on planned-city s7, s0,
 Out of scope: speed (Step 19i); the polygon boolean's default piece handling and `toPc`'s despike
   threshold (CP-M3a2 questions).
 
-**Step 19i — Bring planned-city back to its Step 14 speed.**  model: opus · parallel-ok: no · depends: Step 19h2
-Goal: planned-city and haussmann-city seeds back near their pre-Infill times (§13).
-Read: §6.2, §13
+**Step 19i — Undo the Step 19h slowdown; back to pre-Infill speed.**  model: opus · parallel-ok: no · depends: Step 19h2
+Goal: every preset's seeds back within their sweep budgets (Step 19f), first by removing the 3.6×
+  slowdown that Steps 19h/19h2 added (§13).
+Read: §6.2, §6.5, §13
 Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts
 Do:
-- planned-city seeds took 56–71 s before Infill and 73–175 s at b210e2c (s6 175 s, s0 141 s);
-  haussmann-city s2 156 s at da07cd2. Profile two slow seeds with `BW_DEADLINE_S=130 node --cpu-prof
-  scripts/hash.ts planned-city s6` and fix the top costs. Hashes may change only where you say why.
-Done-check: `npm run detlint` clean; planned-city s6 and s0 each ≤ 100 s solo with 0v; open-town-1900
-  s0 s1 0v. The orchestrator runs the full sweeps before accepting the card.
-Out of scope: changing what is generated.
+- Solo, `node scripts/hash.ts ring-city s2`: d224e53 (after Step 19g) 38.3 s (cpu 48.3 s), 0v; 866d3b9
+  (after Step 19h2) 137.4 s (cpu 159.7 s), 0v. The sweep at 866d3b9 (4 processes on 4 cores) gives
+  ring-city 324–408 s, planned-city 360–413 s, grid-port 457–507 s per seed, and every haussmann-city
+  seed hits the 900 s limit. No seed that finished had a violation.
+- Find which change does it: Step 19h (4ce2cdd: disjoint E pieces at the end of area.ts, per-piece
+  clipping, fan ray shortening, percée lot re-check) or Step 19h2 (acdca89: `holesBySpike`, the served
+  pass deriving buildings for lower lots). Compare with `git stash`/`git show` on ring-city s2 and
+  `node --cpu-prof` (`BW_DEADLINE_S=130`). Make the slow part cheap (spatial index, bbox prefilter,
+  doing it once instead of per attempt) without changing what is generated where you can; if a hash
+  must change, say why.
+- Then, if there is room, the pre-Infill gap: planned-city seeds took 56–71 s before Infill
+  (Step 14) and 73–175 s at b210e2c.
+Done-check: `npm run detlint` clean; solo `node scripts/hash.ts ring-city s2` ≤ 45 s with 0v;
+  `node scripts/hash.ts planned-city s17` and `open-town-1900 s0 s1` 0v, times reported. The
+  orchestrator runs the full sweeps before accepting the card.
+Out of scope: changing what is generated, beyond what a speed fix forces.
 
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
