@@ -100,10 +100,11 @@ export function crossingTags(ch: Choice, demand: DemandKind, s: number, populati
 /** Adds the crossing edge between two nodes (retyping them bridgeHead or landing); null if the edge is degenerate. */
 export function addCrossingEdge(g: StreetGraph, a: number, b: number, ch: Choice, tags: Record<string, string>, over: string, cls: GEdge["cls"], depth: number): number | null {
   const nodeType = ch.kind === "bridge" ? "bridgeHead" : "landing";
-  g.nodes[a]!.type = nodeType;
-  g.nodes[b]!.type = nodeType;
   const width = ch.kind === "ford" ? Math.max(2, CLASS_WIDTH[cls]) : CLASS_WIDTH[cls];
-  return g.edge(a, b, [g.nodes[a]!.at, g.nodes[b]!.at], { cls, width, role: "crossing", depth, crossing: { type: ch.kind, over }, tags });
+  const eid = g.edge(a, b, [g.nodes[a]!.at, g.nodes[b]!.at], { cls, width, role: "crossing", depth, crossing: { type: ch.kind, over }, tags });
+  // Retype the ends only once the edge exists: a landing without a ford/ferry edge breaks INV-08.
+  if (eid !== null) { g.nodes[a]!.type = nodeType; g.nodes[b]!.type = nodeType; }
+  return eid;
 }
 
 /** Width of the river across its centreline at arc length s, with the bank ends; null if unusable.
@@ -440,7 +441,7 @@ function buildSite(g: StreetGraph, site: Site, river: WaterBody, cs: CrossingSit
       const h = k === 0 ? hits[0]! : g.nearestEdge(ends[1], STUB_MAX_M, acc(1));
       if (h === null) return false;
       const host = g.split(h.e.id, h.s, "junction");
-      const bn = g.node(ends[k]!, ch.kind === "bridge" ? "bridgeHead" : "landing");
+      const bn = g.node(ends[k]!); // typed by addCrossingEdge on success, so an abandoned attempt leaves no stray landing
       if (g.edge(host, bn, [g.nodes[host]!.at, ends[k]!], { cls: "street", role: "crossing", depth: 1 }) === null && dist(g.nodes[host]!.at, ends[k]!) > 0.5) return false;
       nodes.push(bn);
     }

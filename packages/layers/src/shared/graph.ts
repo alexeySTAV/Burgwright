@@ -294,14 +294,19 @@ export class StreetGraph {
   emit(ids: IdAllocator, layer: string): { nodes: StreetNode[]; edges: StreetEdge[]; nodeId: Map<number, string>; edgeId: Map<number, string> } {
     const used = new Set<number>();
     const live = this.live();
-    for (const e of live) { used.add(e.a); used.add(e.b); }
+    // A landing whose ford/ferry edge was pruned reverts to a plain node (INV-08).
+    const landed = new Set<number>();
+    for (const e of live) {
+      used.add(e.a); used.add(e.b);
+      if (e.crossing !== undefined && e.crossing.type !== "bridge") { landed.add(e.a); landed.add(e.b); }
+    }
     const nodeId = new Map<number, string>();
     const nodes: StreetNode[] = [];
     for (const n of this.nodes) {
       if (!used.has(n.id)) continue;
       const id = ids.next("streetNodes");
       nodeId.set(n.id, id);
-      nodes.push({ id, layer, origin: "generated", at: n.at, ...(n.type !== undefined ? { type: n.type } : {}) });
+      nodes.push({ id, layer, origin: "generated", at: n.at, ...(n.type !== undefined && (n.type !== "landing" || landed.has(n.id)) ? { type: n.type } : {}) });
     }
     const edgeId = new Map<number, string>();
     const edges: StreetEdge[] = [];
