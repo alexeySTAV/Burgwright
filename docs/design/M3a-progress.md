@@ -314,3 +314,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - times (approx, loaded machine): ring-city s2 130s → 121s; open-town-1900 s0+s1 ~34s s1 → 42s noisy (s0 45s after; before not captured). Gain small: sideStreet was not the dominant cost.
 - sideStreet now exported; bbox test in packages/core/test/side-street.test.ts compares with an unfiltered scan on synthetic edges (60 trials, hits and misses asserted), not a generated model (core cannot generate presets).
 - no deviations, no stubs, no open questions.
+
+## Step 21a — baroque-residenz s8, s15: planned block overlaps the town — done — 22ff345
+- done-check: detlint rc 0, tsc rc 0; `hash.ts baroque-residenz s8 s15` → 548a2ab0ca3daf3f 0v (60 s), 6bf970afaf8735b3 0v (105 s); `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/baroque.test.ts` pass 2/2 (373 s).
+- s8 passed at `1fc03f0^` (f89fd0a26d4d5897 0v, but no palace then): regression of Step 21. Cause: the palace block (planned.0.b1b) sat in E where E reached into town.0.b1, a 52 ha kept block whose empty interior is no longer infill (not wholly on the Neustadt side); kept blocks are cut out of fillBlocks' region but planFan only tested points in E. Fix: planFan's new `palaceOk` rejects a palace overlapping a lower block that will stay (strategy.ts estimates kept blocks before lot demolition); s8 now moves to the next side.
+- s15 cause: grow([town.0.b1], 0.3) failed (union dropped, 1264-vertex block with 7 holes), so the raw block was cut out and a planned block kept a 0.68 m² sliver of it. Fix: grownOr() falls back to block + 0.3 m ring capsules.
+- DECISIONS entry (both). No stubs.
+- 20-seed command (orchestrator): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/baroque.test.ts` plus the baroque-residenz sweep shards. grownOr is in the shared cutOut path (all planned presets) but only differs when grow() fails, so other presets' hashes change only where that happened; not run.
