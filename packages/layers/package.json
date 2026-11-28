@@ -8,14 +8,16 @@
     ".": "./src/index.ts"
   },
   "files": [
-    "src"
+    "src",
+    "vendor"
   ],
   "scripts": {
     "gallery": "node scripts/gallery.ts"
   },
   "dependencies": {
     "@burgwright/core": "0.1.0",
-    "polygon-clipping": "0.15.7"
+    "robust-predicates": "3.0.3",
+    "splaytree": "3.2.3"
   },
   "engines": {
     "node": ">=22.18"

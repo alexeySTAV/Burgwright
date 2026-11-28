@@ -6,8 +6,8 @@
 // vertices removed), oriented (outer CCW, holes CW), checked simple (M1 INV-03) and stripped of
 // slivers under MIN_AREA_M2. Rings that are no longer simple after rounding are re-resolved through
 // polygon-clipping on the rounded coordinates (a few rounds), else dropped.
-import pc from "polygon-clipping";
-import type { MultiPolygon as PcMulti, Ring as PcRing } from "polygon-clipping";
+import pc from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
+import type { MultiPolygon as PcMulti, Ring as PcRing } from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
 import { bboxOfPolygon, isCCW, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { shrink } from "./buffer.ts";
