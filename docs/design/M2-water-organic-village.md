@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in)
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -296,8 +296,12 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 
 ### Package and wiring
 - FR-01 [REQUIRED] — New workspace package `packages/layers` (`@burgwright/layers`) depends on
-  `@burgwright/core` and on exactly one runtime dependency, `polygon-clipping@0.15.7` (pinned
-  exactly; MIT, with transitive `robust-predicates` and `splaytree`). It exports
+  `@burgwright/core` and on a **vendored, patched copy of `polygon-clipping@0.15.7`** in
+`packages/layers/vendor/polygon-clipping/` (MIT; its `LICENSE.md` and copyright header kept, the
+patch marked in a header comment and listed in `PROVENANCE.md` as third-party code, not an idea
+source), plus its runtime dependencies `robust-predicates` and `splaytree` pinned exactly as
+0.15.7 pins them. The only patch is the step budget of §6.9. [Amendment 12] The vendored copy is
+removed again when an upstream release fixes the hangs (orchestrator decision). It exports
   `registerLayers(reg?: Registries)`, `planSettlement`, `planFromCityParams` and the public types in §7.
 - FR-02 [REQUIRED] — `packages/cli/src/plugins.ts` lists `registerLayers` (amendment 3 C4), so CLI
   `presets` shows the M2 presets.
@@ -310,6 +314,14 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
   Voronoi/Delaunay, planar faces, RDP simplification, Chaikin smoothing, A* routing, value noise) is
   written fresh in `packages/layers/src/geom2/`. polygon-clipping is called only through
   `geom2/boolean.ts`, which re-quantizes its output to the 0.1 m grid and drops slivers under 1 m².
+  Every call is bounded by the step budget (§6.9); a call over budget throws `PcBudgetError`,
+  which `tryOp` treats like any clipper error (next snap/shift). [Amendment 12]
+  `toPc` despikes the outer ring and every hole at the same default threshold (`SPIKE_M2`), never at
+  a per-hole value. [Amendment 12]
+  `intersectConvex(subject, convex)` returns exactly `subject ∩ convex` for any subject, including
+  holes that cross or touch the convex boundary (a hole crossing it opens the result's outer ring;
+  a hole inside stays a hole; a hole outside is dropped). A property test compares it with the
+  general `intersection` on random holed subjects (area difference ≤ 0.5 m²). [Amendment 12]
 
 ### Water and terrain (Step 5)
 - FR-10 [REQUIRED] — Strategy `base.water` (kind `base`) takes `WaterSpec` (§7.2) and produces
@@ -341,7 +353,11 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
   demand-driven and budgeted (§6.4) [Amendment 8]. Ford and ferry ends are `landing` nodes.
 - FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
   frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
-  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
+  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. Blocks stay
+covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
+re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
+its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
+is removed (and its streets per the served rule). [Amendment 12] A block too deep for
   its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
   unchanged. [Amendments 4, 6]
@@ -424,7 +440,11 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
   `index.html`, which is regenerated. Each map carries a legend, drawn inside the SVG in a corner
   box. It shows the symbols actually used on that map: water bodies, street classes, bridges, fords
   and ferries, walls and gates, lot uses, landmark types, and the wealth shading if drawn. It also has
-  a scale bar and the preset and seed. [Amendment 7]
+  a scale bar and the preset and seed. [Amendment 7] `yard` lots are drawn as gardens (a green
+  fill distinct from `open`/park), so remaining unbuilt land reads as intentional. Each map's
+  `.meta.json` carries, per layer, `lotCover` (lot area ÷ block area), `builtCover` (footprint
+  area ÷ block area) and `yardShare` (yard lot area ÷ block area); `index.html` shows them under
+  each map. A dev script `scripts/cover.ts <preset> <seed>` prints the same numbers. [Amendment 12]
 - FR-84 [REQUIRED] — Compactness and regularity are tested, not only eyeballed (§13 thresholds):
   core compactness, overall compactness, suburb share and arm length for towns; knot compactness for
   cluster villages; and a regularity check that fails symmetric road fans (all angular gaps within
@@ -638,7 +658,8 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    (§6.5.5). [Amendment 6]
 9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
    d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
+   ±10% of N. The land of a removed lot follows FR-32 (neighbour or garden; a block left empty is removed).
+[Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
    served if at least one kept lot that carries derived buildings touches its carriageway, or a
    landmark / special site stands on it (open, yard and market lots don't count unless a landmark
    stands on them). [Amendments 8, 9] Edges that fail are removed, dead ends first and repeatedly.
@@ -785,11 +806,20 @@ as a main street.
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
-  - A front building takes the full lot width, with depth `min(0.5 × lotDepth, U[10, 16])` m, so
+  - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
     neighbours share party walls and form terraces.
-  - It has a rear wing with probability 0.4, 40–60% of the width.
-- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** a detached house set back 2–6 m from
-  the frontage, with an optional outbuilding.
+  - It has a rear wing, 40–60% of the width, with probability `REAR_WING_P` (core 0.7, else 0.4).
+  - A lot deeper than `BACKHOUSE_MIN_DEPTH_M` (30) in a core district gets, with probability
+    `BACKHOUSE_P` (0.6), a rear building (Hinterhaus) on 60–100% of the width, depth U[6, 10] m,
+    at the back of the lot, leaving a court ≥ 4 m deep behind the front building. [Amendment 12]
+- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** in a core district, a front range on
+  the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
+  elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
+  [Amendment 12]
+- **Built cover** [Amendment 12]: over core districts, building footprints cover 50–70% of block
+  area (median over 5 seeds of `town`, `walled-town`, `city`, `ward-city`); over suburb districts
+  25–45%. These ranges are the invariant the constants above serve [VERIFY: Nolli 1748, Merian
+  town views, 19th-c. cadastral plans]; tune the constants, not the ranges.
 - **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
   range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
 - **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
@@ -857,6 +887,24 @@ fish/cattle/hay/corn. Civic set [all VERIFY]:
 Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
 profiles (e.g. by district) are roadmap OQ-2, not M2. No school building in M2: pre-modern grammar
 teaching happened in churches.
+
+### 6.9 Clipper step budget [Amendment 12]
+- The vendored polygon-clipping counts work in every loop that can fail to terminate on bad
+  input: the sweep-line event loop and the ring-assembly walks (`RingOut` linking, enclosing-ring
+  search). Each `union`/`intersection`/`difference`/`xor` call gets a budget computed from its
+  input size `n` (total input vertices); exceeding it throws `PcBudgetError` (a named `Error`
+  subclass carrying `n` and the loop that tripped).
+- **Invariant:** the budget never trips on a call that would finish: it is ≥ 10× the largest
+  count observed for that loop, normalised by its size term, over seeds s0–s2 of every M2 and
+  M3a preset; and on each recorded hang fixture it trips within 2 s on the dev machine.
+  The formula and constants live in the vendored file's header with the measured maxima
+  [VERIFY].
+- No `process.env` read, no timers, no I/O: the guard is pure and deterministic (browser-safe),
+  so the same input always trips or always passes.
+- Hang fixtures: `packages/layers/test/fixtures/pc-hang/*.json`, each `{source, op, args}` with the
+  exact arguments of a call that hung the unpatched library. `geom2.test.ts` asserts that each
+  fixture returns or throws `PcBudgetError` within 2 s through the raw vendored call, and that
+  geom2's public op on the same input returns.
 
 ## Section 7 — Interface Contracts
 
@@ -944,6 +992,7 @@ strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` pr
 | INV-W3 | Water bodies overlap only where a `joins` tag links them. |
 | INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
 | INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
+| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] |
 | INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
 
 All of them support scoped mode, following the M1 §7.5 contract.
@@ -1518,6 +1567,44 @@ Done-check: the new test passes; the orchestrator then confirms the M2 preset ha
   are unchanged and grid-port s7 s8 s10 s11 s17 s19 (M3a) generate.
 Out of scope: market scoring; any other M2 rule.
 
+**Step 21 — Bound every polygon-clipping call.**  model: opus · parallel-ok: yes (with M3a Step 21) · depends: — [Amendment 12]
+Goal: no polygon-clipping call can loop forever; every recorded hang becomes a `PcBudgetError` that geom2's retry ladder absorbs; output hashes unchanged.
+Read: FR-01, FR-04, §6.9, §12
+Files: packages/layers/vendor/polygon-clipping/ (new), packages/layers/package.json, package-lock.json, packages/layers/src/geom2/boolean.ts, packages/layers/test/geom2.test.ts, packages/layers/test/fixtures/pc-hang/ (new), packages/layers/scripts/ (a dev capture script), PROVENANCE.md, DECISIONS.md
+Do:
+- Vendor `node_modules/polygon-clipping/dist/polygon-clipping.esm.js` (+ `.d.ts`, `LICENSE.md`) unchanged first, switch boolean.ts's import to it, keep `robust-predicates`/`splaytree` as exact-pinned deps; confirm hashes unchanged (commit this alone).
+- Fixtures. (a) `city-s15`: `.test-build/prof/last.json` holds `[pa, pb]` for `pc.difference(pa, ...pb)`; snapped to 1e-4 (`Math.round(v/k)*k`) it hangs the stock library (raw: throws "Unable to find segment"). (b) `ring-city-s5`: at commit `87f9d94^`, `hash.ts ring-city s5` hangs in area.ts shrinkO (Step 19g). (c) `haussmann-city-s18`: at `a6fbe0c^` the hole grow in shrinkSafe hangs (Step 19j; `scripts/x19h-cache.ts` exists there). Capture (b)/(c) in a temporary git worktree (outside the repo tree, with its own node_modules copy) whose `node_modules/polygon-clipping` dist is wrapped to write each call's op and arguments to a file before calling; run with `timeout`; the last record is the hang. Store each fixture as `{source, op, args}` JSON.
+- In each fixture, find the loop that spins (sweep loop vs ring walks) and record it in the vendored header comment; add counters there and in every other unbounded loop of that kind, throwing `PcBudgetError` per §6.9.
+- Measure per-loop maxima over s0–s2 of every M2 and M3a preset with counting enabled (a dev-only hook, off in production), set the budget per §6.9's invariant, and note the numbers in the header.
+- boolean.ts: `PcBudgetError` goes down the same path as other clipper errors in `tryOp`. Tests per §6.9.
+- PROVENANCE.md (third-party vendored, MIT, patch summary), DECISIONS.md entry (vendoring; alternatives: input-cleanup only, worker watchdog — rejected by Alexey 2026-11-28).
+Done-check: `node --test packages/layers/test/geom2.test.ts` passes, each fixture ≤ 2 s; `npm run detlint` rc 0; M2 hashes (12 presets × s0–s4) and M3a gallery seeds s0 of every preset identical to a5405bb. Full 20-seed sweeps: orchestrator, after hand-back. Copy the three fixture files to `~/opt/polygon-clipping-hang/fixtures/` (that directory exists; write only into `fixtures/`).
+Out of scope: changing the SNAPS/SHIFTS ladder, despike, any output change.
+
+**Step 22 — Despike every ring alike; intersectConvex with holes.**  model: sonnet · parallel-ok: no · depends: Step 21 [Amendment 12]
+Goal: FR-04's despike and intersectConvex contracts hold; all hashes re-baselined once.
+Read: FR-04
+Files: packages/layers/src/geom2/boolean.ts, packages/layers/test/geom2.test.ts, packages/layers/test/culture.test.ts (re-pin), DECISIONS.md
+Do:
+- `toPc`: `(p.holes ?? []).map((h) => despike(h))`; unit test: a notched hole keeps its notch at any index.
+- `intersectConvex`: correct for holes crossing/touching the clip boundary; the property test of FR-04 (≥ 200 random holed subjects, assert it hit crossing holes).
+- Re-pin culture.test.ts; record the new M2 hashes (12 presets × s0–s4) in the progress entry as the new M2 baseline.
+Done-check: geom2.test.ts passes; detlint rc 0; 3-seed sweeps (`BURGWRIGHT_SWEEP_SEEDS=3`) of every M2 and M3a preset 0 violations; record the M2 hash baseline commit. Full 20-seed sweeps: orchestrator.
+Out of scope: M3a's `holesBySpike` (M3a Step 23 removes it); fromPc's default.
+
+**Step 23 — Covered blocks and built-up cores.**  model: opus · parallel-ok: no · depends: Step 22 [Amendment 12]
+Goal: INV-L3 holds everywhere; core and suburb built cover sit in §6.6's ranges; the gallery shows gardens and the cover numbers.
+Read: FR-32, §6.5.1 step 9, §6.6, §7.4, FR-82, §13 (Built cover, Shape, Served streets)
+Files: packages/layers/src/shared/{lots,town,replot}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/invariants/ (INV-L3), packages/layers/src/tuning.ts, packages/core/src/derive/, packages/layers/scripts/{debug-svg,gallery,cover}.ts, packages/layers/test/*.ts, DECISIONS.md
+Do:
+- `scripts/cover.ts` first; measure town, walled-town, city, ward-city s0–s4 before changing anything (baroque-residenz s3 town measured 79% lot cover, 35% built cover).
+- Find every place block land is lost (prune, served passes, replot slivers, dropped pieces) and apply FR-32's rule; register INV-L3 (scoped mode).
+- §6.6 changes; tune the constants to the built-cover ranges; built-cover test per §13.
+- debug SVG gardens + meta/index cover numbers (FR-82); M3a's gallery uses the same script, keep `--set m3a` working.
+- Re-pin hashes; record the new M2 baseline.
+Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations (INV-L3 included; full 20-seed sweeps: orchestrator); built-cover test passes; `node scripts/gallery.ts --presets town,city --seeds 1 --no-index` renders gardens and meta cover fields.
+Out of scope: planned-layer lots and derivation (M3a amendment 3).
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
@@ -1540,8 +1627,9 @@ Tier: low-bloat. Alexey confirmed the same stack as M1, plus one polygon-clippin
 the orchestrator.
 - TypeScript (strict, erasable syntax, ESM) in `packages/layers`, on Node ≥ 22.18, tested with
   `node:test`. Everything is the same as M1 [OVERRIDE IF NEEDED].
-- `polygon-clipping@0.15.7`. Martinez–Rueda sweep-line boolean operations on floats, widely used,
-  MIT. Pinned exactly, and called only from `geom2/boolean.ts`.
+- `polygon-clipping@0.15.7`, vendored with a step-budget patch (§6.9) [Amendment 12].
+  Martinez–Rueda sweep-line boolean operations on floats, widely used, MIT. Called only from
+  `geom2/boolean.ts`.
 - No other runtime dependency. Voronoi, noise, A* and smoothing are written fresh.
 
 ---
@@ -1555,6 +1643,8 @@ the orchestrator.
 - For the same input, the output hash is identical on Node 22 and 26 (asserted for one seed of every
   preset).
 - Lot-count accuracy: within ±10% of the size-model target for every sweep run.
+- Built cover [Amendment 12]: §6.6's ranges hold (5 seeds of `town`, `walled-town`, `city`,
+  `ward-city`); INV-L3 holds in every sweep run. The test asserts it measured ≥ 1 core district.
 - Shape [Amendments 1, 2; all thresholds VERIFY]: core compactness = area of the union of core lots
   ÷ area of their convex hull; overall compactness = the same over all formal lots (informal/shanty
   lots excluded). Over a sweep:

@@ -9,8 +9,8 @@ starting value for review at CP-M3a (Alexey: "can't test the numbers for now, I 
 open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b covers steps 10 (+W1)
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
-amendments 1–10)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in)
+amendments 1–12)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -354,7 +354,11 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 
 - FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
   frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
-  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A block too deep for
+  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. Blocks stay
+covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
+re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
+its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
+is removed (and its streets per the served rule). [Amendment 12] A block too deep for
   its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
   unchanged. [Amendments 4, 6]
@@ -401,6 +405,7 @@ strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` pr
 | INV-W3 | Water bodies overlap only where a `joins` tag links them. |
 | INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
 | INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
+| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] |
 | INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
 
 All of them support scoped mode, following the M1 §7.5 contract.
@@ -416,11 +421,20 @@ documented way to build them, and the CLI `presets` command lists them.
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
-  - A front building takes the full lot width, with depth `min(0.5 × lotDepth, U[10, 16])` m, so
+  - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
     neighbours share party walls and form terraces.
-  - It has a rear wing with probability 0.4, 40–60% of the width.
-- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** a detached house set back 2–6 m from
-  the frontage, with an optional outbuilding.
+  - It has a rear wing, 40–60% of the width, with probability `REAR_WING_P` (core 0.7, else 0.4).
+  - A lot deeper than `BACKHOUSE_MIN_DEPTH_M` (30) in a core district gets, with probability
+    `BACKHOUSE_P` (0.6), a rear building (Hinterhaus) on 60–100% of the width, depth U[6, 10] m,
+    at the back of the lot, leaving a court ≥ 4 m deep behind the front building. [Amendment 12]
+- **Wide lot, no `wealth` tag or wealth < `WEALTH_MERCHANT`:** in a core district, a front range on
+  the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
+  elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
+  [Amendment 12]
+- **Built cover** [Amendment 12]: over core districts, building footprints cover 50–70% of block
+  area (median over 5 seeds of `town`, `walled-town`, `city`, `ward-city`); over suburb districts
+  25–45%. These ranges are the invariant the constants above serve [VERIFY: Nolli 1748, Merian
+  town views, 19th-c. cadastral plans]; tune the constants, not the ranges.
 - **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
   range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
 - **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
@@ -509,6 +523,15 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4] |
 | `ORGANIC_MAX_POPULATION` | 80 000 | measured against §13 [Amendment 3]: P 80 000 = 33–42 s, ≤ 1.1 GB; P 95 000 = 92–122 s; P 150 000 = 261 s, 1.9 GB |
 
+### C9 — geom2 boolean contracts (M2 FR-04, §6.9, amendment 12)
+- polygon-clipping is called only through `geom2/boolean.ts`, which re-quantizes its output to the
+  0.1 m grid and drops slivers under 1 m². Every call is bounded by a step budget; a call over
+  budget throws `PcBudgetError`, which `tryOp` treats like any clipper error (next snap/shift).
+- `toPc` despikes the outer ring and every hole at the same default threshold, never at a
+  per-hole value.
+- `intersectConvex(subject, convex)` returns exactly `subject ∩ convex` for any subject, including
+  holes that cross or touch the convex boundary.
+
 ---
 
 ## Section 1 — Project Identity
@@ -590,7 +613,7 @@ across era layers (roadmap OQ-7), and the **post-1800 bridge rules**. Everything
   percée corridor or its re-lotted margin, or (bridges) over water.
 
 ### Invariants, presets, tools
-- FR-30 [REQUIRED] — Register INV-P1…P5 (§7.4), scoped mode per C1.
+- FR-30 [REQUIRED] — Register INV-P1…P7 (§7.4), scoped mode per C1. [Amendment 3]
 - FR-31 [REQUIRED] — Presets of §7.3, generated by the CLI like M2's.
 - FR-32 [REQUIRED] — The debug SVG draws boulevards, avenues, parks, squares and demolished walls
   (dashed, grey) and lists them in its legend. [Amendment 1] Layout: the map is cropped to the built
@@ -599,7 +622,8 @@ across era layers (roadmap OQ-7), and the **post-1800 bridge rules**. Everything
   street, lane, path) has its own colour or stroke; each landmark type has its own colour and is
   drawn as a dot with no text label; district outlines are outlines only, in a hue family distinct
   from lot fills. `npm run gallery -w @burgwright/layers -- --set m3a`
-  renders the §7.3 presets × 6 seeds into `spikes/M3a/gallery/`.
+  renders the §7.3 presets × 6 seeds into `spikes/M3a/gallery/`. Gardens (`yard` lots) and the per-layer cover numbers follow C4/M2 FR-82 as amended (same
+script); the m3a gallery index shows them per map. [Amendment 3]
 - FR-33 [REQUIRED] — Authorized edits outside `packages/layers`: `packages/core/src/derive/` (FR-14),
   `PROVENANCE.md`, `STUBS.md`, `DECISIONS.md`. Any other core change is reported (§14).
 
@@ -653,7 +677,8 @@ Domain: procedural geometry library (plugin layer).
    and landmark lots), closed by +8/−4 m (FR-38 method, C4). Suburb and shanty lots are not part of
    `O`.
 2. **Ring line** (§6.3) and **target area** `A_t` = planned residential lot target × mean planned lot
-   area / `PLANNED_NET_SHARE` (0.38, settled at CP-M3a: gross 296–450 people/ha).
+   area / `PLANNED_NET_SHARE` (0.38 settled at CP-M3a for the old blocks; re-measured after
+   Amendment 3's larger blocks, whose street share is smaller [VERIFY]).
 3. **Growth.** Grow outward from the ring line: candidate cells (grid `cellM` = 20 m) scored by
    `dRing × (1 + AREA_AVENUE_WEIGHT × min(dAve, AREA_AVENUE_REACH_M) / AREA_AVENUE_REACH_M)` plus slope
    cost (weight 2, reach 600 m; `dAve` counts only avenue cells outside the ring and `O`; no avenue →
@@ -668,7 +693,9 @@ Domain: procedural geometry library (plugin layer).
    kept lower block or landmark; such a hole is added to `E`. A hole is land enclosed by `E`, `O`, the
    ring line and water (+3 m), and land inside the ring counts as enclosed. [Amendment 1, Step 19a]
    Polygon differences in this layer keep pieces whose rings only touch (holes pulled in by 0.2 m);
-   no piece of `E`, `O`, the lot region or a yard is dropped silently. [Step 19a]
+   no piece of `E`, `O`, the lot region or a yard is dropped silently. [Step 19a] An `E` piece whose
+overlap with another piece cannot be cut away is dropped only if the overlap left is ≤ 0.2 m², with
+a WARN naming both pieces and the area (Step 19h). [Amendment 3]
 4. **Demolition.** Every non-demolished lower lot that is not a landmark lot and overlaps `E`, a
    ring or avenue corridor, or a percée corridor by > 1 m² is demolished (with reason
    `planned-extension`, `ring`, or `percee`). Lower street edges inside `E` that, after lot
@@ -719,13 +746,30 @@ Domain: procedural geometry library (plugin layer).
   - one global **grid** field at a random angle (stream `[seed, "planned", "field", "global"]`),
     weight 0.2, so every point has a defined field.
   Water, landmark lots and `O` are obstacles.
+- **Patchwork** (`patchwork: true`, §7.5) [Amendment 3]: before the field, split `E` into
+  **parcels** (former fields): first along avenues, the ring, kept lower streets and water; then
+  cut any piece over `PARCEL_MAX_HA` (25) by straight cuts across its longest axis at positions
+  from stream `[seed, "planned", "parcel", pieceIndex]` until every parcel is
+  `PARCEL_MIN_HA`–`PARCEL_MAX_HA` (6–25 ha, aspect ≤ 4) [VERIFY]. Each parcel gets its own grid
+  field: angle of its longest bounding road (else its longest edge) + U[−10°, 10°] (stream
+  `[seed, "planned", "parcel", parcelId]`), weight 1, plus the water-bank grids within 150 m; no
+  radial field; no blending across parcel borders. Streamlines are traced per parcel and stop at
+  its border. Every parcel border not on an existing street becomes a planned street (class
+  `street` 14 m, `role=seam`); streamline ends within 40 m of a seam or bounding road join it.
+  **Invariant** (sweep test, `E` ≥ 50 ha): planned street length binned by orientation (10° bins,
+  mod 180°) has ≥ 4 bins each holding ≥ 8% of the length [VERIFY].
 - **Streamlines** (ideas from MapGenerator, written fresh): integrate major and minor eigenvector
   directions by RK4, step 5 m. Seeds are taken first from the ring and avenue nodes, then from a
   Poisson-disc set over `E` (stream `[…, "field", "seeds"]`), sorted by distance to the main market.
   A streamline stops at an obstacle, at `E`'s boundary, at a degenerate point, after 4 km, or when it
-  comes within `dtest` of another streamline of the same family. Separation: major `dsep` 140 m
-  (class `avenue` if it reaches the ring at both ends, else `street` 18 m wide), minor `dsep` 75 m
-  (class `street` 14 m wide); `dtest` = 0.5 · `dsep`. Lookahead joining: a dangling end within 40 m
+  comes within `dtest` of another streamline of the same family. Separation [Amendment 3]: major `dsep` = `BLOCK_LONG_M` U[150, 250] m (class `avenue` if it
+  reaches the ring at both ends, else `street` 18 m wide), minor `dsep` = `BLOCK_SHORT_M`
+  U[100, 140] m (class `street` 14 m wide), drawn once per layer (per parcel with `patchwork`);
+  baroque: major U[90, 130], minor U[70, 95] [VERIFY: Cerdà 113 m, Hobrecht 150–400 m, Vienna
+  80–150 m, Mannheim ~80–100 m]; `dtest` = 0.5 · `dsep`. **Block shape invariant** (sweep test):
+  over a preset's planned perimeter blocks (parks, landmarks and pieces cut by `E`'s edge
+  excluded), the median short side ≥ 70 m (baroque 55 m), median aspect ≤ 2.5, and ≤ 10% of blocks
+  are thinner than 2 × `PLANNED_LOT_D_MIN` + 8 m [VERIFY]. Lookahead joining: a dangling end within 40 m
   of another streamline is extended to it.
 - **Graph.** Simplify (RDP 1 m), planarize all planned streamlines with the ring and avenues, snap
   nodes within 6 m, drop edges < 20 m that leave a dangling end, and remove components not connected
@@ -733,15 +777,31 @@ Domain: procedural geometry library (plugin layer).
   every street component cut off from the main graph and not touching the frame gets one straight
   link (class `street`, `role=planned-link`, ≤ 400 m) to the nearest kept street node that crosses no
   street, wall or landmark lot; a link over water is a grid demand (§6.7). [Amendment 1]
+- **Diagonals and star squares** (styles grid, mixed, radial; not baroque) [Amendment 3]: after the
+  streamlines, add straight diagonal streets (class `street` 18 m, `role=diagonal`) between
+  anchors (ring×avenue junctions, gate junctions, squares, park and church sites, parcel corners on
+  avenues): a candidate lies ≥ 90% inside `E`, crosses no water, landmark or `O`, and meets both
+  local grid families at ≥ 25°; take candidates by length (ties by anchor ids) up to one per
+  `DIAG_HA` (60 ha [VERIFY]) of `E`. Their junctions with avenues and other diagonals become
+  ≥ 5-arm junctions and get a `square` (§6.9 rule, unchanged).
 - Style param `style: "grid" | "radial" | "mixed"`; `planCity` picks it (§7.1).
 
 ### 6.5 Perimeter blocks and lots
 - Blocks are the faces of the planned street graph together with the kept lower edges, clipped to
   `E` (and percée margins). Faces outside `E` are not blocks.
 - Lots: strips perpendicular to the frontage, width `PLANNED_LOT_W` U[12, 22] m (wealth-scaled,
-  §6.9), depth `PLANNED_LOT_D` U[16, 26] m; corners get one corner lot whose frontage is the longer
-  street. The remainder at the block centre becomes one `yard` lot (the courtyard), or, if it is
-  over 4 000 m², a second ring of lots on an inserted lane (the FR-32 lane rule, C4).
+  §6.9); each lot runs from the frontage to the block's centre line (the medial axis of the
+  block), clamped to [`PLANNED_LOT_D_MIN` 16, `PLANNED_LOT_D_MAX`] m (year ≥ 1800: 45; baroque:
+  40) [VERIFY]; corners get one corner lot whose frontage is the longer street. Only a centre band
+  the lots cannot reach becomes a `yard` lot (the shared court, tag `garden=1` when baroque or
+  villa); if it is over 4 000 m², a second ring of lots on an inserted lane (the FR-32 lane rule,
+  C4). A planned block gets lots on every street side; a block that cannot hold one lot is merged
+  with its neighbour across the shortest street, or dropped with that street (served rule).
+  [Amendment 3]
+- **Fill invariants:** INV-L3 (C5) and INV-P6. Built cover (footprints ÷ block area, perimeter
+  blocks): year ≥ 1850: 45–70%; before 1850 incl. baroque: 25–45%; villa blocks: 10–25% [VERIFY:
+  Berlin/Vienna tenement blocks, Cerdà blocks, Mannheim/Erlangen Neustadt plans]; checked by the
+  sweep test on the medians per preset.
 - Lots carry tags `form=perimeter` (or `form=villa`, §6.9), `wealth`, and `storeys` (§8.2).
 - Pruning: if the planned residential count exceeds the target by > 10%, drop whole blocks from
   `E`'s outer edge (by distance to the ring, ties by block id) until the count is ≤ target + 2%. If
@@ -754,14 +814,25 @@ Domain: procedural geometry library (plugin layer).
   planned-link edges are exempt; kept lower edges in `E` follow §6.2 step 4. [Amendment 1]
 
 ### 6.6 Building derivation (core `derive/`)
-Two new cases, dispatched on the lot tag `form` before the C6 cases; lots without `form` are
-unchanged (all M2 output hashes stay identical).
+Two new cases, dispatched on the lot tag `form` before the C6 cases; lots without `form` follow C6
+(M2's derivation, whose outputs M3a does not change). [Amendment 3]
 - **`perimeter`**: a front range on the full lot width, depth U[12, 16] m, storeys from
-  `lot.storeys`. Lots ≥ 16 m wide get one rear side wing (party-wall side, 6–8 m wide, to 70% of the
-  remaining depth). A corner lot gets an L along both frontages.
+  `lot.storeys`. Then, by year and wealth [Amendment 3]:
+  - year ≥ 1850 and wealth < `WEALTH_GARDEN_COURT` (0.7): a side wing along one party wall
+    (6–8 m wide) to the back of the lot; on lots deeper than 35 m a rear range (Quergebäude,
+    depth 8–12 m, full width) at the back; courts between ranges ≥ `COURT_MIN_M` (5.3) in both
+    directions [VERIFY: Berlin building order 1853];
+  - year ≥ 1850 and wealth ≥ 0.7: one side wing to 70% of the remaining depth; the rest is a
+    garden court;
+  - before 1850 (baroque included): a rear outbuilding (6–10 m deep, 50–100% of the width) with
+    probability 0.5; the rest is garden.
+  A corner lot gets an L along both frontages, plus the same rear rules on its longer side.
 - **`villa`**: a detached house of 120–300 m² set back 5–10 m, centred, 2–3 storeys, plus an
   optional coach house at the rear.
 - C6 properties hold (inside the lot, no overlap, ≥ 12 m², quantized).
+- Core `sideStreet()` prefilters street edges by bounding box (an edge whose box is farther than
+  the side-street distance from the lot's box is skipped). Output identical for every caller.
+  [Amendment 3]
 
 ### 6.7 Post-1800 crossings
 Applies to layers whose era starts ≥ 1800. It uses C3's machinery with these changes; everything
@@ -840,6 +911,12 @@ else in C3 holds.
   over 60–120°), class `avenue`.
 - Storeys 2–3; no villas; no percées; crossings follow C3 unchanged (the era starts before 1800).
 - Landmarks: `church` per the table (≥ 1 per Neustadt), `square` at the fan centre and the gate, `palace` for capitals.
+- Guarantees [Amendment 3]: the Neustadt lies on one side: every planned lot without `from` has its
+  centroid within ±100° [VERIFY], seen from the main market, of the direction of the chosen gate
+  road. For a capital, exactly one `palace` landmark lot and 3 or 5 `avenue` edges tagged
+  `role=fan` start at its forecourt square. INV-P7 checks both; if no fan site exists after
+  scaling (Step 18b), the layer is retried (§9b) and finally refuses, naming the side and `E`'s
+  depth there; it never ships without the palace.
 
 ---
 
@@ -863,6 +940,7 @@ interface CityRequest extends Omit<SettlementRequest, "population" | "era"> {
   year: number;                       // 1300..1930, integer
   planned?: "auto" | "force" | "none";   // default auto
   style?: "auto" | "grid" | "radial" | "mixed";   // default auto
+  patchwork?: "auto" | boolean;       // default auto: !capital && year ≥ 1850 (never baroque) [Amendment 3]
   percees?: number;                   // 0..3; default per §6.8
   port?: boolean;                     // as SettlementRequest
   industrial?: boolean;               // default false; shifts the split (§7.2)
@@ -915,6 +993,8 @@ Inputs P, year y, flags. All constants [VERIFY] in `planned/tuning.ts`.
 
 The fixed presets are equivalent to `planCity` with the stated values, populations and eras included
 (the populations are the planner's split, Amendment 1); a test asserts that.
+With `patchwork: auto` [Amendment 3]: `ring-city`, `grid-port` and `open-town-1900` are patchwork;
+`haussmann-city` and `baroque-residenz` (capitals) are not; `planned-city` follows the planner.
 
 ### 7.4 M3a invariants
 | id | rule |
@@ -924,6 +1004,8 @@ The fixed presets are equivalent to `planCity` with the stated values, populatio
 | INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
 | INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
 | INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than a gate link (`role=gate-link`, or `role=ring` with `link=gate`), `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
+| INV-P6 | In every non-demolished planned block that holds no `park=1` and no landmark lot, `yard` lots cover ≤ `PLANNED_YARD_MAX_SHARE` of the block area (year ≥ 1850: 0.25; baroque and villa blocks: 0.5) [VERIFY], and at least one lot is a non-open lot with a building. [Amendment 3] |
+| INV-P7 | A planned layer with style `baroque` places every planned lot without `from` within ±100° of its gate-road direction seen from the main market; if `capital`, it has exactly one `palace` landmark and 3 or 5 `avenue` edges tagged `role=fan` with an end within 40 m of the palace lot's forecourt square. [Amendment 3] |
 
 Scoped mode per C1.
 
@@ -933,6 +1015,7 @@ interface PlannedParams {
   population: number;                 // ≥ 1
   style: "grid" | "radial" | "mixed" | "baroque";
   percees: number;                    // 0..3
+  patchwork: boolean;                 // §6.4 parcels; false for baroque [Amendment 3]
   capital: boolean; port: boolean;
   culture: string;                    // must have a plannedProfile
   townPopulation: number;             // total city P, for landmark thresholds
@@ -956,7 +1039,7 @@ No schema change. Conventions on top of C1 and C8:
 
 ### 8.1 Conventions
 - Layer id `planned`, kind `planned`, strategy `planned.extension` v1.
-- Tags: street edges `role=ring|percee|gate-link|planned-link`, `demand=grid` (plus C3's), `material=iron|stone`,
+- Tags: street edges `role=ring|percee|gate-link|planned-link|fan|diagonal|seam` [Amendment 3], `demand=grid` (plus C3's), `material=iron|stone`,
   `replaces=<id>`; lots `form=perimeter|villa`, `wealth`, `park=1`; demolition reasons
   `planned-extension`, `ring`, `percee`, `bridge-upgrade`.
 - Landmark types added: `square`, `park`, `school`, `market-hall`, `theatre`, `opera`, `barracks`,
@@ -966,8 +1049,8 @@ No schema change. Conventions on top of C1 and C8:
 | Quantity | Rule | Invariant |
 |---|---|---|
 | households | P_planned / 4.3 | 1900 household ~4–4.5 |
-| households per lot | storeys × `DWELLINGS_PER_FLOOR` (2 at 15 m width, ∝ width) | a 5-storey tenement holds ~8–14 households |
-| residential lots | households / households-per-lot at mean width and storeys, in base-lot equivalents (15 m) | gross density of the extension 250–500 people/ha |
+| households per lot | expected footprint of the lot's derivation (§6.6 means for its width, depth, year, wealth) × storeys × 0.8 ÷ `DWELLING_M2` (year ≥ 1850: 55, wealth ≥ 0.7: 150; before 1850: 70) [Amendment 3] | a 5-storey front house holds ~8–14 households; with side wing and rear range ~20–35 [VERIFY: Berlin Mietskaserne] |
+| residential lots | households / households-per-lot at mean width, depth and storeys, in base-lot equivalents (15 m wide at the mean depth) | gross density of the extension: year ≥ 1870 300–800, else 200–500 people/ha [VERIFY] [Amendment 3] |
 | villas | ≤ 15% of lots, 1 household each, counted outside the equivalence | villas are a minority |
 | `CITY_MAX_POPULATION` | 300 000 | §13 time target |
 | `PLANNED_MIN_POPULATION` | 3 000 | smaller towns grow organically |
@@ -1683,6 +1766,57 @@ Out of scope: the polygon boolean's default piece handling and `toPc`'s despike 
 **CP-M3a2 — Second gallery review.** After Steps 14–20: the orchestrator runs the full sweep and the
 M2 hash check, re-renders the gallery, and puts it and the §13 numbers to Alexey.
 
+**Step 21 — Baroque Neustadt on one side, always with its palace.**  model: opus · parallel-ok: yes (with M2 Step 21) · depends: — [Amendment 3]
+Goal: every baroque-residenz seed has its Neustadt on one side of the town with a palace and fan; INV-P7 registered.
+Read: §6.10, §6.2, §6.9 (palace row), §7.4, §9b
+Files: packages/layers/src/planned/{baroque,area,strategy,tuning}.ts, packages/layers/src/invariants/ (INV-P7), packages/layers/test/baroque.test.ts
+Do:
+- baroque-residenz s3 (gallery): no palace, no fan, `E` spread around the wall, 75% of planned lot area `yard`. Find why (fan site search, growth seeding from the gate road, Step 19a hole fill or Infill adding land on other sides) and fix per §6.10.
+- Register INV-P7; tag fan avenues `role=fan`.
+- baroque.test.ts: s0–s5 at least (the seeds that fit; s3 included), asserting palace, fan, sector.
+Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/baroque.test.ts` passes with 0 violations; report the 20-seed command for the orchestrator.
+Out of scope: block dimensions and fill (Step 24); other presets.
+
+**Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
+Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
+Read: §6.6 (last bullet)
+Files: packages/core/src/derive/buildings.ts (or the file defining sideStreet), packages/core/test/ (one test)
+Do: bbox prefilter (an index built once per model, or a cheap per-call box test); a test that the results equal the unfiltered scan on a generated model.
+Done-check: `npm run detlint` rc 0; core tests pass; `hash.ts ring-city s2` and `open-town-1900 s0 s1` hashes unchanged (5026e94f81ae5b69, ca9bb53146442fa3, fe33c4e13b9e7d0a) or, if M2 Step 22+ already landed, unchanged from the HEAD you started at; report times before/after.
+Out of scope: Step 19i's strategy.ts stub (keep it).
+
+**Step 23 — Remove holesBySpike.**  model: sonnet · parallel-ok: no · depends: M2 Step 22 [Amendment 3]
+Goal: the Step 19h2 hole-ordering workaround is gone now that `toPc` despikes every hole alike (C9).
+Read: Section 0 C9
+Files: packages/layers/src/planned/strategy.ts, DECISIONS.md
+Do: remove `holesBySpike` and its call sites; DECISIONS entry superseding Step 19h2's.
+Done-check: detlint rc 0; planned-city s7 (cached town, `scripts/x19h-cache.ts`) 0 violations; `BURGWRIGHT_SWEEP_SEEDS=3` sweeps of planned-city and haussmann-city 0 violations.
+Out of scope: anything else in strategy.ts.
+
+**Step 24 — European perimeter blocks, filled.**  model: opus · parallel-ok: no · depends: M2 Step 23, Steps 21, 23 [Amendment 3]
+Goal: planned blocks are large near-square perimeter blocks whose lots reach the centre and whose courts are built per era; INV-L3 and INV-P6 hold; the size model matches.
+Read: §6.4 (Separation, block shape invariant), §6.5, §6.6, §6.10 (dimensions), §7.4, §8.2, §6.2 step 2, §13
+Files: packages/layers/src/planned/{streets,lots,size,tuning,strategy}.ts, packages/core/src/derive/ (perimeter case), packages/layers/src/invariants/ (INV-P6), packages/layers/test/*.ts, DECISIONS.md
+Do:
+- Measure first with `scripts/cover.ts` (M2 Step 23) and a block-shape probe: haussmann-city s2 planned had 13 lot-less blocks (38.5 ha), yard 32 ha, built cover 12%.
+- New separations; lots to the medial line; centre yard; merge/drop lot-less blocks; perimeter derivation per §6.6; INV-P6.
+- §8.2 households per lot; re-measure `PLANNED_NET_SHARE` so `E`'s area hits `A_t`; lot count ±10%.
+- Sweep tests: block shape, built cover, density band.
+Done-check: detlint rc 0; 3-seed sweeps of all six §7.3 presets 0 violations, the new assertions pass; `node scripts/gallery.ts --set m3a --presets ring-city,baroque-residenz --seeds 1 --no-index` + one `rsvg-convert -w 1200` look. Full 20-seed sweeps: orchestrator.
+Out of scope: diagonals and patchwork (Step 25); old-town lots (M2).
+
+**Step 25 — Patchwork parcels and diagonals.**  model: opus · parallel-ok: no · depends: Step 24 [Amendment 3]
+Goal: non-capital post-1850 extensions are a patchwork of differently oriented small grids joined by seams; non-baroque styles get diagonals and star squares.
+Read: §6.4 (Patchwork, Diagonals and star squares), §7.1, §7.3, §7.5, §8.1
+Files: packages/layers/src/planned/{field,streets,strategy,tuning}.ts, packages/layers/src/planner/ (city.ts or wherever planCity lives), packages/layers/src/presets.ts, packages/layers/test/*.ts
+Do: `patchwork` param + planner rule + preset values (equivalence test); parcels; per-parcel fields and tracing; seams; diagonals; orientation and block-shape assertions in the sweep tests.
+Done-check: detlint rc 0; 3-seed sweeps of all six §7.3 presets 0 violations with the orientation assertion on ring-city, grid-port, open-town-1900; one rendered look at ring-city s0. Full 20-seed sweeps and the gallery: orchestrator (CP-M3a3).
+Out of scope: block fill (Step 24).
+
+**CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
+full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
+cover numbers and the §13 numbers to Alexey.
+
 ---
 
 ## Section 11 — Extensibility Notes
@@ -1704,7 +1838,8 @@ M2 hash check, re-renders the gallery, and puts it and the §13 numbers to Alexe
 
 Tier: low-bloat — same stack as M1/M2, no overrides (Alexey, 2026-11-24). TypeScript (strict,
 erasable, ESM) in `packages/layers` and `packages/core/src/derive`, Node ≥ 22.18, `node:test`. The
-only runtime dependency remains `polygon-clipping@0.15.7`, through `geom2/boolean.ts`.
+only polygon library remains `polygon-clipping@0.15.7` (vendored with a step budget, C9), through
+`geom2/boolean.ts`.
 
 ---
 
@@ -1715,10 +1850,12 @@ only runtime dependency remains `polygon-clipping@0.15.7`, through `geom2/boolea
 - Every §7.3 preset × seeds s0…s19: zero violations, with per-preset kind assertions (ring,
   avenues, perimeter lots, bridges or a logged reason, landmarks).
 - Same input → identical output hash on Node 22 and 26 (one seed per preset).
-- M2 presets' output hashes are unchanged by M3a (5 seeds each).
+- M2 presets' output hashes are unchanged by M3a code (5 seeds each), against the M2 baseline
+  recorded by M2 amendment 12's last card. [Amendment 3]
 - `planCity` refuses every out-of-range field and P > 300 000, naming the stub.
-- Planned residential lots within ±10% of target for every sweep run; gross density of `E` between
-  250 and 500 people/ha (median over the sweep).
+- Planned residential lots within ±10% of target for every sweep run; gross density of `E` within
+  §8.2's band for the preset's year (median over the sweep); block shape, patchwork orientation,
+  built cover and INV-P6/P7 hold. [Amendment 3]
 
 **Performance** (median of 3, dev machine i3-4370, Node 26) [OVERRIDE IF NEEDED]
 - `planCity` P 300 000, year 1900, capital: generate ≤ 120 s, peak RSS < 2.5 GB.
