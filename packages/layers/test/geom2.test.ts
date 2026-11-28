@@ -2,6 +2,7 @@
 // Provenance: original
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { distPointSegment, isCCW, isQuantized, isSimplePolygon, pointInPolygon, polygonArea, ringSignedArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "../../core/test/testrng.ts";
@@ -14,6 +15,7 @@ import { fbm2, valueNoise1, valueNoise2 } from "../src/geom2/noise.ts";
 import { rdp } from "../src/geom2/simplify.ts";
 import { astar } from "../src/geom2/astar.ts";
 import { closestOnPolyline, convexHull } from "../src/geom2/util.ts";
+import vendoredPc, { PC_BUDGET, PcBudgetError, setPcCountHook } from "../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
 
 /** A random star-shaped simple polygon around c. */
 function star(rnd: () => number, c: Vec, r: number, n: number): Polygon {
@@ -226,4 +228,61 @@ test("difference: near-parallel edges from a shared vertex do not hang the clipp
   const b: Polygon = { outer: [[4.3, 299.5], [9.8, 296.9], [14.2, 301.3], [25.8, 289.7], [26.5, 289.3], [18, 297.8], [20.1, 299.9], [7.1, 305.8]] };
   const r = difference(pa, b);
   assert.ok(r.length >= 1);
+});
+
+// M2 Step 21 [Amendment 12] (§6.9): every recorded polygon-clipping hang trips the vendored step budget
+// within 2 s, and geom2's public op on the same input still returns (tryOp's ladder absorbs PcBudgetError).
+const PC_HANG_DIR = new URL("./fixtures/pc-hang/", import.meta.url);
+type PcFixture = { source: string; op: "union" | "intersection" | "difference"; args: PcGeom[] };
+type PcGeom = [number, number][][] | [number, number][][][];
+const toPolys = (g: PcGeom): Polygon[] => {
+  const multi = (typeof (g as number[][][][])[0]![0]![0]![0] === "number" ? g : [g]) as [number, number][][][];
+  return multi.map(([o, ...hs]) => (hs.length > 0 ? { outer: o as Vec[], holes: hs as Vec[][] } : { outer: o as Vec[] }));
+};
+const pcFixtures = readdirSync(PC_HANG_DIR).filter((f) => f.endsWith(".json")).sort();
+
+test("pc-hang fixtures: there are three (city s15, ring-city s5, haussmann-city s18)", () => {
+  assert.deepEqual(pcFixtures, ["city-s15.json", "haussmann-city-s18.json", "ring-city-s5.json"]);
+});
+
+for (const file of pcFixtures) {
+  const fx = JSON.parse(readFileSync(new URL(file, PC_HANG_DIR), "utf8")) as PcFixture;
+  test(`pc-hang ${file}: the raw vendored ${fx.op} throws PcBudgetError within 2 s`, { timeout: 20000 }, () => {
+    const t0 = performance.now();
+    let err: unknown = null;
+    try {
+      vendoredPc[fx.op](fx.args[0]!, ...fx.args.slice(1));
+    } catch (e) {
+      err = e;
+    }
+    const ms = performance.now() - t0;
+    assert.ok(err instanceof PcBudgetError, `expected PcBudgetError, got ${String(err)}`);
+    assert.ok(err.n > 0 && err.limit > 0, "the error carries n and the limit");
+    assert.ok(ms <= 2000, `tripped after ${ms.toFixed(0)} ms`);
+  });
+  test(`pc-hang ${file}: geom2 ${fx.op} on the same input returns`, { timeout: 60000 }, () => {
+    const [a, ...bs] = fx.args.map(toPolys);
+    const f = fx.op === "union" ? union : fx.op === "intersection" ? intersection : difference;
+    const r = f(a!, ...bs);
+    assert.ok(r.length > 0, "non-empty result");
+    assertValid(r, file);
+  });
+}
+
+test("pc budget: an ordinary call stays far below every loop's limit (hook reports the counts)", () => {
+  let seen: { n: number; counts: Record<string, number> } | null = null;
+  setPcCountHook((r) => { seen = r; });
+  try {
+    const rnd = lcg(7);
+    vendoredPc.union([star(rnd, [0, 0], 50, 40).outer as [number, number][]], [star(rnd, [30, 10], 40, 30).outer as [number, number][]]);
+  } finally {
+    setPcCountHook(null);
+  }
+  assert.ok(seen !== null);
+  const s = seen as { n: number; counts: Record<string, number> };
+  assert.ok(s.n >= 70 && s.counts.sweep! > 0 && s.counts.ringWalk! > 0, JSON.stringify(s));
+  for (const [k, c] of Object.entries(s.counts)) {
+    const b = PC_BUDGET[k as keyof typeof PC_BUDGET];
+    assert.ok(c * 10 <= b.perSegment * s.n + b.floor, `${k}: ${c} of ${b.perSegment * s.n + b.floor}`);
+  }
 });

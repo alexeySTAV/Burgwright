@@ -508,6 +508,24 @@ ALTERNATIVE: per-block district hulls (wrapped suburbs across roads); walls from
 `[2026-11-28] [M3a] DECISION: Step 19h2: planned and copy blocks emit their holes ordered by smallest vertex triangle, smallest first (holesBySpike in strategy.ts), as a workaround for geom2 toPc despiking hole i at threshold i m², which erased a 0.6 m² notch of copy block b2's hole around copy l2mu (INV-L2, planned-city s7). ALTERNATIVE: fix toPc (out of scope: CP-M3a2 question). REASON: hole order carries no meaning; remove the helper once toPc is fixed.`
 `[2026-11-28] [M3a] DECISION: (Step 19j) O's hole-by-hole grow in shrinkSafe cleans each hole (cleanRing, < 0.25 m steps dropped) before building its 1 mm band; provisionalRing on a large O (> 2 000 outline vertices) unions the outline capsules in chunks of 32 and merges them pairwise with the outlines (outer rings only) instead of grow()'s one n-ary union. ALTERNATIVE: snap the hole band to 1 cm (also finished on the s18 input); a bound/WARN around the union (impossible: polygon-clipping loops inside one call with no deadline check). REASON: haussmann-city s18 never finished: polygon-clipping's union of a 117-vertex hole (0.1 m steps) and its band looped after toPc's despike; cleaning matches what shrinkO already does to its rings. The chunked grow removes grow()'s failing n-ary union on every snap grid before the piecewise fallback (s10 planned layer 219 s -> 132 s); small O keeps grow(), so ring-city/open-town hashes are unchanged.`
 
+`[2026-11-28] [M2] DECISION: (Step 21, Amendment 12) polygon-clipping 0.15.7 is vendored in
+packages/layers/vendor/polygon-clipping/ (dist/polygon-clipping.esm.js + upstream d.ts + LICENSE.md,
+MIT) with one patch, a per-call step budget (§6.9) that throws PcBudgetError instead of looping forever;
+boolean.ts imports it by relative path and tryOp treats PcBudgetError like any clipper error.
+robust-predicates 3.0.3 and splaytree 3.2.3 become exact-pinned direct dependencies of
+@burgwright/layers (they were locked transitively). The vendored files sit under dist/ (as in the npm
+package) so the repo's header checks, which skip dist/, do not apply to MIT code. Note: the npm import
+used to load the CJS build (Node ignores "module"), which inlines its own copy of robust-predicates; the
+vendored ESM build imports robust-predicates 3.0.3 instead; output hashes are unchanged.
+ALTERNATIVE: input clean-up only (despike/snap harder), or a worker-thread watchdog with a time limit —
+both rejected by Alexey on 2026-11-28 (clean-up cannot prove termination; a watchdog is not
+deterministic and needs threads in the browser/artifact build). REASON: a counted budget is pure and
+deterministic, so the same input always trips or always passes, and every recorded hang becomes an
+ordinary clipper failure that geom2's snap/shift ladder absorbs. Beyond §6.9's per-call budget, each
+sweep-line neighbour walk is also capped at the tree's size (a longer walk has provably revisited a node,
+so it cycles forever; no margin needed): all three recorded hangs spin there, and the per-call budget
+alone would take ~3.5 s on ring-city-s5 (> §6.9's 2 s); logged here as the Fallback-policy choice.`
+
 `[2026-11-28] [M3a] DECISION: baroque (§6.10, Step 21): growExtension takes a "side" option; only cells whose
 centre is within ±90° (BAROQUE_GROW_COS = 0) of the gate road's direction seen from the main market and outside
 the wall-enclosed area may join E by growth, hole fill or infill; an infill interior with any cell off that side

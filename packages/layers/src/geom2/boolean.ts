@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// The only gateway to polygon-clipping (M2 FR-04): union, intersection and difference on core
+// The only gateway to polygon-clipping (M2 FR-04; the vendored, step-budgeted copy in ../../vendor, §6.9): union, intersection and difference on core
 // Polygons. Every result is re-quantized to the 0.1 m grid, cleaned (duplicate, collinear and spike
 // vertices removed), oriented (outer CCW, holes CW), checked simple (M1 INV-03) and stripped of
 // slivers under MIN_AREA_M2. Rings that are no longer simple after rounding are re-resolved through
@@ -227,7 +227,8 @@ function tryOp(op: (ms: PcMulti[]) => PcMulti, ms: PcMulti[]): PcMulti | null {
         if (k !== 0 || d !== 0) booleanStats.snapped++;
         return r;
       } catch {
-        // try the next shift / snap grid
+        // Any clipper error, including PcBudgetError (the vendored step budget, M2 §6.9: a call that
+        // would loop forever): try the next shift / snap grid.
       }
     }
   }

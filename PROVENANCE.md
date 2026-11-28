@@ -69,3 +69,12 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/strategies/organic-wards.ts` | TownGeneratorOS, ref:bowyer-watson, ref:lloyd | Ward town: spiral patches, Voronoi wards, city outline wall, gate-to-plaza main streets, recursive ward cuts — ideas from Model.hx/Cutter.hx, written fresh (no Haxe translated). |
 | `packages/layers/src/planned/field.ts` | MapGenerator, ref:chen2008 | Tensor field as a weighted sum of grid and radial basis fields with Gaussian decay; eigenvectors in closed form. Ideas only (LGPL-3.0-only upstream), written fresh. |
 | `packages/layers/src/planned/streamlines.ts` | MapGenerator, ref:chen2008 | RK4 streamlines along major/minor eigenvectors with dsep/dtest separation, offset-seed flooding, loop closing and dangling-end joining. Ideas only, written fresh. |
+
+## Third-party code (vendored)
+
+Not idea sources: code copied unchanged except for the patch listed, under its own licence (kept next
+to it). This is the one exception to "algorithms, never code" (M2 FR-01, Amendment 12).
+
+| Path | Upstream | Version | License | Patch |
+|------|----------|---------|---------|-------|
+| `packages/layers/vendor/polygon-clipping/` | https://github.com/mfogel/polygon-clipping (npm `polygon-clipping`) | 0.15.7 (`dist/polygon-clipping.esm.js`, `dist/polygon-clipping.d.ts`, `LICENSE.md` as published) | MIT | Step budget (M2 §6.9): per-call counters in the sweep event loop, the sweep-line neighbour walks, the consume chains, the output ring walk and the enclosing-ring search; over budget they throw `PcBudgetError`. A dev-only count hook (`setPcCountHook`). `dist/polygon-clipping.esm.d.ts` is a module-form copy of the upstream d.ts plus the patch exports. Details in the file's header. Removed again when an upstream release fixes the hangs. |
