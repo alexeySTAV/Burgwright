@@ -1656,6 +1656,27 @@ Done-check: `npm run detlint` clean; solo `node scripts/hash.ts ring-city s2` �
   orchestrator runs the full sweeps before accepting the card.
 Out of scope: changing what is generated, beyond what a speed fix forces.
 
+**Step 19j — haussmann-city s18 exceeds the sweep limit.**  model: opus · parallel-ok: no · depends: Step 19i
+Goal: haussmann-city s18 generates within its sweep budget (300 s) with zero violations; s10 and s11
+  back under budget if the same cause slows them (§7.4, §13).
+Read: §6.2, §6.5, §6.8, §13
+Files: packages/layers/src/planned/area.ts, packages/layers/src/planned/strategy.ts, packages/layers/src/planned/lots.ts, packages/layers/src/geom2/ (only a function that loops)
+Do:
+- Sweep at 8216fe9 (one preset at a time, 2 processes): every other preset 20/20 within budget;
+  haussmann-city 19/20 with 0v, s18 "timeout after 900 s", s10 405 s, s11 301 s, the other seeds
+  110–241 s.
+- A full s18 run exceeds your tool limit. Build the cached town once (`scripts/x19h-cache.ts` /
+  `cachetown.ts`, town for "s18"), then run the planned layer with `BW_DEADLINE_S=120 BW_LOG=2` (last
+  stage reached) and `node --cpu-prof`; if it never checks the deadline, `timeout 140` and the log.
+  Step 19g's case (polygon-clipping looping without throwing on near-coincident edges) is one
+  candidate; another is an attempt loop that never converges. Fix the cause; if a loop needs a bound,
+  log a WARN naming the entity when it is hit.
+Done-check: `npm run detlint` clean; cached-town haussmann-city s18 0v with its planned-layer time
+  reported; `node scripts/hash.ts ring-city s2` and `open-town-1900 s0 s1` keep their hashes
+  (5026e94f81ae5b69, ca9bb53146442fa3, fe33c4e13b9e7d0a) or report why not. The orchestrator runs the
+  full sweeps before accepting.
+Out of scope: the polygon boolean's default piece handling and `toPc`'s despike threshold.
+
 **Step 20 — Finer market search when the first finds none.** M2 amendment 11, card in
 `M2-water-organic-village.md` §10; dispatched by the orchestrator alongside Step 16.
 
