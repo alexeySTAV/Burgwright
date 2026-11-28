@@ -221,5 +221,13 @@ export const UPGRADE_AVENUE_M = 30;
 
 /** Baroque (§6.10): storeys are 2–3, so the lot target and extension area use this mean (the default is 5). */
 export const BAROQUE_MEAN_STOREYS = 2.5;
+/** Baroque (§6.10, Amendment 3): E only takes cells within ±90° of the gate road's direction, seen from the main market (cos ≥ 0). */
+export const BAROQUE_GROW_COS = 0;
+/** Baroque (§6.10, §9b): sides (gate roads, best first) a capital tries for its palace fan before refusing. */
+export const BAROQUE_FAN_SIDES = 4;
+/** Baroque INV-P7: planned lots without `from` lie within ±100° [VERIFY] of the gate road's direction (cos 100°). */
+export const BAROQUE_SIDE_COS = -0.17365;
+/** Baroque INV-P7: a fan avenue has an end within this distance of the palace's forecourt square, m. */
+export const BAROQUE_FAN_APEX_M = 40;
 /** Baroque (§6.10): width of the short street from the fan apex to the palace front. */
 export const FORECOURT_WIDTH_M = 14;

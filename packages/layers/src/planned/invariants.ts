@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a invariants INV-P1…INV-P5 (§7.4). Scoped mode finds the same violations as the full check
+// M3a invariants INV-P1…INV-P5 and INV-P7 (§7.4). Scoped mode finds the same violations as the full check
 // that involve a scoped entity (it computes all and filters).
 import { deriveBuildings } from "@burgwright/core";
 import type { Invariant, Settlement, Violation } from "@burgwright/core";
@@ -9,7 +9,8 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { SpatialGrid, distPolylineRing } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
-import { GATE_JUNCTION_MAX_M, RING_WIDTH_M, isGateLink } from "./tuning.ts";
+import { BAROQUE_FAN_APEX_M, BAROQUE_SIDE_COS, GATE_JUNCTION_MAX_M, RING_WIDTH_M, isGateLink } from "./tuning.ts";
+import { areaCentroid } from "@burgwright/core/geom";
 import { pointInPolygon } from "@burgwright/core/geom";
 
 type Scope = "all" | { ids: readonly string[]; bbox?: unknown };
@@ -179,4 +180,54 @@ export const INVP5: Invariant = {
   },
 };
 
-export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5];
+const vecTag = (t: string | undefined): Vec | null => {
+  if (t === undefined) return null;
+  const [a, b] = t.split(",").map(Number);
+  return Number.isFinite(a) && Number.isFinite(b) ? [a!, b!] : null;
+};
+
+export const INVP7: Invariant = {
+  id: "INV-P7",
+  summary: "A baroque planned layer keeps every planned lot without `from` within ±100° of its gate road's direction seen from the main market; a capital has exactly one palace and 3 or 5 role=fan avenues (by `ray` tag) ending within 40 m of its forecourt.",
+  kinds: ["lots", "landmarks", "streetEdges", "districts"],
+  check(model, scope) {
+    const m = model as unknown as Settlement;
+    const out: Violation[] = [];
+    for (const layer of m.layers.filter((l) => l.kind === "planned")) {
+      const P = layer.params as { style?: string; capital?: boolean } | null;
+      if (P?.style !== "baroque") continue;
+      const L = layer.id;
+      // The side the strategy chose (§6.10): market point and gate-road direction, recorded on the layer's districts.
+      const d = live(m.districts).filter((x) => x.layer === L && x.tags?.["neustadtDir"] !== undefined).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+      const from = vecTag(d?.tags?.["neustadtFrom"]), dir = vecTag(d?.tags?.["neustadtDir"]);
+      const lots = live(m.lots).filter((l) => l.layer === L && l.tags?.["from"] === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (lots.length > 0 && (from === null || dir === null)) out.push({ invariant: "INV-P7", message: `baroque layer ${L} records no Neustadt side on its districts`, entities: [{ kind: "lots", id: lots[0]!.id }] });
+      else if (from !== null && dir !== null) {
+        for (const l of lots) {
+          const c = areaCentroid(l.area), dx = c[0] - from[0], dy = c[1] - from[1], r = Math.sqrt(dx * dx + dy * dy);
+          if (r > 1e-9 && (dx * dir[0] + dy * dir[1]) / r < BAROQUE_SIDE_COS) out.push({ invariant: "INV-P7", message: `planned lot ${l.id} lies more than 100° off the Neustadt's gate road`, entities: [{ kind: "lots", id: l.id }] });
+        }
+      }
+      if (P.capital !== true) continue;
+      const palaces = live(m.landmarks).filter((l) => l.layer === L && l.type === "palace").sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (palaces.length !== 1) { out.push({ invariant: "INV-P7", message: `baroque capital layer ${L} has ${palaces.length} palace landmarks, not 1`, entities: palaces.map((p) => ({ kind: "landmarks" as const, id: p.id })) }); continue; }
+      const pal = palaces[0]!;
+      const edges = live(m.streetEdges).filter((e) => e.layer === L).sort((a, b) => (a.id < b.id ? -1 : 1));
+      const nodeAt = (id: string): Vec | null => (m.streetNodes[id]?.at as Vec | undefined) ?? null;
+      // The forecourt square: the end of the forecourt street away from the palace front (else the front itself).
+      let apex: Vec = pal.at as Vec;
+      const fc = edges.find((e) => e.tags?.["role"] === "forecourt");
+      if (fc !== undefined) {
+        const a = nodeAt(fc.from), b = nodeAt(fc.to);
+        if (a !== null && b !== null) apex = d2(a, pal.at as Vec) >= d2(b, pal.at as Vec) ? a : b;
+      }
+      const fan = edges.filter((e) => e.class === "avenue" && e.tags?.["role"] === "fan" && [nodeAt(e.from), nodeAt(e.to)].some((p) => p !== null && d2(p, apex) <= BAROQUE_FAN_APEX_M));
+      // The planarized network splits a ray into pieces (tag `ray` kept): one avenue per ray.
+      const rays = new Set(fan.map((e) => e.tags?.["ray"] ?? e.id)).size;
+      if (rays !== 3 && rays !== 5) out.push({ invariant: "INV-P7", message: `palace ${pal.id} has ${rays} fan avenues from its forecourt, not 3 or 5`, entities: [{ kind: "landmarks", id: pal.id }, ...fan.map((e) => ({ kind: "streetEdges" as const, id: e.id }))] });
+    }
+    return out.filter((v) => inScope(v, scope as Scope));
+  },
+};
+
+export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5, INVP7];

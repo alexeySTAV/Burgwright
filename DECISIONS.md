@@ -507,3 +507,21 @@ ALTERNATIVE: per-block district hulls (wrapped suburbs across roads); walls from
 `[2026-11-28] [M3a] DECISION: Step 19h2: the served-street pass (§6.5) counts a kept lower lot as serving only if deriveBuildings yields a building for it (tested lazily, only for lots near a candidate street), as it already did for planned lots; a jagged town remnant lot with no building left "Mill Street" (haussmann-city s11) unserved but kept (INV-P5). ALTERNATIVE: test all kept lower lots up front. REASON: INV-P5 counts lots with a building; lazy testing costs only the few lots near unserved candidates.`
 `[2026-11-28] [M3a] DECISION: Step 19h2: planned and copy blocks emit their holes ordered by smallest vertex triangle, smallest first (holesBySpike in strategy.ts), as a workaround for geom2 toPc despiking hole i at threshold i m², which erased a 0.6 m² notch of copy block b2's hole around copy l2mu (INV-L2, planned-city s7). ALTERNATIVE: fix toPc (out of scope: CP-M3a2 question). REASON: hole order carries no meaning; remove the helper once toPc is fixed.`
 `[2026-11-28] [M3a] DECISION: (Step 19j) O's hole-by-hole grow in shrinkSafe cleans each hole (cleanRing, < 0.25 m steps dropped) before building its 1 mm band; provisionalRing on a large O (> 2 000 outline vertices) unions the outline capsules in chunks of 32 and merges them pairwise with the outlines (outer rings only) instead of grow()'s one n-ary union. ALTERNATIVE: snap the hole band to 1 cm (also finished on the s18 input); a bound/WARN around the union (impossible: polygon-clipping loops inside one call with no deadline check). REASON: haussmann-city s18 never finished: polygon-clipping's union of a 117-vertex hole (0.1 m steps) and its band looped after toPc's despike; cleaning matches what shrinkO already does to its rings. The chunked grow removes grow()'s failing n-ary union on every snap grid before the piecewise fallback (s10 planned layer 219 s -> 132 s); small O keeps grow(), so ring-city/open-town hashes are unchanged.`
+
+`[2026-11-28] [M3a] DECISION: baroque (§6.10, Step 21): growExtension takes a "side" option; only cells whose
+centre is within ±90° (BAROQUE_GROW_COS = 0) of the gate road's direction seen from the main market and outside
+the wall-enclosed area may join E by growth, hole fill or infill; an infill interior with any cell off that side
+is not a candidate. ALTERNATIVE: no infill for baroque; or infill not counted toward A_t. REASON: on
+baroque-residenz s3 two empty blocks inside the walls (48 ha) joined E as "inside the ring line" and alone
+exceeded A_t, so the bracketing search took no growth cells: no fan site, E on every side. The 10° margin
+to INV-P7's ±100° absorbs the cell staircase.`
+`[2026-11-28] [M3a] DECISION: INV-P7 reads the Neustadt's side from tags neustadtFrom (market point),
+neustadtDir (gate road unit direction) and neustadtGate on the baroque layer's districts, and counts fan
+avenues by distinct "ray" tag among role=fan avenue edges with an end within 40 m of the forecourt street's
+far end. ALTERNATIVE: re-derive the site from the lower layers in the invariant; count edges. REASON: the
+site choice needs lower-layer state the final model no longer has; the network planarization splits each ray
+into several edges, so edges overcount (10 for 5 rays).`
+`[2026-11-28] [M3a] DECISION: a baroque capital attempt with no fan site (or an empty E) tries the next-ranked
+side at the same scale, up to BAROQUE_FAN_SIDES = 4 sides, then refuses naming each side and E's depth there
+(§9b). ALTERNATIVE: also re-grow at larger scale per side. REASON: simplest deterministic ladder; the
+scale ladder of §6.5 still runs on the side that has a fan.`

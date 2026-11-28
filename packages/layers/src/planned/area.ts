@@ -28,6 +28,12 @@ export interface ExtensionOpts {
   avenues?: readonly Polyline[];
   /** Precomputed old built area (oldBuiltArea(m)); saves a second union. */
   old?: readonly Polygon[];
+  /**
+   * Baroque (§6.10, Step 21): E stays on one side of the town. Only cells whose centre, seen from `from`, lies
+   * within the half-angle of `dir` (cos ≥ `cosMin`) and outside `ring.enclosed` may join E, by growth, hole fill
+   * or infill (the wall-enclosed town is never part of E).
+   */
+  side?: { from: Vec; dir: Vec; cosMin: number };
   signal?: AbortSignal;
 }
 
@@ -504,8 +510,17 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
     if (ok) gentle[x] = 1;
   }
   const allowed = new Uint8Array(N), fillable = new Uint8Array(N);
+  const side = opts.side;
+  const onSide = new Uint8Array(N).fill(1);
+  if (side !== undefined) {
+    for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) {
+      const x = j * g.cols + i, dx = g.ox + (i + 0.5) * cell - side.from[0], dy = g.oy + (j + 0.5) * cell - side.from[1];
+      const r = Math.sqrt(dx * dx + dy * dy);
+      if (encMask[x] === 1 || r < 1e-9 || (dx * side.dir[0] + dy * side.dir[1]) / r < side.cosMin) onSide[x] = 0;
+    }
+  }
   for (let x = 0; x < N; x++) {
-    if (gentle[x] === 0) continue;
+    if (gentle[x] === 0 || onSide[x] === 0) continue;
     if (encMask[x] === 0) allowed[x] = 1;
     if (lowerMask[x] === 0) fillable[x] = 1;
   }
@@ -593,6 +608,8 @@ export function growExtension(m: Settlement, opts: ExtensionOpts): ExtensionResu
           }
           let polys: Polygon[] = [];
           try { polys = intersection(maskPolygons(g, grown), [piece]).filter((p) => polygonArea(p) >= 1); } catch { polys = []; }
+          // Baroque: an interior that is not wholly on the Neustadt's side stays as it is (§6.10, Step 21).
+          if (side !== undefined && comp.some((x) => onSide[x] === 0)) continue;
           if (totalArea(polys) >= INFILL_MIN_M2) infillGroups.push({ block: b.id, cells: comp, polys });
         }
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) scratch[j * g.cols + i] = 0;

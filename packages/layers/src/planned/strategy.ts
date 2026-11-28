@@ -14,7 +14,7 @@ import { SegmentIndex } from "../geom2/segindex.ts";
 import { contained, difference, differenceKeepingHoles, intersection, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
 import { growExtension, oldBuiltArea, provisionalRing, treeUnion } from "./area.ts";
-import type { RingLine } from "./area.ts";
+import type { ExtensionOpts, RingLine } from "./area.ts";
 import { buildRing, indexRun, nearestOnRuns, subPath } from "./ring.ts";
 import type { RunIndex } from "./ring.ts";
 import { buildPlannedNetwork } from "./network.ts";
@@ -36,6 +36,7 @@ import {
   LOT_TARGET_BAND, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
   isGateLink,
+  BAROQUE_FAN_SIDES, BAROQUE_GROW_COS,
 } from "./tuning.ts";
 
 export const PLANNED_PARAMS = {
@@ -133,6 +134,8 @@ function splitZones(path: readonly Vec[], zoneOf: (p: Vec) => Zone): Piece[] {
 
 interface NewEdge { crossing?: { type: "bridge" | "ford" | "ferry"; over: Id }; id?: Id; from: Id; to: Id; path: Vec[]; cls: StreetClass; widthM: number; name?: string; tags?: Record<string, string> }
 
+/** A baroque capital's attempt found no site for the palace fan (§6.10): the side tried and E's depth along its gate road. */
+interface NoFan { gate: string | null; dir: Vec; depthM: number; /** Sites (in rank order) tried so far. */ sites: number }
 interface Attempt { out: LayerOutput; lots: number; target: number; /** E's area, m². */ areaM2: number }
 
 /** One piece of a path between consecutive hits (each hit lies on segment `seg`, `f` along it). */
@@ -158,10 +161,26 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   let scale = 1;
   const inv: Invariant = {};
   const seen: { area: number; lots: number; scale: number }[] = [];
+  let siteFrom = 0;
+  const noFans: NoFan[] = [];
   for (let k = 0; k < 4; k++) {
-    const r = attempt(ctx, scale, inv);
+    const r = attempt(ctx, scale, inv, siteFrom);
     if ("refuse" in r) return r;
     if ("keepWalls" in r) { k--; continue; }
+    if ("noFan" in r) {
+      // §6.10, §9b (Amendment 3): a baroque capital without a fan site tries the next side (at most
+      // BAROQUE_FAN_SIDES), then refuses, naming each side and E's depth there.
+      noFans.push(r.noFan);
+      const dir = `${r.noFan.dir[0].toFixed(2)},${r.noFan.dir[1].toFixed(2)}`;
+      if (r.noFan.depthM > 0) ctx.log.warn("planned.extension: baroque: no site for the palace fan, trying the next side", { attempt: noFans.length - 1, gate: r.noFan.gate, dir, depthM: r.noFan.depthM });
+      if (r.noFan.depthM === 0 || r.noFan.sites >= BAROQUE_FAN_SIDES) {
+        const sides = noFans.filter((x) => x.depthM > 0).map((x) => `gate ${x.gate ?? "none"} dir (${x.dir[0].toFixed(2)}, ${x.dir[1].toFixed(2)}) E depth ${x.depthM} m`);
+        return { refuse: { message: `planned.extension: baroque: no site for the palace fan on any side (${sides.join("; ")})` } };
+      }
+      siteFrom = r.noFan.sites;
+      k--;
+      continue;
+    }
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
     if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
     const prev = seen[seen.length - 1];
@@ -200,7 +219,7 @@ function regrowScale(seen: readonly { area: number; lots: number; scale: number 
 /** Work whose inputs and random stream are the same on every re-grow attempt; computed once, cloned per attempt. */
 interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing>; keep?: Set<string> }
 
-function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { refuse: { message: string } } | { keepWalls: true } {
+function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0): Attempt | { refuse: { message: string } } | { keepWalls: true } | { noFan: NoFan } {
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
   const P = ctx.layer.params as { population: number; style: string; culture?: string; capital?: boolean; townPopulation?: number };
@@ -235,15 +254,21 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   let site: BaroqueSite | null = null;
   let barEnclosed: Polygon[] = [];
   let sites: BaroqueSite[] = [];
+  let barMarket: Vec | null = null;
   if (baroque) {
     barEnclosed = wallEnclosed(townWalls, old);
     const mk = Object.values(m.landmarks).filter((l) => l.type === "market" && l.demolishedBy === undefined).sort((a, b) => Number(a.tags?.["goods"] !== undefined) - Number(b.tags?.["goods"] !== undefined) || (a.id < b.id ? -1 : 1))[0];
     const op = old.flatMap((o) => o.outer);
     const market: Vec = mk !== undefined ? (mk.at as Vec) : [op.reduce((s, p) => s + p[0], 0) / op.length, op.reduce((s, p) => s + p[1], 0) / op.length];
     sites = chooseSites(m, { old, enclosed: barEnclosed, market, walls: townWalls, edges: liveEdges });
-    site = sites[0] ?? null;
-    if (site === null) return { refuse: { message: "planned.extension: baroque: no gate road to attach a new town to" } };
+    if (sites.length === 0) return { refuse: { message: "planned.extension: baroque: no gate road to attach a new town to" } };
+    sites = sites.slice(siteFrom);
+    if (sites.length === 0) return { noFan: { gate: null, dir: [0, 0], depthM: 0, sites: siteFrom } };
+    site = sites[0]!;
+    barMarket = market;
   }
+  /** §6.10 (Amendment 3): E stays on the gate road's side of the town. */
+  const sideOf = (s: BaroqueSite): NonNullable<ExtensionOpts["side"]> => ({ from: barMarket!, dir: s.dir, cosMin: BAROQUE_GROW_COS });
 
   // --- the ring (§6.3)
   const ringStyle = P.style !== "baroque";
@@ -268,12 +293,14 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
 
   // --- approach routes (lower edges tagged role=approach) feed the area's avenue preference
   const approach = liveEdges.filter((e) => e.tags?.["role"] === "approach" && e.crossing === undefined);
-  let ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: baroque ? [] : approach.map((e) => e.path as Polyline), old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+  let ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: baroque ? [] : approach.map((e) => e.path as Polyline), old, ...(baroque ? { side: sideOf(site!) } : {}), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
   // §6.10: a side with no room (water, slope, the frame) hands over to the next best gate.
+  let siteK = 0;
   for (let k = 1; baroque && ext.extension.length === 0 && k < Math.min(sites.length, 4); k++) {
     site = sites[k]!;
+    siteK = k;
     ringLine = { lines: [axisLine(site, plannedSize(P.population, sizeOpts).targetAreaM2 * scale)], enclosed: barEnclosed };
-    ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: [], old, ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: [], old, side: sideOf(site), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
   }
   // Infill (§6.2 step 4, Amendment 2): blocks whose empty interior joined E are demolished; their lots are re-emitted.
   const infillBlocks = new Map(ext.infill.map((x) => [x.block, x.pieces] as const));
@@ -454,12 +481,14 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
   let fan: Fan | null = null;
   let fanApex: Id | null = null, gateEntry: Id | null = null;
   const netStats: Record<string, number> = {};
+  if (baroque && site !== null && P.capital === true && ext.extension.length === 0) return { noFan: { gate: site.gate, dir: site.dir, depthM: 1, sites: siteFrom + siteK + 1 } };
   if (baroque && site !== null && P.capital === true && ext.extension.length > 0) {
     let extent = 0;
     for (const p of ext.extension) for (const q of p.outer) extent = Math.max(extent, (q[0] - site.at[0]) * site.dir[0] + (q[1] - site.at[1]) * site.dir[1]);
     const eTest = new PolyTest(ext.extension);
     fan = planFan({ site, inE: (p) => eTest.has(p), extent, roads: avenueEdges.map((e) => e.path) });
-    if (fan === null) ctx.log.warn("planned.extension: baroque: no site for the palace fan");
+    // §6.10 (Amendment 3): a capital never ships without its palace; the caller tries the next side, then refuses.
+    if (fan === null) return { noFan: { gate: site.gate, dir: site.dir, depthM: Math.max(1, Math.round(extent)), sites: siteFrom + siteK + 1 } };
     else {
       fanApex = newNode(fan.apex, "junction");
       const front = newNode(fan.front, "end");
@@ -1124,6 +1153,10 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant): Attempt | { 
     rng: (...path) => ctx.rng(...path), ids: ctx.ids, frame: ctx.frame,
     info: (msg, data) => ctx.log.info(msg, data),
   });
+  // INV-P7 (Amendment 3) measures the Neustadt's side against the gate road chosen here: recorded on its districts.
+  if (baroque && site !== null && barMarket !== null) {
+    for (const d of ts.districts) d.tags = { ...(d.tags ?? {}), neustadtFrom: `${qVec(barMarket).join(",")}`, neustadtDir: `${site.dir[0].toFixed(5)},${site.dir[1].toFixed(5)}`, ...(site.gate !== null ? { neustadtGate: site.gate } : {}) };
+  }
   if (palace !== null) {
     ts.landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "palace", name: palace.name, at: fan!.front, footprint: fan!.palace, lot: palace.lot.id } as Landmark);
     ts.stats["palace"] = 1;
