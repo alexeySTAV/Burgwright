@@ -147,7 +147,7 @@ const RAY_MIN_M = 100, RAY_MAX_M = 700, ROAD_CLEAR_M = 30, PALACE_ROAD_CLEAR_M =
  * over 90° (else 120°, 60°). The farthest feasible position along the axis wins; rays stop 30 m short of
  * existing avenues and at the edge of E.
  */
-export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent: number; roads: readonly (readonly Vec[])[] }): Fan | null {
+export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent: number; roads: readonly (readonly Vec[])[]; palaceOk?: (palace: Polygon) => boolean }): Fan | null {
   const u = o.site.dir, v: Vec = [-u[1], u[0]];
   const roadD = (p: Vec): number => { let d = Infinity; for (const r of o.roads) d = Math.min(d, closestOnPolyline(p, r as Vec[]).d); return d; };
   const at = (t: number, lat: number): Vec => [o.site.at[0] + u[0] * t + v[0] * lat, o.site.at[1] + u[1] * t + v[1] * lat];
@@ -173,6 +173,9 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
       for (const a of [-hd - g, 0, hd + g]) for (const b of [-hw - g, 0, hw + g]) probes.push(corner(a, b));
       probes.push(apex);
       if (!probes.every((p) => o.inE(p)) || probes.some((p) => roadD(p) < PALACE_ROAD_CLEAR_M)) continue;
+      const palace: Polygon = { outer: [corner(-hd, -hw), corner(hd, -hw), corner(hd, hw), corner(-hd, hw)] };
+      // E may reach into a kept lower block (cut out of the planned blocks later): the palace block may not (INV-L2, Step 21a).
+      if (o.palaceOk !== undefined && !o.palaceOk(palace)) continue;
       for (const sp of FAN_SPREADS) for (const n of [5, 3]) {
         const angles: [number, number][] = n === 5 ? [[-sp.half[0], sp.half[1]], [-sp.quarter[0], sp.quarter[1]], [0, 1], [sp.quarter[0], sp.quarter[1]], [sp.half[0], sp.half[1]]] : [[-sp.half[0], sp.half[1]], [0, 1], [sp.half[0], sp.half[1]]];
         const rays: Vec[][] = [];
@@ -190,7 +193,7 @@ export function planFan(o: { site: BaroqueSite; inE: (p: Vec) => boolean; extent
           rays.push([apex, [apex[0] + r[0] * len, apex[1] + r[1] * len]]);
         }
         if (rays.length !== n) continue;
-        return { palace: { outer: [corner(-hd, -hw), corner(hd, -hw), corner(hd, hw), corner(-hd, hw)] }, apex, front: [apex[0] + u[0] * FORECOURT_M, apex[1] + u[1] * FORECOURT_M], rays };
+        return { palace, apex, front: [apex[0] + u[0] * FORECOURT_M, apex[1] + u[1] * FORECOURT_M], rays };
       }
     }
   }

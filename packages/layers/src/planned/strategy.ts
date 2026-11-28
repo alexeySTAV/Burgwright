@@ -8,7 +8,7 @@ import { deriveBuildings } from "@burgwright/core";
 import type { Block, EntityKind, Id, LayerContext, LayerOutput, Landmark, Lot, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
 import { SpatialGrid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Polyline, Vec } from "@burgwright/core/geom";
-import { grow } from "../geom2/buffer.ts";
+import { capsules, grow } from "../geom2/buffer.ts";
 import { polyIndex } from "../geom2/polyindex.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { contained, difference, differenceKeepingHoles, intersection, intersectionArea, totalArea, union } from "../geom2/boolean.ts";
@@ -193,6 +193,20 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
   // §6.5 (Amendment 2): a planned layer far below its target says so.
   if (best!.lots < best!.target * LOT_WARN_SHARE) ctx.log.warn("planned.extension: planned lots below half the target", { target: Math.round(best!.target), lots: best!.lots, areaM2: Math.round(best!.areaM2) });
   return best!.out;
+}
+
+const vertexMean = (r: readonly (readonly number[])[]): Vec => { let x = 0, y = 0; for (const v of r) { x += v[0]!; y += v[1]!; } return [x / r.length, y / r.length]; };
+
+/**
+ * `p` grown by r, as one polygon; if the union fails (a big lower block with holes on baroque-residenz s15 came out
+ * empty), `p` plus capsules of width r along its rings, so a cut by the result still keeps r clear (INV-L2, Step 21a).
+ */
+function grownOr(p: Polygon, r: number): Polygon[] {
+  const g = grow([p], r)[0];
+  if (g !== undefined) return [g];
+  const out: Polygon[] = [p];
+  for (const ring of [p.outer, ...(p.holes ?? [])]) out.push(...capsules([...ring, ring[0]!], r, 0.05));
+  return out;
 }
 
 function polyBox(p: Polygon): [number, number, number, number] {
@@ -486,7 +500,25 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     let extent = 0;
     for (const p of ext.extension) for (const q of p.outer) extent = Math.max(extent, (q[0] - site.at[0]) * site.dir[0] + (q[1] - site.at[1]) * site.dir[1]);
     const eTest = new PolyTest(ext.extension);
-    fan = planFan({ site, inE: (p) => eTest.has(p), extent, roads: avenueEdges.map((e) => e.path) });
+    // Lower blocks that will stay (cut out of the planned blocks below): any block with no lots, a landmark lot, a
+    // lot kept by a percée, or a lot whose centroid is outside E (such a lot may stay). The palace block must not
+    // overlap one (INV-L2): E reaches into a big kept block whose empty part is not infill (baroque-residenz s8, Step 21a).
+    const lotsOfLower = new Map<string, Lot[]>();
+    for (const l of liveLots) { const a = lotsOfLower.get(l.block); if (a === undefined) lotsOfLower.set(l.block, [l]); else a.push(l); }
+    const ePieces = boxed(ext.extension);
+    const keptLower: { p: Polygon; bb: [number, number, number, number] }[] = [];
+    for (const b of Object.values(m.blocks).filter((x) => x.demolishedBy === undefined && !infillBlocks.has(x.id)).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+      const bb = polyBox(b.area);
+      if (!ePieces.some((o) => o.minX <= bb[2] && o.maxX >= bb[0] && o.minY <= bb[3] && o.maxY >= bb[1])) continue;
+      const ls = lotsOfLower.get(b.id) ?? [];
+      const goes = ls.length > 0 && !keepBlocks.has(b.id) && ls.every((l) => lotWhy.has(l.id) || (!landmarkLots.has(l.id) && E.has(vertexMean(l.area.outer))));
+      if (!goes) keptLower.push({ p: b.area as Polygon, bb });
+    }
+    const palaceOk = (pal: Polygon): boolean => {
+      const [x0, y0, x1, y1] = polyBox(pal);
+      return !keptLower.some((k) => k.bb[0] <= x1 + 1 && k.bb[2] >= x0 - 1 && k.bb[1] <= y1 + 1 && k.bb[3] >= y0 - 1 && polygonsOverlap(pal, k.p) && intersectionArea(grow([pal], 1)[0] ?? pal, k.p) > 0.05);
+    };
+    fan = planFan({ site, inE: (p) => eTest.has(p), extent, roads: avenueEdges.map((e) => e.path), palaceOk });
     // §6.10 (Amendment 3): a capital never ships without its palace; the caller tries the next side, then refuses.
     if (fan === null) return { noFan: { gate: site.gate, dir: site.dir, depthM: Math.max(1, Math.round(extent)), sites: siteFrom + siteK + 1 } };
     else {
@@ -953,7 +985,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       const c: Vec = [(xs + xe) / 2, (ys + ye) / 2];
       const rad = Math.sqrt((xe - xs) ** 2 + (ye - ys) ** 2) / 2 + 0.01;
       if (eBoundary.nearest(c, rad) === Infinity && !eLots.has(b.area.outer[0]!)) continue;
-      cutOut.push(grow([b.area], 0.3)[0] ?? b.area);
+      cutOut.push(...grownOr(b.area, 0.3));
     }
     if (fan !== null) cutOut.push(...grow([fan.palace], 0.3));
     // Infill copies (and percée lots of an infilled block) stay where they are: cut out of the planned region,

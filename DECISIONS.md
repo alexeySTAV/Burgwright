@@ -543,3 +543,11 @@ into several edges, so edges overcount (10 for 5 rays).`
 side at the same scale, up to BAROQUE_FAN_SIDES = 4 sides, then refuses naming each side and E's depth there
 (§9b). ALTERNATIVE: also re-grow at larger scale per side. REASON: simplest deterministic ladder; the
 scale ladder of §6.5 still runs on the side that has a fan.`
+
+`[2026-11-28] [M3a] DECISION: the baroque palace may not overlap a lower block that will stay (Step 21a): before the
+fan is planned, a live lower block near E counts as kept unless it has lots, none a landmark, and every lot is either
+already demolished or has its vertex mean inside E; a palace rectangle (grown 1 m) overlapping a kept block by
+> 0.05 m² is rejected and the next fan position is tried. Also: a kept lower block whose grow(0.3) union fails is cut
+out of the planned region as itself plus 0.3 m capsules along its rings (baroque-residenz s15). ALTERNATIVE: keep
+kept-block cells out of E for baroque. REASON: smallest change; E keeps its area (the A_t search is untouched), and
+the test is conservative (a block wrongly counted as kept only costs palace sites).`
