@@ -130,7 +130,11 @@ function shrinkSafe(p: Polygon, r: number, warn?: OldAreaWarn): Polygon[] {
   if (holes.length > 0) {
     const d2 = booleanStats.dropped;
     // Hole by hole: one grow() over all of them unions every capsule at once (13 s on haussmann-city s2).
-    const hg = holes.flatMap((h) => { const ring = ringIsCCW(h) ? [...h] : [...h].reverse(); return union([{ outer: ring }, ...erosionBand([ring], r)]); });
+    // Each hole is cleaned first like shrinkO's rings: on haussmann-city s18 a 117-vertex hole with 0.1 m
+    // steps gave capsules that toPc's despike left near-coincident, and polygon-clipping's union of the
+    // hole and its band looped forever (no exception). Dropping < 0.25 m steps moves the hole by less
+    // than that inside its 4 m band.
+    const hg = holes.flatMap((h0) => { const h = cleanRing(h0); const ring = ringIsCCW(h) ? [...h] : [...h].reverse(); return union([{ outer: ring }, ...erosionBand([ring], r)]); });
     const cut = differenceKeepingHoles(er, hg);
     if (booleanStats.dropped === d2) er = cut;
     else warn?.("planned.extension: old built area: holes could not be cut; they stay in O", { holes: holes.length });
@@ -204,9 +208,26 @@ function shrinkO(p0: Polygon, r: number): Polygon[] {
 /** A straight (non-smooth) ring line: O grown by `offsetM`, holes filled. Replaced by the real ring in Step 4. */
 export function provisionalRing(old: readonly Polygon[], offsetM = PROVISIONAL_RING_OFFSET_M): RingLine {
   // Holes do not move the outer boundary of a dilation, and growing them is most of the cost on a large O.
-  const enclosed = grow(old.map((p): Polygon => ({ outer: p.outer })), offsetM).map((p): Polygon => ({ outer: p.outer }));
+  const outlines = old.map((p): Polygon => ({ outer: p.outer }));
+  const big = outlines.reduce((s, p) => s + p.outer.length, 0) > SHRINK_DIRECT_MAX_VERTS;
+  const enclosed = (big ? growOutlinesChunked(outlines, offsetM) : grow(outlines, offsetM)).map((p): Polygon => ({ outer: p.outer }));
   const lines = enclosed.map((p) => [...p.outer, p.outer[0]!] as Polyline);
   return { lines, enclosed };
+}
+
+/**
+ * grow() of outlines whose holes are discarded, for a large O: the band's capsules are unioned in
+ * chunks and merged pairwise with the outlines, outer rings only. On haussmann-city s10 grow()'s one
+ * n-ary union of every capsule failed on each snap grid before boolean.ts's piecewise fallback
+ * finished it (70 s of a 219 s planned layer). Same outer boundary; small O keeps grow().
+ */
+function growOutlinesChunked(outlines: readonly Polygon[], r: number): Polygon[] {
+  const groups: Polygon[][] = outlines.map((p) => [p]);
+  for (const p of outlines) {
+    const caps = capsules([...p.outer, p.outer[0]!], r, 0.05);
+    for (let i = 0; i < caps.length; i += SHRINK_CHUNK) groups.push(union(caps.slice(i, i + SHRINK_CHUNK)).map((q): Polygon => ({ outer: q.outer })));
+  }
+  return treeUnion(groups, true);
 }
 
 // ---- raster helpers ------------------------------------------------------------------------------
