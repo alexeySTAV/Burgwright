@@ -551,3 +551,5 @@ already demolished or has its vertex mean inside E; a palace rectangle (grown 1 
 out of the planned region as itself plus 0.3 m capsules along its rings (baroque-residenz s15). ALTERNATIVE: keep
 kept-block cells out of E for baroque. REASON: smallest change; E keeps its area (the A_t search is untouched), and
 the test is conservative (a block wrongly counted as kept only costs palace sites).`
+
+`[2026-11-28] [repo] DECISION: Bun 1.4.4 (standalone binary outside the repo, sha256 of bun-linux-x64.zip bf8ccbfb…b395c) may run long dev runs (between-checkpoint sweeps, hash and gallery scripts); Node 22 stays the reference for npm run check, determinism checks, hash baselines and checkpoint sweeps. ALTERNATIVE: Node only; switch fully to Bun. REASON: measured 3 alternating runs (Alexey's request): open-town-1900 s0 14.8 → 9.6 s, ring-city s2 41.9 → 29.5 s (medians), hashes identical, lower and steadier RSS; `bun test` runs the node:test files unchanged (geom2 17/17, a sweep shard). Full switch rejected: the claude.ai sandbox and the roadmap's stack are Node 22. Approved by Alexey.`

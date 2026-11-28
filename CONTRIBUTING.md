@@ -17,6 +17,13 @@ Write **erasable-only** TypeScript (no enums, namespaces, parameter properties) 
 their `.ts` extension. If a Node without type stripping must run the tests, use `npm run test:compiled`.
 Do not use Node APIs newer than 22.18; `@types/node` is pinned to 22.x so the type checker helps.
 
+**Two runtimes.** Node 22 is the reference: `npm run check`, determinism checks, hash baselines
+and checkpoint sweeps run on Node. Long dev runs (20-seed sweeps between checkpoints, `scripts/hash.ts`,
+gallery scripts) may run on Bun 1.4.4, about 30% faster here with byte-identical hashes:
+`bun test --timeout 3000000 ./test/<file>.test.ts` (Bun's 5 s default per-test timeout is too short
+for sweeps) or `bun scripts/hash.ts <preset> <seed>`. Bun is a dev convenience, not a dependency:
+code must not use Bun-only APIs, and a Bun/Node disagreement is a bug to report.
+
 ## Every source file: license and provenance header
 
 Every `.ts` and `.go` file under `packages/` and `tools/` (tests included) starts with:
