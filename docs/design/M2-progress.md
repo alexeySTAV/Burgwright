@@ -348,3 +348,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - All three hangs spin in SweepLine.process's prevSeg walk (tree.prev() cycles). Budget per call = perSegment·n + 1000 (n = input segments): sweep 120, neighbour 220, consume 10, ringWalk 40, enclosingRing 40 (≥ 10× measured max count/n: 11.0, 21.7, 0, 3.14, 3.70). Extra: one neighbour walk is capped at tree.size (exact; DECISIONS.md entry) since the per-call budget alone needs ~3.5 s on ring-city-s5.
 - Dev tool: scripts/pc-budget.ts (re-measure maxima via setPcCountHook; PC_CAPTURE=<file> captures calls). Fixtures copied to ~/opt/polygon-clipping-hang/fixtures/.
 - stubs: none. open questions: none. Next (Step 22) may change toPc despike; Step 21 left it untouched.
+
+## Step 21a — fx18 landing with no crossing — done — 341d451
+- done-check: cityparams.test.ts 2/2 pass; detlint rc 0; M2 12 presets × s0–s4: 60/60 hashes identical to ceef58f.
+- Bug predates Step 21 (fails at a5405bb too; no bisect needed, root cause found directly). Cause: served.ts pruneUnserved kills a ford edge, its end node stays typed "landing".
+- Fix: StreetGraph.toModel emits "landing" only for nodes with a live ford/ferry edge; addCrossingEdge retypes ends only after the edge exists; buildSite creates stub ends untyped.
+- No DECISIONS entry, no stubs.
