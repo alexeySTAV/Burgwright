@@ -11,7 +11,7 @@ import { pointInPolygon, closestOnPolylineXY } from "./planned-area-helpers.ts";
 import { fullRegistries } from "./helpers.ts";
 import { growExtension, oldBuiltArea, provisionalRing } from "../src/planned/area.ts";
 import { plannedSize } from "../src/planned/size.ts";
-import { intersectionArea } from "../src/geom2/boolean.ts";
+import { difference, intersectionArea } from "../src/geom2/boolean.ts";
 import { slopeAt } from "../src/water/terrain.ts";
 import { AREA_SLOPE_MAX, PLANNED_DENSITY_PER_HA, VILLA_MAX_SHARE } from "../src/planned/tuning.ts";
 
@@ -78,13 +78,16 @@ for (const l of LOWER) {
       for (const lm of lms) assert.ok(intersectionArea(E, m.lots[lm.lot!]!.area) < 1, `E overlaps landmark lot of ${lm.id}`);
       // Sample every 20 m inside each E polygon (bbox-limited): slope and river side.
       const rv = Object.values(m.water).find((w) => w.type === "river" && w.centreline !== undefined);
+      const infillAll = res.infill.flatMap((i) => i.pieces);
       let samples = 0, pos = 0, neg = 0;
       for (const poly of E) {
         const xs = poly.outer.map((q) => q[0]), ys = poly.outer.map((q) => q[1]);
         for (let y = Math.min(...ys) + 10; y < Math.max(...ys); y += 20) for (let x = Math.min(...xs) + 10; x < Math.max(...xs); x += 20) {
           if (!pointInPolygon([x, y], poly)) continue;
           samples++;
-          assert.ok(slopeAt(m.terrain!, [x, y]) <= AREA_SLOPE_MAX + 1e-9, `steep sample at ${x},${y}`);
+          // Infill pieces (§6.2 step 4, Amendment 2) are whole interior pieces that contain a gentle part, so their
+          // margin may be steeper than 10%; everything else must be gentle.
+          if (!infillAll.some((q) => pointInPolygon([x, y], q))) assert.ok(slopeAt(m.terrain!, [x, y]) <= AREA_SLOPE_MAX + 1e-9, `steep sample at ${x},${y}`);
           if (rv !== undefined) { if (closestOnPolylineXY([x, y], rv.centreline!) > 0) pos++; else neg++; }
         }
       }
@@ -93,8 +96,11 @@ for (const l of LOWER) {
         const t = m.terrain;
         for (let y = t.origin[1]; y < t.origin[1] + t.rows * t.cellM; y += 100) for (let x = t.origin[0]; x < t.origin[0] + t.cols * t.cellM; x += 100) if (slopeAt(t, [x, y]) > AREA_SLOPE_MAX) steepCells++;
       }
-      // Not inside O.
-      for (const p of old) assert.ok(intersectionArea(E, p) < 1, "E outside O");
+      // Not inside O, except infill pieces (§6.2 step 4, Amendment 2): the interior of a demolished lower block
+      // joins E, and O (lots closed by +8/-4 m) may cover part of it.
+      const infillPieces = infillAll;
+      const grown = infillPieces.length > 0 ? difference(E, infillPieces) : E;
+      for (const p of old) assert.ok(intersectionArea(grown, p) < 1, "E outside O");
       const ha = (n: number) => (n * 400) / 10_000;
       if (rv !== undefined && ha(pos) >= 3 && ha(neg) >= 3) bothBanks = true;
     }

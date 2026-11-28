@@ -1194,6 +1194,9 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     ts.stats["palace"] = 1;
   }
   ctx.log.info("planned.extension: townscape", ts.stats);
+  // FR-13 (§6.5): the lot count that meets the target is the final one. Parks, squares and landmarks (§6.9) take
+  // perimeter lots, so the re-grow of generateExtension must see what is left, not what the block fill laid.
+  const finalLots = ts.lots.filter((l) => l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa").length;
   // Infill copies: the same polygon, use and tags, plus from=<old id>; not counted toward the planned target.
   outBlocks.push(...copyBlocks);
   let infillCopied = 0;
@@ -1342,7 +1345,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, ...perceeStats, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
   return {
     out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: ts.lots, landmarks: ts.landmarks, districts: ts.districts }, demolish },
-    lots: planned,
+    lots: finalLots,
     target: ext.extension.length > 0 ? targetLots : 0,
     areaM2: ext.areaM2,
   };

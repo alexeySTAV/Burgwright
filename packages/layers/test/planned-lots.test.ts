@@ -8,6 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { gen, SEEDS } from "./sweep.ts";
+import { INVP5 } from "../src/planned/invariants.ts";
 import { plannedSize } from "../src/planned/size.ts";
 import { distPolylineRing } from "@burgwright/core/geom";
 
@@ -65,14 +66,16 @@ function check(m: Settlement, label: string, tally: Tally): void {
   assert.ok(checked > 0, `${label}: planarity check exercised`);
   // INV-P5: every planned street or lane is fronted by a lot that builds, or by a landmark lot.
   const lmLots = new Set(live(m.landmarks).map((l) => l.lot));
-  const builders = live(m.lots).filter((l) => (l.use !== "open" && l.use !== "yard") || lmLots.has(l.id));
+  const builders = live(m.lots).filter((l) => (l.use !== "open" && l.use !== "yard") || lmLots.has(l.id) || l.tags?.["park"] === "1"); // INV-P5 (§7.4) also counts park=1 lots
   let streetsChecked = 0, unserved = 0;
   for (const e of live(m.streetEdges).filter((x) => x.layer === layer.id && (x.class === "street" || x.class === "lane") && x.crossing === undefined && !["gate-link", "planned-link", "approach"].includes(x.tags?.["role"] ?? ""))) {
     streetsChecked++;
     if (!builders.some((l) => distPolylineRing(e.path as [number, number][], l.area.outer) <= e.widthM / 2 + 1)) unserved++; // kept only when INV-07 needs it
   }
   assert.ok(streetsChecked > 0, `${label}: served-street check exercised`);
-  assert.ok(unserved <= Math.max(2, streetsChecked * 0.03), `${label}: ${unserved} of ${streetsChecked} planned streets serve no lot (INV-P5 allows only those INV-07 needs)`);
+  // §7.4 INV-P5 itself decides which unserved streets INV-07 needs (a bridge between two pieces with edges of
+  // their own); the approximation above only counts candidates, so the invariant is the assertion.
+  assert.deepEqual(INVP5.check(m as never, "all"), [], `${label}: INV-P5 (${unserved} of ${streetsChecked} planned streets unserved by this test's count, the rest INV-07 needs)`);
   const suburb = Object.values(m.lots).filter((l) => l.demolishedBy === layer.id && l.layer !== layer.id && m.districts[m.blocks[l.block]?.district ?? ""]?.use === "suburb").length;
   tally.perimeter += perimeter.length;
   tally.yard += yards.length;
