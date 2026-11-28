@@ -1777,6 +1777,16 @@ Do:
 Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/baroque.test.ts` passes with 0 violations; report the 20-seed command for the orchestrator.
 Out of scope: block dimensions and fill (Step 24); other presets.
 
+**Step 21a — baroque-residenz s8, s15: planned block overlaps the town.**  model: opus · parallel-ok: yes (with M2 Step 21a) · depends: Step 21
+Goal: zero violations on all 20 baroque-residenz seeds.
+Read: §6.10, §6.2, §7.4
+Files: packages/layers/src/planned/{baroque,area,strategy}.ts, packages/layers/test/baroque.test.ts
+Do:
+- The orchestrator's 20-seed run at ceef58f fails two seeds with INV-L2: s8 "block planned.0.b1b overlaps block town.0.b1", s15 "block planned.0.b15 overlaps block town.0.b1" (m3a-sweep and baroque.test.ts agree on s8). s0–s5 pass. First check whether s8 also fails at `1fc03f0^` (before Step 21); then find why the one-sided growth (or the retry over sides) lets a planned block cover town land, and fix it.
+- Seeds are strings ("s8").
+Done-check: detlint rc 0; `hash.ts baroque-residenz s8 s15` 0 violations; `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/baroque.test.ts` passes; report the 20-seed command for the orchestrator.
+Out of scope: block dimensions and fill (Step 24); other presets.
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)

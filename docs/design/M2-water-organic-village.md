@@ -1581,6 +1581,17 @@ Do:
 Done-check: `node --test packages/layers/test/geom2.test.ts` passes, each fixture ≤ 2 s; `npm run detlint` rc 0; M2 hashes (12 presets × s0–s4) and M3a gallery seeds s0 of every preset identical to a5405bb. Full 20-seed sweeps: orchestrator, after hand-back. Copy the three fixture files to `~/opt/polygon-clipping-hang/fixtures/` (that directory exists; write only into `fixtures/`).
 Out of scope: changing the SNAPS/SHIFTS ladder, despike, any output change.
 
+**Step 21a — CityParams fixture fx18: a landing with no crossing.**  model: sonnet · parallel-ok: yes (with M3a Step 21a) · depends: Step 21
+Goal: `cityparams.test.ts` passes for all 40 fixtures.
+Read: §6.4, Section 0 INV-08, §12
+Files: the water/crossing code that places landings (packages/layers/src/), packages/layers/test/cityparams.test.ts only if the test is wrong
+Do:
+- The orchestrator's M2-suite run at ceef58f fails "planFromCityParams + planSettlement + generate succeed for 40 fixtures": fx18 gives INV-08 "landing town.0.sne2 is not the end of any ford or ferry edge".
+- First run that test at `a5405bb` (before Step 21): if it already fails there, the bug predates Step 21 — say so and find the commit with `git bisect` under `timeout`; if it passes there, Step 21's vendored clipper changed a result — report which call and stop (that is a contract question, not a local fix).
+- Fix the landing so it is removed whenever its ford/ferry edge is dropped (or the edge kept).
+Done-check: detlint rc 0 if src changed; `node --test packages/layers/test/cityparams.test.ts` passes; M2 hashes (12 presets × s0–s4) unchanged from ceef58f, or each change listed and explained.
+Out of scope: everything else in the crossing planner.
+
 **Step 22 — Despike every ring alike; intersectConvex with holes.**  model: sonnet · parallel-ok: no · depends: Step 21 [Amendment 12]
 Goal: FR-04's despike and intersectConvex contracts hold; all hashes re-baselined once.
 Read: FR-04
