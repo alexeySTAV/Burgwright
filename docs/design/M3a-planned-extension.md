@@ -1801,6 +1801,16 @@ Do:
 Done-check: detlint rc 0 if src changed; `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/planned-area.test.ts packages/layers/test/planned-lots.test.ts` passes (planned-lots took ~20 min; use `timeout 2400`); if src changed, `hash.ts` of every M3a preset at s0 listed before/after.
 Out of scope: other test files; Step 24 block sizes.
 
+**Step 21c — open-town-1900 s1: villa quarter split in two.**  model: sonnet · parallel-ok: no · depends: Step 21b
+Goal: `planned-townscape.test.ts` passes at 20 seeds; the villa quarter stays one contiguous group (§6.9).
+Read: §6.9 (Villa quarter), §6.2, §6.4
+Files: packages/layers/src/planned/ (the villa-quarter selection, likely strategy.ts or a townscape module); the test only if it contradicts §6.9
+Do:
+- The orchestrator's 20-seed run at 90fb394 (Bun; Node gives the same output) fails "open-town-1900: one villa quarter, parks >= 2 ha, a church" with "s1: one connected villa district". Step 21b (b1a344d) made open-town-1900 re-grow on the final lot count, which changes its output; first confirm s1 passes at `b1a344d^` (temporary worktree outside the repo, under `timeout`).
+- Find why the chosen group is not one contiguous set of whole blocks (a later re-grow or townscape pass splitting it, landmarks or parks cutting through it, or adjacency computed before the final blocks) and fix it per §6.9.
+Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-townscape.test.ts` passes; `hash.ts` of every M3a preset at s0 before/after (only open-town-1900 and other villa presets may change, each explained).
+Out of scope: the open-town-1900 lot-count band (parked for CP-M3a3).
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
