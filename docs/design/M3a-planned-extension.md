@@ -1787,6 +1787,20 @@ Do:
 Done-check: detlint rc 0; `hash.ts baroque-residenz s8 s15` 0 violations; `BURGWRIGHT_SWEEP_SEEDS=6 node --test packages/layers/test/baroque.test.ts` passes; report the 20-seed command for the orchestrator.
 Out of scope: block dimensions and fill (Step 24); other presets.
 
+**Step 21b — planned-area and planned-lots tests fail.**  model: sonnet · parallel-ok: no · depends: Steps 21a, M2 Step 21a
+Goal: `planned-area.test.ts` and `planned-lots.test.ts` pass at 20 seeds, with each failing assertion either fixed in the code or brought in line with this doc (no loosening without a § that allows it).
+Read: §6.2, §6.4, §7.4, §9b
+Files: packages/layers/test/{planned-area,planned-lots}.test.ts; packages/layers/src/planned/ only if the code is wrong
+Do:
+- The orchestrator's 20-seed run at bb2884f (same result on Node 22 and Bun) fails:
+  planned-area: "E over ring-city lower layers" and "E over open-town-1900 lower layers": `E outside O`;
+  planned-lots: "ring-city s10: 11 of 307 planned streets serve no lot (INV-P5 …)", "open-town-1900 s0: 413 perimeter lots vs target 481 (±10%)", "≥ 1 demolished suburb lot over the seeds" (0.34 ms: likely nothing generated to check).
+  The m3a sweeps of all six presets pass 20/20 at the same commit.
+- First find, per failing assertion, the commit where it started failing (`git bisect` in a temporary worktree outside the repo, every run under `timeout`, 3 seeds where that reproduces it). Then decide by the doc: if a folded amendment (e.g. Infill of town blocks, §6.2) made the old assertion wrong, update the test to the doc's current rule and cite the §; if the code breaks the doc, fix the code.
+- Seeds are strings ("s10").
+Done-check: detlint rc 0 if src changed; `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/planned-area.test.ts packages/layers/test/planned-lots.test.ts` passes (planned-lots took ~20 min; use `timeout 2400`); if src changed, `hash.ts` of every M3a preset at s0 listed before/after.
+Out of scope: other test files; Step 24 block sizes.
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
