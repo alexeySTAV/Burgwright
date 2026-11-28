@@ -341,3 +341,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: new test "chooseMarket: second finer pass…" passes (Node 22); detlint run. M2 preset hashes and M3a grid-port seeds NOT run (orchestrator's job).
 - `chooseMarket` now = first pass (`scanMarket`, step side/60, untouched, same rng draws) then, only if null, `scanMarket` with step min(50, side/180) over the same extent. No DECISIONS entry.
 - stubs: none. open questions: none.
+
+## 21 — Bound every polygon-clipping call — done — 9ce20eb (vendor unchanged) + 7ab2bfa
+- done-check: geom2.test.ts 17/17 pass (fixtures trip in 4 / 72 / 332 ms); detlint rc 0; M2 12 presets × s0–s4 + M3a 6 presets s0: 66/66 hashes identical to a5405bb (clean worktrees). Budget-off measurement run (M2 s0–s4, M3a s0–s2): 78/78 identical too.
+- Vendored ESM build lives in packages/layers/vendor/polygon-clipping/dist/ (skipped by bwtool header checks); dist/polygon-clipping.esm.d.ts is a module-form d.ts + patch exports. robust-predicates 3.0.3 / splaytree 3.2.3 exact-pinned direct deps. Before, Node loaded the CJS build (inlined robust-predicates); hashes show no difference.
+- All three hangs spin in SweepLine.process's prevSeg walk (tree.prev() cycles). Budget per call = perSegment·n + 1000 (n = input segments): sweep 120, neighbour 220, consume 10, ringWalk 40, enclosingRing 40 (≥ 10× measured max count/n: 11.0, 21.7, 0, 3.14, 3.70). Extra: one neighbour walk is capped at tree.size (exact; DECISIONS.md entry) since the per-call budget alone needs ~3.5 s on ring-city-s5.
+- Dev tool: scripts/pc-budget.ts (re-measure maxima via setPcCountHook; PC_CAPTURE=<file> captures calls). Fixtures copied to ~/opt/polygon-clipping-hang/fixtures/.
+- stubs: none. open questions: none. Next (Step 22) may change toPc despike; Step 21 left it untouched.
