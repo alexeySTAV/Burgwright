@@ -55,18 +55,24 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
 }
 
 /** A street edge other than the frontage that runs along one of the lot's edges (a corner lot's second street), or null. */
-function sideStreet(model: ReadonlyModel, area: Polygon, frontageId: Id): never[] | null {
+export function sideStreet(model: ReadonlyModel, area: Polygon, frontageId: Id): never[] | null {
   const r = area.outer;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of r) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const T = 0.5; // side-street distance
   for (const id of Object.keys(model.streetEdges).sort()) {
     if (id === frontageId) continue;
     const path = model.streetEdges[id]!.path;
     if (path.length < 2) continue;
+    let px0 = Infinity, py0 = Infinity, px1 = -Infinity, py1 = -Infinity;
+    for (const p of path) { px0 = Math.min(px0, p[0]); py0 = Math.min(py0, p[1]); px1 = Math.max(px1, p[0]); py1 = Math.max(py1, p[1]); }
+    if (px0 > x1 + T || px1 < x0 - T || py0 > y1 + T || py1 < y0 - T) continue; // box farther than T from the lot's box
     for (let i = 0; i < r.length; i++) {
       const a = r[i]!, b = r[(i + 1) % r.length]!;
       const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       let d = Infinity;
       for (let k = 1; k < path.length; k++) d = Math.min(d, distPointSegment(m, path[k - 1]! as never, path[k]! as never));
-      if (d <= 0.5) return path as never;
+      if (d <= T) return path as never;
     }
   }
   return null;

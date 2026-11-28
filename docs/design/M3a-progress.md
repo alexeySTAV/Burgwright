@@ -308,3 +308,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: area.ts `side` option (cells within ±90° of gate-road dir from market and outside the walls; infill groups wholly on that side); strategy.ts passes it, records neustadtFrom/neustadtDir/neustadtGate on the layer's districts, and a capital with no fan (or empty E) tries the next side (BAROQUE_FAN_SIDES = 4) then refuses naming sides and E depth. INV-P7 in planned/invariants.ts (not src/invariants/, which does not exist); fan avenues counted by distinct `ray` tag (planarized rays are several edges). Fan avenues were already tagged role=fan. 3 DECISIONS entries.
 - 20-seed command (orchestrator): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/baroque.test.ts` plus the baroque-residenz sweep shards (m3a-sweep-baroque-residenz-a/b). area.ts/strategy.ts changes only act when style=baroque (side undefined otherwise), so other presets' hashes should be unchanged; not run.
 - notes: s3 still has ~30% yard by lot area (Step 24). Next-side retry not observed in s0–s5 logs (not captured).
+
+## Step 22 — Prefilter sideStreet by bounding box — done — (see commit)
+- done-check: detlint rc 0; core tests 75 pass; hashes unchanged (ring-city s2 5026e94f81ae5b69, open-town-1900 s0 ca9bb53146442fa3, s1 fe33c4e13b9e7d0a)
+- times (approx, loaded machine): ring-city s2 130s → 121s; open-town-1900 s0+s1 ~34s s1 → 42s noisy (s0 45s after; before not captured). Gain small: sideStreet was not the dominant cost.
+- sideStreet now exported; bbox test in packages/core/test/side-street.test.ts compares with an unfiltered scan on synthetic edges (60 trials, hits and misses asserted), not a generated model (core cannot generate presets).
+- no deviations, no stubs, no open questions.
