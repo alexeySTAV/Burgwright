@@ -294,3 +294,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - pre-Infill gap: planned-city s17 is now 47 s (pre-Infill range 56–71 s); the rest of the profile is spread over polygon-clipping (town ~15 s, planned booleans ~23 s); no further change.
 - notes: core sideStreet() is O(all edges) per lot for every deriveBuildings caller (renderer, INV checks); a bbox prefilter there would help everyone but is out of this card's files.
 - not run: 20-seed sweeps (strategy.ts shared by all planned presets): orchestrator.
+
+## Step 19j — haussmann-city s18 over the sweep limit — done — a6fbe0c
+- done-check (solo, machine idle): detlint rc 0, tsc clean. Cached town (scripts/x19h-cache.ts, string seeds): haussmann-city s18 517204fc0247d5f9 0v 122.6 s (never finished before; 225 s after the first fix alone); s10 4a61051e5a49c719 0v 131.8 s (219 s before the second fix); s11 d1f0a5f058643f3b 0v 102.7 s (was 4f8c9c737500d0bf); s1 da0fbc4080a9951a 0v 76.9 s (unchanged). `hash.ts ring-city s2` 5026e94f81ae5b69, `open-town-1900 s0 s1` ca9bb53146442fa3 / fe33c4e13b9e7d0a, all 0v, unchanged. Town alone ~22 s.
+- cause s18 (V8 --prof; the deadline is never checked inside polygon-clipping): shrinkSafe's hole-by-hole grow, union(hole + erosionBand) of a 117-vertex hole with 0.1 m steps; after toPc's despike polygon-clipping looped forever (the raw pc.union of the same capsules finished in 0.1 s). Fix: cleanRing() each hole first, as shrinkO does to its rings.
+- cause s10 (cpu profile): provisionalRing's grow(): one n-ary union of all O outline capsules failed on every snap grid before the piecewise fallback (70 s of 219 s). Fix: growOutlinesChunked() for > 2 000 outline vertices (chunks of 32, treeUnion outer rings only); small O keeps grow(). DECISIONS entry (both).
+- notes: dev scripts d19j*.ts in packages/layers/scripts are untracked and can go. No loop bound/WARN added: the loops are inside single polygon-clipping calls.
+- not run: 20-seed sweeps (area.ts shared by all planned presets; hashes of large-O seeds of other presets may change): orchestrator.
