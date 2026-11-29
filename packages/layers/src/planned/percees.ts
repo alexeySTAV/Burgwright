@@ -12,7 +12,7 @@
 import type { Id, Lot, Rng, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
 import { SpatialGrid, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { bufferPolyline, shrink } from "../geom2/buffer.ts";
+import { bufferPolyline, grow, shrink } from "../geom2/buffer.ts";
 import { difference, intersection, intersectionArea } from "../geom2/boolean.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { arcLengths, closestOnPolyline, closestOnSegment, segIntersect, slice } from "../geom2/util.ts";
@@ -38,6 +38,12 @@ const OPEN_MIN_M2 = 15;
 const MARGIN_GAP_M = 0.3;
 /** A margin piece outside its block is clipped to the block shrunk by this (absorbs 0.1 m rounding). */
 const BLOCK_PULL_M = 0.1;
+/**
+ * A margin piece leaning over a neighbour lot by more than this (m²) is cut against the neighbour grown by
+ * NEIGHBOUR_PULL_M: two 0.1 m quanta, so re-rounded cut ends stay on the piece's side of the shared side.
+ */
+const NEIGHBOUR_TOL_M2 = 0.05;
+const NEIGHBOUR_PULL_M = 0.2;
 /** Target junctions lie this far from the market / worship lot. ASSUMPTION [VERIFY] */
 const TARGET_REACH_M = { min: HALF + LANDMARK_CLEAR_M + 0.5, max: 90 } as const;
 const TARGET_NODES = 6;
@@ -378,6 +384,18 @@ export function cutPercees(I: PerceeInput): PerceeResult {
       try { cut = inner.length > 0 ? intersection(area0, inner) : []; } catch { cut = []; }
       area = cut.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
       if (area === null || polygonArea(area) - intersectionArea(area, blk.area) > 0.25) return;
+    }
+    // The piece's cut ends (corridor buffer, pulled-in block side) are rounded to the 0.1 m grid; where such an end
+    // lies on a side shared with a neighbour lot, rounding can move it into the neighbour, and over a long side the
+    // sliver exceeds INV-L1's 0.5 m² (haussmann-city s11, Step 21f: 1.06 m² over an infill copy). The neighbours are
+    // the source's fellow lower lots, whatever becomes of them (kept, copied, infill copy or margin of their own,
+    // each inside the original), so the piece is cut against them, pulled back two quanta.
+    const nb = I.lotIndex.near(bboxOf(area.outer, 0)).filter((o) => o.id !== src.id).map((o) => o.area);
+    if (nb.length > 0 && intersectionArea(area, nb) > NEIGHBOUR_TOL_M2) {
+      let cut: Polygon[] = [];
+      try { cut = difference([area], grow(nb, NEIGHBOUR_PULL_M)); } catch { cut = []; }
+      area = cut.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
+      if (area === null || intersectionArea(area, nb) > NEIGHBOUR_TOL_M2) return;
     }
     const near = nearestPiece(area.outer);
     if (near.d > HALF + 0.9) return;
