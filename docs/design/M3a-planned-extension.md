@@ -1822,6 +1822,46 @@ Do:
 Done-check: detlint rc 0; the table before/after in the progress entry; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3600 node --test packages/layers/test/planned-lots.test.ts` passes; `hash.ts` of every M3a preset at s0 before/after (each change explained). Other 20-seed sweeps: orchestrator.
 Out of scope: M2's town lot band (M2 Step 22a); holesBySpike (Step 23).
 
+**Step 21e — ring-city s13: planned street crosses the town wall away from its gates.**  model: opus · parallel-ok: no · depends: Step 21d, M2 Step 22b
+Goal: ring-city s13 has zero violations (§7.4, C5 INV-C1) and the other ring-city seeds stay clean.
+Read: §6.2, §6.3, §6.4, C4, C5 (INV-C1 row)
+Files: packages/layers/src/planned/ (whichever of network.ts, ring.ts, streamlines.ts, area.ts produces the edge), DECISIONS.md
+Do:
+- The orchestrator's 20-seed run at 238860b (Bun) fails five files (m3a-sweep-ring-city-b, planned-lots, planned-network, planned-ring, planned-townscape) on one violation: "INV-C1: street edge planned.0.set7 crosses wall town.0.wl1 away from its gates". It appeared after M2 Step 22a (0d6ac69, town lots in base-plot equivalents), which changes the town and therefore E; Step 21d found the same hash with and without its own change.
+- Find which pass creates or keeps `planned.0.set7` across the wall (a streamline, avenue or ring segment not clipped to E, or a link that should end at a gate) and fix that cause per §6.3/§6.4; don't loosen INV-C1 and don't special-case the seed.
+Done-check: detlint rc 0; `node scripts/hash.ts ring-city s13 s0 s2` all 0v (s0/s2 hash before/after, changes explained); `BURGWRIGHT_SWEEP_SEEDS=3 timeout 2400 node --test packages/layers/test/planned-ring.test.ts` passes. 20-seed sweeps: orchestrator.
+Out of scope: haussmann-city (Steps 21f, 21g); villa quarter (Step 21h).
+
+**Step 21f — haussmann-city s11: two planned lots overlap.**  model: opus · parallel-ok: no · depends: Step 21e
+Goal: haussmann-city s11 has zero violations (C5 INV-L1); the other haussmann seeds stay clean.
+Read: §6.5, §6.8, C5 (INV-L1 row)
+Files: packages/layers/src/planned/ (lots.ts, percees.ts or strategy.ts, whichever makes the pair), DECISIONS.md
+Do:
+- The 20-seed run at 238860b fails m3a-sweep-haussmann-city-b and percees.test.ts on "INV-L1: lot planned.0.l4ev overlaps lot planned.0.l6h8" (s11, ≈ 130 s per run). Not seen in earlier full sweeps; candidates are M2 Steps 22/22a/22b (despike, town lot band, fixed polygon-clipping) and M3a Step 21d (re-grow/prune).
+- Find which pass makes each of the two lots (perimeter fill, percée margin re-lot, infill copy, re-grow) and why the second is not cut against the first; fix that cause. Bisect only if the cause is not readable from the two lots' tags and geometry.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s11 s16 s0` — s11 0v, s0 hash before/after (change explained); s16 is Step 21g's and may still fail. 20-seed sweeps: orchestrator.
+Out of scope: s16 INV-P4 (Step 21g) unless it has the same cause, in which case fix both and say so.
+
+**Step 21g — haussmann-city s16: town lot inside an avenue corridor.**  model: opus · parallel-ok: no · depends: Step 21f
+Goal: haussmann-city s16 has zero violations (§7.4 INV-P4).
+Read: §6.3, §6.8, §7.4 (INV-P4 row)
+Files: packages/layers/src/planned/ (percees.ts, corridor.ts or strategy.ts), DECISIONS.md
+Do:
+- The 20-seed run at 238860b fails m3a-sweep-haussmann-city-a on "INV-P4: lot town.0.l4xx overlaps the corridor of avenue planned.0.se6d" (s16, ≈ 200 s per run). A town lot that survives inside an avenue corridor means the corridor demolition/trim (§6.8) missed it; check first whether Step 21f already fixed it.
+- Find why `town.0.l4xx` is neither demolished nor trimmed (corridor polygon vs final edge path, despiked or re-lotted town lot, lot added after the corridor pass) and fix that cause.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s16 s11 s0` all 0v (s0 hash before/after, changes explained). 20-seed sweeps: orchestrator.
+Out of scope: ring-city, villa quarter.
+
+**Step 21h — open-town-1900 s1: villa quarter split again.**  model: sonnet · parallel-ok: no · depends: Step 21g
+Goal: `planned-townscape.test.ts` "open-town-1900: one villa quarter, parks >= 2 ha, a church" passes at 20 seeds (§6.9).
+Read: §6.9 (Villa quarter), §6.4 (Pruning)
+Files: packages/layers/src/planned/townscape.ts, packages/layers/src/planned/strategy.ts, DECISIONS.md
+Do:
+- Step 21c (8e8ca7f) fixed "s1: one connected villa district"; the 20-seed run at 238860b fails it again on s1. Step 21d (a55e2ad) changed re-grow/prune and served-street removal after townscape, so the villa group chosen by `linked()` may lose lots (or a linking block) afterwards. Confirm at `a55e2ad^` vs `a55e2ad` with `hash.ts`/a one-off script first.
+- Fix the order or the selection so the group that ends up in the model is one contiguous villa quarter per §6.9 (villa lots chained by gaps ≤ one street width, as the test measures); keep Step 21d's lot band.
+Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-townscape.test.ts` — the open-town-1900 test passes (the ring-city test there depends on Step 21e); `hash.ts` of every villa preset at s0 before/after (each change explained).
+Out of scope: lot band tuning beyond keeping Step 21d's result.
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
