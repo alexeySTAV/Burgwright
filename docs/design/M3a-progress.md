@@ -359,3 +359,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: percees.ts margin() cuts a piece that overlaps any other lower lot by > 0.05 m² against those lots grown 0.2 m (NEIGHBOUR_TOL_M2 / NEIGHBOUR_PULL_M, local constants), dropping it if it still overlaps. In s11 only town.0.lnl was trimmed (284.3 m², stays a margin lot). DECISIONS entry.
 - 20-seed command (orchestrator): margin() runs only for presets with percées (haussmann-city, and any planned capital ≥ 1853); seeds without such a sliver keep their hash. Run the haussmann-city sweep shards plus percees.test.ts at 20 seeds.
 - no stubs, no open questions.
+
+## Step 21g — haussmann-city s16: town lot inside an avenue corridor — done — 45562cb
+- done-check: detlint rc 0; `hash.ts haussmann-city s16 s11 s0` → s16 068dd9b12e48bb34 1v → 7982faecd3cfbf13 0v; s11 ac693a33118a78d7 → a7db048641c4f19c 0v; s0 0b60451b72eb4117 → 1398cca398f3a9c2 0v.
+- Step 21f had not fixed it. cause (no bisect): planned.0.se6d is a percée piece (class avenue, role=percee, 24 m). cutPercees picked its corridor lots at INV-P4's 1 m² against the candidate path; the final edge is a piece of it with quantized ends, and town.0.l4xx (a thin spike reaching ~4 m into the corridor) came out at 1.006 m².
+- fix: percees.ts selects corridor lots at STRICT_M2 (0.25 m²), as the ring/avenue demolitions already do. Hash changes in s0/s11: lots overlapping a percée corridor by 0.25–1 m² are now demolished and re-emitted as margin/open lots instead of kept. DECISIONS entry.
+- 20-seed command (orchestrator): percées run only in haussmann-city (and planned capitals ≥ 1853): haussmann-city sweep shards plus percees.test.ts at 20 seeds.
+- no stubs, no open questions.
