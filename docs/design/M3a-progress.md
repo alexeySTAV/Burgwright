@@ -340,3 +340,8 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - s0-s4 final/target other presets, before=after except: ring-city s0 1548→1698 (target 1667); baroque s0 247→234, s4 216→229 (target 144, already +50-70% before; baroque not covered by the lot test). haussmann/grid-port/planned-city unchanged.
 - s0 hashes before→after: ring-city 5bfb32ed→d449746d (explained: lots 1548→1698); open-town-1900 015ce6f4→7ed813db; baroque c9d2aea5→8d88efce; haussmann d3ce7053, grid-port 2a5fb6d6, planned-city 6e579413 unchanged. All 0v.
 - open question: ring-city s13 INV-C1 violation at HEAD (Step 22a). Recommend a fix card for M2/M3a ring wall crossing; blocks planned-lots green at 20 seeds.
+
+## Step 23 — Remove holesBySpike — done — 69b3856
+- done-check: detlint rc 0; planned-city s7 (x19h-cache) 0v, hash e87a99f0227c3a3d; SWEEP_SEEDS=3 planned-city + haussmann-city (a,b files) 6 pass / 0 fail.
+- deviations: none. DECISIONS entry supersedes Step 19h2's.
+- not run: ring-city s13 INV-C1 (known, Step 22a).
