@@ -46,6 +46,7 @@ const dist = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - 
 const SQUARE_SPACING_M = 400;
 const MIN_FOOTPRINT_M2 = 80;
 const VILLA_MIN_M2 = 150; // below this no villa footprint derives
+const VILLA_LINK_M = 38; // villa lots of two blocks of the quarter must lie this close (the quarter is one visible group)
 const BLOCK_GAP_M = 30; // blocks this close count as neighbours (one street apart)
 const PARK_M2 = { lo: 20_000, hi: 80_000, floor: 4_000 } as const;
 
@@ -269,6 +270,19 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
     }).map((b) => { const ls = plannedOfBlock.get(b.id)!; return { b, ls, w: ls.reduce((s2, l) => s2 + wealth.get(l.id)!, 0) / ls.length + (near(b) ? 0.03 : 0) }; })
       .sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1));
     type Cand = ReturnType<typeof mk>[number];
+    // Block adjacency alone is not enough: villa lots sit inside their blocks, so two blocks 30 m apart can have
+    // villa lots 50 m apart. Link blocks by the distance between lots that will really be villas (>= 150 m²).
+    const linkCache = new Map<string, boolean>();
+    const linked = (a: Cand, b: Cand): boolean => {
+      const key = a.b.id < b.b.id ? `${a.b.id}|${b.b.id}` : `${b.b.id}|${a.b.id}`;
+      let r = linkCache.get(key);
+      if (r === undefined) {
+        r = adjacent(a.b, b.b) && a.ls.some((p) => area(p.area) >= VILLA_MIN_M2 && b.ls.some((q) => area(q.area) >= VILLA_MIN_M2 &&
+          p.area.outer.some((u) => q.area.outer.some((v) => (u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 <= VILLA_LINK_M * VILLA_LINK_M))));
+        linkCache.set(key, r);
+      }
+      return r;
+    };
     let best: { g: Cand[]; cnt: number; w: number } | null = null;
     for (const cut of [0.5, 0.3, 0]) {
       const cands = mk(cut);
@@ -276,7 +290,7 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
         const g = [seed];
         let cnt = seed.ls.length;
         while (cnt < aim) {
-          const nx = cands.filter((x) => !g.includes(x) && cnt + x.ls.length <= hi && g.some((m) => adjacent(m.b, x.b))).sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1))[0];
+          const nx = cands.filter((x) => !g.includes(x) && cnt + x.ls.length <= hi && g.some((m) => linked(m, x))).sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1))[0];
           if (nx === undefined) break;
           g.push(nx);
           cnt += nx.ls.length;
