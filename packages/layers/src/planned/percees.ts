@@ -18,7 +18,7 @@ import { SegmentIndex } from "../geom2/segindex.ts";
 import { arcLengths, closestOnPolyline, closestOnSegment, segIntersect, slice } from "../geom2/util.ts";
 import { lotsInCorridor } from "./corridor.ts";
 import type { LotIndex } from "./corridor.ts";
-import { PERCEE_WIDTH_M } from "./tuning.ts";
+import { PERCEE_WIDTH_M, STRICT_M2 } from "./tuning.ts";
 
 const HALF = PERCEE_WIDTH_M / 2;
 /** Clearance from landmark lots, footprints and citadel walls beyond the corridor (§6.8). */
@@ -365,7 +365,10 @@ export function cutPercees(I: PerceeInput): PerceeResult {
   // --- lots: the corridor's lots become margins; lots fronting a cut street follow its parts
   const byId = new Map(I.lots.map((l) => [l.id, l] as const));
   const corridorLots = new Set<Id>();
-  for (const c of chosen) for (const id of lotsInCorridor(c.path, PERCEE_WIDTH_M, I.lotIndex)) if (!I.skipLots.has(id) && byId.has(id)) corridorLots.add(id);
+  // Strict tolerance, as for the ring and avenue demolitions: the percée's final edges are pieces of c.path with
+  // quantized ends, so a lot at 0.99 m² here came out at 1.006 m² against planned.0.se6d (INV-P4, haussmann-city s16,
+  // Step 21g).
+  for (const c of chosen) for (const id of lotsInCorridor(c.path, PERCEE_WIDTH_M, I.lotIndex, STRICT_M2)) if (!I.skipLots.has(id) && byId.has(id)) corridorLots.add(id);
   const cutters = chosen.map((c) => ({ C: c.path, poly: bufferPolyline(c.path, HALF + MARGIN_GAP_M) }));
   const nearestPiece = (ring: readonly Vec[]): { e: PEdge; d: number } => {
     let best: { e: PEdge; d: number } = { e: pieces[0]!, d: Infinity };
