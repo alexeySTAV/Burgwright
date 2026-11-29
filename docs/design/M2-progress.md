@@ -361,3 +361,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - M2 hash baseline (hash.ts serialize hashes, 12 presets × s0–s4): docs/design/M2-hash-baseline.txt, commit 2b465b4. Moved: all but m2-smoke/hamlet/village/river-village in culture.test.ts (s1, JSON hash); hash.ts hashes there are new baseline too.
 - DECISIONS.md: intersectConvex fast-path condition. stubs: none. open questions: none.
 - notes: M3a hashes (s0–s2) printed to /tmp only, not recorded; M3a Step 23 will change them again anyway.
+
+## Step 22a — town lot count below the ±10% band — done — 0d6ac69
+- done-check (Node 22): detlint rc 0; BURGWRIGHT_SWEEP_SEEDS=20 town.test 7/7, city.test 3/3, wards.test 4/4 pass; culture.test 4/4 re-pinned (8 town/city/ward hashes); M2-hash-baseline.txt regenerated (60 rows).
+- Table (final residential base-plot equivalents vs target, s0–s19), before → after worst/mean: town −10.8/−7.2% (s9 529/593) → −2.4/+0.1%; walled-town −8.3..+2.4 / −5.9 → −2.5..+2.4 / −0.1; city −9.1/−7.3 → −3.0..+0.8 / −1.5; ward-town −8.0/−6.4 → −1.7..+1.3 / −0.1; ward-city (not at risk before) → −0.5..+2.2. Script: packages/layers/scripts/lottab.ts.
+- Cause: non-residential slots were counted in lots, but re-plotted rich lots near the market span ~2 base plots, so 80 slots took ~121 equivalents (~−6.5%); stub removal / merged civic lots took ~3% more.
+- Fix (shared/town.ts, tuning.ts): non-res uses budgeted in equivalents (eqLeft); selection K = round(LOT_SELECT_BIAS 1.03 × residential) + nonRes; infill budget = K + INFILL_OVER(0.02)·target − current equivalents (walled-town s11 had +7.8% from infill at the old 1.1×lots cap, now +2.4%). DECISIONS.md entry.
+- stubs: none. open questions: none. Note: fewer non-res buildings per town (~45 vs 67 in town s0), by design.
