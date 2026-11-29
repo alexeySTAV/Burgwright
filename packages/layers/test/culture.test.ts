@@ -18,19 +18,20 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in 17f (civic buildings), again in 17f attempt 2 (rich-lot ordering),
 // all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull),
 // all organic town/city presets re-pinned in 19b2 (stub budget). Again in 18b2 (served streets and bridges; approach tags on town edges), river presets and city in 19a (demand-driven crossings). walled-town, port-town, city in 19b3 (infill lots).
+// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
   "village": "f9bae329ab453dc7",
   "river-village": "3521e0d692f60663",
-  "town": "1c4b44b6db6e66a1",
-  "walled-town": "ad279303a92c9289",
-  "river-town": "de1071759da7c841",
-  "confluence-town": "8e1317209049a56a",
-  "port-town": "f750e4317ece84f9",
-  "city": "217427d77edadc1d",
-  "ward-town": "8ce7c9334f979584",
-  "ward-city": "4d7245668d9fc7b4",
+  "town": "56a9e6b3d288e8a6",
+  "walled-town": "129a361c3b006cef",
+  "river-town": "6a87224f33f786b1",
+  "confluence-town": "c83bb3255a935a1d",
+  "port-town": "6095798da33ccd1e",
+  "city": "c09f293a66a53d4f",
+  "ward-town": "85ae3c61b0372ebc",
+  "ward-city": "b143c7c3d010a496",
 };
 
 const hash = (preset: string, params?: object): string => {

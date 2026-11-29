@@ -23,7 +23,7 @@ const asList = (g: Geom): readonly Polygon[] => (Array.isArray(g) ? (g as readon
 function toPc(g: Geom): PcMulti {
   return asList(g)
     .filter((p) => p.outer.length >= 3)
-    .map((p) => [despike(p.outer), ...(p.holes ?? []).map(despike)].filter((r) => r.length >= 3))
+    .map((p) => [despike(p.outer), ...(p.holes ?? []).map((h) => despike(h))].filter((r) => r.length >= 3))
     .filter((p) => p.length > 0);
 }
 
@@ -373,7 +373,12 @@ export function intersectConvex(subject: Polygon, convex: Vec[]): Polygon[] {
   const cv = isCCW(convex) ? convex : [...convex].reverse();
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const v of cv) { minX = Math.min(minX, v[0]); minY = Math.min(minY, v[1]); maxX = Math.max(maxX, v[0]); maxY = Math.max(maxY, v[1]); }
-  const holeNear = (subject.holes ?? []).some((h) => h.some((v) => v[0] >= minX && v[0] <= maxX && v[1] >= minY && v[1] <= maxY));
+  // A hole whose bounding box meets the clip's may cross, touch or swallow it (a hole can contain the whole clip without a vertex inside).
+  const holeNear = (subject.holes ?? []).some((h) => {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const v of h) { a = Math.min(a, v[0]); b = Math.min(b, v[1]); c = Math.max(c, v[0]); d = Math.max(d, v[1]); }
+    return a <= maxX && c >= minX && b <= maxY && d >= minY;
+  });
   if (!holeNear) {
     let pts: Vec[] = subject.outer.map((v) => [v[0], v[1]] as Vec);
     for (let i = 0; i < cv.length && pts.length > 0; i++) {

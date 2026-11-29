@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { distPointSegment, isCCW, isQuantized, isSimplePolygon, pointInPolygon, polygonArea, ringSignedArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "../../core/test/testrng.ts";
-import { difference, intersection, union } from "../src/geom2/boolean.ts";
+import { despike, difference, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
 import { bufferPolyline } from "../src/geom2/buffer.ts";
 import { chaikin, chaikinRing } from "../src/geom2/chaikin.ts";
 import { delaunay, lloyd, voronoiCells } from "../src/geom2/delaunay.ts";
@@ -285,4 +285,54 @@ test("pc budget: an ordinary call stays far below every loop's limit (hook repor
     const b = PC_BUDGET[k as keyof typeof PC_BUDGET];
     assert.ok(c * 10 <= b.perSegment * s.n + b.floor, `${k}: ${c} of ${b.perSegment * s.n + b.floor}`);
   }
+});
+
+test("despike: a notched hole keeps its notch at any index (toPc passes the default threshold to every ring)", () => {
+  // Notch: a vertex whose triangle with its neighbours is 0.5 m2 (> SPIKE_M2), must survive in every hole position.
+  const sq = (x: number): Vec[] => [[x, 10], [x + 8, 10], [x + 8, 18], [x + 4, 17.75], [x, 18]];
+  const holes = [0, 1, 2, 3, 4, 5].map((i) => sq(10 + i * 12));
+  const area = (h: Vec[]): number => Math.abs(ringSignedArea(h));
+  const outer: Vec[] = [[0, 0], [100, 0], [100, 40], [0, 40]];
+  const d = difference({ outer, holes: holes.map((h) => h.slice().reverse()) }, { outer: [[200, 200], [210, 200], [210, 210]] });
+  assert.equal(d.length, 1);
+  assert.equal(d[0]!.holes?.length, 6);
+  for (const h of d[0]!.holes!) assert.ok(h.length === 5, `notch kept (${h.length} vertices)`);
+  assert.ok(Math.abs(polygonArea(d[0]!) - (4000 - holes.reduce((s, h) => s + area(h), 0))) < 2, "area (the 0.1 m grid moves the notch apex by 0.05 m)");
+  assert.equal(despike(holes[0]!).length, 5);
+});
+
+test("intersectConvex = general intersection on random holed subjects, incl. holes crossing, touching and swallowing the clip", () => {
+  const rnd = lcg(77);
+  let crossing = 0, swallowing = 0, touching = 0, n = 0;
+  const hash = (ps: readonly Polygon[]): number => ps.reduce((s, p) => s + polygonArea(p), 0);
+  for (let t = 0; t < 260; t++) {
+    const outer: Vec[] = [[0, 0], [200, 0], [200, 200], [0, 200]];
+    const holes: Vec[][] = [];
+    const nh = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < nh; k++) {
+      const cx = 20 + rnd() * 160, cy = 20 + rnd() * 160, r = 5 + rnd() * 40;
+      const h = star(rnd, [cx, cy], r, 7).outer.map((v) => [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10] as Vec);
+      if (holes.some((o) => polygonArea({ outer: o }) > 0 && intersection({ outer: o }, { outer: h }).length > 0)) continue;
+      holes.push(h.slice().reverse());
+    }
+    const x0 = 20 + rnd() * 120, y0 = 20 + rnd() * 120, w = 10 + rnd() * 80, hgt = 10 + rnd() * 80;
+    const clip: Vec[] = rnd() < 0.5 ? [[x0, y0], [x0 + w, y0], [x0 + w, y0 + hgt], [x0, y0 + hgt]] : [[x0, y0 + hgt / 2], [x0 + w / 2, y0], [x0 + w, y0 + hgt / 2], [x0 + w / 2, y0 + hgt]];
+    const subject: Polygon = { outer, holes };
+    const fast = intersectConvex(subject, clip);
+    const slow = intersection(subject, { outer: clip });
+    assertValid(fast, "intersectConvex");
+    assert.ok(Math.abs(hash(fast) - hash(slow)) <= 0.5, `case ${t}: ${hash(fast)} vs ${hash(slow)}`);
+    for (const h of holes) {
+      const inCl = h.filter((v) => pointInPolygon(v, { outer: clip })).length;
+      if (inCl > 0 && inCl < h.length) crossing++;
+      else if (inCl === 0 && pointInPolygon(clip[0]!, { outer: h.slice().reverse() })) swallowing++;
+    }
+    n++;
+  }
+  // touching hole: shares a vertex and an edge piece with the clip boundary
+  const tsub: Polygon = { outer: [[0, 0], [100, 0], [100, 100], [0, 100]], holes: [[[40, 40], [40, 60], [60, 60], [60, 40]]] };
+  const tclip: Vec[] = [[30, 30], [60, 30], [60, 70], [30, 70]];
+  assert.ok(Math.abs(hash(intersectConvex(tsub, tclip)) - hash(intersection(tsub, { outer: tclip }))) <= 0.5);
+  touching++;
+  assert.ok(n >= 200 && crossing >= 50 && swallowing >= 5 && touching === 1, `exercised: crossing ${crossing}, swallowing ${swallowing}`);
 });
