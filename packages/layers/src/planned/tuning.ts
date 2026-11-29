@@ -183,6 +183,8 @@ export const NET_CROSS_MAX_FACTOR = 4.7;
 export const YARD_MAX_M2 = 4000;
 /** Width of an inserted lane, m. [VERIFY] */
 export const LANE_WIDTH_M = 6;
+/** A lane that would cross a standing wall ends this far short of it, m (FR-33, Step 21e). [VERIFY] */
+export const LANE_WALL_CLEAR_M = 4;
 /** Lots are pulled this far off the carriageway edge so rounding never overlaps a street. */
 export const LOT_FRONT_PULL_M = 0.5;
 /** Smallest planned lot, m². */

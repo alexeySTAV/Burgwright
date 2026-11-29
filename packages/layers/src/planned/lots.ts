@@ -14,7 +14,7 @@ import { bufferPolyline, grow } from "../geom2/buffer.ts";
 import { difference, differenceKeepingHoles, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
 import { arcLengths, closestOnPolyline, obb, segIntersect, slice } from "../geom2/util.ts";
-import { LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
+import { LANE_WALL_CLEAR_M, LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
 
 export interface LotStreet { id: string; path: readonly Vec[]; widthM: number; /** Planned, ring or avenue: a lane may end on it. */ isNew: boolean }
 export interface LotOut { poly: Polygon; frontage: string; /** A point of the lot on its frontage side, to re-resolve the frontage after edge splits. */ at: Vec; kind: "perimeter" | "yard"; block: number }
@@ -138,6 +138,8 @@ class BlockBuilder {
   readonly lanes: LaneOut[];
   readonly blockId: number;
   readonly signal: AbortSignal | undefined;
+  /** Standing walls (FR-33): a lane that would cross one is cut back short of it. */
+  readonly barriers: readonly (readonly Vec[])[];
   /** grow([lot], 0.15), once per placed lot (a pure function of the lot). */
   private readonly grownCache = new Map<Polygon, Polygon[]>();
   private grown(p: Polygon): Polygon[] {
@@ -145,8 +147,8 @@ class BlockBuilder {
     if (g === undefined) { g = grow([p], 0.15); this.grownCache.set(p, g); }
     return g;
   }
-  constructor(look: StreetLookup, rng: Rng, lanes: LaneOut[], blockId: number, signal?: AbortSignal) {
-    this.look = look; this.rng = rng; this.lanes = lanes; this.blockId = blockId; this.signal = signal;
+  constructor(look: StreetLookup, rng: Rng, lanes: LaneOut[], blockId: number, signal?: AbortSignal, barriers: readonly (readonly Vec[])[] = []) {
+    this.look = look; this.rng = rng; this.lanes = lanes; this.blockId = blockId; this.signal = signal; this.barriers = barriers;
   }
 
   /** Lots along every side of `poly`; returns the lots placed (perimeter only) and the remainder pieces. */
@@ -273,8 +275,32 @@ class BlockBuilder {
       if (s === null || !s.isNew) return { street: null, at: qVec(p) };
       return { street: s.id, at: qVec(closestOnPolyline(p, s.path as Vec[]).pt) };
     };
-    const ea = end(A), eb = end(B);
+    // FR-33: a lane never crosses a standing wall away from a gate (Step 21e: ring-city s13, a block inside a kept
+    // town wall whose lane end snapped across it to the ring). An end whose snap to its street crosses a wall loses
+    // the street; a lane that would still cross one is cut back short of it, keeping the longer piece that ends on a
+    // street.
+    const crosses = (p: Vec, q: Vec): { lo: number; hi: number } | null => {
+      let lo = Infinity, hi = -Infinity;
+      for (const w of this.barriers)
+        for (let i = 0; i + 1 < w.length; i++) {
+          const h = segIntersect(p, q, w[i]!, w[i + 1]!);
+          if (h !== null) { lo = Math.min(lo, h.t); hi = Math.max(hi, h.t); }
+        }
+      return lo === Infinity ? null : { lo, hi };
+    };
+    let ea = end(A), eb = end(B);
+    if (ea.street !== null && crosses(A, ea.at) !== null) ea = { street: null, at: qVec(A) };
+    if (eb.street !== null && crosses(B, eb.at) !== null) eb = { street: null, at: qVec(B) };
     if (ea.street === null && eb.street === null) return null;
+    const x = crosses(ea.at, eb.at);
+    if (x !== null) {
+      const P = ea.at, Q = eb.at, len = d2(P, Q), clr = LANE_WALL_CLEAR_M / len;
+      const at = (t: number): Vec => qVec([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]);
+      const keepA = ea.street !== null ? (x.lo - clr) * len : -1, keepB = eb.street !== null ? (1 - x.hi - clr) * len : -1;
+      if (Math.max(keepA, keepB) < 30) return null;
+      if (keepA >= keepB) eb = { street: null, at: at(x.lo - clr) };
+      else ea = { street: null, at: at(x.hi + clr) };
+    }
     const id = `lane:${this.lanes.length}`;
     const lane: LaneOut = { id, block: this.blockId, path: [ea.at, eb.at], widthM: LANE_WIDTH_M, ends: [ea, eb] };
     return lane;
@@ -366,6 +392,8 @@ export interface FillInput {
   exclude?: readonly Polygon[];
   rng: (blockIndex: number) => Rng;
   signal?: AbortSignal;
+  /** Standing wall paths (closed ones repeat the first vertex): lanes are cut back short of them (FR-33). */
+  barriers?: readonly (readonly Vec[])[];
 }
 
 /** The blocks of `region` between the streets, filled with lots. */
@@ -406,7 +434,7 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
     const id = blocks.length;
     const poly = cleanPoly(p);
     if (poly === null) continue;
-    const b = new BlockBuilder(look, input.rng(id), lanes, id, input.signal);
+    const b = new BlockBuilder(look, input.rng(id), lanes, id, input.signal, input.barriers);
     const lots: LotOut[] = [];
     // Final guard against the block itself (sub-blocks, rounding): clip a lot that sticks out, drop it if that fails.
     for (const l of b.run(poly, 0)) {

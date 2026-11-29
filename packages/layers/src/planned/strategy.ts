@@ -1000,7 +1000,8 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     for (const pl of perceeLots) if (infillBlocks.has(pl.src.block)) cutOut.push(grow([pl.area], 0.3)[0] ?? pl.area);
     const region: Polygon[] = ext.extension;
     regionM2 = totalArea(region);
-    const r = fillBlocks({ streets, region, exclude: cutOut, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    const barriers = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]);
+    const r = fillBlocks({ streets, region, exclude: cutOut, barriers, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
     blocks = r.blocks;
     lanes = r.lanes;
     // Copy blocks: (infilled block − E) ∪ its copies, minus the planned blocks just laid (+0.15 m), so no block
