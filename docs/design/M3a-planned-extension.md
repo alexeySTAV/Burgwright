@@ -1883,7 +1883,8 @@ cover numbers and the §13 numbers to Alexey.
 
 Tier: low-bloat — same stack as M1/M2, no overrides (Alexey, 2026-11-24). TypeScript (strict,
 erasable, ESM) in `packages/layers` and `packages/core/src/derive`, Node ≥ 22.18, `node:test`. The
-only polygon library remains `polygon-clipping@0.15.7` (vendored with a step budget, C9), through
+only polygon library remains polygon-clipping, vendored (upstream 82b0ac2 + hang fixes, with a
+step budget, C9) [M2 Amendment 14], through
 `geom2/boolean.ts`.
 
 ---

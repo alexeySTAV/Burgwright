@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in)
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in)
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -296,12 +296,17 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
 
 ### Package and wiring
 - FR-01 [REQUIRED] — New workspace package `packages/layers` (`@burgwright/layers`) depends on
-  `@burgwright/core` and on a **vendored, patched copy of `polygon-clipping@0.15.7`** in
+  `@burgwright/core` and on a **vendored, patched build of polygon-clipping**: upstream `main` at
+82b0ac2 (0.15.7 plus packaging fixes) with four local commits that fix the sweep-line hangs (branch
+`fix-infinite-loop` at 4da7cb6: b0f5db9, 9499ca3, 34afb4b, 4da7cb6), in
 `packages/layers/vendor/polygon-clipping/` (MIT; its `LICENSE.md` and copyright header kept, the
-patch marked in a header comment and listed in `PROVENANCE.md` as third-party code, not an idea
-source), plus its runtime dependencies `robust-predicates` and `splaytree` pinned exactly as
-0.15.7 pins them. The only patch is the step budget of §6.9. [Amendment 12] The vendored copy is
-removed again when an upstream release fixes the hangs (orchestrator decision). It exports
+base commit, the local commits and the patch marked in a header comment and listed in
+`PROVENANCE.md` as third-party code, not an idea source), plus its runtime dependencies
+`robust-predicates` and `splaytree` pinned exactly (3.0.3, 3.2.3; both satisfy upstream's ranges).
+On top of that build, the only patches are the step budget of §6.9 and fixed queue and sweep-line
+limits (1 000 000 each) in place of upstream's `process.env` read. [Amendment 12, Amendment 14]
+The vendored copy is replaced by an unmodified release if upstream ever ships these fixes
+(orchestrator decision). It exports
   `registerLayers(reg?: Registries)`, `planSettlement`, `planFromCityParams` and the public types in §7.
 - FR-02 [REQUIRED] — `packages/cli/src/plugins.ts` lists `registerLayers` (amendment 3 C4), so CLI
   `presets` shows the M2 presets.
@@ -899,18 +904,24 @@ teaching happened in churches.
   (loop `neighbour`). This cap is exact, not tuned: a walk longer than the tree has revisited
   a node, and since `prev()`/`next()` depend only on the node, it cycles forever. It catches
   every recorded hang well within the 2 s bound; the per-call budget stays as the guard for the
-  other loops. [Amendment 13]
+  other loops. [Amendment 13] The fixed build has the same cap (commit b0f5db9, a plain `Error`);
+  the vendored copy keeps one cap, throwing `PcBudgetError` (loop `neighbour`). [Amendment 14]
 - **Invariant:** the budget never trips on a call that would finish: it is ≥ 10× the largest
   count observed for that loop, normalised by its size term, over seeds s0–s2 of every M2 and
-  M3a preset; and on each recorded hang fixture it trips within 2 s on the dev machine.
+  M3a preset, measured on the vendored build in use [Amendment 14]; and a call whose budget is
+  lowered for the test trips within 2 s on the dev machine.
   The formula and constants live in the vendored file's header with the measured maxima
   [VERIFY].
 - No `process.env` read, no timers, no I/O: the guard is pure and deterministic (browser-safe),
   so the same input always trips or always passes.
 - Hang fixtures: `packages/layers/test/fixtures/pc-hang/*.json`, each `{source, op, args}` with the
   exact arguments of a call that hung the unpatched library. `geom2.test.ts` asserts that each
-  fixture returns or throws `PcBudgetError` within 2 s through the raw vendored call, and that
-  geom2's public op on the same input returns.
+  fixture returns within 2 s through the raw vendored call, with an area within 1e-9 relative of a
+  reference area recorded in the fixture (computed once with an independent clipper, recorded with
+  its source), and that geom2's public op on the same input returns. The budget path is exercised
+  separately: a test-only budget scale (exported like the dev count hook, default 1, never read
+  from the environment) set low makes a fixture throw `PcBudgetError`, and geom2's public op still
+  returns through its retry ladder. [Amendment 14]
 
 ## Section 7 — Interface Contracts
 
@@ -1620,6 +1631,18 @@ Do:
 Done-check: detlint rc 0; the table before/after in the progress entry; per file, two at a time, one batch (1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; culture.test.ts passes.
 Out of scope: planned-layer lots (M3a Step 21d); built cover (Step 23).
 
+**Step 22b — Vendor the fixed polygon-clipping build.**  model: sonnet · parallel-ok: no · depends: Step 22a, M3a Step 23 [Amendment 14]
+Goal: FR-01's vendored build (upstream 82b0ac2 + the four hang fixes at 4da7cb6) replaces 0.15.7, with §6.9's budget kept; all hashes re-baselined once.
+Read: FR-01, §6.9
+Files: packages/layers/vendor/polygon-clipping/, packages/layers/src/geom2/boolean.ts (only if the import or error names change), packages/layers/test/geom2.test.ts, packages/layers/test/fixtures/pc-hang/*.json (reference areas), packages/layers/test/culture.test.ts (re-pin), docs/design/M2-hash-baseline.txt, PROVENANCE.md, DECISIONS.md
+Do:
+- Build the ESM bundle from `~/opt/polygon-clipping-hang/polygon-clipping` at 4da7cb6 (its own `npm run build`; don't change that clone), or start from its `work/builds/final3.esm.js` if that is the same commit. Re-apply the step-budget patch from the current vendored file (every counter, `PcBudgetError`, the count hook); keep one neighbour-walk cap, throwing `PcBudgetError`. Replace the `process.env` read with the fixed 1 000 000 limits. Header: base commit, the four local commits, the patch.
+- Re-measure the per-loop maxima over s0–s2 of every M2 and M3a preset with the count hook; set the constants to satisfy §6.9's invariant; record the maxima in the header.
+- §6.9 tests: each fixture returns within 2 s with its reference area (compute once with polyclip-ts in a scratch dir outside the repo, as REPORT.md's `check-area.mjs` does; record the value and its source in the fixture; polyclip-ts is not a dependency); the test-only budget scale trips a fixture with `PcBudgetError` and geom2's op still returns.
+- PROVENANCE row and one DECISIONS entry (alternatives: polyclip-ts, staying on 0.15.7). Re-pin culture.test.ts; write the new M2 baseline (12 presets × s0–s4) and M3a s0 hashes into the progress entry.
+Done-check: detlint rc 0; geom2.test.ts passes; `hash.ts` on 12 M2 presets × s0–s4 and 6 M3a presets × s0–s2, 0 violations, before/after times (expect equal or faster); 3-seed sweeps of every M2 and M3a preset 0 violations. Full 20-seed sweeps: orchestrator.
+Out of scope: removing M3a's clipper workarounds; upstreaming the fix.
+
 **Step 23 — Covered blocks and built-up cores.**  model: opus · parallel-ok: no · depends: Step 22 [Amendment 12]
 Goal: INV-L3 holds everywhere; core and suburb built cover sit in §6.6's ranges; the gallery shows gardens and the cover numbers.
 Read: FR-32, §6.5.1 step 9, §6.6, §7.4, FR-82, §13 (Built cover, Shape, Served streets)
@@ -1655,7 +1678,8 @@ Tier: low-bloat. Alexey confirmed the same stack as M1, plus one polygon-clippin
 the orchestrator.
 - TypeScript (strict, erasable syntax, ESM) in `packages/layers`, on Node ≥ 22.18, tested with
   `node:test`. Everything is the same as M1 [OVERRIDE IF NEEDED].
-- `polygon-clipping@0.15.7`, vendored with a step-budget patch (§6.9) [Amendment 12].
+- polygon-clipping, vendored: upstream 82b0ac2 + the four hang fixes of FR-01, with the
+  step-budget patch (§6.9) [Amendment 12, Amendment 14].
   Martinez–Rueda sweep-line boolean operations on floats, widely used, MIT. Called only from
   `geom2/boolean.ts`.
 - No other runtime dependency. Voronoi, noise, A* and smoothing are written fresh.
@@ -1752,7 +1776,7 @@ When this document does not address a situation, the building agent must:
 ## Section 15 — Web Access Policy
 
 **Search when:**
-- Verifying polygon-clipping 0.15.7's API, its known degenerate-input issues, or its transitive
+- Verifying the vendored polygon-clipping's API (upstream 82b0ac2), its known degenerate-input issues, or its transitive
   licences.
 - Looking up an algorithm's published description: Bowyer–Watson, Chaikin, Parish & Müller, or the
   ideas in TownGeneratorOS, which you read from `.upstream/` first.
