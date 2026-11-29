@@ -354,3 +354,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Bug predates Step 21 (fails at a5405bb too; no bisect needed, root cause found directly). Cause: served.ts pruneUnserved kills a ford edge, its end node stays typed "landing".
 - Fix: StreetGraph.toModel emits "landing" only for nodes with a live ford/ferry edge; addCrossingEdge retypes ends only after the edge exists; buildSite creates stub ends untyped.
 - No DECISIONS entry, no stubs.
+
+## Step 22 — Despike every ring alike; intersectConvex with holes — done — 2b465b4
+- done-check (Node 22): geom2.test.ts 19/19 pass (both new tests fail on the old code); culture.test.ts re-pinned, 4/4; detlint rc 0; hash.ts runs of M2 12 presets × s0–s4 and M3a 6 presets × s0–s2: 78/78 with 0 violations (3-seed sweep equivalent; full 20-seed sweeps left to the orchestrator).
+- Bug: `.map(despike)` passed the index as the threshold, so hole i was despiked at i m². Fixed in toPc. intersectConvex: fast path wrongly kept when a hole swallowed the clip without a vertex inside its bbox; now bbox-overlap test, else general path.
+- M2 hash baseline (hash.ts serialize hashes, 12 presets × s0–s4): docs/design/M2-hash-baseline.txt, commit 2b465b4. Moved: all but m2-smoke/hamlet/village/river-village in culture.test.ts (s1, JSON hash); hash.ts hashes there are new baseline too.
+- DECISIONS.md: intersectConvex fast-path condition. stubs: none. open questions: none.
+- notes: M3a hashes (s0–s2) printed to /tmp only, not recorded; M3a Step 23 will change them again anyway.
