@@ -1811,6 +1811,17 @@ Do:
 Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-townscape.test.ts` passes; `hash.ts` of every M3a preset at s0 before/after (only open-town-1900 and other villa presets may change, each explained).
 Out of scope: the open-town-1900 lot-count band (parked for CP-M3a3).
 
+**Step 21d — open-town-1900 lot count off the band's lower edge.**  model: sonnet · parallel-ok: no · depends: Step 21c, M2 Step 22a
+Goal: §6.4's lot rule (±10% of the size-model target, §8.2) holds for open-town-1900 at 20 seeds with margin: no seed below −7%; the other planned presets stay in band.
+Read: §6.4 (Pruning), §8.2, §9b
+Files: packages/layers/src/planned/{tuning,strategy}.ts (re-grow), packages/layers/test/planned-lots.test.ts (only if it contradicts §6.4), DECISIONS.md
+Do:
+- The orchestrator's 20-seed run at 46ebb75 (after M2 Step 22) fails planned-lots with "open-town-1900 s14: 427 perimeter lots vs target 481 (±10%)". At 90fb394 the 20-seed error was −10.0% … +0.2%, 14 of 20 below −5%: the re-grow aims at target·(1 + REGROW_AIM) but ends at the band's lower edge.
+- Tabulate final count / target for open-town-1900 s0–s19 first (one script, cached towns allowed). Find why the re-grow stops short (REGROW_AIM too low, re-grow cap, E cannot grow further, or parks/landmarks/served-street removal taking lots after the last re-grow) and fix that cause; tune constants only if the cause is the aim.
+- Same table for the other planned presets at s0–s4 to check none is pushed above +10%.
+Done-check: detlint rc 0; the table before/after in the progress entry; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3600 node --test packages/layers/test/planned-lots.test.ts` passes; `hash.ts` of every M3a preset at s0 before/after (each change explained). Other 20-seed sweeps: orchestrator.
+Out of scope: M2's town lot band (M2 Step 22a); holesBySpike (Step 23).
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)

@@ -1609,6 +1609,17 @@ Do:
 Done-check: geom2.test.ts passes; detlint rc 0; 3-seed sweeps (`BURGWRIGHT_SWEEP_SEEDS=3`) of every M2 and M3a preset 0 violations; record the M2 hash baseline commit. Full 20-seed sweeps: orchestrator.
 Out of scope: M3a's `holesBySpike` (M3a Step 23 removes it); fromPc's default.
 
+**Step 22a — town lot count below the ±10% band.**  model: sonnet · parallel-ok: no · depends: Step 22
+Goal: FR-21 holds for every M2 preset at 20 seeds with margin: no seed below −8% or above +8%.
+Read: FR-21, §6.5.1 (steps 8, 9), §6.5.5
+Files: packages/layers/src/shared/{town,served,lots}.ts, packages/layers/src/tuning.ts, test/culture.test.ts (re-pin), DECISIONS.md
+Do:
+- The orchestrator's 20-seed run at 46ebb75 (after Step 22's despike fix) fails town.test.ts with "lots 529 vs target 593" (−10.8%); it passed at 90fb394. Find the seed and tabulate final lots / N for town, walled-town, city, ward-town, ward-city s0–s19 first (one script).
+- Find which pass takes the count below the band (stub removal, served pruning, replot slivers, the market-connectivity guard) and make the rule of §6.5.1 hold: no removal pass takes the count below −10% of N. If the counts cluster near the band edge, fix the cause that biases them low rather than widen anything.
+- Re-pin culture.test.ts; record the new M2 hash baseline (docs/design/M2-hash-baseline.txt).
+Done-check: detlint rc 0; the table before/after in the progress entry; per file, two at a time, one batch (1 h timeout each): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/{town,city,wards}.test.ts`; culture.test.ts passes.
+Out of scope: planned-layer lots (M3a Step 21d); built cover (Step 23).
+
 **Step 23 — Covered blocks and built-up cores.**  model: opus · parallel-ok: no · depends: Step 22 [Amendment 12]
 Goal: INV-L3 holds everywhere; core and suburb built cover sit in §6.6's ranges; the gallery shows gardens and the cover numbers.
 Read: FR-32, §6.5.1 step 9, §6.6, §7.4, FR-82, §13 (Built cover, Shape, Served streets)
