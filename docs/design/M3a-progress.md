@@ -352,3 +352,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: FillInput.barriers (the standing walls, the same list the network gets); an end whose snap crosses a wall loses its street; a lane path that still crosses a wall is cut back LANE_WALL_CLEAR_M = 4 m (tuning.ts) short of it (FR-33 "cut back"), dropped under 30 m. In s13 the lane is no longer laid (both ends lose their street). DECISIONS entry.
 - 20-seed command (orchestrator): fillBlocks is shared by all planned presets, but it only changes lanes that crossed a standing wall (each one was an INV-C1 violation), so 0v seeds should keep their hash. Run the ring-city sweep shards plus planned-lots/network/ring/townscape at 20 seeds.
 - no stubs, no open questions.
+
+## Step 21f — haussmann-city s11: two planned lots overlap — done — 0d00392
+- done-check: detlint rc 0, tsc rc 0; `hash.ts haussmann-city s11 s16 s0` → s11 ac693a33118a78d7 0v (was 1v INV-L1); s0 0b60451b72eb4117 0v before and after (unchanged: no margin piece there overlaps a neighbour); s16 068dd9b12e48bb34 1v (Step 21g's, not inspected).
+- cause (no bisect): planned.0.l4ev is a percée margin (remainder of town.0.lnl), planned.0.l6h8 the infill copy of its neighbour town.0.lmu (tag from=town.0.lmu), both in copy block planned.0.b9. margin() clipped the remainder to its block pulled in 0.1 m; the new cut ends on the lnl/lmu shared side were rounded to the 0.1 m grid and leaned ~0.08 m into lmu along a 27 m side: 1.06 m².
+- fix: percees.ts margin() cuts a piece that overlaps any other lower lot by > 0.05 m² against those lots grown 0.2 m (NEIGHBOUR_TOL_M2 / NEIGHBOUR_PULL_M, local constants), dropping it if it still overlaps. In s11 only town.0.lnl was trimmed (284.3 m², stays a margin lot). DECISIONS entry.
+- 20-seed command (orchestrator): margin() runs only for presets with percées (haussmann-city, and any planned capital ≥ 1853); seeds without such a sliver keep their hash. Run the haussmann-city sweep shards plus percees.test.ts at 20 seeds.
+- no stubs, no open questions.
