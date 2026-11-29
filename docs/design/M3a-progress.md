@@ -366,3 +366,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: percees.ts selects corridor lots at STRICT_M2 (0.25 m²), as the ring/avenue demolitions already do. Hash changes in s0/s11: lots overlapping a percée corridor by 0.25–1 m² are now demolished and re-emitted as margin/open lots instead of kept. DECISIONS entry.
 - 20-seed command (orchestrator): percées run only in haussmann-city (and planned capitals ≥ 1853): haussmann-city sweep shards plus percees.test.ts at 20 seeds.
 - no stubs, no open questions.
+
+## Step 21h — open-town-1900 s1: villa quarter split again — done — a11186d
+- done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 planned-townscape.test.ts` pass 2 / fail 0 (both tests, ring-city too); `hash.ts` s0 before/after identical: open-town-1900 7ed813db5777747b, planned-city c728356c0852d1f7, haussmann-city 1398cca398f3a9c2, ring-city eeb06c9a3fd2c284 (all 0v).
+- cause (no bisect; not a Step 21d effect): s1's chosen block planned.0.b3i is a long L-shaped block with a sub-150 m² lot (planned.0.lx6, becomes yard) between villa lots 62 m apart; linked() only compared block pairs, so the chain broke inside one block (11 + 28 lots).
+- fix: townscape.ts `chained()`: villa lots (>= 150 m²) of a seed block, and of the group after each added block, must be one 38 m chain. s1 now 38 villas, one component (b3o,b3r,b3s). DECISIONS entry.
+- no stubs, no open questions.
