@@ -1053,7 +1053,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
         if (pieces[best]!.id === "") pieces[best]!.id = ctx.ids.next("blocks");
         copyBlockOf.set(h.key, pieces[best]!.id);
       }
-      for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: holesBySpike(pc.p), ...(b.district !== undefined ? { district: b.district } : {}) });
+      for (const pc of pieces) if (pc.id !== "") copyBlocks.push({ id: pc.id, layer: L, origin: "generated", area: pc.p, ...(b.district !== undefined ? { district: b.district } : {}) });
     }
   }
   const perimeterCount = (bs: readonly BlockOut[]): number => bs.reduce((s, b) => s + b.lots.filter((l) => l.kind === "perimeter").length, 0);
@@ -1134,7 +1134,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   let planned = 0;
   for (const b of blocks) {
     const bid = ctx.ids.next("blocks");
-    outBlocks.push({ id: bid, layer: L, origin: "generated", area: holesBySpike(b.poly) });
+    outBlocks.push({ id: bid, layer: L, origin: "generated", area: b.poly });
     for (const l of b.lots) {
       const fr = frontageOf(l);
       if (fr === null) continue;
@@ -1359,21 +1359,6 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     target: ext.extension.length > 0 ? targetLots : 0,
     areaM2: ext.areaM2,
   };
-}
-
-/**
- * The block's holes ordered by their smallest vertex triangle, smallest first. geom2's toPc despikes hole i with
- * threshold i m² (CP-M3a2 open question), which erased a 0.6 m² notch of a copy block's hole around a copy's
- * corner, so INV-L2 saw the copy 0.63 m² outside its block (planned-city s7, Step 19h2). Hole order carries no
- * meaning, and with the most notched hole first the thresholds bite least. Remove once toPc is fixed.
- */
-function holesBySpike(p: Polygon): Polygon {
-  if (p.holes === undefined || p.holes.length < 2) return p;
-  const tri = (a: Vec, b: Vec, c: Vec): number => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
-  const minTri = (r: readonly Vec[]): number => { let m = Infinity; for (let i = 0; i < r.length; i++) m = Math.min(m, tri(r[(i + r.length - 1) % r.length]!, r[i]!, r[(i + 1) % r.length]!)); return m; };
-  const keyed = p.holes.map((h, i) => ({ h, k: minTri(h as Vec[]), i }));
-  keyed.sort((a, b) => a.k - b.k || a.i - b.i);
-  return { outer: p.outer, holes: keyed.map((x) => x.h) };
 }
 
 /** Longest final link (m); a piece farther from everything stays as it is (and INV-07 reports it). */
