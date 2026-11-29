@@ -189,6 +189,10 @@ export const LOT_FRONT_PULL_M = 0.5;
 export const LOT_MIN_AREA_M2 = 60;
 /** Residential lot count must be within this share of the §8.2 target (prune above, regrow below). [VERIFY] */
 export const LOT_TARGET_BAND = 0.1;
+/** A first attempt this far (or less) below the target is accepted; further below, E is re-grown toward the middle of the band (Step 21d). */
+export const LOT_ACCEPT = 0.03;
+/** A final count this far above the target is accepted; above, the attempt is repeated with the measured loss (Step 21d). */
+export const LOT_ACCEPT_OVER = 0.05;
 /** Below this share of the target the planned layer logs WARN (§6.5, Amendment 2). */
 export const LOT_WARN_SHARE = 0.5;
 /** Block pruning (§6.5) stops once the planned lot count is within this share above the target. */

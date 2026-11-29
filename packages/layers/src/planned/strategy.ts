@@ -33,7 +33,7 @@ import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
-  LOT_TARGET_BAND, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
+  LOT_TARGET_BAND, LOT_ACCEPT, LOT_ACCEPT_OVER, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
   isGateLink,
   BAROQUE_FAN_SIDES, BAROQUE_GROW_COS,
@@ -136,7 +136,7 @@ interface NewEdge { crossing?: { type: "bridge" | "ford" | "ferry"; over: Id }; 
 
 /** A baroque capital's attempt found no site for the palace fan (§6.10): the side tried and E's depth along its gate road. */
 interface NoFan { gate: string | null; dir: Vec; depthM: number; /** Sites (in rank order) tried so far. */ sites: number }
-interface Attempt { out: LayerOutput; lots: number; target: number; /** E's area, m². */ areaM2: number }
+interface Attempt { out: LayerOutput; lots: number; /** Perimeter lots the block fill kept minus the final count (parks, squares, landmarks, removed streets). */ loss: number; target: number; /** E's area, m². */ areaM2: number }
 
 /** One piece of a path between consecutive hits (each hit lies on segment `seg`, `f` along it). */
 interface PathHit { seg: number; f: number; pt: Vec; node: Id }
@@ -182,7 +182,13 @@ function generateExtension(ctx: LayerContext): LayerOutput | { refuse: { message
       continue;
     }
     if (best === null || Math.abs(r.lots - r.target) < Math.abs(best.lots - best.target)) best = r;
-    if (r.lots >= r.target * (1 - LOT_TARGET_BAND) || r.target === 0) { best = r; break; }
+    if ((r.lots >= r.target * (1 - LOT_ACCEPT) && r.lots <= r.target * (1 + LOT_ACCEPT_OVER)) || r.target === 0) { best = r; break; }
+    inv.loss = r.loss; // the next attempt prunes to the target plus what townscape and street removal will take
+    if (r.lots > r.target * (1 + LOT_ACCEPT_OVER)) {
+      // Over after the loss (the loss varies between attempts): same E, pruned to the loss just measured.
+      ctx.log.warn("planned.extension: lots above the target after townscape, pruning to the measured loss", { attempt: k, lots: r.lots, target: Math.round(r.target), loss: r.loss });
+      continue;
+    }
     const prev = seen[seen.length - 1];
     seen.push({ area: r.areaM2, lots: r.lots, scale });
     // E could not grow any further (land, water, frame): another attempt would only repeat this one.
@@ -231,7 +237,7 @@ function regrowScale(seen: readonly { area: number; lots: number; scale: number 
 }
 
 /** Work whose inputs and random stream are the same on every re-grow attempt; computed once, cloned per attempt. */
-interface Invariant { old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing>; keep?: Set<string> }
+interface Invariant { loss?: number; old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing>; keep?: Set<string> }
 
 function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0): Attempt | { refuse: { message: string } } | { keepWalls: true } | { noFan: NoFan } {
   const m = ctx.below as unknown as Settlement;
@@ -1054,15 +1060,18 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   // Percée margin lots count toward the planned target (§6.8).
   let lotCount = perimeterCount(blocks) + perceeLots.filter((l) => l.kind === "margin").length;
   const lotsBefore = lotCount;
-  if (lotCount > targetLots * (1 + LOT_TARGET_BAND)) {
+  // Parks, squares, landmarks and removed streets take lots after the prune: a re-grow prunes to the target plus the
+  // loss the previous attempt measured, so the final count lands mid-band (Step 21d).
+  const goalLots = targetLots + (inv.loss ?? 0);
+  if (lotCount > goalLots * (1 + (inv.loss === undefined ? LOT_TARGET_BAND : PRUNE_STOP))) {
     // Too many: drop whole blocks in reverse growth order (§6.2 step 3's score: the latest-grown first,
     // so E keeps its avenue wedges; filled holes go last), ties by block id.
     const order = blocks.map((b) => ({ b, d: ext.costAt(b.centroid) })).sort((x, y) => y.d - x.d || x.b.id - y.b.id);
     const drop = new Set<number>();
     for (const { b } of order) {
-      if (lotCount <= targetLots * (1 + PRUNE_STOP)) break;
+      if (lotCount <= goalLots * (1 + PRUNE_STOP)) break;
       const n = b.lots.filter((l) => l.kind === "perimeter").length;
-      if (lotCount - n < targetLots * (1 - LOT_TARGET_BAND)) continue;
+      if (lotCount - n < goalLots * (1 - LOT_TARGET_BAND)) continue;
       drop.add(b.id);
       lotCount -= n;
     }
@@ -1196,7 +1205,6 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   ctx.log.info("planned.extension: townscape", ts.stats);
   // FR-13 (§6.5): the lot count that meets the target is the final one. Parks, squares and landmarks (§6.9) take
   // perimeter lots, so the re-grow of generateExtension must see what is left, not what the block fill laid.
-  const finalLots = ts.lots.filter((l) => l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa").length;
   // Infill copies: the same polygon, use and tags, plus from=<old id>; not counted toward the planned target.
   outBlocks.push(...copyBlocks);
   let infillCopied = 0;
@@ -1345,7 +1353,9 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, ...perceeStats, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
   return {
     out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: ts.lots, landmarks: ts.landmarks, districts: ts.districts }, demolish },
-    lots: finalLots,
+    // after the served-street removal (a removed street takes its lots): the count the re-grow must see (Step 21d)
+    loss: lotCount - ts.lots.filter((l) => l.tags?.["from"] === undefined && (l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa")).length,
+    lots: ts.lots.filter((l) => l.tags?.["from"] === undefined && (l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa")).length,
     target: ext.extension.length > 0 ? targetLots : 0,
     areaM2: ext.areaM2,
   };
