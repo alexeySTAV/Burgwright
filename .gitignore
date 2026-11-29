@@ -8,3 +8,4 @@ coverage/
 .upstream/
 .test-build/
 *.tmp-*
+!packages/layers/vendor/polygon-clipping/dist/

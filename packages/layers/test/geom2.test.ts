@@ -15,7 +15,7 @@ import { fbm2, valueNoise1, valueNoise2 } from "../src/geom2/noise.ts";
 import { rdp } from "../src/geom2/simplify.ts";
 import { astar } from "../src/geom2/astar.ts";
 import { closestOnPolyline, convexHull } from "../src/geom2/util.ts";
-import vendoredPc, { PC_BUDGET, PcBudgetError, setPcCountHook } from "../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
+import vendoredPc, { PC_BUDGET, PcBudgetError, setPcBudgetScale, setPcCountHook } from "../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
 
 /** A random star-shaped simple polygon around c. */
 function star(rnd: () => number, c: Vec, r: number, n: number): Polygon {
@@ -230,10 +230,11 @@ test("difference: near-parallel edges from a shared vertex do not hang the clipp
   assert.ok(r.length >= 1);
 });
 
-// M2 Step 21 [Amendment 12] (§6.9): every recorded polygon-clipping hang trips the vendored step budget
-// within 2 s, and geom2's public op on the same input still returns (tryOp's ladder absorbs PcBudgetError).
+// M2 Step 22b [Amendment 14] (§6.9): every recorded polygon-clipping hang returns from the fixed vendored build
+// within 2 s with the reference area; with the test-only budget scale low the same call throws PcBudgetError, and
+// geom2's public op on the same input still returns (tryOp's ladder absorbs PcBudgetError).
 const PC_HANG_DIR = new URL("./fixtures/pc-hang/", import.meta.url);
-type PcFixture = { source: string; op: "union" | "intersection" | "difference"; args: PcGeom[] };
+type PcFixture = { source: string; refArea: number; refSource: string; op: "union" | "intersection" | "difference"; args: PcGeom[] };
 type PcGeom = [number, number][][] | [number, number][][][];
 const toPolys = (g: PcGeom): Polygon[] => {
   const multi = (typeof (g as number[][][][])[0]![0]![0]![0] === "number" ? g : [g]) as [number, number][][][];
@@ -247,13 +248,27 @@ test("pc-hang fixtures: there are three (city s15, ring-city s5, haussmann-city 
 
 for (const file of pcFixtures) {
   const fx = JSON.parse(readFileSync(new URL(file, PC_HANG_DIR), "utf8")) as PcFixture;
-  test(`pc-hang ${file}: the raw vendored ${fx.op} throws PcBudgetError within 2 s`, { timeout: 20000 }, () => {
+  test(`pc-hang ${file}: the raw vendored ${fx.op} returns within 2 s with the reference area`, { timeout: 20000 }, () => {
+    const t0 = performance.now();
+    const res = vendoredPc[fx.op](fx.args[0]!, ...fx.args.slice(1)) as [number, number][][][];
+    const ms = performance.now() - t0;
+    assert.ok(ms <= 2000, `returned after ${ms.toFixed(0)} ms`);
+    const ring = (r: [number, number][]): number => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); };
+    let area = 0;
+    for (const [o, ...hs] of res) area += ring(o!) - hs.reduce((t, h) => t + ring(h), 0);
+    assert.ok(typeof fx.refSource === "string" && fx.refSource.length > 0, "the fixture records the source of its reference area");
+    assert.ok(Math.abs(area - fx.refArea) <= 1e-9 * fx.refArea, `area ${area} vs reference ${fx.refArea}`);
+  });
+  test(`pc-hang ${file}: with the budget scale low the raw ${fx.op} throws PcBudgetError within 2 s`, { timeout: 20000 }, () => {
     const t0 = performance.now();
     let err: unknown = null;
+    setPcBudgetScale(0.001);
     try {
       vendoredPc[fx.op](fx.args[0]!, ...fx.args.slice(1));
     } catch (e) {
       err = e;
+    } finally {
+      setPcBudgetScale(1);
     }
     const ms = performance.now() - t0;
     assert.ok(err instanceof PcBudgetError, `expected PcBudgetError, got ${String(err)}`);
@@ -266,6 +281,12 @@ for (const file of pcFixtures) {
     const r = f(a!, ...bs);
     assert.ok(r.length > 0, "non-empty result");
     assertValid(r, file);
+    setPcBudgetScale(0.001);
+    try {
+      assert.doesNotThrow(() => f(a!, ...bs), "the retry ladder absorbs PcBudgetError");
+    } finally {
+      setPcBudgetScale(1);
+    }
   });
 }
 

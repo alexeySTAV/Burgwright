@@ -19,6 +19,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull),
 // all organic town/city presets re-pinned in 19b2 (stub budget). Again in 18b2 (served streets and bridges; approach tags on town edges), river presets and city in 19a (demand-driven crossings). walled-town, port-town, city in 19b3 (infill lots).
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
+// port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "5fff87afd7ba79c2",
@@ -28,8 +29,8 @@ const BEFORE: Record<string, string> = {
   "walled-town": "91ec89762cfd6ad5",
   "river-town": "08c3ac21146ab73c",
   "confluence-town": "26de06535be74b73",
-  "port-town": "5081e12c5f99f86f",
-  "city": "2834de484215e8fe",
+  "port-town": "9abb50d11b97ba95",
+  "city": "3e137e7a86810f8c",
   "ward-town": "d61c152699d2aa80",
   "ward-city": "4000480f8d919a6a",
 };
