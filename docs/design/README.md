@@ -7,7 +7,7 @@ includes the release work its packages need.
 | Id | Doc | Roadmap steps | Checkpoint | Depends on | Owns contracts | Status |
 |----|-----|---------------|------------|------------|----------------|--------|
 | M1 | `M1-headless-core.md` | 1–4 (+17: monorepo, CI skeleton) | CP1 | — | `PROVENANCE.md`; settlement data model & schema v1; PRNG & stream derivation; operation registry API; invariant-suite API | done |
-| M2 | `M2-water-organic-village.md` | 5, 6, 7, 9 | — | M1 | water/terrain layer output; layer-strategy interface (first users); bridge rules | amending (amendments 12–13 folded 2026-11-28: cards 21–23) |
+| M2 | `M2-water-organic-village.md` | 5, 6, 7, 9 | — | M1 | water/terrain layer output; layer-strategy interface (first users); bridge rules | amending (amendments 12–14 folded 2026-11-28/29: cards 21–23, 22a, 22b) |
 | M3a | `M3a-planned-extension.md` | 8, OQ-7, post-1800 bridges | CP-M3a | M1, M2 | `CityRequest`/`planCity`; growth model (population split); planned-layer conventions; post-1800 crossing rules; preset catalogue (M3a part); INV-P1…P5 | implementing (amendments 1–3 folded; cards 21–25, then CP-M3a3) |
 | M3b | `M3b-rail-industry.md` | 10 (+W1), 11 | CP2 | M1, M2, M3a | rail layer interface `{entries, stationHint?, constraints}`; preset catalogue (M3b part) | planned |
 | M4 | `M4-render-app-io.md` | 12, 13, 14 | CP3 | M1 (M2/M3 for content) | SVG renderer API & styles; save-file format; CityParams v1 *consumer* side | planned |
