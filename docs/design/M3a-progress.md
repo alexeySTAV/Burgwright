@@ -345,3 +345,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - done-check: detlint rc 0; planned-city s7 (x19h-cache) 0v, hash e87a99f0227c3a3d; SWEEP_SEEDS=3 planned-city + haussmann-city (a,b files) 6 pass / 0 fail.
 - deviations: none. DECISIONS entry supersedes Step 19h2's.
 - not run: ring-city s13 INV-C1 (known, Step 22a).
+
+## Step 21e — ring-city s13: planned street crosses the town wall away from its gates — done — f7bf582
+- done-check: detlint rc 0, tsc rc 0; `hash.ts ring-city s13 s0 s2` → s13 16f0b71f…(1v at 21d)/cc5cbe8c96c34b4d 1v at HEAD → 109c459676cedfc1 0v; s0 eeb06c9a3fd2c284 and s2 61f7f163baaaada2 0v, unchanged; `BURGWRIGHT_SWEEP_SEEDS=3 planned-ring.test.ts` pass 2/0 (325 s).
+- cause: planned.0.set7 was a lane (lots.ts laneFor, FR-32), not a street. Its block lies inside the kept wall town.0.wl1 (ring covers < 80% of it, so it stands, §6.3). The lane's raw end sat on the block edge inside the wall, but snapping it to its street (the ring end node 20 m off) put the end outside the wall. fillBlocks did not know about walls at all.
+- fix: FillInput.barriers (the standing walls, the same list the network gets); an end whose snap crosses a wall loses its street; a lane path that still crosses a wall is cut back LANE_WALL_CLEAR_M = 4 m (tuning.ts) short of it (FR-33 "cut back"), dropped under 30 m. In s13 the lane is no longer laid (both ends lose their street). DECISIONS entry.
+- 20-seed command (orchestrator): fillBlocks is shared by all planned presets, but it only changes lanes that crossed a standing wall (each one was an INV-C1 violation), so 0v seeds should keep their hash. Run the ring-city sweep shards plus planned-lots/network/ring/townscape at 20 seeds.
+- no stubs, no open questions.
