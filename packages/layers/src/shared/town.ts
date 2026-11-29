@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR } from "../tuning.ts";
+import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER } from "../tuning.ts";
 import { replot } from "./replot.ts";
 import { placeMarkets } from "./markets.ts";
 import { placeCivic } from "./civic.ts";
@@ -146,7 +146,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   phase(ctx, "lots", { candidates: lots.length });
   // Inside-out selection of the strip lots up to the size target.
   const nonResSlots = Math.max(0, size.nonResidential - (plan.temple !== null ? 1 : 0));
-  const K = size.residential + nonResSlots;
+  const K = Math.round(LOT_SELECT_BIAS * size.residential) + nonResSlots;
   // Prune by normalized Euclidean distance ρ = d / r(θ) plus noise ≤ 0.05 (never graph distance); a
   // port keeps its quay frontage first; suburb lots (outside the envelope) at most SUBURB_SHARE.
   const noise = rng("prune");
@@ -320,6 +320,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const keptSet = new Set(kept.map((i) => lots[i]!));
   allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
   let infillBlocks: Polygon[] = [];
+  const eqOf = (l: LotOut): number => l.frontM / ((isCore(areaCentroid(l.poly)) ? LOT_DIMS.core.width : LOT_DIMS.suburb.width).reduce((a, b) => a + b, 0) / 2);
+  const sumEq = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + eqOf(l), 0);
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
@@ -336,7 +338,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
         blockers: [...grow(waterCut, 2.7), ...extraBlocks, ...plan.reservedPolys],
         walls: walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path)),
         existing: allLots.map((l) => l.poly), rngFor: (id) => rng("infill", id),
-        budget: Math.max(0, Math.floor(1.1 * size.target) - servedLots.length),
+        budget: Math.max(0, Math.floor(K + INFILL_OVER * size.target - sumEq(allLots.filter((l) => l.kind === "strip" && !shanty.includes(l))))),
       });
       infillBlocks = inf.newBlocks;
       allLots = [...allLots, ...inf.lots];
@@ -352,6 +354,9 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   g.tagApproach = true;
   // Uses: parish churches, civic, commercial from the non-residential slots; the rest residential.
+  // Non-residential lots are budgeted in base-plot equivalents (FR-21): a re-plotted rich lot spans several
+  // base plots, so counting lots would take more residential frontage than the size model reserved.
+  let eqLeft = (nonResSlots * sumEq(keptLots)) / Math.max(1e-9, sumEq(kept.map((i) => lots[i]!)));
   const nonResNow = Math.round((nonResSlots * keptLots.length) / Math.max(1, kept.length));
   const lotUse = new Map<LotOut, string>();
   const parishCount = Math.min(nonResSlots, Math.max(0, Math.floor(plan.population / PARISH_POPULATION) - 1));
@@ -369,6 +374,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (best === null) break;
     const fp = footprintIn(best.poly, g.edges[best.edge]!.path, [8, 18], 2);
     lotUse.set(best, "religious");
+    eqLeft -= eqOf(best);
     if (fp !== null) parishFoot.set(best, fp);
     churchPts.push(areaCentroid(best.poly));
   }
@@ -376,15 +382,16 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   let slots = nonResNow - lotUse.size;
   let civicLeft = Math.min(slots, Math.max(1, Math.round(nonResNow * 0.15)));
   for (const l of byMarket) {
-    if (civicLeft <= 0 || slots <= 0) break;
-    if (!lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; }
+    if (civicLeft <= 0 || slots <= 0 || eqLeft <= eqOf(l) / 2) break;
+    if (!lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; eqLeft -= eqOf(l); }
   }
   const mains = byMarket.filter((l) => !lotUse.has(l) && ["main", "approach", "quay"].includes(g.edges[l.edge]!.role));
   const others = byMarket.filter((l) => !lotUse.has(l) && !mains.includes(l));
   for (const l of [...mains, ...others]) {
-    if (slots <= 0) break;
+    if (slots <= 0 || eqLeft <= eqOf(l) / 2) continue;
     lotUse.set(l, "commercial");
     slots--;
+    eqLeft -= eqOf(l);
   }
   // Secondary markets (§6.5.4): typed open lots at the waterfront and at the gates / approach entries.
   const marketLot = new Map<LotOut, MarketPlacement>();

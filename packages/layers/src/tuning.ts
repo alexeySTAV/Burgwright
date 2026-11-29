@@ -124,3 +124,11 @@ export const STUB_EDGES = 2;
 export const STUB_LOT_SHARE = 0.03;
 /** ... and never below this share of the size target: 0.9 of the band plus ~3% for lots that are not counted residential (§13). [VERIFY] */
 export const STUB_FLOOR = 0.93;
+/**
+ * Selection overshoot: town selection takes this multiple of the residential target as base plots, because
+ * stub removal, served pruning and the market / civic lots that merge several plots take about 3% of the
+ * residential frontage afterwards, so the finished count sits in the middle of the FR-21 band. [VERIFY]
+ */
+export const LOT_SELECT_BIAS = 1.03;
+/** Infill (Step 19b3) stops once selected plus infill base-plot equivalents exceed the selection by this share of the target. [VERIFY] */
+export const INFILL_OVER = 0.02;
