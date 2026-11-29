@@ -283,14 +283,25 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
       }
       return r;
     };
+    // The lots that really become villas (>= 150 m²) of a set of blocks must chain by gaps <= VILLA_LINK_M: a block
+    // can be long and L-shaped, with a sliver yard in the middle that breaks the chain (Step 21h).
+    const chained = (cs: readonly Cand[]): boolean => {
+      const vl = cs.flatMap((c) => c.ls.filter((p) => area(p.area) >= VILLA_MIN_M2));
+      const par = vl.map((_, i) => i);
+      const find = (i: number): number => (par[i] === i ? i : (par[i] = find(par[i]!)));
+      for (let i = 0; i < vl.length; i++) for (let j = i + 1; j < vl.length; j++) {
+        if (find(i) !== find(j) && vl[i]!.area.outer.some((u) => vl[j]!.area.outer.some((v) => (u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 <= VILLA_LINK_M * VILLA_LINK_M))) par[find(i)] = find(j);
+      }
+      return vl.every((_, i) => find(i) === find(0));
+    };
     let best: { g: Cand[]; cnt: number; w: number } | null = null;
     for (const cut of [0.5, 0.3, 0]) {
-      const cands = mk(cut);
+      const cands = mk(cut).filter((c) => chained([c]));
       for (const seed of cands.slice(0, 12)) {
         const g = [seed];
         let cnt = seed.ls.length;
         while (cnt < aim) {
-          const nx = cands.filter((x) => !g.includes(x) && cnt + x.ls.length <= hi && g.some((m) => linked(m, x))).sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1))[0];
+          const nx = cands.filter((x) => !g.includes(x) && cnt + x.ls.length <= hi && g.some((m) => linked(m, x)) && chained([...g, x])).sort((x, y) => y.w - x.w || (x.b.id < y.b.id ? -1 : 1))[0];
           if (nx === undefined) break;
           g.push(nx);
           cnt += nx.ls.length;
