@@ -8,7 +8,7 @@
 // polygon-clipping on the rounded coordinates (a few rounds), else dropped.
 import pc from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
 import type { MultiPolygon as PcMulti, Ring as PcRing } from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
-import { bboxOfPolygon, isCCW, isSimplePolygon, isSimpleRing, orient, pointInPolygon, pointInRing, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
+import { bboxOfPolygon, isCCW, isSimplePolygon, isSimpleRing, orient, pointInPolygon, pointInRing, pointOnRingBoundary, polygonArea, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { shrink } from "./buffer.ts";
 import { isSimplePolygonFast, polyIndex } from "./polyindex.ts";
@@ -544,7 +544,8 @@ export function contained(p: Polygon, c: Polygon): boolean {
   for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(pointInPolygon(v, c) || onB(v))) return false;
   const pb = bboxOfPolygon(p)!;
   const near: [Vec, Vec][] = [];
-  for (const [x, y] of polygonEdges(c)) {
+  for (const r of [c.outer, ...(c.holes ?? [])]) for (let i = 0; i < r.length; i++) {
+    const x = r[i]!, y = r[i + 1 === r.length ? 0 : i + 1]!;
     if (Math.max(x[0], y[0]) < pb.minX || Math.min(x[0], y[0]) > pb.maxX || Math.max(x[1], y[1]) < pb.minY || Math.min(x[1], y[1]) > pb.maxY) continue;
     near.push([x, y]);
   }

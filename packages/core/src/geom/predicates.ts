@@ -174,7 +174,11 @@ function candidatePairs(r: readonly Vec[]): [number, number][] {
 
 /** Two rings share any point (edge contact or crossing). */
 function ringsTouch(r1: readonly Vec[], r2: readonly Vec[]): boolean {
-  for (const [a, b] of ringEdges(r1)) for (const [c, d] of ringEdges(r2)) if (segmentsIntersect(a, b, c, d)) return true;
+  const n1 = r1.length, n2 = r2.length;
+  for (let i = 0; i < n1; i++) {
+    const a = r1[i]!, b = r1[i + 1 === n1 ? 0 : i + 1]!;
+    for (let j = 0; j < n2; j++) if (segmentsIntersect(a, b, r2[j]!, r2[j + 1 === n2 ? 0 : j + 1]!)) return true;
+  }
   return false;
 }
 
@@ -233,7 +237,10 @@ function segInterior(a: Vec, b: Vec, poly: Polygon, pb: Rect | null): boolean {
   for (let i = 1; i < ts.length; i++) {
     const t = (ts[i - 1]! + ts[i]!) / 2;
     if (ts[i]! - ts[i - 1]! <= 0) continue;
-    if (pointStrictlyInPolygon([a[0] + dx * t, a[1] + dy * t], poly)) return true;
+    const mx = a[0] + dx * t, my = a[1] + dy * t;
+    // Outside the outer ring's bbox a point is never strictly inside (pointInRing finds no crossing parity).
+    if (mx < pb.minX || mx > pb.maxX || my < pb.minY || my > pb.maxY) continue;
+    if (pointStrictlyInPolygon([mx, my], poly)) return true;
   }
   return false;
 }
@@ -248,12 +255,22 @@ export function polygonsOverlap(p: Polygon, r: Polygon): boolean {
   const pb = bboxOfPoints(p.outer);
   const rb = bboxOfPoints(r.outer);
   if (pb === null || rb === null || !rectsIntersect(pb, rb)) return false;
-  for (const [a, b] of polygonEdges(p)) if (segInterior(a, b, r, rb)) return true;
-  for (const [a, b] of polygonEdges(r)) if (segInterior(a, b, p, pb)) return true;
+  // Index loops, not the polygonEdges generator: this is the hottest predicate in town generation.
+  if (ringsEnterInterior(p, r, rb) || ringsEnterInterior(r, p, pb)) return true;
   // Boundaries do not enter each other's interiors: either disjoint, one inside the other, or equal.
   const ip = interiorPoint(p);
   const ir = interiorPoint(r);
   return (ip !== null && pointStrictlyInPolygon(ip, r)) || (ir !== null && pointStrictlyInPolygon(ir, p));
+}
+
+/** Some edge of p (outer ring, then holes, in order) passes through r's interior (segInterior). */
+function ringsEnterInterior(p: Polygon, r: Polygon, rb: Rect): boolean {
+  const rings = p.holes === undefined || p.holes.length === 0 ? [p.outer] : [p.outer, ...p.holes];
+  for (const ring of rings) {
+    const n = ring.length;
+    for (let i = 0; i < n; i++) if (segInterior(ring[i]!, ring[i + 1 === n ? 0 : i + 1]!, r, rb)) return true;
+  }
+  return false;
 }
 
 /** Some point strictly inside the polygon, found deterministically; null if none was found. */
@@ -294,9 +311,10 @@ export function distSegmentSegment(a: Vec, b: Vec, c: Vec, d: Vec): number {
 /** Minimum distance between a polyline and a ring's boundary. */
 export function distPolylineRing(pl: readonly Vec[], r: Ring): number {
   let best = Infinity;
+  const n = r.length;
   for (let i = 1; i < pl.length; i++)
-    for (const [c, d] of ringEdges(r)) {
-      const x = distSegmentSegment(pl[i - 1]!, pl[i]!, c, d);
+    for (let j = 0; j < n; j++) {
+      const x = distSegmentSegment(pl[i - 1]!, pl[i]!, r[j]!, r[j + 1 === n ? 0 : j + 1]!);
       if (x < best) best = x;
     }
   return best;
