@@ -1663,7 +1663,7 @@ Do:
 - Make strip subdivision cut neighbours on shared, identical vertices; the block's interior remainder (`yard`/`open`) shares the strips' inner vertices.
 - `scripts/cover.ts` table (lot cover, INV-L3 blocks, other violations, seconds) for town, walled-town, city, ward-city s0–s2 at HEAD and after. INV-L3 stays unregistered; cover.ts reports it.
 Done-check: detlint rc 0; the table in the progress entry with fewer INV-L3 blocks than HEAD; no new INV-L1/L2 on those seeds; 3-seed sweeps of town and city 0 violations (INV-L3 unregistered); pinned hashes re-pinned only where output changed, each named.
-Out of scope: replot and infill (Step 23d); freed land, INV-L3 registration, time budget (Step 23e).
+Out of scope: replot and infill (Step 23d); freed land, INV-L3 registration, time budget (Steps 23e1, 23e2).
 
 **Step 23d — Replot and infill keep shared cut vertices.**  model: opus · parallel-ok: no · depends: Step 23c [Amendment 12]
 Goal: wealth re-plotting (§6.5.5) and infill keep a block tiled: their new lots share identical vertices with their neighbours.
@@ -1675,20 +1675,33 @@ Do:
 - Carried over from Step 23c (DECISIONS.md, 2026-11-30): drop the 0.15 m yard pull-back in lots.ts so the yard/open remainder shares the strips' inner vertices, and drop re-plotting's 0.1 m band inset. Step 23c measured these, not strip cuts, as most of the uncovered land.
 - cover.ts table for town, walled-town, city, ward-city s0–s2 before/after.
 Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23c's table; no new INV-L1/L2; 3-seed sweeps of town, city, ward-city 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named.
-Out of scope: freed land, registration, time budget (Step 23e).
+Out of scope: freed land, registration, time budget (Steps 23e1, 23e2).
 
-**Step 23e — Freed land; INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23d [Amendment 12]
+**Step 23e1 — Freed land goes to neighbours or gardens.**  model: opus · parallel-ok: no · depends: Step 23d [Amendment 12] · split 2026-11-30 from 23e (one agent ran out of turns; its WIP is spikes/M2/step23e-wip.patch)
+Goal: land freed by removed lots and lot-less block interiors is covered per FR-32, measured, not yet registered: INV-L3 blocks fall well below Step 23d's table, with no new INV-L1/L2.
+Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows)
+Files: packages/layers/src/shared/{lots,town,assemble}.ts, packages/layers/src/geom2/boolean.ts (only if the freed-land code needs it), packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/scripts/cover.ts, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
+Do:
+- Reusable, unverified, never measured: `spikes/M2/step23e-wip.patch` (the previous 23e attempt: coverBlock-style freed-land pass in lots.ts, assemble.ts per face, COVER_*/GARDEN_* constants in tuning.ts, a boolean.ts change). Apply it first (`git apply`), measure with cover.ts, then keep, fix or drop parts. Also the freed-land parts of `spikes/M2/step23-wip2.patch`.
+- Apply FR-32's rule to land freed by removed lots (prune, served passes, dropped slivers): the neighbour sharing its frontage, else a `yard` lot tagged `garden=1`; a block left with no lot is removed. Large lot-less interiors (e.g. town s0's outer block town.0.b1) are covered by the same rule.
+- cover.ts table (lot cover, INV-L3 blocks, other violations, seconds) for town, walled-town, city, ward-city s0–s2 at HEAD and after.
+- If a change touches boolean.ts (shared geometry), say so in the hand-back; the orchestrator runs the wider sweeps.
+Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23d's (4100 over those 12 runs); no new INV-L1/L2 on those seeds; 3-seed sweeps of town, city, wards 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named. Commit what is sound and hand back before ~80 tool calls.
+Out of scope: residual INV-L3 blocks, registration, time budget, all-preset sweeps (Step 23e2).
+
+**Step 23e2 — INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23e1 [Amendment 12]
 Goal: Step 23's goal: INV-L3 holds on every M2 preset and on the M2-strategy layers of the M3a presets, registered, with no new INV-L1/L2 violations and city/ward-city inside §13's time budget.
 Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows), §13 (Shape, Served streets, time budget)
 Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md
 Do:
-- Apply FR-32's rule to land freed by removed lots (prune, served passes, dropped slivers): the neighbour sharing its frontage, else a `yard` lot tagged `garden=1`; a block left with no lot is removed. Reusable, unverified: the freed-land parts of `spikes/M2/step23-wip2.patch`.
+- Start from Step 23e1's table and hand-back: clear the residual INV-L3 blocks it lists.
 - Scope: INV-L3 checks blocks of the M2 strategies (organic.streets, organic.wards, village.forms); planned-layer blocks are extended by M3a Step 24. Log this in DECISIONS.md. Register INV-L3.
+- Bring city and ward-city s0 inside §13's time budget.
 - cover.ts table for town, walled-town, city, ward-city s0–s4 before/after, with seconds.
 Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (full 20-seed sweeps: orchestrator); city and ward-city s0 within §13's budget; the table in the progress entry; pinned hashes re-pinned where changed, each named.
 Out of scope: §6.6 built-cover tuning (Step 23a); gallery and baseline file (Step 23b); planned-layer lots (M3a Step 24).
 
-**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23e [Amendment 12]
+**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23e2 [Amendment 12]
 Goal: core and suburb built cover sit in §6.6's ranges; the built-cover test passes.
 Read: §6.6, §7.4, §13 (Built cover)
 Files: packages/core/src/derive/, packages/layers/src/tuning.ts, packages/layers/test/*.ts (built-cover test), DECISIONS.md
