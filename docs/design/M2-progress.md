@@ -426,3 +426,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - NOT met: §13 budget (25 s) for city/ward-city s0; unchanged by this step (same at fd7624a), comes from 23e1/23e2's cover pass.
 - DECISIONS.md: Step 23e3 entry. stubs: none.
 - open questions: 1. city/ward-city s0 at 28–32 s vs 25 s budget: recommend a perf card on coverBlock/emitCovered (profile first) or a budget amendment; blocks closing Step 23.
+
+## Step 23a — Built-up cores (§6.6) — done — 2977a11
+- done-check (Node 22 detlint/tsc, bun sweeps): detlint rc 0; tsc rc 0; built-cover.test 1/1; BURGWRIGHT_SWEEP_SEEDS=3 all 12 m3a-sweep-*-a/-b 18/18 seeds pass, town 7/7, city 3/3, wards 4/4, village 8/8, water 12/12, wealth 5/5, culture 4/4 (no hash changed: buildings are derived), core derive tests 6/6.
+- cover.ts before → after, core built cover s0–s4: town .386 .39 .382 .41 .399 → .552 .55 .532 .556 .557; walled-town .385 .383 .397 .395 .412 → .545 .548 .557 .556 .577; city .399 .399 .296 .4 .397 → .549 .555 .437 .555 .551; ward-city .444 .451 .447 .451 .444 → .593 .599 .596 .596 .593. Suburb (8 runs with one) median .32 → .355 (walled-town .162/.269 → .17/.288, city .30–.36 → .33–.41). INV-L3 0, other violations 0 on all 20.
+- Seconds, run alone, s0 (generate only; derivation is lazy): city 27 → 26, ward-city 27 → 27.
+- What: rules.ts: lot `core` input (deriveBuildings reads block → district use "core"; stub models without blocks/districts = not core); narrow lots front depth min(0.6·D, U[10,16]), rear wing REAR_WING_P core .7/else .4, depth U[8,14] or back to a Hinterhaus; Hinterhaus BACKHOUSE_P .6 on core lots deeper than 30 m, 60–100% width, U[6,10] deep, court ≥ 4 m; wide core lots full-width front range U[9,14] + same rear rule. Wings/Hinterhaus are the lot clipped between two depths (clipPart, generalised frontPart), rectangle fallback.
+- DECISIONS.md: Step 23a entry (core median per preset, suburb pooled median; clipped wings).
+- Not run: 20-seed sweeps (derive is shared by every preset incl. M3a town layers).
+- stubs: none. open questions: none.
