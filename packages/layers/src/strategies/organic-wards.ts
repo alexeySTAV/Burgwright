@@ -69,9 +69,18 @@ export function polygonEnvelope(centre: Vec, ring: readonly Vec[]): Envelope {
     const d = dirOf(theta);
     const far = add(centre, d, 1e6);
     let best = 0;
+    // segIntersect(centre, far, a, b) inlined with the same arithmetic, without its allocations (hot: Step 23f).
+    const r0 = far[0] - centre[0], r1 = far[1] - centre[1];
     for (let i = 0; i < ring.length; i++) {
-      const h = segIntersect(centre, far, ring[i]!, ring[(i + 1) % ring.length]!);
-      if (h !== null) best = Math.max(best, h.t * 1e6);
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+      const s0 = b[0] - a[0], s1 = b[1] - a[1];
+      const den = r0 * s1 - r1 * s0;
+      if (Math.abs(den) < 1e-12) continue;
+      const q0 = a[0] - centre[0], q1 = a[1] - centre[1];
+      const t = (q0 * s1 - q1 * s0) / den;
+      const u = (q0 * r1 - q1 * r0) / den;
+      if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) continue;
+      best = Math.max(best, t * 1e6);
     }
     return Math.max(best, 20);
   };
