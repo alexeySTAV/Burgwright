@@ -1893,6 +1893,7 @@ Goal: planned blocks are large near-square perimeter blocks whose lots reach the
 Read: §6.4 (Separation, block shape invariant), §6.5, §6.6, §6.10 (dimensions), §7.4, §8.2, §6.2 step 2, §13
 Files: packages/layers/src/planned/{streets,lots,size,tuning,strategy}.ts, packages/core/src/derive/ (perimeter case), packages/layers/src/invariants/ (INV-P6), packages/layers/test/*.ts, DECISIONS.md
 Do:
+- INV-L3 checks only M2-strategy blocks since M2 Step 23c (DECISIONS.md); extend its scope to the planned layer's blocks here.
 - Measure first with `scripts/cover.ts` (M2 Step 23) and a block-shape probe: haussmann-city s2 planned had 13 lot-less blocks (38.5 ha), yard 32 ha, built cover 12%.
 - New separations; lots to the medial line; centre yard; merge/drop lot-less blocks; perimeter derivation per §6.6; INV-P6.
 - §8.2 households per lot; re-measure `PLANNED_NET_SHARE` so `E`'s area hits `A_t`; lot count ±10%.
