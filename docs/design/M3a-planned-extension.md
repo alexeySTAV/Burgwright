@@ -1862,6 +1862,16 @@ Do:
 Done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-townscape.test.ts` — the open-town-1900 test passes (the ring-city test there depends on Step 21e); `hash.ts` of every villa preset at s0 before/after (each change explained).
 Out of scope: lot band tuning beyond keeping Step 21d's result.
 
+**Step 21i — planned-ring test: a town wall may stay standing.**  model: sonnet · parallel-ok: no · depends: Step 21e
+Goal: `planned-ring.test.ts` follows §6.3: a town wall that the ring covers < 80% (INV-P2's measure) stays standing with its gates; the test passes at 20 seeds.
+Read: §6.3 (Walled town, Amendment 1 sentence), §7.4 (INV-P2 row)
+Files: packages/layers/test/planned-ring.test.ts (and an exported cover helper from packages/layers/src/planned/ only if INV-P2's measure is not reachable from the test)
+Do:
+- The orchestrator's 20-seed run at f93efde fails "ring-city: ring, gate junctions, avenues" only on "s13: town wall demolished": since Step 21e, s13's town wall stays standing because the ring covers < 80% of it (the INV-C1 violation used to fail the seed first). The test asserts every town wall is demolished, which contradicts §6.3.
+- Assert instead: each `role=town` wall is either demolished by `planned`, or standing with ring cover < 80% by INV-P2's measure and its gates standing; over the seeds at least one wall is demolished (exercised-kind rule). Count standing walls in the test's log line. Don't change generator code.
+Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-ring.test.ts` passes, log shows s13's wall standing with its cover value.
+Out of scope: whether s13's ring should cover more of the wall (CP-M3a3).
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
