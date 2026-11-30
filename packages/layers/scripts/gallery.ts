@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 import { createRegistries, defaultRegistries, generate } from "@burgwright/core";
 import type { Registries } from "@burgwright/core";
 import { registerLayers, setLayersClock } from "@burgwright/layers";
+import { coverStats } from "./cover.ts";
+import type { LayerCover } from "./cover.ts";
 import { debugSvg, writeAtomic } from "./debug-svg.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,7 +42,7 @@ const M3A = ["planned-city", "ring-city", "grid-port", "open-town-1900", "haussm
 const presets = (opt("presets")?.split(",") ?? (set === "m3a" ? M3A : all)).filter((p) => reg.presets.has(p));
 mkdirSync(OUT, { recursive: true });
 
-interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; error?: string }
+interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; cover?: LayerCover[]; error?: string }
 const rows: Row[] = [];
 // --index-only rebuilds index.html from the per-map .meta.json sidecars (so presets can be rendered by parallel processes).
 const indexOnly = args.includes("--index-only");
@@ -61,7 +63,7 @@ outer: for (const preset of indexOnly ? [] : presets) {
     }
     const lots = Object.keys(r.model.lots).length;
     writeAtomic(join(OUT, file), debugSvg(r.model, { title: `${preset} / ${seed} — ${lots} lots, ${ms} ms`, px: 1400 }));
-    rows.push({ preset, seed, file, ms, lots, violations: r.violations.length });
+    rows.push({ preset, seed, file, ms, lots, violations: r.violations.length, cover: coverStats(r.model) });
     writeAtomic(join(OUT, `${preset}-${seed}.meta.json`), JSON.stringify(rows[rows.length - 1]));
     process.stderr.write(`${preset} ${seed}: ${lots} lots, ${r.violations.length} violations, ${ms} ms\n`);
   }
@@ -74,6 +76,7 @@ if (indexOnly || !noIndex) {
     if (existsSync(mf)) rows.push(JSON.parse(readFileSync(mf, "utf8")) as Row);
   }
 }
+const coverLine = (r: Row): string => (r.cover ?? []).map((c) => `<br>${esc(c.layer)}: lot ${c.lotCover} built ${c.builtCover} yard ${c.yardShare}`).join("");
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -97,7 +100,7 @@ ferries dashed blue. Dashed saturated outlines are districts, drawn over the pas
 squares, demolished town walls dashed grey.</p>
 ${presets.map((p) => `<h2>${esc(p)}</h2><div class="grid">${rows.filter((r) => r.preset === p).map((r) => r.error !== undefined
     ? `<figure><figcaption class="err">${esc(r.seed)}: ${esc(r.error)}</figcaption></figure>`
-    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations</figcaption></figure>`).join("")}</div>`).join("\n")}
+    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations${coverLine(r)}</figcaption></figure>`).join("")}</div>`).join("\n")}
 </body></html>
 `;
 if (!noIndex) writeAtomic(join(OUT, "index.html"), html);

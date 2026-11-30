@@ -12,6 +12,9 @@ const LOT_FILL: Record<string, string> = {
   residential: "#e8d9b5", commercial: "#f0c987", agricultural: "#d6e4b0", religious: "#dcc0cf", civic: "#c9c2e8",
   open: "#c8deaa", yard: "#efe8d8",
 };
+/** Gardens (lots tagged garden=1, use yard; M2 Amendment 7/12): a green distinct from `open`. */
+const GARDEN_FILL = "#86c06f";
+const isGarden = (l: { tags?: Record<string, string> }): boolean => l.tags?.["garden"] === "1";
 const DISTRICT_STROKE: Record<string, string> = {
   core: "#6d3b00", market: "#d60000", castle: "#2e1a6e", suburb: "#00796b", waterfront: "#0050c8", shanty: "#9c00b0",
   green: "#007a00", farmstead: "#6b7d00", religious: "#b0005a", extension: "#e65100", villas: "#00838f", park: "#2e7d32",
@@ -96,7 +99,7 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   for (const wb of live(m.water)) map.push(`<path d="${wb.area.map(poly).join("")}" fill="${WATER_FILL[wb.type] ?? "#a9cbe6"}" fill-rule="evenodd" stroke="#6f9cc2" stroke-width="${f1(1 * k)}"/>`);
   for (const b of live(m.blocks)) map.push(`<path d="${poly(b.area)}" fill="#ebe3cf" stroke="#cbbf9f" stroke-width="${f1(0.6 * k)}"/>`);
   for (const l of live(m.lots)) {
-    const fill = l.tags?.["informal"] === "1" ? "#d9c3e0" : LOT_FILL[l.use] ?? "#ddd";
+    const fill = isGarden(l) ? GARDEN_FILL : l.tags?.["informal"] === "1" ? "#d9c3e0" : LOT_FILL[l.use] ?? "#ddd";
     map.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#c9bb95" stroke-width="${f1(0.4 * k)}"/>`);
   }
   if (opt.buildings !== false) {
@@ -186,8 +189,9 @@ function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number):
   const sh = 0.9 * fs, sk = 2 * k;
   const lots = live(m.lots);
   const lotItems: LegendItem[] = [];
-  for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1").map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
-  if (lots.some((l) => l.tags?.["informal"] === "1")) lotItems.push({ label: "informal", swatch: swArea("#d9c3e0", "#b9a77d", sk) });
+  for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1" && !isGarden(l)).map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
+  if (lots.some(isGarden)) lotItems.push({ label: "garden", swatch: swArea(GARDEN_FILL, "#b9a77d", sk) });
+  if (lots.some((l) => l.tags?.["informal"] === "1" && !isGarden(l))) lotItems.push({ label: "informal", swatch: swArea("#d9c3e0", "#b9a77d", sk) });
   if (buildings) lotItems.push({ label: "buildings", swatch: swArea("#7b6a58", "#7b6a58", sk) });
   if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block", swatch: swArea("#ebe3cf", "#cbbf9f", sk) });
   const districtItems: LegendItem[] = uniq(live(m.districts).map((d) => d.use)).map((u) => ({

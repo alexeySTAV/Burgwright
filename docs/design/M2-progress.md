@@ -444,3 +444,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23f entry (core predicates.ts and organic-wards.ts touched outside the card's file list, perf-only).
 - notes: remaining cost is mostly the vendored clipper's per-call overhead (differenceEach in subdivide); not run: 20-seed sweeps (output is byte-identical on 78 runs).
 - stubs: none. open questions: none.
+
+## Step 23b — Gardens in the gallery; new M2 baseline — done — (see git log)
+- done-check (Node 22): detlint rc 0; gallery --presets town,city --seeds 1 --no-index: town s0 meta has cover (lot .999 built .543 yard .109), svg has garden fills; --set m3a --seeds 1 --no-index runs (6 maps).
+- What: debug-svg.ts garden fill + legend entry; gallery.ts meta `cover` (coverStats per layer) and index figcaption cover lines; M2-hash-baseline.txt re-recorded (12 presets × s0–s4, 60 lines; 55 changed vs the stale file, 0 refused). No test pins touched.
+- DECISIONS.md: Step 23b entry. stubs: none. open questions: none.
