@@ -90,7 +90,63 @@ export const INVL2: Invariant = {
   },
 };
 
+/** INV-L3 tolerance (§7.4, amendment 12): uncovered block land ≤ max(5 m², 1% of the block area). */
+export const L3_MIN_M2 = 5;
+export const L3_SHARE = 0.01;
+/** Strategies whose layers' blocks INV-L3 checks: the M2 organic and village strategies. Planned layers
+ *  (M3a) join when their lots cover their blocks (M3a amendment 3); until then their blocks are skipped. */
+export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "organic.wards", "village.forms"]);
 
+/**
+ * INV-L3 (§7.4): each non-demolished block is covered by its lots that are non-demolished or were
+ * demolished by another layer. Covered area is the sum of those lots' areas inside the block: INV-L1
+ * keeps live lots disjoint (≤ 0.5 m² pairwise), so a sum stands in for the union without a clipper call.
+ * Scoped: the scope's blocks, the blocks of the scope's lots, and blocks within the scope bbox.
+ */
+export const INVL3: Invariant = {
+  id: "INV-L3",
+  summary: "Each non-demolished block is covered by its lots (uncovered ≤ max(5 m², 1% of the block)); a block with no lot is a violation.",
+  kinds: ["lots", "blocks"],
+  check(m, scope) {
+    const blocks = liveOf(m, "blocks");
+    const subj = subjectIds(blocks, scope);
+    if (subj !== null && scope !== "all") {
+      for (const id of scope.ids) if (Object.hasOwn(m.lots, id)) subj.add(m.lots[id]!.block);
+      if (scope.bbox !== null) for (const id of Object.keys(m.lots)) {
+        const l = m.lots[id]!;
+        const bb = bboxOfPolygon(l.area as Polygon);
+        if (bb !== null && rectsIntersect(bb, scope.bbox)) subj.add(l.block);
+      }
+    }
+    const byBlock = new Map<string, ReadonlyModel["lots"][string][]>();
+    for (const id of Object.keys(m.lots).sort()) {
+      const l = m.lots[id]!;
+      if (subj !== null && !subj.has(l.block)) continue;
+      (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
+    }
+    const out: Violation[] = [];
+    const checked = new Set(m.layers.filter((L) => L3_STRATEGIES.has(L.strategy.id)).map((L) => L.id));
+    for (const b of blocks) {
+      if (subj !== null && !subj.has(b.id)) continue;
+      const layer = m.blocks[b.id]!.layer;
+      if (!checked.has(layer)) continue;
+      const mine = (byBlock.get(b.id) ?? []).filter((l) => l.demolishedBy === undefined || l.demolishedBy !== layer);
+      if (mine.length === 0) {
+        out.push({ invariant: "INV-L3", message: `block ${b.id} has no lot`, entities: [{ kind: "blocks", id: b.id }] });
+        continue;
+      }
+      const A = polygonArea(b.poly);
+      let covered = 0;
+      for (const l of mine) {
+        const p = l.area as Polygon;
+        covered += contained(p, b.poly) ? polygonArea(p) : intersectionArea(p, b.poly);
+      }
+      const gap = A - covered;
+      if (gap > Math.max(L3_MIN_M2, L3_SHARE * A)) out.push({ invariant: "INV-L3", message: `block ${b.id} is not covered by its lots (${gap.toFixed(1)} of ${A.toFixed(0)} m² uncovered)`, entities: [{ kind: "blocks", id: b.id }] });
+    }
+    return out;
+  },
+};
 
 /** INV-C1 tolerances (§7.4). */
 export const C1_GATE_ON_M = 0.5;
@@ -153,4 +209,4 @@ function crossings(a: readonly Vec[], b: readonly Vec[]): Vec[] {
   return out;
 }
 
-export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2, INVC1];
+export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2, INVL3, INVC1];

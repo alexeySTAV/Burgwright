@@ -339,6 +339,59 @@ export function differenceKeepingHoles(a: Geom, ...bs: Geom[]): Polygon[] {
   return fromPc(robust((ms) => pc.difference(ms[0]!, ...ms.slice(1)), [pa, ...pb], "difference"), true);
 }
 
+/**
+ * a minus bs (one sweep over the operands whose bbox meets a), returned as hole-free
+ * simple pieces: a raw piece with holes is cut in two along the line through its first hole's
+ * centroid and a vertex where that hole touches the outer ring (or the hole's first vertex), until no
+ * holes remain. difference() drops a piece whose hole touches its outer ring at a point; here the cut
+ * through the touching point turns it into two simple pieces, so no land is lost (M2 FR-32, INV-L3).
+ */
+export function differencePieces(a: Geom, bs: readonly Polygon[]): Polygon[] {
+  let acc = toPc(a);
+  const pbs: PcMulti[] = [];
+  for (const b of bs) {
+    const pb = toPc(b);
+    if (pb.length === 0) continue;
+    const bb = bboxPc(pb[0]![0]!);
+    if (acc.some((p) => bboxesMeet(bboxPc(p[0]!), bb))) pbs.push(pb);
+  }
+  if (acc.length > 0 && pbs.length > 0) acc = robust((ms) => pc.difference(ms[0]!, ...ms.slice(1)), [acc, ...pbs], "difference");
+  const out: Polygon[] = [];
+  const work: { p: PcMulti[number]; depth: number }[] = acc.map((p) => ({ p, depth: 0 }));
+  while (work.length > 0) {
+    const { p, depth } = work.pop()!;
+    if (p.length <= 1 || depth >= 12) { out.push(...fromPc([p])); continue; }
+    const outer = p[0]!, h = p[1]!;
+    let cx = 0, cy = 0;
+    const hn = h.length - 1 > 0 ? h.length - 1 : h.length;
+    for (let i = 0; i < hn; i++) { cx += h[i]![0]; cy += h[i]![1]; }
+    cx /= hn; cy /= hn;
+    let px = h[0]![0], py = h[0]![1];
+    for (let i = 0; i < hn; i++) {
+      const v = h[i]!;
+      let on = false;
+      for (let k = 0; k + 1 < outer.length && !on; k++) {
+        const s = outer[k]!, t = outer[k + 1]!;
+        const dx = t[0] - s[0], dy = t[1] - s[1], l2 = dx * dx + dy * dy;
+        const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((v[0] - s[0]) * dx + (v[1] - s[1]) * dy) / l2));
+        const ex = s[0] + dx * u - v[0], ey = s[1] + dy * u - v[1];
+        on = ex * ex + ey * ey < 1e-12;
+      }
+      if (on) { px = v[0]; py = v[1]; break; }
+    }
+    let dx = cx - px, dy = cy - py;
+    const l = Math.sqrt(dx * dx + dy * dy);
+    if (l < 1e-6) { dx = 1; dy = 0; } else { dx /= l; dy /= l; }
+    const R = 1e5;
+    const nx = -dy, ny = dx;
+    const half = (s: number): PcRing => [[px - dx * R, py - dy * R], [px + dx * R, py + dy * R], [px + dx * R + s * nx * R, py + dy * R + s * ny * R], [px - dx * R + s * nx * R, py - dy * R + s * ny * R]];
+    const rs = [1, -1].map((s) => { const box = half(s); return tryOp((xs) => pc.intersection(xs[0]!, xs[1]!), [[p], [[s === 1 ? box : [...box].reverse()]]]); });
+    if (rs[0] === null || rs[1] === null) { out.push(...fromPc([p])); continue; }
+    for (const r of rs) for (const q of r!) work.push({ p: q, depth: depth + 1 });
+  }
+  return sortPolys(out);
+}
+
 export function difference(a: Geom, ...bs: Geom[]): Polygon[] {
   const pa = toPc(a);
   if (pa.length === 0) return [];
