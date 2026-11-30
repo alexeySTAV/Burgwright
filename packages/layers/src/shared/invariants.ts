@@ -209,5 +209,4 @@ function crossings(a: readonly Vec[], b: readonly Vec[]): Vec[] {
   return out;
 }
 
-// INV-L3 joins LOT_INVARIANTS once coverBlock (Step 23, uncommitted WIP) keeps every block covered.
-export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2, INVC1];
+export const LOT_INVARIANTS: readonly Invariant[] = [INVL1, INVL2, INVL3, INVC1];

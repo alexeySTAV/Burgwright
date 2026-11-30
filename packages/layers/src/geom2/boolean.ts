@@ -8,7 +8,7 @@
 // polygon-clipping on the rounded coordinates (a few rounds), else dropped.
 import pc from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
 import type { MultiPolygon as PcMulti, Ring as PcRing } from "../../vendor/polygon-clipping/dist/polygon-clipping.esm.js";
-import { bboxOfPolygon, isCCW, isSimpleRing, orient, pointInPolygon, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
+import { bboxOfPolygon, isCCW, isSimplePolygon, isSimpleRing, orient, pointInPolygon, pointInRing, pointOnRingBoundary, polygonArea, polygonEdges, q, ringSignedArea, segmentsCrossProperly } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { shrink } from "./buffer.ts";
 import { isSimplePolygonFast, polyIndex } from "./polyindex.ts";
@@ -567,4 +567,167 @@ function containedIndexed(p: Polygon, c: Polygon, ix: PolyIndex): boolean {
     for (let i = 0; i < ring.length; i++) if (segmentsCrossProperly(ring[i]!, ring[(i + 1) % ring.length]!, x, y)) return true;
     return false;
   });
+}
+
+/** Half-size (m) of the square cut from a hole where it touches another ring (unionValid). */
+const TOUCH_BRIDGE_M = 0.3;
+/** Pull-in (m) of a hole that rounding tilted into an input polygon (unionValid). */
+const HOLE_IN_M = 0.15;
+
+/** Drops the tips (one vertex, or two < 0.5 m apart) of hair-thin spikes and cracks where the ring turns
+ *  back on itself (within ~8°), only where that adds land: a crack into an outer ring or a spike of a
+ *  hole into the land. A lot's own thin tail (land) is kept. */
+function unfold(r0: Vec[]): Vec[] {
+  let r = r0;
+  const anti = (ax: number, ay: number, bx: number, by: number): boolean => {
+    const la = Math.sqrt(ax * ax + ay * ay), lb = Math.sqrt(bx * bx + by * by);
+    return la > 0 && lb > 0 && (ax * bx + ay * by) / (la * lb) < -0.99;
+  };
+  for (let changed = true; changed && r.length > 4;) {
+    changed = false;
+    const n = r.length;
+    for (let i = 0; i < n && !changed; i++) {
+      const a = r[(i + n - 1) % n]!, b = r[i]!, c = r[(i + 1) % n]!, d = r[(i + 2) % n]!;
+      let drop: number[] = [];
+      if (anti(b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]) && ringSignedArea([a, b, c]) < 0) drop = [i];
+      else if (dist2(b, c) < 0.25 && anti(b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]) && ringSignedArea([a, b, c, d]) < 0) drop = [i, (i + 1) % n];
+      if (drop.length > 0 && n - drop.length >= 3) { r = cleanRing(r.filter((_, k) => !drop.includes(k))); changed = true; }
+    }
+  }
+  return r;
+}
+const dist2 = (a: Vec, b: Vec): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+
+/** Splits a quantized ring at every grid point it passes twice (after inserting vertices that lie on its
+ *  own non-adjacent edges) into its loops, each cleaned; loops keep their own orientation. */
+function ringLoops(r0: readonly Vec[], pins?: Vec[]): Vec[][] {
+  const r = cleanRing(r0);
+  if (r.length < 3) return [];
+  // A vertex lying on another edge of the ring (a T-touch) becomes a vertex of that edge too.
+  const ins: Vec[] = [];
+  const n = r.length;
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!, b = r[(i + 1) % n]!;
+    const on: { t: number; v: Vec }[] = [];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    for (let k = 0; k < n; k++) {
+      const v = r[k]!;
+      if (k === i || k === (i + 1) % n || l2 === 0) continue;
+      if (Math.abs(dx * (v[1] - a[1]) - dy * (v[0] - a[0])) > 1e-9 * Math.sqrt(l2)) continue;
+      const t = ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / l2;
+      if (t > 1e-9 && t < 1 - 1e-9) on.push({ t, v });
+    }
+    ins.push(a);
+    for (const x of on.sort((p, s) => p.t - s.t)) ins.push(x.v);
+  }
+  const loops: Vec[][] = [];
+  const split = (ring: Vec[], depth: number, pin?: Vec): void => {
+    const seen = new Map<string, number>();
+    for (let i = 0; i < ring.length; i++) {
+      const k = `${ring[i]![0]},${ring[i]![1]}`;
+      const j = seen.get(k);
+      if (j !== undefined && depth < 200) {
+        split(ring.slice(j, i), depth + 1, ring[j]);
+        split([...ring.slice(0, j), ...ring.slice(i)], depth + 1, ring[j]);
+        return;
+      }
+      seen.set(k, i);
+    }
+    const c0 = cleanRing(ring);
+    const c = c0.length >= 3 ? unfold(c0) : c0;
+    if (c.length >= 3 && Math.abs(ringSignedArea(c)) >= MIN_AREA_M2) loops.push(c);
+    else if (pin !== undefined && pins !== undefined && c0.length >= 3 && ringSignedArea(c0) > 0) pins.push(pin);
+  };
+  split(ins, 0);
+  return loops;
+}
+
+/**
+ * The union of polygons as valid core Polygons (simple rings, holes strictly inside and touching no
+ * other ring), keeping as much of the union as possible: a ring that 0.1 m rounding pinches is split
+ * into its loops (a loop turned inside out is a hole), and a hole that touches another ring at a point
+ * gives up a TOUCH_BRIDGE_M square there (that bit of the hole joins the piece). Used to make a block
+ * the exact land of its lots (M2 FR-32: land no lot can take is cut out of the block).
+ */
+export function unionValid(ps: readonly Polygon[]): Polygon[] {
+  const parts = ps.map((p) => toPc(p)).filter((m) => m.length > 0);
+  if (parts.length === 0) return [];
+  let outers: Vec[][] = [];
+  let holes: Vec[][] = [];
+  // A loop under MIN_AREA_M2 that rounding pinches off a piece (a lot corner) would be lost: the union
+  // is re-run with a small square on each such pinch, which ties the loop to its piece.
+  const pins: Vec[] = [];
+  for (let round = 0; round < 2; round++) {
+    const d = TOUCH_BRIDGE_M / 2;
+    const ms = [...parts, ...pins.map((v): PcMulti => [[[[v[0] - d, v[1] - d], [v[0] + d, v[1] - d], [v[0] + d, v[1] + d], [v[0] - d, v[1] + d]]]])];
+    const raw = robust((xs) => pc.union(xs[0]!, ...xs.slice(1)), ms);
+    outers = []; holes = [];
+    const n0 = pins.length;
+    for (const poly of raw) for (const ring of poly) for (const l of ringLoops(ring as unknown as Vec[], round === 0 ? pins : undefined)) {
+      if (!isSimpleRing(l)) continue;
+      if (ringSignedArea(l) > 0) outers.push(l); else holes.push(l);
+    }
+    if (pins.length === n0) break;
+  }
+  const out: Polygon[] = [];
+  const byOuter = outers.map((): Vec[][] => []);
+  for (const h of holes) {
+    let best = -1, bestA = Infinity;
+    outers.forEach((o, k) => {
+      const a = ringSignedArea(o);
+      if (a < bestA && h.every((v) => pointInRing(v, o) || pointOnRingBoundary(v, o))) { best = k; bestA = a; }
+    });
+    if (best >= 0) byOuter[best]!.push(h);
+  }
+  outers.forEach((o, k) => {
+    let hs = byOuter[k]!;
+    const valid = (): Polygon => (hs.length > 0 ? { outer: o, holes: hs } : { outer: o });
+    if (hs.length > 0 && !isSimplePolygon(valid())) {
+      // Bridge each touching point: cut a small square out of the hole there.
+      const next: Vec[][] = [];
+      hs.forEach((h, i) => {
+        const others = [o, ...hs.filter((_, j) => j !== i)];
+        const touch: Vec[] = [];
+        for (const v of h) if (others.some((r) => pointOnRingBoundary(v, r))) touch.push(v);
+        for (const r of others) for (const v of r) if (pointOnRingBoundary(v, h)) touch.push(v);
+        if (touch.length === 0) { next.push(h); return; }
+        const d = TOUCH_BRIDGE_M;
+        const boxes = touch.map((v): PcMulti => [[[[v[0] - d, v[1] - d], [v[0] + d, v[1] - d], [v[0] + d, v[1] + d], [v[0] - d, v[1] + d]]]]);
+        const rest = tryOp((ms) => pc.difference(ms[0]!, ...ms.slice(1)), [[[h.map((v) => [v[0], v[1]] as [number, number])]], ...boxes]);
+        for (const p of rest ?? []) for (const l of ringLoops(p[0]! as unknown as Vec[])) if (isSimpleRing(l)) next.push(isCCW(l) ? l.reverse() : l);
+      });
+      hs = next;
+      // A hole still touching something is filled (its land stays in the piece).
+      while (hs.length > 0 && !isSimplePolygon(valid())) {
+        const bad = hs.findIndex((h, i) => !isSimplePolygon({ outer: o, holes: [h] }) || hs.some((g, j) => j !== i && g.some((v) => pointOnRingBoundary(v, h) || pointInRing(v, h))));
+        hs = hs.filter((_, i) => i !== (bad >= 0 ? bad : hs.length - 1));
+      }
+    }
+    // Rounding a hole vertex that lies where two input edges cross can tilt a hole edge into an input
+    // polygon (0.4 m² over a 20 m lot side): such a hole is pulled in by HOLE_IN_M, else filled.
+    if (hs.length > 0) {
+      const bbs = ps.map((p) => bboxOfPolygon(p)!);
+      const bites = (h: Vec[]): boolean => {
+        const hp: Polygon = { outer: [...h].reverse() };
+        const hb = bboxOfPolygon(hp)!;
+        let a = 0;
+        ps.forEach((p, k) => { const b = bbs[k]!; if (b.minX <= hb.maxX && b.maxX >= hb.minX && b.minY <= hb.maxY && b.maxY >= hb.minY) a += intersectionArea(hp, p); });
+        return a > 0.05;
+      };
+      const kept: Vec[][] = [];
+      for (const h of hs) {
+        if (!bites(h)) { kept.push(h); continue; }
+        for (const sp of shrink({ outer: [...h].reverse() }, HOLE_IN_M)) {
+          const r = cleanRing(sp.outer);
+          if (r.length < 3 || Math.abs(ringSignedArea(r)) < MIN_AREA_M2 || !isSimpleRing(r)) continue;
+          const cw = isCCW(r) ? r.reverse() : r;
+          if (!bites(cw)) kept.push(cw);
+        }
+      }
+      hs = kept;
+      while (hs.length > 0 && !isSimplePolygon(valid())) hs = hs.slice(0, -1);
+    }
+    out.push(valid());
+  });
+  return sortPolys(out);
 }

@@ -7,13 +7,29 @@
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
 import { isSimplePolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
 import type { Polygon } from "@burgwright/core/geom";
-import { contained, intersectionArea, union } from "../geom2/boolean.ts";
+import { contained, differencePieces, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
+import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
 import type { StreetGraph } from "./graph.ts";
 import { coverBlock } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
 /** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
 const HOLD_M2 = 0.3;
+/** A part whose free land exceeds this share of INV-L3's tolerance becomes the land of its lots. */
+const COVER_TOL_SHARE = 0.8;
+
+/** Distance from p to ring r's boundary. */
+function distToRing(p: readonly number[], r: readonly (readonly number[])[]): number {
+  let d = Infinity;
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i]!, b = r[(i + 1) % r.length]!;
+    const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, l2 = dx * dx + dy * dy;
+    const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0]! - a[0]!) * dx + (p[1]! - a[1]!) * dy) / l2));
+    const ex = a[0]! + u * dx - p[0]!, ey = a[1]! + u * dy - p[1]!;
+    d = Math.min(d, Math.sqrt(ex * ex + ey * ey));
+  }
+  return d;
+}
 
 export interface LotAttrs {
   use: string;
@@ -51,6 +67,72 @@ export function assemble(
   const lotBlock: string[] = [];
   const lotPoly: Polygon[] = lots.map((l) => l.poly);
   const gardens: { poly: Polygon; edge: number; block: string; nb: number }[] = [];
+  /** INV-L3 on the 0.1 m grid, with a margin: the part's free land is within COVER_TOL_SHARE of the tolerance. */
+  const covered = (area: Polygon, held: readonly Polygon[]): boolean => {
+    const qa = qPolygon(area), A = polygonArea(qa);
+    let c = 0;
+    for (const p of held) { const qp = qPolygon(p); c += contained(qp, qa) ? polygonArea(qp) : intersectionArea(qp, qa); }
+    return A - c <= COVER_TOL_SHARE * Math.max(L3_MIN_M2, L3_SHARE * A);
+  };
+  /**
+   * Emits face i's lots `ls` and gardens `gs` (polygons `held0`, lots first; empty: the lots' current
+   * polygons) on blocks that are exactly their land (unionValid), one block per piece; false, with
+   * nothing emitted, if some lot or garden fits no piece.
+   */
+  const emitCovered = (i: number, ls: readonly number[], gs: readonly { poly: Polygon; edge: number; nb: number }[], held0: readonly Polygon[]): boolean => {
+    const held = (held0.length > 0 ? held0 : ls.map((k) => lotPoly[k]!)).map((p) => qPolygon(p));
+    if (held.length === 0) return false;
+    const pieces = unionValid(held);
+    if (pieces.length === 0) return false;
+    const fitsIn = (qp: Polygon, x: Polygon): boolean => contained(qp, x) || polygonArea(qp) - intersectionArea(qp, x) <= HOLD_M2;
+    const at = held.map((qp) => pieces.findIndex((x) => fitsIn(qp, x)));
+    // Rounding a vertex where lot edges cross can leave a lot a little outside its piece: the piece takes it in.
+    for (let t = 0; t < held.length; t++) {
+      if (at[t]! >= 0) continue;
+      let k = -1, best = 0;
+      pieces.forEach((x, j) => { const a = intersectionArea(held[t]!, x); if (a > best) { best = a; k = j; } });
+      if (k < 0 || polygonArea(held[t]!) - best > 2) return false;
+      const grownP = unionValid([pieces[k]!, held[t]!]);
+      if (grownP.length !== 1) return false;
+      pieces[k] = grownP[0]!;
+      for (let u = 0; u < held.length; u++) if (at[u] === k || u === t) at[u] = fitsIn(held[u]!, pieces[k]!) ? k : -2;
+      if (at.some((x) => x === -2)) return false;
+    }
+    // Free land left inside a piece (a hole too thin to keep: its land fills back in) goes to the lot
+    // or garden sharing most of its edge, if that keeps the lot one simple piece clear of the others.
+    const gs2 = gs.map((x) => ({ ...x }));
+    pieces.forEach((area, k) => {
+      const mine = held.map((_, t) => t).filter((t) => at[t] === k);
+      if (covered(area, mine.map((t) => held[t]!))) return;
+      const free = differencePieces(area, mine.map((t) => held[t]!)).filter((f) => polygonArea(f) >= 0.2).sort((x, y) => polygonArea(y) - polygonArea(x));
+      for (const f of free) {
+        const near = (t: number): number => f.outer.reduce((c, v) => c + (distToRing(v, held[t]!.outer) <= 0.15 ? 1 : 0), 0);
+        const cands = mine.map((t) => ({ t, n: near(t) })).filter((x) => x.n >= 2).sort((x, y) => y.n - x.n || x.t - y.t);
+        for (const { t } of cands) {
+          const u = unionValid([held[t]!, qPolygon(f)]);
+          if (u.length !== 1 || u[0]!.holes !== undefined || polygonArea(u[0]!) < polygonArea(held[t]!) - 0.1) continue;
+          const g2 = u[0]!;
+          if (!fitsIn(g2, area) || mine.some((o) => o !== t && intersectionArea(g2, held[o]!) > 0.4)) continue;
+          held[t] = g2;
+          if (t < ls.length) lotPoly[ls[t]!] = g2; else gs2[t - ls.length]!.poly = g2;
+          break;
+        }
+      }
+    });
+    let first = true;
+    pieces.forEach((area, k) => {
+      const mineL = ls.filter((_, t) => at[t] === k);
+      const mineG = gs2.filter((_, t) => at[ls.length + t] === k);
+      if (mineL.length === 0 && mineG.length === 0) return;
+      const id = ids.next("blocks");
+      if (first && !blockId.has(i)) blockId.set(i, id);
+      first = false;
+      outBlocks.push({ id, layer, origin: "generated", area });
+      for (const t of mineL) lotBlock[t] = id;
+      for (const x of mineG) gardens.push({ ...x, block: id });
+    });
+    return true;
+  };
   blocks.forEach((b, i) => {
     if (!used.has(i) && !keepBlocks.has(i)) return;
     const mine = byBlock.get(i) ?? [];
@@ -79,24 +161,35 @@ export function assemble(
       return true;
     });
     if (!fits) {
-      const id = ids.next("blocks");
-      blockId.set(i, id);
-      for (const k of mine) lotBlock[k] = id;
-      outBlocks.push({ id, layer, origin: "generated", area: b });
+      // The face cannot be cut down part by part: its blocks are the land of its lots (FR-32), else it stays whole.
+      if (!emitCovered(i, mine, [], [])) {
+        const id = ids.next("blocks");
+        blockId.set(i, id);
+        for (const k of mine) lotBlock[k] = id;
+        outBlocks.push({ id, layer, origin: "generated", area: b });
+      }
       return;
     }
     for (const part of cv.parts) {
+      const ls = part.lots.map((j) => mine[j]!);
+      for (const j of part.lots) lotPoly[mine[j]!] = cv.polys[j]!;
+      const gs = part.gardens.map((gi) => ({ poly: cv.gardens[gi]!.poly, edge: cv.gardens[gi]!.edge, nb: cv.gardens[gi]!.nb >= 0 ? mine[cv.gardens[gi]!.nb]! : -1 }));
+      const held = [...ls.map((k) => lotPoly[k]!), ...gs.map((x) => x.poly)];
+      // Free land the cover rules left in the part (slivers they could not cut out) is cut out now, on the
+      // 0.1 m grid the model stores: the part becomes the land of its lots and gardens (FR-32, INV-L3).
+      if (!covered(part.area, held) && emitCovered(i, ls, gs, held)) continue;
       const id = ids.next("blocks");
       if (!blockId.has(i)) blockId.set(i, id);
       outBlocks.push({ id, layer, origin: "generated", area: part.area });
-      for (const j of part.lots) { lotBlock[mine[j]!] = id; lotPoly[mine[j]!] = cv.polys[j]!; }
-      for (const gi of part.gardens) gardens.push({ poly: cv.gardens[gi]!.poly, edge: cv.gardens[gi]!.edge, block: id, nb: cv.gardens[gi]!.nb >= 0 ? mine[cv.gardens[gi]!.nb]! : -1 });
+      for (const k of ls) lotBlock[k] = id;
+      for (const x of gs) gardens.push({ ...x, block: id });
     }
-    // A lot no part holds (it lay outside every piece of the face) keeps the face as its block.
-    if (mine.some((k) => lotBlock[k] === undefined)) {
+    // A lot no part holds (it lay outside every piece of the face) gets its own land as block, else the face.
+    const lost = mine.filter((k) => lotBlock[k] === undefined);
+    if (lost.length > 0 && !emitCovered(i, lost, [], [])) {
       const id = ids.next("blocks");
       outBlocks.push({ id, layer, origin: "generated", area: b });
-      for (const k of mine) if (lotBlock[k] === undefined) lotBlock[k] = id;
+      for (const k of lost) lotBlock[k] = id;
       if (!blockId.has(i)) blockId.set(i, id);
     }
   });
