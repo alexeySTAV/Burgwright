@@ -1692,7 +1692,7 @@ Do:
 Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23d's (4100 over those 12 runs); no new INV-L1/L2 on those seeds; 3-seed sweeps of town, city, wards 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named. Commit what is sound and hand back before ~80 tool calls.
 Out of scope: residual INV-L3 blocks, registration, time budget, all-preset sweeps (Step 23e2).
 
-**Step 23e2 — INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23e1 [Amendment 12] [Amendment 15]
+**Step 23e2 — INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23e1 [Amendment 12] [Amendment 15] · partial fd7624a (INV-L3 registered, residual slivers cut out; agent ran out of turns before its sweeps; rest in Step 23e3)
 Goal: Step 23's goal: INV-L3 holds on every M2 preset and on the M2-strategy layers of the M3a presets, registered, with no new INV-L1/L2 violations and city/ward-city inside §13's time budget.
 Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows), §13 (Shape, Served streets, time budget)
 Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md
@@ -1704,7 +1704,19 @@ Do:
 Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (full 20-seed sweeps: orchestrator); city and ward-city s0 within §13's budget; the table in the progress entry; pinned hashes re-pinned where changed, each named.
 Out of scope: §6.6 built-cover tuning (Step 23a); gallery and baseline file (Step 23b); planned-layer lots (M3a Step 24).
 
-**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23e2 [Amendment 12]
+**Step 23e3 — INV-L3 on the M3a presets' town layer; Step 23e2's checks.**  model: opus · parallel-ok: no · depends: Step 23e2 (partial fd7624a) [Amendment 12] [Amendment 15]
+Goal: Step 23e2's done-check holds at HEAD: INV-L3 (registered) holds on every M2 preset and on the M2-strategy layers of the M3a presets, no new INV-L1/L2, city and ward-city s0 inside §13's time budget.
+Read: FR-32, §7.4 (INV-L1, L2, L3 rows), §13 (time budget)
+Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md, docs/design/M2-progress.md
+Do:
+- First write Step 23e2's missing progress entry from `git show fd7624a` and its DECISIONS.md entry (state: partial, sweeps not run by it).
+- Known failures at fd7624a (3-seed sweeps, INV-L3 registered): baroque-residenz s1 (town.0.b7v, 147 of 5420 m² uncovered) and s2 (town.0.bda, 458 of 4358 m²); haussmann-city s2 (town.0.b1, 3148 of 95 259 m²; town.0.b1a, 179 of 1812 m²); open-town-1900 s1 and planned-city s1 (town.0.bw, 852 of 4890 m², one of these two). All are town-layer (M2-strategy) blocks of M3a presets. Find why their land is uncovered (e.g. lots removed or clipped when the planned layer is built, after the town layer's cover pass) and cover it per FR-32 within the files above. If the fix needs planned-layer code (packages/layers/src/planned/), stop and report with the cause instead.
+- Not yet run at fd7624a: town, walled-town, village, wards, water, ward-city sweeps; ring-city both shards; city/ward-city s0 time.
+- cover.ts table for town, walled-town, city, ward-city s0–s4 at fd7624a and after, with seconds.
+Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (m3a-sweep-<preset>-a/-b both; one blocking run under `timeout` at the end; if out of turns, commit and hand back the exact command); city and ward-city s0 within §13's budget; the table in the progress entry; pinned hashes re-pinned where changed, each named.
+Out of scope: §6.6 built-cover tuning (Step 23a); gallery and baseline file (Step 23b); planned-layer lots (M3a Step 24).
+
+**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23e3 [Amendment 12]
 Goal: core and suburb built cover sit in §6.6's ranges; the built-cover test passes.
 Read: §6.6, §7.4, §13 (Built cover)
 Files: packages/core/src/derive/, packages/layers/src/tuning.ts, packages/layers/test/*.ts (built-cover test), DECISIONS.md
