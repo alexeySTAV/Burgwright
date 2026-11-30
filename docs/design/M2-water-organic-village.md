@@ -1704,7 +1704,7 @@ Do:
 Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (full 20-seed sweeps: orchestrator); city and ward-city s0 within §13's budget; the table in the progress entry; pinned hashes re-pinned where changed, each named.
 Out of scope: §6.6 built-cover tuning (Step 23a); gallery and baseline file (Step 23b); planned-layer lots (M3a Step 24).
 
-**Step 23e3 — INV-L3 on the M3a presets' town layer; Step 23e2's checks.**  model: opus · parallel-ok: no · depends: Step 23e2 (partial fd7624a) [Amendment 12] [Amendment 15]
+**Step 23e3 — INV-L3 on the M3a presets' town layer; Step 23e2's checks.**  model: opus · parallel-ok: no · depends: Step 23e2 (partial fd7624a) [Amendment 12] [Amendment 15] · done 7b492e5 except the time budget, deferred by Alexey to a perf card after Step 23a
 Goal: Step 23e2's done-check holds at HEAD: INV-L3 (registered) holds on every M2 preset and on the M2-strategy layers of the M3a presets, no new INV-L1/L2, city and ward-city s0 inside §13's time budget.
 Read: FR-32, §7.4 (INV-L1, L2, L3 rows), §13 (time budget)
 Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md, docs/design/M2-progress.md
@@ -1722,6 +1722,7 @@ Read: §6.6, §7.4, §13 (Built cover)
 Files: packages/core/src/derive/, packages/layers/src/tuning.ts, packages/layers/test/*.ts (built-cover test), DECISIONS.md
 Do:
 - §6.6 changes; tune the constants to the built-cover ranges (`scripts/cover.ts` from Step 23); built-cover test per §13.
+- Report city and ward-city s0 seconds, run alone, before and after. §13's time budget is deferred to one perf card after this step (Alexey, 2026-12-01; at Step 23e3 city s0 took 30–32 s and ward-city s0 28 s against 25 s), so a slower result is reported, not fixed here.
 Done-check: detlint rc 0; built-cover test passes; 3-seed sweeps of every M2 and M3a preset 0 violations; cover.ts table before/after in the progress entry.
 Out of scope: gallery and hash baseline (Step 23b); planned-layer lots and derivation (M3a amendment 3).
 
