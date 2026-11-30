@@ -372,3 +372,8 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - cause (no bisect; not a Step 21d effect): s1's chosen block planned.0.b3i is a long L-shaped block with a sub-150 m² lot (planned.0.lx6, becomes yard) between villa lots 62 m apart; linked() only compared block pairs, so the chain broke inside one block (11 + 28 lots).
 - fix: townscape.ts `chained()`: villa lots (>= 150 m²) of a seed block, and of the group after each added block, must be one 38 m chain. s1 now 38 villas, one component (b3o,b3r,b3s). DECISIONS entry.
 - no stubs, no open questions.
+
+## Step 21i — planned-ring test: a town wall may stay standing — done — 9f75edc
+- done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test planned-ring.test.ts → pass 2 / fail 0 (~32 min). Log: "ring-city: 37 town walls demolished, 1 standing: s13:town.0.wl1@49%".
+- test only: each role=town wall is demolished by planned, or standing with ringCoverage < 80% (imported from src/planned/invariants.ts, no new export) and its gates standing; >= 1 wall demolished required.
+- no stubs, no open questions.
