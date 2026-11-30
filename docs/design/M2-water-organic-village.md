@@ -1726,7 +1726,18 @@ Do:
 Done-check: detlint rc 0; built-cover test passes; 3-seed sweeps of every M2 and M3a preset 0 violations; cover.ts table before/after in the progress entry.
 Out of scope: gallery and hash baseline (Step 23b); planned-layer lots and derivation (M3a amendment 3).
 
-**Step 23b — Gardens in the gallery; new M2 baseline.**  model: sonnet · parallel-ok: no · depends: Step 23a [Amendment 12]
+**Step 23f — City time budget after Step 23's cover pass.**  model: opus · parallel-ok: no · depends: Step 23a [Amendment 12] · added 2026-12-01 (Alexey deferred the budget from Step 23e3 to one perf card after 23a)
+Goal: city and ward-city s0 generate inside §13's budget (< 25 s each, run alone) with byte-identical output.
+Read: §13 (Performance), FR-32, §7.4 (INV-L3 row)
+Files: packages/layers/src/shared/{lots,assemble,replot,infill}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/scripts/timings.ts, DECISIONS.md
+Do:
+- Measured: before Step 23, city s0 ~25 s and ward-city s0 ~22 s; after Steps 23e1–23a, city s0 26–32 s and ward-city s0 27–28 s. The extra time is the cover pass (lots.ts coverBlock, assemble.ts emitCovered/exact-land blocks, boolean.ts unionValid/ringRepair/differencePieces).
+- Profile first (`--cpu-prof` or a per-phase timer), city s0 and ward-city s0, and put the top costs in the progress entry. Then speed up the hot spots without changing output: cheaper prefilters (bbox, area bounds) before boolean ops, skip work on blocks already within INV-L3's tolerance, reuse unions, avoid repeated quantize/validate passes.
+- Output must stay byte-identical: `scripts/hash.ts` hashes of every M2 preset s0–s4 and every M3a preset s0–s2 at HEAD and after, all equal. A speed-up that changes a hash is dropped.
+Done-check: detlint rc 0; hash lists equal (counts in the progress entry); city and ward-city s0 seconds, run alone, before/after (3 runs each, median); culture.test 4/4 unchanged. If 25 s cannot be reached with identical output, commit what is sound and report the best median and what stands in the way; the budget itself is Alexey's decision.
+Out of scope: changing generation results; tuning constants; gallery and baseline (Step 23b).
+
+**Step 23b — Gardens in the gallery; new M2 baseline.**  model: sonnet · parallel-ok: no · depends: Step 23f [Amendment 12]
 Goal: the gallery shows gardens and the cover numbers; hashes re-pinned.
 Read: FR-82, §13 (Built cover)
 Files: packages/layers/scripts/{debug-svg,gallery}.ts, docs/design/M2-hash-baseline.txt, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
