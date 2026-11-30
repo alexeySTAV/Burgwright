@@ -412,3 +412,17 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23e1 entry. Re-pinned (culture.test, s1): all but m2-smoke (hamlet, village, river-village, town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city). M2-hash-baseline.txt not regenerated.
 - notes for 23e2: residual blocks are 12–120 m² slivers (cut-out pieces that could not be cut) and the whole-face fallback (city s2, one big face); city time is over the 25 s budget. Not run: M3a sweeps, 20-seed sweeps.
 - stubs: none. open questions: none.
+
+## Step 23e2 — INV-L3 registered; residual slivers cut out on the 0.1 m grid — partial (entry written by Step 23e3) — fd7624a
+- done-check: not met by 23e2 itself; its sweeps were not run by it (3-seed M3a sweeps run by the orchestrator showed 5 INV-L3 failures, fixed in 23e3).
+- What: INV-L3 joins LOT_INVARIANTS (scoped to L3_STRATEGIES: organic.streets, organic.wards, village.forms); assemble cuts residual slivers out by making a part the exact land of its lots and gardens (boolean.ts unionValid); thin leftover holes merge into the lot sharing most of their edge.
+- DECISIONS.md: Step 23e2 entry. Re-pinned (culture.test, s1): walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city.
+- stubs: none.
+
+## Step 23e3 — INV-L3 on the M3a presets' town layer; Step 23e2's checks — done except §13 time — 7b492e5
+- done-check (Node 22): detlint rc 0; tsc rc 0; geom2.test 23/23; BURGWRIGHT_SWEEP_SEEDS=3, INV-L3 registered: all 12 m3a-sweep-*-a/-b files 18/18 seeds 0 violations (haussmann 174–233 s, grid-port 69–135, ring-city 84–112, planned-city 73–86, baroque 37–51, open-town 18–26); town+city+wards+village+water 34/34; culture.test 4/4, no hash changed (nothing re-pinned).
+- Cause: all 5 failures were town-layer assemble failures, no planned-layer edits: unionValid dropped a whole loop that unfold made non-simple (baroque s1) or that rounding made cross itself at a thin spike (haussmann s2, 80 300 m²); a lot that rounding pinched 0.6 m² outside its piece made emitCovered fail (baroque s2, open-town s1). Fixed in boolean.ts (unfold keeps simple rings simple; ringRepair) and assemble.ts (lot keeps its largest part, CLIP_M2).
+- cover.ts fd7624a → after, s0–s4, INV-L3 / other violations / seconds: town 0/0 3 → 0/0 3–4; walled-town 0/0 4–6 → 0/0 5; city 0/0 22–30 → 0/0 29–36; ward-city 0/0 24–37 → 0/0 31–44 (after-run shared the CPU with the M3a sweep). Solo s0, both commits: city 30–32 s, ward-city 28 s.
+- NOT met: §13 budget (25 s) for city/ward-city s0; unchanged by this step (same at fd7624a), comes from 23e1/23e2's cover pass.
+- DECISIONS.md: Step 23e3 entry. stubs: none.
+- open questions: 1. city/ward-city s0 at 28–32 s vs 25 s budget: recommend a perf card on coverBlock/emitCovered (profile first) or a budget amendment; blocks closing Step 23.
