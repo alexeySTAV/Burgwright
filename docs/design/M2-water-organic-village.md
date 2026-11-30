@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in)
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in);
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -356,13 +356,16 @@ The vendored copy is replaced by an unmodified release if upstream ever ships th
   apart, routed by A* over the terrain grid (§6.3).
 - FR-31 [REQUIRED] — Crossings (Step 9): site selection and type choice per §6.4. Bridges are
   demand-driven and budgeted (§6.4) [Amendment 8]. Ford and ferry ends are `landing` nodes.
-- FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
-  frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
+- FR-32 [REQUIRED] — Blocks come from the faces of the planarized street graph, clipped by water and the
+  frame; a block is the part of its face within reach of its lots (COVER_REACH_M) plus the land they
+  enclose, and a face holding no lot is no block. [Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
   then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. Blocks stay
 covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
 re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
-is removed (and its streets per the served rule). [Amendment 12] A block too deep for
+is removed (and its streets per the served rule). [Amendment 12] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
+another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
+open margin. [Amendment 15] A block too deep for
   its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
   unchanged. [Amendments 4, 6]
@@ -1009,7 +1012,7 @@ strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` pr
 | INV-W3 | Water bodies overlap only where a `joins` tag links them. |
 | INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
 | INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
-| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] |
+| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] "Block" is the block as FR-32 defines it (its lots' reach, unplottable slivers cut out). [Amendment 15] |
 | INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
 
 All of them support scoped mode, following the M1 §7.5 contract.
@@ -1677,7 +1680,7 @@ Do:
 Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23c's table; no new INV-L1/L2; 3-seed sweeps of town, city, ward-city 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named.
 Out of scope: freed land, registration, time budget (Steps 23e1, 23e2).
 
-**Step 23e1 — Freed land goes to neighbours or gardens.**  model: opus · parallel-ok: no · depends: Step 23d [Amendment 12] · split 2026-11-30 from 23e (one agent ran out of turns; its WIP is spikes/M2/step23e-wip.patch)
+**Step 23e1 — Freed land goes to neighbours or gardens.**  model: opus · parallel-ok: no · depends: Step 23d [Amendment 12] · split 2026-11-30 from 23e (one agent ran out of turns; its WIP is spikes/M2/step23e-wip.patch) · done dde53c4; its rule folded into FR-32 by Amendment 15
 Goal: land freed by removed lots and lot-less block interiors is covered per FR-32, measured, not yet registered: INV-L3 blocks fall well below Step 23d's table, with no new INV-L1/L2.
 Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows)
 Files: packages/layers/src/shared/{lots,town,assemble}.ts, packages/layers/src/geom2/boolean.ts (only if the freed-land code needs it), packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/scripts/cover.ts, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
@@ -1689,12 +1692,12 @@ Do:
 Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23d's (4100 over those 12 runs); no new INV-L1/L2 on those seeds; 3-seed sweeps of town, city, wards 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named. Commit what is sound and hand back before ~80 tool calls.
 Out of scope: residual INV-L3 blocks, registration, time budget, all-preset sweeps (Step 23e2).
 
-**Step 23e2 — INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23e1 [Amendment 12]
+**Step 23e2 — INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23e1 [Amendment 12] [Amendment 15]
 Goal: Step 23's goal: INV-L3 holds on every M2 preset and on the M2-strategy layers of the M3a presets, registered, with no new INV-L1/L2 violations and city/ward-city inside §13's time budget.
 Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows), §13 (Shape, Served streets, time budget)
 Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md
 Do:
-- Start from Step 23e1's table and hand-back: clear the residual INV-L3 blocks it lists.
+- Start from Step 23e1's table and hand-back: clear the residual INV-L3 blocks it lists (76 over town, walled-town, city, ward-city s0–s2: 12–120 m² slivers not yet cut out, and city s2's whole-face fallback), under FR-32 as Amendment 15 states it.
 - Scope: INV-L3 checks blocks of the M2 strategies (organic.streets, organic.wards, village.forms); planned-layer blocks are extended by M3a Step 24. Log this in DECISIONS.md. Register INV-L3.
 - Bring city and ward-city s0 inside §13's time budget.
 - cover.ts table for town, walled-town, city, ward-city s0–s4 before/after, with seconds.

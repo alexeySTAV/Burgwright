@@ -352,13 +352,16 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 
 ### C4 — Lots, walls, districts (M2 FR-32, FR-33, FR-38)
 
-- FR-32 [REQUIRED] — Blocks are the faces of the planarized street graph, clipped by water and the
-  frame. Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
+- FR-32 [REQUIRED] — Blocks come from the faces of the planarized street graph, clipped by water and the
+  frame; a block is the part of its face within reach of its lots (COVER_REACH_M) plus the land they
+  enclose, and a face holding no lot is no block. [M2 Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
   then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. Blocks stay
 covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
 re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
-is removed (and its streets per the served rule). [Amendment 12] A block too deep for
+is removed (and its streets per the served rule). [Amendment 12] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
+another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
+open margin. [M2 Amendment 15] A block too deep for
   its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
   unchanged. [Amendments 4, 6]
@@ -405,7 +408,7 @@ strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` pr
 | INV-W3 | Water bodies overlap only where a `joins` tag links them. |
 | INV-L1 | Non-demolished lots do not overlap; pairwise intersection area ≤ 0.5 m². |
 | INV-L2 | Each lot lies inside its block (area outside ≤ 0.5 m²), and blocks do not overlap. |
-| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] |
+| INV-L3 | Each non-demolished block is covered by its lots: block area minus the union of its lots that are non-demolished or were demolished by another layer ≤ max(5 m², 1% of the block area); a non-demolished block with no such lot is a violation. [Amendment 12] "Block" is the block as FR-32 defines it (its lots' reach, unplottable slivers cut out). [M2 Amendment 15] |
 | INV-C1 | A gate lies within 0.5 m of its wall's path and of its street edge. Every non-demolished street edge that crosses a wall path crosses it within 2 m of a gate on that wall. |
 
 All of them support scoped mode, following the M1 §7.5 contract.
