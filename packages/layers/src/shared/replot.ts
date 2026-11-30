@@ -215,9 +215,10 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   }
   // As the model will hold them (coordinates rounded): still no overlap (INV-L1)?
   const qOut = out.map((l) => qPolygon(l.poly));
+  const qOthers = others.map((o2) => qPolygon(polyOf(o2)));
   for (let i = 0; i < out.length; i++) {
     for (let j = i + 1; j < out.length; j++) if (clashNow(qOut[i]!, qOut[j]!)) return keep();
-    for (const o2 of others) if (clashNow(qOut[i]!, qPolygon(polyOf(o2)))) return keep();
+    for (const q2 of qOthers) if (clashNow(qOut[i]!, q2)) return keep();
   }
   const area = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + polygonArea(l.poly), 0);
   if (area(out) < 0.8 * area(base)) return keep();
