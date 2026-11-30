@@ -1747,6 +1747,26 @@ Do:
 Done-check: detlint rc 0; `node scripts/gallery.ts --presets town,city --seeds 1 --no-index` renders gardens and meta cover fields; `node scripts/gallery.ts --set m3a --seeds 1 --no-index` still runs.
 Out of scope: planned-layer lots and derivation (M3a amendment 3).
 
+**Step 23g — Town-layer lot overlaps after the cover pass (20 seeds).**  model: opus · parallel-ok: no · depends: Step 23b [Amendment 12] [Amendment 15] · fix card 2026-12-01
+Goal: no INV-L1 on the town (M2-strategy) layer of any M2 or M3a preset over 20 seeds.
+Read: FR-32, §7.4 (INV-L1, L2, L3 rows)
+Files: packages/layers/src/shared/{lots,assemble,replot,infill,town}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/src/tuning.ts, DECISIONS.md
+Do:
+- The full 20-seed sweep at da85f1a (green at 3 seeds) fails INV-L1 "lot town.0.X overlaps lot town.0.Y" on: walled-town s19 (lra/lrc); baroque-residenz s6 (l2pg/l2pj, l2pi/l2pm); grid-port s7 (l24l/l24m), s10 (l1sd/l1se), s12 (l38u/l38v); haussmann-city s9 (l419/l41a), s18 (l605/l607); open-town-1900 s16 (lsk/lsl); planned-city s13 (l4p9/l4pa); ring-city s8 (lgy/lgz), s17 (l4hi/l4hj). Before Step 23 these seeds were clean (full sweeps at 238860b, f93efde), so a Step 23c–23f pass (conformLots, replot neighbour update, infill shared side, coverBlock merges, exact-land blocks) makes the overlap.
+- Reproduce with `scripts/hash.ts` on the fastest seeds first (walled-town s19, open-town-1900 s16), find which pass creates each pair (diff lots before/after each pass), fix the cause; check it covers all the listed seeds.
+Done-check: detlint rc 0; `node scripts/hash.ts` on every listed preset/seed 0 violations; 3-seed sweeps of town, city, wards, village 0 violations; culture.test re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: the planned-layer INV-L2 failures (M3a Step 21j); the other M2 failures (Step 23h).
+
+**Step 23h — Other Step 23 regressions at 20 seeds.**  model: opus · parallel-ok: no · depends: Step 23g [Amendment 12] [Amendment 15] · fix card 2026-12-01
+Goal: the remaining M2-side failures of the da85f1a 20-seed sweep pass.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L2, L3 rows), M1 INV-06 as restated in §0, the civic rules (§6.5 civic set)
+Files: packages/layers/src/shared/{lots,assemble,replot,infill,town}.ts, packages/layers/src/strategies/*.ts (only where the cause is), packages/layers/src/tuning.ts, DECISIONS.md
+Do:
+- Failures (check first whether Step 23g fixed some): city s16 INV-06 "lot town.0.l1m4 does not front its street edge town.0.se52" (also fails civic, markets, wealth tests for s16); ward-city s7 INV-L2 "block town.0.b4k overlaps block town.0.b4l"; haussmann-city s4 INV-L2 "block town.0.b1l overlaps block town.0.b1m"; INV-L3 grid-port s17 (town.0.b8j, 272 of 10 661 m²) and haussmann-city s16 (town.0.bsu, 6 of 481 m²); civic.test "ward-city s4: townhall area" (townhall lot area outside 0.7×min…1.35×max, likely a garden or merge grew it); village.test "village.forms cluster: knot compactness 0.58" (< 0.6; find the seed).
+- One cause at a time, fastest seed first; fix causes, not tests.
+Done-check: detlint rc 0; `node scripts/hash.ts` on each listed preset/seed 0 violations; civic.test and village.test pass at BURGWRIGHT_SWEEP_SEEDS=20 for the failing preset only if quick, else the named seeds; 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-layer lots outside town blocks (M3a Step 21j).
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
