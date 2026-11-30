@@ -105,25 +105,29 @@ export function isSimpleRing(r: readonly Vec[]): boolean {
     const b = r[(i + 1) % n]!;
     if (a[0] === b[0] && a[1] === b[1]) return false;
   }
-  const pairs = candidatePairs(r);
-  for (const [i, j] of pairs) {
-    const a = r[i]!;
-    const b = r[(i + 1) % n]!;
-    const c = r[j]!;
-    const d = r[(j + 1) % n]!;
-    const adjacent = j === i + 1 || (i === 0 && j === n - 1);
-    if (adjacent) {
-      // Shared vertex: (i+1 === j) shares b===c; (0, n-1) shares a===d. Fold-back = collinear overlap.
-      const [shared, p, s] = j === i + 1 ? [b, a, d] : [a, b, c];
-      if (orient(p, shared, s) === 0) {
-        // collinear: overlapping if s lies back along shared→p, or p along shared→s
-        if (onSegmentCollinear(shared, p, s) || onSegmentCollinear(shared, s, p)) return false;
-      }
-      continue;
-    }
-    if (segmentsIntersect(a, b, c, d)) return false;
+  // Short rings: every pair, without materializing the pair list (hot; same tests as below).
+  if (n <= 64) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (edgePairBad(r, n, i, j)) return false;
+    return true;
   }
+  for (const [i, j] of candidatePairs(r)) if (edgePairBad(r, n, i, j)) return false;
   return true;
+}
+
+/** Edges i < j of ring r (n vertices) fold back onto each other (adjacent) or touch (non-adjacent). */
+function edgePairBad(r: readonly Vec[], n: number, i: number, j: number): boolean {
+  const a = r[i]!;
+  const b = r[(i + 1) % n]!;
+  const c = r[j]!;
+  const d = r[(j + 1) % n]!;
+  const adjacent = j === i + 1 || (i === 0 && j === n - 1);
+  if (adjacent) {
+    // Shared vertex: (i+1 === j) shares b===c; (0, n-1) shares a===d. Fold-back = collinear overlap.
+    const shared = j === i + 1 ? b : a, p = j === i + 1 ? a : b, s = j === i + 1 ? d : c;
+    // collinear: overlapping if s lies back along shared→p, or p along shared→s
+    return orient(p, shared, s) === 0 && (onSegmentCollinear(shared, p, s) || onSegmentCollinear(shared, s, p));
+  }
+  return segmentsIntersect(a, b, c, d);
 }
 
 /** Pairs (i<j) of edge indices whose bboxes may intersect; all pairs for short rings. */
