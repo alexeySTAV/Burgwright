@@ -403,3 +403,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Re-pinned (culture.test, s1): town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city.
 - notes for 23e: ward-city barely moves (its uncovered land is not replot/infill); remaining INV-L3 is freed land, unlotted interiors (b1-type outer blocks), pruned lots. Not run: other M3a shards, 20-seed sweeps.
 - stubs: none. open questions: none.
+
+## Step 23e1 — Freed land goes to neighbours or gardens — done — dde53c4
+- done-check (Node 22): detlint rc 0; typecheck rc 0; BURGWRIGHT_SWEEP_SEEDS=3 town+culture+village+water+wards 35/35 (culture after re-pin), city 3/3, all 0 violations (INV-L3 unregistered).
+- cover.ts Step 23d → after, INV-L3 blocks s0 s1 s2: town 82 82 72 → 0 0 0; walled-town 118 95 118 → 3 2 3; city 585 652 580 → 5 18 12; ward-city 566 576 574 → 10 14 9 (total 4100 → 76); other violations 0 → 0 on all 12. Lot cover → 0.997–0.999 everywhere except city s2 0.862 (one face kept whole by the INV-L2 fallback below). Seconds (alone): town 3–4, walled-town 5–6, city 24–34, ward-city 22–25 (Step 23d: city 18–27, ward-city 19–22).
+- What: spikes/M2/step23e1-wip.patch kept (lots.ts coverBlock per face in assemble; COVER_*/GARDEN_* in tuning.ts; castle site is no block), plus: final INV-L1 guard measures on 0.1 m-quantized polygons (ward-city s2 garden 1.3 m² into a lot after quantization); a garden next to an `informal` lot is `informal` (city s1 overall compactness 0.42 → 0.73: gardens along shanty roads); assemble checks each cut-down block holds its lots on the 0.1 m grid, takes in what sticks out, else keeps the whole face as block uncovered (river-village P150 s2 INV-L2).
+- Shared geometry: boolean.ts differencePieces splits a rounding-pinched ring into its loops (orchestrator: wider sweeps). assemble/lots are shared by every organic and village preset.
+- DECISIONS.md: Step 23e1 entry. Re-pinned (culture.test, s1): all but m2-smoke (hamlet, village, river-village, town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city). M2-hash-baseline.txt not regenerated.
+- notes for 23e2: residual blocks are 12–120 m² slivers (cut-out pieces that could not be cut) and the whole-face fallback (city s2, one big face); city time is over the 25 s budget. Not run: M3a sweeps, 20-seed sweeps.
+- stubs: none. open questions: none.
