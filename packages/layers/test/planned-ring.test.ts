@@ -6,21 +6,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
+import type { Vec } from "@burgwright/core/geom";
 import { gen, SEEDS } from "./sweep.ts";
+import { ringCoverage } from "../src/planned/invariants.ts";
+import { grow } from "../src/geom2/buffer.ts";
 
 const ring = (m: Settlement) => Object.values(m.streetEdges).filter((e) => e.tags?.["role"] === "ring" && e.tags["link"] === undefined && e.demolishedBy === undefined);
 const ringEnds = (m: Settlement) => new Set(Object.values(m.streetEdges).filter((e) => e.tags?.["role"] === "ring" && e.demolishedBy === undefined).flatMap((e) => [e.from, e.to]));
 const avenues = (m: Settlement) => Object.values(m.streetEdges).filter((e) => e.class === "avenue" && e.demolishedBy === undefined);
 
 test("ring-city: ring, gate junctions, avenues", () => {
-  let gatesSeen = 0, lotsGone = 0;
+  let gatesSeen = 0, lotsGone = 0, wallsGone = 0;
+  const standing: string[] = [];
   for (const seed of SEEDS) {
     const m = gen("ring-city", seed);
     const rs = ring(m);
     assert.ok(rs.length > 0, `${seed}: a ring exists`);
     assert.ok(rs.every((e) => e.class === "boulevard" && e.widthM === 40), `${seed}: ring class and width`);
     const walls = Object.values(m.walls).filter((w) => w.tags?.["role"] === "town");
-    assert.ok(walls.length > 0 && walls.every((w) => w.demolishedBy === "planned"), `${seed}: town wall demolished`);
+    assert.ok(walls.length > 0, `${seed}: a town wall exists`);
+    const cover = ringCoverage(Object.values(m.streetEdges).filter((e) => e.tags?.["role"] === "ring" && e.demolishedBy === undefined).map((e) => e.path as Vec[]), grow(Object.values(m.water).flatMap((x) => x.area), 30));
+    for (const w of walls) {
+      if (w.demolishedBy === "planned") { wallsGone++; continue; }
+      const c = cover(w.path as Vec[], w.closed);
+      assert.ok(w.demolishedBy === undefined && c !== null && c < 0.8, `${seed}: town wall ${w.id} neither demolished nor under-covered (cover ${c})`);
+      assert.ok(Object.values(m.gates).filter((g) => g.wall === w.id).every((g) => g.demolishedBy === undefined), `${seed}: gates of standing wall ${w.id} stand`);
+      standing.push(`${seed}:${w.id}@${Math.round(100 * c)}%`);
+    }
     assert.ok(Object.values(m.walls).some((w) => w.tags?.["role"] === "citadel" && w.demolishedBy === undefined), `${seed}: citadel wall stays`);
     const ends = ringEnds(m);
     const gates = Object.values(m.gates).filter((g) => g.demolishedBy === "planned");
@@ -35,6 +47,8 @@ test("ring-city: ring, gate junctions, avenues", () => {
     lotsGone += Object.values(m.lots).filter((l) => l.demolishedBy === "planned").length;
     assert.ok(Object.values(m.landmarks).every((l) => l.demolishedBy === undefined && (l.lot === null || m.lots[l.lot]!.demolishedBy === undefined)), `${seed}: landmarks and their lots stay`);
   }
+  console.log(`ring-city: ${wallsGone} town walls demolished, ${standing.length} standing: ${standing.join(", ")}`);
+  assert.ok(wallsGone > 0, "exercised: at least one town wall demolished");
   assert.ok(gatesSeen > 0 && lotsGone > 0, "exercised gates and demolished lots");
 });
 
