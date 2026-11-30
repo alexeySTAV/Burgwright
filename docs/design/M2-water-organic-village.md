@@ -1654,19 +1654,40 @@ Do:
 Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations, INV-L3 included (full 20-seed sweeps: orchestrator); cover.ts table before/after in the progress entry.
 Out of scope: §6.6 derivation and built-cover tuning (Step 23a); gallery and hash baseline (Step 23b); planned-layer lots and derivation (M3a amendment 3).
 
-**Step 23c — Lots share their cut vertices; INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23 (partial: e93829b, a9100bf) [Amendment 12]
-Goal: Step 23's goal: INV-L3 holds on every M2 preset and on the M2-strategy layers of the M3a presets, registered, with no new INV-L1/L2 violations and city/ward-city inside §13's time budget.
-Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Shape, Served streets, time budget)
-Files: packages/layers/src/shared/{lots,town,replot,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md
+**Step 23c — Street strips share their cut vertices.**  model: opus · parallel-ok: no · depends: Step 23 (partial: e93829b, a9100bf) [Amendment 12] · split 2026-11-30 into 23c, 23d, 23e (one agent ran out of turns on the whole; output-neutral fix 47180d3 from that attempt is kept)
+Goal: the frontage strips of a block tile it along their cuts: neighbouring strips share identical cut vertices (no 0.1 m inset at a cut line). Measured, not yet INV-L3-clean.
+Read: FR-32, §6.5.1 step 8, §7.4 (INV-L1, L2, L3 rows), §13 (time budget)
+Files: packages/layers/src/shared/lots.ts, packages/layers/src/tuning.ts, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
 Do:
-- State: Step 23's second attempt committed INVL3 (written, not registered), geom2 `differencePieces`, and `scripts/cover.ts`. Its output-changing work is not committed; it is in `spikes/M2/step23-wip2.patch` (diagnostics in `spikes/M2/step23-diag/`). That patch closes cut gaps after the fact (snap lot vertices within 0.6 m, trim street faces, de-spike, give freed land to a same-street neighbour or a garden): lot cover went 0.40–0.77 → 0.96–0.99, but 18–223 blocks per seed still fail INV-L3 (mostly 0.1–0.4 m cut-gap slivers and merges that are not simple polygons), cities got 1–9 INV-L1/L2 violations from comb-shaped merged lots, and city/ward-city s0 ran 28–40 s (budget 25 s).
-- Fix the cause at cut time: strips, replot and infill produce lots that share identical cut vertices with their neighbours (no 0.1 m inset at each cut line), so a block's lots tile it. Then apply FR-32's rule only to land freed by removed lots (neighbour sharing the frontage, else `yard` + `garden=1`, empty block removed). Reuse what fits from the patch.
+- Earlier work on this, unverified, reusable where it fits: `spikes/M2/step23-wip2.patch` (after-the-fact gap closing), `spikes/M2/step23c-wip.patch` (a first go at cut-time conformity across lots, replot, infill, assemble, town), diagnostics in `spikes/M2/step23-diag/`. Take only the strip-cutting part here.
+- Make strip subdivision cut neighbours on shared, identical vertices; the block's interior remainder (`yard`/`open`) shares the strips' inner vertices.
+- `scripts/cover.ts` table (lot cover, INV-L3 blocks, other violations, seconds) for town, walled-town, city, ward-city s0–s2 at HEAD and after. INV-L3 stays unregistered; cover.ts reports it.
+Done-check: detlint rc 0; the table in the progress entry with fewer INV-L3 blocks than HEAD; no new INV-L1/L2 on those seeds; 3-seed sweeps of town and city 0 violations (INV-L3 unregistered); pinned hashes re-pinned only where output changed, each named.
+Out of scope: replot and infill (Step 23d); freed land, INV-L3 registration, time budget (Step 23e).
+
+**Step 23d — Replot and infill keep shared cut vertices.**  model: opus · parallel-ok: no · depends: Step 23c [Amendment 12]
+Goal: wealth re-plotting (§6.5.5) and infill keep a block tiled: their new lots share identical vertices with their neighbours.
+Read: FR-32, §6.5.5, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows)
+Files: packages/layers/src/shared/{replot,infill}.ts, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
+Do:
+- Reusable, unverified: the replot/infill parts of `spikes/M2/step23c-wip.patch`.
+- Re-plotting merges or splits strips on the shared cut lines that Step 23c produces, so no gap or overlap appears at the new cuts.
+- cover.ts table for town, walled-town, city, ward-city s0–s2 before/after.
+Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23c's table; no new INV-L1/L2; 3-seed sweeps of town, city, ward-city 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named.
+Out of scope: freed land, registration, time budget (Step 23e).
+
+**Step 23e — Freed land; INV-L3 registered.**  model: opus · parallel-ok: no · depends: Step 23d [Amendment 12]
+Goal: Step 23's goal: INV-L3 holds on every M2 preset and on the M2-strategy layers of the M3a presets, registered, with no new INV-L1/L2 violations and city/ward-city inside §13's time budget.
+Read: FR-32, §6.5.1 step 9, §7.4 (INV-L1, L2, L3 rows), §13 (Shape, Served streets, time budget)
+Files: packages/layers/src/shared/{lots,town,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/tuning.ts, packages/layers/test/*.ts, DECISIONS.md
+Do:
+- Apply FR-32's rule to land freed by removed lots (prune, served passes, dropped slivers): the neighbour sharing its frontage, else a `yard` lot tagged `garden=1`; a block left with no lot is removed. Reusable, unverified: the freed-land parts of `spikes/M2/step23-wip2.patch`.
 - Scope: INV-L3 checks blocks of the M2 strategies (organic.streets, organic.wards, village.forms); planned-layer blocks are extended by M3a Step 24. Log this in DECISIONS.md. Register INV-L3.
-- `cover.ts` table (lot cover, INV-L3 blocks, other violations, seconds) for town, walled-town, city, ward-city s0–s4 before (HEAD) and after.
-Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (full 20-seed sweeps: orchestrator); city and ward-city s0 within §13's budget; the table in the progress entry; culture.test and other pinned hashes re-pinned only where output changed, each named.
+- cover.ts table for town, walled-town, city, ward-city s0–s4 before/after, with seconds.
+Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations with INV-L3 registered (full 20-seed sweeps: orchestrator); city and ward-city s0 within §13's budget; the table in the progress entry; pinned hashes re-pinned where changed, each named.
 Out of scope: §6.6 built-cover tuning (Step 23a); gallery and baseline file (Step 23b); planned-layer lots (M3a Step 24).
 
-**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23c [Amendment 12]
+**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23e [Amendment 12]
 Goal: core and suburb built cover sit in §6.6's ranges; the built-cover test passes.
 Read: §6.6, §7.4, §13 (Built cover)
 Files: packages/core/src/derive/, packages/layers/src/tuning.ts, packages/layers/test/*.ts (built-cover test), DECISIONS.md
