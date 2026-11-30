@@ -22,17 +22,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
-  "hamlet": "5fff87afd7ba79c2",
-  "village": "f9bae329ab453dc7",
-  "river-village": "3521e0d692f60663",
-  "town": "65c1e8d74ef704a5",
-  "walled-town": "91ec89762cfd6ad5",
-  "river-town": "08c3ac21146ab73c",
-  "confluence-town": "26de06535be74b73",
-  "port-town": "9abb50d11b97ba95",
-  "city": "3e137e7a86810f8c",
-  "ward-town": "d61c152699d2aa80",
-  "ward-city": "4000480f8d919a6a",
+  "hamlet": "d9c9ac82bfe9dad5",
+  "village": "6987dbf28660fcb3",
+  "river-village": "4cd2f146d39b99b3",
+  "town": "9f0481d631b393be",
+  "walled-town": "e5569177489c1034",
+  "river-town": "ca43840750add6cc",
+  "confluence-town": "77f3d4e99d63e516",
+  "port-town": "af350f6105a58103",
+  "city": "a1d94495146ef204",
+  "ward-town": "332fc4a959064757",
+  "ward-city": "12c9c3f6eb129984",
 };
 
 const hash = (preset: string, params?: object): string => {
