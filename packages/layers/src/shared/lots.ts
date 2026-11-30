@@ -9,12 +9,13 @@
 // no gap at a cut; INV-L1: no overlap). What remains and touches a street becomes a `yard` lot; the
 // rest stays unassigned block land.
 import type { Rng } from "@burgwright/core";
-import { bboxOfPolygon, dist, distPolylineRing, isCCW, isSimplePolygon, pointInPolygon, pointOnRingBoundary, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
+import { areaCentroid, bboxOfPolygon, dist, distPointSegment, distPolylineRing, isCCW, isSimplePolygon, pointInPolygon, pointOnRingBoundary, polygonArea, polygonsOverlap, qPolygon, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { contained, despike, difference, intersectConvex, intersection, intersectionArea } from "../geom2/boolean.ts";
+import { contained, despike, difference, differencePieces, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
 import { inOrOn } from "../geom2/polyindex.ts";
-import { add, angleDiff, angleOf, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
+import { add, angleDiff, angleOf, convexHull, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
+import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2 } from "../tuning.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { fronts } from "./blocks.ts";
@@ -377,4 +378,374 @@ function innerReach(poly: Polygon, p: Vec, n: Vec, maxL: number): number | null 
     }
   }
   return best;
+}
+
+// ---- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) -----------------------------------------
+// Idea and first version: Step 23's WIP (spikes/M2/step23-wip2.patch), minus its gap-closing pass,
+// which Steps 23c/23d made unnecessary by cutting neighbours on shared vertices.
+
+export interface CoverLot { poly: Polygon; edge: number; chord?: LotOut["chord"] }
+
+export interface CoverOut {
+  /** One block per connected piece of the covered face, with the indices of its lots and gardens. */
+  parts: { area: Polygon; lots: number[]; gardens: number[] }[];
+  /** Final polygon of every input lot (the input polygon if nothing was added). */
+  polys: Polygon[];
+  /** New `yard` lots tagged `garden=1`, each with the input lot it shares most boundary with (nb, −1 if none). */
+  gardens: { poly: Polygon; edge: number; frontM: number; nb: number }[];
+  /** Freed land (m²) given to no lot and cut out of its block instead. */
+  residual: number;
+}
+
+const OCT: readonly Vec[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
+/** Overlap (m²) a merged lot or garden may keep with a neighbour: re-quantized clipper output; INV-L1 allows 0.5. */
+const COVER_CLASH_M2 = 0.4;
+/** A part whose free land is at most this share of INV-L3's tolerance is left as it is (no clipper work). */
+const COVER_FAST = 0.5;
+/** Freed pieces thinner than this (m, mean width 2·area / perimeter) are cut out of the block, not merged. */
+const COVER_THIN_M = 0.75;
+
+/** True if direction a→b is reversed by c→d to within ~3° and the two lines lie < 0.5 m apart (a fold). */
+function folds(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
+  const u = sub(a, b), v = sub(d, c);
+  const lu = Math.sqrt(dot(u, u)), lv = Math.sqrt(dot(v, v));
+  if (lu < 1e-9 || lv < 1e-9) return false;
+  const off = Math.abs(u[0] * (d[1] - b[1]) - u[1] * (d[0] - b[0])) / lu;
+  return dot(u, v) / (lu * lv) > 0.9986 && off < 0.5;
+}
+
+/** Drops spike tips: k ≤ 3 vertices between neighbours p, c < 0.5 m apart and nearer each other than
+ *  to the tip (a hair-thin spike), or k ≤ 2 close vertices where the ring folds back along the line it
+ *  came in on. Freed pieces and merged lots carry such spikes. */
+function despikeThin(r: readonly Vec[]): Vec[] {
+  let a = dedupe(r);
+  for (let pass = 0; pass < 50 && a.length > 3; pass++) {
+    let hit = -1, len = 0;
+    const n = a.length;
+    for (let k = 1; k <= 3 && hit < 0 && n - k >= 3; k++) for (let i = 0; i < n && hit < 0; i++) {
+      const p = a[(i + n - 1) % n]!, c = a[(i + k) % n]!, b0 = a[i]!, bk = a[(i + k - 1) % n]!;
+      const pc = dist(p, c);
+      let thin = pc < 0.5;
+      for (let t = 0; t < k && thin; t++) { const b = a[(i + t) % n]!; thin = dist(p, b) > pc && dist(b, c) > pc; }
+      if (thin || (k <= 2 && dist(b0, bk) < 0.5 && folds(p, b0, bk, c))) { hit = i; len = k; }
+    }
+    if (hit < 0) break;
+    const drop = new Set(Array.from({ length: len }, (_, t) => (hit + t) % n));
+    a = dedupe(a.filter((_, i) => !drop.has(i)));
+  }
+  return a;
+}
+
+/**
+ * Keeps one street face covered by its lots (FR-32, INV-L3). The block is the face within COVER_REACH_M
+ * of its lots plus everything they enclose (land farther out is not block); the free land left in it
+ * (pruned or dropped lots, served-pass removals, corners) goes to the lots: a piece with street frontage
+ * goes to the neighbour on the same street if it is narrow (≤ COVER_MERGE_FRONT_M), else becomes a
+ * garden lot (`yard`, `garden=1`); a piece without frontage goes to the lots around it (shared along
+ * their frontage bands when large). Land no lot can take (a merge that would overlap a neighbour, a
+ * union that is not simple) is cut out of the block. Deterministic, input order.
+ */
+export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLot[]): CoverOut {
+  const polys = lots.map((l) => l.poly);
+  const gardens: CoverOut["gardens"] = [];
+  let residual = 0;
+  if (lots.length === 0) return { parts: [], polys, gardens, residual };
+  const dils = lots.map((l) => ({ outer: convexHull(l.poly.outer.flatMap((v) => OCT.map((d): Vec => [v[0] + d[0] * COVER_REACH_M, v[1] + d[1] * COVER_REACH_M]))) }));
+  const reach = union(...dils).map((p): Polygon => ({ outer: p.outer }));
+  const comps = intersection(face, reach);
+  const compOf = lots.map((l) => {
+    const c = areaCentroid(l.poly);
+    let k = comps.findIndex((p) => pointInPolygon(c, p));
+    if (k < 0) k = comps.findIndex((p) => polygonsOverlap(p, l.poly));
+    return k;
+  });
+  /** Inside c up to rounding (≤ 2 m² outside); the block then grows to hold what sticks out (INV-L2). */
+  const fitsIn = (p: Polygon, c: Polygon): boolean => contained(p, c) || polygonArea(p) - intersectionArea(p, c) <= 2;
+  const parts: CoverOut["parts"] = comps.map((area) => ({ area, lots: [] as number[], gardens: [] as number[] }));
+  compOf.forEach((k, i) => { if (k >= 0) parts[k]!.lots.push(i); });
+  const tol = (a: number): number => Math.max(5, 0.01 * a);
+  const busy = parts.map((p) => p.lots.length > 0 && polygonArea(p.area) - p.lots.reduce((s, j) => s + polygonArea(polys[j]!), 0) > COVER_FAST * tol(polygonArea(p.area)));
+  const boxes = polys.map((p) => bboxOfPolygon(p)!);
+  /** Pieces given to each lot, each with the other lots that could take it if the merge fails. */
+  const gift = new Map<number, { p: Polygon; alts: number[] }[]>();
+  const altsOf = (sh: ReadonlyMap<number, number> | undefined, j: number): number[] => (sh === undefined ? [] : [...sh].filter(([k, l]) => k !== j && l > 1).sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(([k]) => k));
+  const give = (j: number, p: Polygon, sh?: ReadonlyMap<number, number>): void => void (gift.get(j) ?? gift.set(j, []).get(j)!).push({ p, alts: altsOf(sh, j) });
+  /** Shared boundary length with each lot of the part, and street contact per edge. */
+  const contacts = (p: Polygon, mine: readonly number[]): { shared: Map<number, number>; front: Map<number, number> } => {
+    const shared = new Map<number, number>();
+    const front = new Map<number, number>();
+    const pb = bboxOfPolygon(p)!;
+    const cand = mine.filter((j) => nearBox(boxes[j]!, pb, 0.3));
+    const r = p.outer;
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]!, b = r[(i + 1) % r.length]!;
+      const len = dist(a, b);
+      if (len < 1e-9) continue;
+      const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (const j of cand) {
+        const lr = polys[j]!.outer;
+        let d = Infinity;
+        for (let k = 0; k < lr.length && d > 0.12; k++) d = Math.min(d, distPointSegment(m, lr[k]!, lr[(k + 1) % lr.length]!));
+        if (d <= 0.12) shared.set(j, (shared.get(j) ?? 0) + len);
+      }
+      const ne = g.nearestEdge(m, 12, fronts);
+      if (ne !== null && ne.d <= ne.e.width / 2 + FRONT_TOL + 0.3) front.set(ne.e.id, (front.get(ne.e.id) ?? 0) + len);
+    }
+    return { shared, front };
+  };
+  const best = (m: Map<number, number>, ok: (j: number) => boolean = () => true): number | null => {
+    let bj: number | null = null, bl = 1;
+    for (const [j, l] of [...m].sort((x, y) => x[0] - y[0])) if (ok(j) && l > bl + 1e-9) { bj = j; bl = l; }
+    return bj;
+  };
+  /** Free land nobody took, per part: cut out of the block at the end. */
+  const left = parts.map((): Polygon[] => []);
+  parts.forEach((part, pi) => {
+    if (!busy[pi]) return;
+    const mine = part.lots;
+    for (const raw of differencePieces(part.area, mine.map((j) => polys[j]!))) {
+      const ring = despikeThin(raw.outer);
+      const clean = withRing(raw, ring);
+      const piece = ring.length >= 3 && ring.length < raw.outer.length && isSimplePolygon(clean) && polygonArea(clean) >= polygonArea(raw) - 1 ? clean : raw;
+      if (piece !== raw) left[pi]!.push(raw);
+      const A = polygonArea(piece);
+      if (A < 0.5) continue;
+      // A hair-thin piece (mean width under COVER_THIN_M) is the setback between lot fronts and the
+      // carriageway, or a cut sliver: no lot takes it (it would grow a long tail); it is cut out of the block.
+      let per = 0;
+      for (let i = 0; i < piece.outer.length; i++) per += dist(piece.outer[i]!, piece.outer[(i + 1) % piece.outer.length]!);
+      if ((2 * A) / per < COVER_THIN_M) { left[pi]!.push(piece); continue; }
+      const { shared, front } = contacts(piece, mine);
+      const fe = best(front);
+      const fl = fe === null ? 0 : front.get(fe)!;
+      if (fe !== null && fl >= GARDEN_MIN_FRONT_M) {
+        const same = best(shared, (j) => lots[j]!.edge === fe);
+        if (same !== null && fl <= COVER_MERGE_FRONT_M) { give(same, piece, shared); continue; }
+        const e = g.edges[fe]!;
+        const gp = A >= GARDEN_MIN_M2 && touches(e, piece) ? (contained(piece, part.area) ? piece : snapInside(piece, part.area) ?? piece) : undefined;
+        if (gp !== undefined && isSimplePolygon(gp) && fitsIn(gp, part.area)) {
+          part.gardens.push(gardens.length);
+          gardens.push({ poly: gp, edge: fe, frontM: Math.round(fl * 10) / 10, nb: best(shared) ?? same ?? -1 });
+          continue;
+        }
+        if (same !== null) { give(same, piece, shared); continue; }
+      }
+      const nb = best(shared);
+      if (nb === null) { left[pi]!.push(piece); continue; }
+      const nbs = [...shared].filter(([, l]) => l > 1).map(([j]) => j).sort((x, y) => shared.get(y)! - shared.get(x)! || x - y);
+      if (nbs.length === 1 || A <= COVER_SPLIT_M2) { give(nb, piece, shared); continue; }
+      // Share a large inner piece along the neighbours' frontage bands, each reaching at most half-way
+      // across; if some of it then touches no lot, the longest neighbour takes it whole instead.
+      const bg: { j: number; q: Polygon; sh?: ReadonlyMap<number, number> }[] = [];
+      let rest: Polygon[] = [piece];
+      for (const j of nbs) {
+        const ch = lots[j]!.chord;
+        if (ch === undefined || rest.length === 0) continue;
+        const n = perp(ch.u);
+        const tOf = (v: Vec): number => dot(sub(v, ch.o), n);
+        let tl = -Infinity, t0 = Infinity;
+        for (const v of polys[j]!.outer) { tl = Math.max(tl, tOf(v)); t0 = Math.min(t0, tOf(v)); }
+        let tf = tl;
+        for (const p of rest) for (const v of p.outer) tf = Math.max(tf, tOf(v));
+        const lim = tl + Math.max(COVER_REACH_M, (tf - tl) / 2);
+        const band: Vec[] = [add(add(ch.o, ch.u, ch.x0), n, t0 - 1), add(add(ch.o, ch.u, ch.x1), n, t0 - 1), add(add(ch.o, ch.u, ch.x1), n, lim), add(add(ch.o, ch.u, ch.x0), n, lim)];
+        const inBand = rest.flatMap((p) => intersectConvex(p, band));
+        if (inBand.length === 0) continue;
+        const keepOut: Polygon[] = [];
+        for (const q of inBand) {
+          if ((contacts(q, [j]).shared.get(j) ?? 0) > 1) bg.push({ j, q, sh: shared });
+          else keepOut.push(q);
+        }
+        rest = [...differencePieces(rest, [{ outer: band }]), ...keepOut];
+      }
+      let whole = false;
+      for (const q of rest) {
+        const sh = contacts(q, mine).shared;
+        const k = best(sh);
+        if (k === null) { whole = polygonArea(q) >= 0.5 || whole; continue; }
+        bg.push({ j: k, q, sh });
+      }
+      if (whole) give(nb, piece, shared);
+      else for (const x of bg) give(x.j, x.q, x.sh);
+    }
+  });
+  // Merge, then trim (or undo) any merge that would make neighbours overlap (INV-L1); a piece a lot
+  // cannot take goes to the next lot around it, else stays free.
+  const partOf = new Map<number, number>();
+  parts.forEach((part, pi) => { for (const j of part.lots) partOf.set(j, pi); });
+  const clashing = (p: Polygon, ks: readonly number[], self: number): number[] => {
+    const pb = bboxOfPolygon(p)!;
+    return ks.filter((k) => k !== self && nearBox(bboxOfPolygon(polys[k]!)!, pb, 0) && polygonsOverlap(p, polys[k]!) && intersectionArea(p, polys[k]!) > COVER_CLASH_M2);
+  };
+  /** p minus the polygons it overlaps: its largest piece, if simple and losing at most `loss` m². */
+  const trim = (p: Polygon, by: readonly Polygon[], loss: number): Polygon | undefined => {
+    const r = differencePieces(p, by).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
+    return r !== undefined && isSimplePolygon(r) && polygonArea(r) >= polygonArea(p) - loss ? r : undefined;
+  };
+  /** Lot j with p added, if that is one simple polygon in the block that overlaps no neighbour. */
+  const grown = (j: number, ps: readonly Polygon[]): Polygon | undefined => {
+    const pa = parts[partOf.get(j)!]!;
+    const u = union(polys[j]!, ...ps);
+    if (u.length !== 1 || !isSimplePolygon(u[0]!)) return undefined;
+    let acc = u[0]!;
+    const r = despikeThin(acc.outer);
+    const c = withRing(acc, r);
+    if (r.length >= 3 && r.length < acc.outer.length && isSimplePolygon(c) && polygonArea(c) >= polygonArea(acc) - 1) acc = c;
+    if (!contained(acc, pa.area)) acc = snapInside(acc, pa.area) ?? acc;
+    const cl = clashing(acc, pa.lots, j);
+    if (cl.length > 0) {
+      const t = trim(acc, cl.map((k) => polys[k]!), polygonArea(acc) - polygonArea(polys[j]!));
+      if (t === undefined || polygonArea(t) < polygonArea(polys[j]!) - 0.5 || clashing(t, pa.lots, j).length > 0) return undefined;
+      acc = t;
+    }
+    // It keeps its frontage (INV-06) and does not shrink.
+    return polygonArea(acc) >= polygonArea(polys[j]!) - 0.5 && touches(g.edges[lots[j]!.edge]!, acc) && fitsIn(acc, pa.area) ? acc : undefined;
+  };
+  const retry: { p: Polygon; alts: number[]; pi: number }[] = [];
+  for (const [j, gs] of [...gift].sort((x, y) => x[0] - y[0])) {
+    const all = grown(j, gs.map((x) => x.p));
+    if (all !== undefined) { polys[j] = all; continue; }
+    for (const x of gs) {
+      const one = grown(j, [x.p]);
+      if (one !== undefined) polys[j] = one;
+      else retry.push({ ...x, pi: partOf.get(j)! });
+    }
+  }
+  for (const x of retry) {
+    let done = false;
+    for (const k of x.alts) {
+      const one = grown(k, [x.p]);
+      if (one !== undefined) { polys[k] = one; done = true; break; }
+    }
+    if (!done) left[x.pi]!.push(x.p);
+  }
+  parts.forEach((part, pi) => {
+    if (!busy[pi]) return;
+    part.gardens = part.gardens.filter((gi) => {
+      const gd = gardens[gi]!;
+      const cl = clashing(gd.poly, part.lots, -1);
+      if (cl.length === 0) return true;
+      const t = trim(gd.poly, cl.map((k) => polys[k]!), 0.25 * polygonArea(gd.poly));
+      if (t !== undefined && polygonArea(t) >= GARDEN_MIN_M2 && touches(g.edges[gd.edge]!, t) && clashing(t, part.lots, -1).length === 0) {
+        gd.poly = t;
+        return true;
+      }
+      left[pi]!.push(gd.poly);
+      return false;
+    });
+  });
+  /** The block grown to hold the bits of its lots that rounding left outside it (INV-L2); undefined if that is not one simple piece. */
+  const absorb = (area: Polygon, held: readonly Polygon[], near: readonly Rect[] = []): Polygon | undefined => {
+    // Next to a cut, contained() tolerance hides a re-quantized cut running ~0.1 m into a lot: measure there.
+    const outside = (p: Polygon): boolean => {
+      if (!contained(p, area)) return true;
+      const pb = bboxOfPolygon(p)!;
+      return near.some((r) => nearBox(r, pb, 0.2)) && polygonArea(p) - intersectionArea(p, area) > 0.1;
+    };
+    const out = held.filter(outside);
+    if (out.length === 0) return area;
+    const u = union(area, ...out);
+    return u.length === 1 && isSimplePolygon(u[0]!) ? u[0]! : undefined;
+  };
+  const outParts: CoverOut["parts"] = [];
+  parts.forEach((part, pi) => {
+    // Rounding leaves some merged lots and gardens a little outside the block: the block takes those bits in.
+    const held = [...part.lots.map((j) => polys[j]!), ...part.gardens.map((gi) => gardens[gi]!.poly)];
+    part.area = absorb(part.area, held) ?? part.area;
+    if (part.lots.length === 0 && part.gardens.length === 0) return;
+    outParts.push(part);
+    // Land no lot took is not block (FR-32: blocks stay covered): cut it out while what remains is
+    // simple, hole-free pieces that hold every lot (a block split this way becomes several blocks).
+    if (!busy[pi] || left[pi]!.length === 0) return;
+    const A = polygonArea(part.area);
+    const gap = A - held.reduce((s, p) => s + polygonArea(p), 0);
+    if (gap <= COVER_FAST * tol(A)) return;
+    const big = difference(part.area, ...held).filter((p) => polygonArea(p) >= 0.5);
+    if (big.length === 0) return;
+    // Free land enclosed by lots stays in (a block has no holes).
+    const d = difference(part.area, ...big).map((q): Polygon => ({ outer: q.outer }));
+    if (d.length === 0 || d.some((q) => !isSimplePolygon(q))) return;
+    const where = (p: Polygon): number => {
+      const c = areaCentroid(p);
+      const k = d.findIndex((q) => pointInPolygon(c, q));
+      return k >= 0 && fitsIn(p, d[k]!) ? k : d.findIndex((q) => fitsIn(p, q));
+    };
+    const lk = part.lots.map((j) => where(polys[j]!));
+    const gk = part.gardens.map((gi) => where(gardens[gi]!.poly));
+    if (lk.some((k) => k < 0) || gk.some((k) => k < 0)) return;
+    const pieces: CoverOut["parts"] = [];
+    for (let k = 0; k < d.length; k++) {
+      const ls = part.lots.filter((_, t) => lk[t] === k), gs = part.gardens.filter((_, t) => gk[t] === k);
+      if (ls.length === 0 && gs.length === 0) continue;
+      const q = absorb(d[k]!, [...ls.map((j) => polys[j]!), ...gs.map((gi) => gardens[gi]!.poly)], big.map((p) => bboxOfPolygon(p)!));
+      if (q === undefined) return;
+      pieces.push({ area: q, lots: ls, gardens: gs });
+    }
+    outParts.pop();
+    residual += A - pieces.reduce((s, q) => s + polygonArea(q.area), 0);
+    outParts.push(...pieces);
+  });
+  // Last resort: free land the clipper could not cut out (its difference result is not simple, so it is
+  // dropped) leaves the block uncovered; the block is then the union of its lots (one block per piece).
+  for (const pt of [...outParts]) {
+    const held = [...pt.lots.map((j) => polys[j]!), ...pt.gardens.map((gi) => gardens[gi]!.poly)];
+    const A = polygonArea(pt.area);
+    if (A - held.reduce((s, p) => s + polygonArea(p), 0) <= 0.8 * tol(A)) continue;
+    const u = union(...held).map((x): Polygon => ({ outer: x.outer }));
+    if (u.length === 0 || u.some((x) => !isSimplePolygon(x))) continue;
+    const at = (p: Polygon): number => { const c = areaCentroid(p); const k = u.findIndex((x) => pointInPolygon(c, x)); return k >= 0 ? k : u.findIndex((x) => polygonsOverlap(x, p)); };
+    const lk = pt.lots.map((j) => at(polys[j]!)), gk = pt.gardens.map((gi) => at(gardens[gi]!.poly));
+    if (lk.some((k) => k < 0) || gk.some((k) => k < 0)) continue;
+    const inside = (p: Polygon, k: number): boolean => contained(p, u[k]!) || polygonArea(p) - intersectionArea(p, u[k]!) <= 0.3;
+    if (!pt.lots.every((j, t) => inside(polys[j]!, lk[t]!)) || !pt.gardens.every((gi, t) => inside(gardens[gi]!.poly, gk[t]!))) continue;
+    residual += A - u.reduce((s, x) => s + polygonArea(x), 0);
+    outParts.splice(outParts.indexOf(pt), 1, ...u.map((x, k) => ({ area: x, lots: pt.lots.filter((_, t) => lk[t] === k), gardens: pt.gardens.filter((_, t) => gk[t] === k) })).filter((x) => x.lots.length > 0 || x.gardens.length > 0));
+  }
+  // Last INV-L2 guard: a lot still sticking out of its block (a union above that was not simple) is
+  // trimmed to the block if that keeps it one piece on its street and costs at most 1 m².
+  for (const pt of outParts) {
+    const held: { p: Polygon; e: GEdge; set: (q: Polygon) => void }[] = [
+      ...pt.lots.map((j) => ({ p: polys[j]!, e: g.edges[lots[j]!.edge]!, set: (q: Polygon): void => void (polys[j] = q) })),
+      ...pt.gardens.map((gi) => ({ p: gardens[gi]!.poly, e: g.edges[gardens[gi]!.edge]!, set: (q: Polygon): void => void (gardens[gi]!.poly = q) })),
+    ];
+    const sticks = (p: Polygon): boolean => !contained(p, pt.area) && polygonArea(p) - intersectionArea(p, pt.area) > 0.3;
+    const outs = held.filter((h) => sticks(h.p));
+    if (outs.length === 0) continue;
+    const u = union(pt.area, ...outs.map((h) => h.p));
+    if (u.length === 1 && isSimplePolygon(u[0]!)) pt.area = u[0]!;
+    for (const h of outs) {
+      if (!sticks(h.p)) continue;
+      const t = intersection(h.p, pt.area).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
+      if (t !== undefined && isSimplePolygon(t) && polygonArea(t) >= polygonArea(h.p) - 1 && touches(h.e, t)) h.set(t);
+    }
+  }
+  // Final INV-L1 guard: the passes above re-quantize and despike merged lots and gardens after their
+  // clash check, which can tilt a long shared edge into a neighbour (ward-city s2: a garden 0.08 m into
+  // a lot over 31 m). A garden that still overlaps a lot is trimmed, else dropped; a merged lot that does
+  // is put back to its input polygon (its land is then left uncovered rather than overlapped).
+  // Clashes are measured on the 0.1 m grid the model stores (gardens and merged lots are on it already,
+  // cut lots are not): quantizing a lot's long back edge can push it ~1 m² into a garden (ward-city s2).
+  const qp = polys.map((p) => qPolygon(p));
+  const qboxes = qp.map((p) => bboxOfPolygon(p)!);
+  const clashAll = (p0: Polygon, self: number): number[] => {
+    const p = qPolygon(p0), pb = bboxOfPolygon(p)!;
+    return qp.map((_, k) => k).filter((k) => k !== self && nearBox(qboxes[k]!, pb, 0) && polygonsOverlap(p, qp[k]!) && intersectionArea(p, qp[k]!) > COVER_CLASH_M2);
+  };
+  for (let j = 0; j < polys.length; j++) {
+    if (polys[j] === lots[j]!.poly || clashAll(polys[j]!, j).length === 0) continue;
+    polys[j] = lots[j]!.poly;
+    qp[j] = qPolygon(polys[j]!);
+    qboxes[j] = bboxOfPolygon(qp[j]!)!;
+  }
+  for (const pt of outParts) {
+    pt.gardens = pt.gardens.filter((gi) => {
+      const gd = gardens[gi]!;
+      const cl = clashAll(gd.poly, -1);
+      if (cl.length === 0) return true;
+      const t = trim(qPolygon(gd.poly), cl.map((k) => qp[k]!), 0.25 * polygonArea(gd.poly));
+      if (t !== undefined && polygonArea(t) >= GARDEN_MIN_M2 && touches(g.edges[gd.edge]!, t) && clashAll(t, -1).length === 0) { gd.poly = t; return true; }
+      return false;
+    });
+  }
+  return { parts: outParts.filter((pt) => pt.lots.length > 0 || pt.gardens.length > 0), polys, gardens, residual };
 }

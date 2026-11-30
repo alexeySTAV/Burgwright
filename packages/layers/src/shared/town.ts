@@ -460,7 +460,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const shantySet = new Set(shanty);
   const wealthTag = (w: number): string => w.toFixed(2);
   const storeyRng = rng("storeys");
-  const keep = new Set(special.map((s) => s.block));
+  // The castle site holds no lot, so it is no block (FR-32, INV-L3); its district comes from the citadel polygon.
+  const keep = new Set(special.filter((s) => s.edge !== null).map((s) => s.block));
   const a = assemble(ctx.ids, ctx.layer.id, g, allBlocks, lotsOut, (l, i) => {
     const sp = specialLot.get(i);
     if (sp === "plaza") return { use: "open", density: 0, name: plan.culture.names.market };

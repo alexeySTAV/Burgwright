@@ -21,19 +21,20 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
+// all but m2-smoke re-pinned in Step 23e1 (freed block land goes to neighbours or gardens; blocks cut to their lots; Amendment 12).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
-  "hamlet": "d9c9ac82bfe9dad5",
-  "village": "6987dbf28660fcb3",
-  "river-village": "4cd2f146d39b99b3",
-  "town": "14428cde5ab4e00d",
-  "walled-town": "3c0d20f1062e659d",
-  "river-town": "26c847d1feeb6da5",
-  "confluence-town": "c08c1d4b76074ae1",
-  "port-town": "1fb1a3e08afcca63",
-  "city": "99499451a3b5e550",
-  "ward-town": "f4cc88cdc620b20c",
-  "ward-city": "ad69a355c4ffd005",
+  "hamlet": "2fa783b360b8e022",
+  "village": "550a3fbdc84f0523",
+  "river-village": "0079766d30a3f8ab",
+  "town": "7ea8f4a948fbe703",
+  "walled-town": "0a3f1d617c20f5db",
+  "river-town": "37ea689203e74786",
+  "confluence-town": "03d1d2e53e45ff19",
+  "port-town": "c28c34c75c6319ca",
+  "city": "e5c4a53731eb2894",
+  "ward-town": "d1de68215e7b4bd0",
+  "ward-city": "078f16ba72c09d61",
 };
 
 const hash = (preset: string, params?: object): string => {

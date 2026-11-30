@@ -2,14 +2,18 @@
 // Provenance: original
 //
 // Turns the working graph, blocks and lots into core entities with ids from the allocator, in a fixed
-// order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots.
+// order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots, then
+// the garden lots that cover freed block land (FR-32, amendment 12).
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
-import { polygonArea } from "@burgwright/core/geom";
-import type { Polygon, Vec } from "@burgwright/core/geom";
-import { contained, intersection } from "../geom2/boolean.ts";
-import { convexHull } from "../geom2/util.ts";
+import { isSimplePolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
+import type { Polygon } from "@burgwright/core/geom";
+import { contained, intersectionArea, union } from "../geom2/boolean.ts";
 import type { StreetGraph } from "./graph.ts";
+import { coverBlock } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
+
+/** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
+const HOLD_M2 = 0.3;
 
 export interface LotAttrs {
   use: string;
@@ -39,38 +43,84 @@ export function assemble(
   const used = new Set(lots.map((l) => l.block));
   const blockId = new Map<number, string>();
   const outBlocks: Block[] = [];
-  // A block is trimmed to its lots (their convex hull grown 6 m) so that blocks hug the built-up area
-  // rather than running along roads to the frame; a trim that would split it is skipped.
-  const lotPts = new Map<number, Vec[]>();
-  for (const l of lots) (lotPts.get(l.block) ?? lotPts.set(l.block, []).get(l.block)!).push(...l.poly.outer);
+  // Blocks stay covered (FR-32, INV-L3): each street face keeps the land near and between its lots, and
+  // the land its lots leave free goes to them or becomes gardens (coverBlock); a face with no lot is no
+  // block. Kept blocks (plaza, church) are emitted as they are.
+  const byBlock = new Map<number, number[]>();
+  lots.forEach((l, i) => void (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(i));
+  const lotBlock: string[] = [];
+  const lotPoly: Polygon[] = lots.map((l) => l.poly);
+  const gardens: { poly: Polygon; edge: number; block: string; nb: number }[] = [];
   blocks.forEach((b, i) => {
     if (!used.has(i) && !keepBlocks.has(i)) return;
-    const id = ids.next("blocks");
-    blockId.set(i, id);
-    let area = b;
-    const pts = lotPts.get(i);
-    if (pts !== undefined && !keepBlocks.has(i)) {
-      const all: Vec[] = [];
-      for (const p of pts) for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6], [4.3, 4.3], [-4.3, 4.3], [4.3, -4.3], [-4.3, -4.3]] as const) all.push([p[0] + dx, p[1] + dy]);
-      const t = intersection(b, { outer: convexHull(all) });
-      // Keep the trim only if every lot still lies inside it (rounding can shave a long edge).
-      if (t.length === 1 && polygonArea(t[0]!) < polygonArea(b) - 1 && lots.every((l) => l.block !== i || contained(l.poly, t[0]!))) area = t[0]!;
+    const mine = byBlock.get(i) ?? [];
+    if (keepBlocks.has(i)) {
+      const id = ids.next("blocks");
+      blockId.set(i, id);
+      for (const k of mine) lotBlock[k] = id;
+      outBlocks.push({ id, layer, origin: "generated", area: b });
+      return;
     }
-    outBlocks.push({ id, layer, origin: "generated", area });
+    const cv = coverBlock(g, b, mine.map((k) => lots[k]!));
+    // INV-L2 on the 0.1 m grid the model stores: if a cut-down block no longer holds one of its lots or
+    // gardens (a slit cut along a lot's side, river-village P150 s2), the face stays whole, uncovered.
+    const holds = (area: Polygon, p: Polygon): boolean => {
+      const qa = qPolygon(area), qp = qPolygon(p);
+      return contained(qp, qa) || polygonArea(qp) - intersectionArea(qp, qa) <= HOLD_M2;
+    };
+    // A part that rounding leaves a lot sticking out of first takes in the bits that stick out.
+    const fits = cv.parts.every((pt) => {
+      const held = [...pt.lots.map((j) => cv.polys[j]!), ...pt.gardens.map((gi) => cv.gardens[gi]!.poly)];
+      const out = held.filter((p) => !holds(pt.area, p));
+      if (out.length === 0) return true;
+      const u = union(qPolygon(pt.area), ...out.map((p) => qPolygon(p)));
+      if (u.length !== 1 || !isSimplePolygon(u[0]!) || !held.every((p) => holds(u[0]!, p))) return false;
+      pt.area = u[0]!;
+      return true;
+    });
+    if (!fits) {
+      const id = ids.next("blocks");
+      blockId.set(i, id);
+      for (const k of mine) lotBlock[k] = id;
+      outBlocks.push({ id, layer, origin: "generated", area: b });
+      return;
+    }
+    for (const part of cv.parts) {
+      const id = ids.next("blocks");
+      if (!blockId.has(i)) blockId.set(i, id);
+      outBlocks.push({ id, layer, origin: "generated", area: part.area });
+      for (const j of part.lots) { lotBlock[mine[j]!] = id; lotPoly[mine[j]!] = cv.polys[j]!; }
+      for (const gi of part.gardens) gardens.push({ poly: cv.gardens[gi]!.poly, edge: cv.gardens[gi]!.edge, block: id, nb: cv.gardens[gi]!.nb >= 0 ? mine[cv.gardens[gi]!.nb]! : -1 });
+    }
+    // A lot no part holds (it lay outside every piece of the face) keeps the face as its block.
+    if (mine.some((k) => lotBlock[k] === undefined)) {
+      const id = ids.next("blocks");
+      outBlocks.push({ id, layer, origin: "generated", area: b });
+      for (const k of mine) if (lotBlock[k] === undefined) lotBlock[k] = id;
+      if (!blockId.has(i)) blockId.set(i, id);
+    }
   });
   const outLots: Lot[] = [];
   const lotId = new Map<number, string>();
+  // A garden next to a shanty lot is part of the shanty (FR-37: informal land lines the approach roads).
+  const informal = new Set<number>();
   lots.forEach((l, i) => {
     const front = edgeId.get(l.edge);
     if (front === undefined) throw new Error(`assemble: lot ${i} fronts a dead edge ${l.edge}`);
     const a = attrs(l, i);
     const id = ids.next("lots");
     lotId.set(i, id);
-    const lot: Lot = { id, layer, origin: "generated", area: l.poly, block: blockId.get(l.block)!, frontage: front, use: a.use, buildings: "derived", density: Math.round(a.density * 100) / 100 };
+    const lot: Lot = { id, layer, origin: "generated", area: lotPoly[i]!, block: lotBlock[i]!, frontage: front, use: a.use, buildings: "derived", density: Math.round(a.density * 100) / 100 };
     if (a.storeys !== undefined) lot.storeys = a.storeys;
     if (a.tags !== undefined) lot.tags = a.tags;
     if (a.name !== undefined) lot.name = a.name;
     outLots.push(lot);
+    if (a.tags?.["informal"] === "1") informal.add(i);
   });
+  for (const gd of gardens) {
+    const front = edgeId.get(gd.edge);
+    if (front === undefined) continue;
+    outLots.push({ id: ids.next("lots"), layer, origin: "generated", area: gd.poly, block: gd.block, frontage: front, use: "yard", buildings: "derived", density: 0, tags: informal.has(gd.nb) ? { garden: "1", informal: "1" } : { garden: "1" } });
+  }
   return { nodes, edges, blocks: outBlocks, lots: outLots, nodeId, edgeId, blockId, lotId };
 }

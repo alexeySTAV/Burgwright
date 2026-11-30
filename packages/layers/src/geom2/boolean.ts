@@ -360,7 +360,7 @@ export function differencePieces(a: Geom, bs: readonly Polygon[]): Polygon[] {
   const work: { p: PcMulti[number]; depth: number }[] = acc.map((p) => ({ p, depth: 0 }));
   while (work.length > 0) {
     const { p, depth } = work.pop()!;
-    if (p.length <= 1 || depth >= 12) { out.push(...fromPc([p])); continue; }
+    if (p.length <= 1 || depth >= 12) { out.push(...(p.length === 1 ? pinched(p[0]!) : fromPc([p]))); continue; }
     const outer = p[0]!, h = p[1]!;
     let cx = 0, cy = 0;
     const hn = h.length - 1 > 0 ? h.length - 1 : h.length;
@@ -393,6 +393,44 @@ export function differencePieces(a: Geom, bs: readonly Polygon[]): Polygon[] {
     for (const r of rs) for (const q of r!) work.push({ p: q, depth: depth + 1 });
   }
   return sortPolys(out);
+}
+
+/**
+ * fromPc of one hole-free ring, except that a ring which rounding pinches (it passes one 0.1 m grid
+ * point twice, e.g. where two subtracted lots touch at a corner) is split there into its simple loops
+ * instead of being dropped (differencePieces, M2 FR-32: the land of both loops is kept).
+ */
+function pinched(r: PcRing): Polygon[] {
+  const got = fromPc([[r]]);
+  const raw = Math.abs(ringSignedArea(r as unknown as Vec[]));
+  if (raw < MIN_AREA_M2 || got.reduce((s, x) => s + polygonArea(x), 0) >= raw - MIN_AREA_M2) return got;
+  const loops: Vec[][] = [];
+  const split = (ring: Vec[], depth: number): void => {
+    const seen = new Map<string, number>();
+    for (let i = 0; i < ring.length; i++) {
+      const k = `${ring[i]![0]},${ring[i]![1]}`;
+      const j = seen.get(k);
+      if (j !== undefined && depth < 20) {
+        split(ring.slice(j, i), depth + 1);
+        split([...ring.slice(0, j), ...ring.slice(i)], depth + 1);
+        return;
+      }
+      seen.set(k, i);
+    }
+    loops.push(ring);
+  };
+  const qr: Vec[] = [];
+  for (const v of r) { const x: Vec = [q(v[0]!), q(v[1]!)]; const l = qr[qr.length - 1]; if (l === undefined || l[0] !== x[0] || l[1] !== x[1]) qr.push(x); }
+  while (qr.length > 1 && qr[0]![0] === qr[qr.length - 1]![0] && qr[0]![1] === qr[qr.length - 1]![1]) qr.pop();
+  split(qr, 0);
+  const out: Polygon[] = [];
+  for (const l of loops) {
+    const c = cleanRing(l);
+    if (c.length < 3 || ringSignedArea(c) < MIN_AREA_M2 || !isSimpleRing(c)) continue;
+    out.push({ outer: c });
+  }
+  const sum = out.reduce((s, x) => s + polygonArea(x), 0);
+  return sum > got.reduce((s, x) => s + polygonArea(x), 0) ? out : got;
 }
 
 export function difference(a: Geom, ...bs: Geom[]): Polygon[] {

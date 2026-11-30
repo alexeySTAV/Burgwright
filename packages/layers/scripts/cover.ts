@@ -87,6 +87,7 @@ if (process.argv[1]?.endsWith("cover.ts")) {
       const d = Object.entries(c.byDistrict).map(([u, v]) => `${u}:${v.builtCover}/${v.lotCover}`).join(" ");
       console.log(`${preset} ${seed} ${c.layer} lot ${c.lotCover} built ${c.builtCover} yard ${c.yardShare} | ${d}`);
     }
-    console.log(`${preset} ${seed} INV-L3 ${l3.length} viol ${r.violations.length} ${s}s ${l3.slice(0, 3).map((v) => v.message).join(" | ")}`);
+    const other = r.violations.filter((v) => v.invariant !== "INV-L3");
+    console.log(`${preset} ${seed} INV-L3 ${l3.length} viol ${other.length} ${s}s ${l3.slice(0, 3).map((v) => v.message).join(" | ")}${other.length > 0 ? ` || ${other.slice(0, 3).map((v) => `${v.invariant} ${v.message}`).join(" | ")}` : ""}`);
   }
 }

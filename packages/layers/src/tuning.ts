@@ -132,3 +132,17 @@ export const STUB_FLOOR = 0.93;
 export const LOT_SELECT_BIAS = 1.03;
 /** Infill (Step 19b3) stops once selected plus infill base-plot equivalents exceed the selection by this share of the target. [VERIFY] */
 export const INFILL_OVER = 0.02;
+
+// --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
+/** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots
+ *  enclose; land farther out (fields beyond the town edge, along roads to the frame) is not block. [VERIFY] */
+export const COVER_REACH_M = 4;
+/** Freed block land with at least this much street frontage (m) and area (m²) becomes a garden (`yard`,
+ *  `garden=1`) unless a neighbour on the same street takes it (FR-32). [VERIFY] */
+export const GARDEN_MIN_FRONT_M = 4;
+export const GARDEN_MIN_M2 = 40;
+/** A neighbour on the same street takes freed frontage land up to this frontage length (m); wider gaps become gardens. [VERIFY] */
+export const COVER_MERGE_FRONT_M = 6;
+/** Freed land without frontage and larger than this (m²) is shared among the lots around it along their
+ *  frontage bands, each lot reaching at most half-way across; smaller pieces go whole to the longest neighbour. [VERIFY] */
+export const COVER_SPLIT_M2 = 25;
