@@ -245,9 +245,12 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   let shanty: LotOut[] = [];
   if (plan.shanty && size.shanty > 0) {
     const taken = [...kept, ...yards].map((i) => lots[i]!);
+    // By block: the filter below only compares lots of one block (same result, no all-pairs scan).
+    const takenBy = new Map<number, LotOut[]>();
+    for (const t of taken) (takenBy.get(t.block) ?? takenBy.set(t.block, []).get(t.block)!).push(t);
     const sub = subdivide(g, blocks, (e, at) => ((e.role === "approach" || e.role === "main") && e.crossing === undefined && env.beyond(at) > 0
       ? { width: LOT_DIMS.shanty.width, depth: LOT_DIMS.shanty.depth } : null), (i) => rng("shanty", i), false)
-      .filter((l) => !taken.some((t) => t.block === l.block && polygonsOverlap(t.poly, l.poly) && intersectionArea(t.poly, l.poly) > 0.2));
+      .filter((l) => !(takenBy.get(l.block) ?? []).some((t) => polygonsOverlap(t.poly, l.poly) && intersectionArea(t.poly, l.poly) > 0.2));
     const sorder = sub.map((l, i) => i).sort((x, y) => dist(areaCentroid(sub[x]!.poly), plan.market) - dist(areaCentroid(sub[y]!.poly), plan.market) || x - y);
     shanty = sorder.slice(0, size.shanty).map((i) => sub[i]!);
     phase(ctx, "shanty", { candidates: sub.length, wanted: size.shanty, maxD: Math.round(maxD) });

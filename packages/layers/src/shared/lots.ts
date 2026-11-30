@@ -171,13 +171,15 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       conformLots(ps);
       // Where a cut passes within a quantum of a block vertex both neighbours can keep a 0.1 m spur and
       // claim the same thin triangle: the later lot gives up what it still shares with an earlier one.
+      // (Outer-ring bboxes that miss each other cannot overlap: polygonsOverlap's own first test, hoisted.)
+      const bx = ps.map((p) => bboxOfPolygon(p)!);
       for (let j = 1; j < ps.length; j++) for (let i = 0; i < j; i++) {
-        if (!polygonsOverlap(ps[i]!, ps[j]!) || intersectionArea(ps[i]!, ps[j]!) <= CLASH_M2) continue;
+        if (!rectsIntersect(bx[i]!, bx[j]!) || !polygonsOverlap(ps[i]!, ps[j]!) || intersectionArea(ps[i]!, ps[j]!) <= CLASH_M2) continue;
         // If that pinches the later lot (it touches itself), the earlier one gives it up instead.
         for (const [k, o] of [[j, i], [i, j]] as const) {
           const e = g.edges[out[first0 + k]!.edge]!;
           const r = difference(ps[k]!, ps[o]!).filter((x) => isSimplePolygon(x) && touches(e, x)).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
-          if (r !== undefined && polygonArea(r) >= 0.8 * polygonArea(ps[k]!)) { ps[k] = r; break; }
+          if (r !== undefined && polygonArea(r) >= 0.8 * polygonArea(ps[k]!)) { ps[k] = r; bx[k] = bboxOfPolygon(r)!; break; }
         }
       }
       ps.forEach((p, t) => { if (p !== out[first0 + t]!.poly) out[first0 + t] = { ...out[first0 + t]!, poly: p }; });
@@ -273,9 +275,9 @@ export function conformLots(polys: Polygon[]): void {
 /** `ring` with every point of `pts` that lies within CONFORM_M of the interior of one of its edges inserted there; null if none. */
 function insertNear(ring: readonly Vec[], pts: readonly Vec[], box: Rect): Vec[] | null {
   const m = CONFORM_M;
-  const cand = pts.filter((v) => v[0] >= box.minX - m && v[0] <= box.maxX + m && v[1] >= box.minY - m && v[1] <= box.maxY + m);
+  // Points near the box that are not already vertices of the ring (the same for every edge).
+  const cand = pts.filter((v) => v[0] >= box.minX - m && v[0] <= box.maxX + m && v[1] >= box.minY - m && v[1] <= box.maxY + m && !ring.some((x) => x[0] === v[0] && x[1] === v[1]));
   if (cand.length === 0) return null;
-  const has = new Set(ring.map((v) => `${v[0]},${v[1]}`));
   const out: Vec[] = [];
   let any = false;
   for (let i = 0; i < ring.length; i++) {
@@ -286,7 +288,6 @@ function insertNear(ring: readonly Vec[], pts: readonly Vec[], box: Rect): Vec[]
     const L = Math.sqrt(l2);
     const ins: { t: number; v: Vec }[] = [];
     for (const v of cand) {
-      if (has.has(`${v[0]},${v[1]}`)) continue;
       const t = ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / l2;
       if (t * L <= 0.02 || (1 - t) * L <= 0.02) continue;
       const off = Math.abs(dx * (v[1] - a[1]) - dy * (v[0] - a[0])) / L;
