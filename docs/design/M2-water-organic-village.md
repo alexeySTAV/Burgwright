@@ -1643,17 +1643,34 @@ Do:
 Done-check: detlint rc 0; geom2.test.ts passes; `hash.ts` on 12 M2 presets × s0–s4 and 6 M3a presets × s0–s2, 0 violations, before/after times (expect equal or faster); 3-seed sweeps of every M2 and M3a preset 0 violations. Full 20-seed sweeps: orchestrator.
 Out of scope: removing M3a's clipper workarounds; upstreaming the fix.
 
-**Step 23 — Covered blocks and built-up cores.**  model: opus · parallel-ok: no · depends: Step 22 [Amendment 12]
-Goal: INV-L3 holds everywhere; core and suburb built cover sit in §6.6's ranges; the gallery shows gardens and the cover numbers.
-Read: FR-32, §6.5.1 step 9, §6.6, §7.4, FR-82, §13 (Built cover, Shape, Served streets)
-Files: packages/layers/src/shared/{lots,town,replot}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/invariants/ (INV-L3), packages/layers/src/tuning.ts, packages/core/src/derive/, packages/layers/scripts/{debug-svg,gallery,cover}.ts, packages/layers/test/*.ts, DECISIONS.md
+**Step 23 — Covered blocks (FR-32, INV-L3).**  model: opus · parallel-ok: no · depends: Step 22 [Amendment 12] · split 2026-11-30 into 23, 23a, 23b (one agent ran out of turns on the whole)
+Goal: no block land is lost: INV-L3 holds on every M2 and M3a preset.
+Read: FR-32, §6.5.1 step 9, §7.4, §13 (Shape, Served streets)
+Files: packages/layers/src/shared/{lots,town,replot,assemble,invariants}.ts, packages/layers/src/strategies/*.ts (only where lots are removed), packages/layers/src/geom2/boolean.ts (only if a boolean helper is missing), packages/layers/src/tuning.ts, packages/layers/scripts/cover.ts, packages/layers/test/*.ts, DECISIONS.md
 Do:
-- `scripts/cover.ts` first; measure town, walled-town, city, ward-city s0–s4 before changing anything (baroque-residenz s3 town measured 79% lot cover, 35% built cover).
+- A first attempt (stopped at its turn limit, nothing committed) left its work uncommitted in the tree, backed up as `spikes/M2/step23-wip1.patch` (lots.ts, invariants.ts, assemble.ts, boolean.ts, tuning.ts, new scripts/cover.ts and x23*.ts diagnostics). It is unverified: read it, keep what is right, drop the rest; delete x23*.ts before committing.
+- `scripts/cover.ts`; measure town, walled-town, city, ward-city s0–s4 at 463c087 (`git stash` or a worktree outside the repo) before your changes (baroque-residenz s3 town measured 79% lot cover, 35% built cover).
 - Find every place block land is lost (prune, served passes, replot slivers, dropped pieces) and apply FR-32's rule; register INV-L3 (scoped mode).
-- §6.6 changes; tune the constants to the built-cover ranges; built-cover test per §13.
+Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations, INV-L3 included (full 20-seed sweeps: orchestrator); cover.ts table before/after in the progress entry.
+Out of scope: §6.6 derivation and built-cover tuning (Step 23a); gallery and hash baseline (Step 23b); planned-layer lots and derivation (M3a amendment 3).
+
+**Step 23a — Built-up cores (§6.6).**  model: opus · parallel-ok: no · depends: Step 23 [Amendment 12]
+Goal: core and suburb built cover sit in §6.6's ranges; the built-cover test passes.
+Read: §6.6, §7.4, §13 (Built cover)
+Files: packages/core/src/derive/, packages/layers/src/tuning.ts, packages/layers/test/*.ts (built-cover test), DECISIONS.md
+Do:
+- §6.6 changes; tune the constants to the built-cover ranges (`scripts/cover.ts` from Step 23); built-cover test per §13.
+Done-check: detlint rc 0; built-cover test passes; 3-seed sweeps of every M2 and M3a preset 0 violations; cover.ts table before/after in the progress entry.
+Out of scope: gallery and hash baseline (Step 23b); planned-layer lots and derivation (M3a amendment 3).
+
+**Step 23b — Gardens in the gallery; new M2 baseline.**  model: sonnet · parallel-ok: no · depends: Step 23a [Amendment 12]
+Goal: the gallery shows gardens and the cover numbers; hashes re-pinned.
+Read: FR-82, §13 (Built cover)
+Files: packages/layers/scripts/{debug-svg,gallery}.ts, docs/design/M2-hash-baseline.txt, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
+Do:
 - debug SVG gardens + meta/index cover numbers (FR-82); M3a's gallery uses the same script, keep `--set m3a` working.
 - Re-pin hashes; record the new M2 baseline.
-Done-check: detlint rc 0; 3-seed sweeps of every M2 and M3a preset 0 violations (INV-L3 included; full 20-seed sweeps: orchestrator); built-cover test passes; `node scripts/gallery.ts --presets town,city --seeds 1 --no-index` renders gardens and meta cover fields.
+Done-check: detlint rc 0; `node scripts/gallery.ts --presets town,city --seeds 1 --no-index` renders gardens and meta cover fields; `node scripts/gallery.ts --set m3a --seeds 1 --no-index` still runs.
 Out of scope: planned-layer lots and derivation (M3a amendment 3).
 
 ## Section 11 — Extensibility Notes

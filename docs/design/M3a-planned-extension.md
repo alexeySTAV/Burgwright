@@ -1888,7 +1888,7 @@ Do: remove `holesBySpike` and its call sites; DECISIONS entry superseding Step 1
 Done-check: detlint rc 0; planned-city s7 (cached town, `scripts/x19h-cache.ts`) 0 violations; `BURGWRIGHT_SWEEP_SEEDS=3` sweeps of planned-city and haussmann-city 0 violations.
 Out of scope: anything else in strategy.ts.
 
-**Step 24 — European perimeter blocks, filled.**  model: opus · parallel-ok: no · depends: M2 Step 23, Steps 21, 23 [Amendment 3]
+**Step 24 — European perimeter blocks, filled.**  model: opus · parallel-ok: no · depends: M2 Steps 23–23b, Steps 21, 23 [Amendment 3]
 Goal: planned blocks are large near-square perimeter blocks whose lots reach the centre and whose courts are built per era; INV-L3 and INV-P6 hold; the size model matches.
 Read: §6.4 (Separation, block shape invariant), §6.5, §6.6, §6.10 (dimensions), §7.4, §8.2, §6.2 step 2, §13
 Files: packages/layers/src/planned/{streets,lots,size,tuning,strategy}.ts, packages/core/src/derive/ (perimeter case), packages/layers/src/invariants/ (INV-P6), packages/layers/test/*.ts, DECISIONS.md
