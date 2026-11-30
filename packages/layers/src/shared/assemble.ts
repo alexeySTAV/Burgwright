@@ -7,7 +7,7 @@
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
 import { isSimplePolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
 import type { Polygon } from "@burgwright/core/geom";
-import { contained, differencePieces, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
+import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
 import type { StreetGraph } from "./graph.ts";
 import { coverBlock } from "./lots.ts";
@@ -15,6 +15,9 @@ import type { LotOut } from "./lots.ts";
 
 /** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
 const HOLD_M2 = 0.3;
+/** Most area (m²) a lot gives up where rounding pinches it outside its exact-land block (more only if
+ *  INV-L3's margin of the block holds it). */
+const CLIP_M2 = 2;
 /** A part whose free land exceeds this share of INV-L3's tolerance becomes the land of its lots. */
 const COVER_TOL_SHARE = 0.8;
 
@@ -86,21 +89,43 @@ export function assemble(
     if (pieces.length === 0) return false;
     const fitsIn = (qp: Polygon, x: Polygon): boolean => contained(qp, x) || polygonArea(qp) - intersectionArea(qp, x) <= HOLD_M2;
     const at = held.map((qp) => pieces.findIndex((x) => fitsIn(qp, x)));
-    // Rounding a vertex where lot edges cross can leave a lot a little outside its piece: the piece takes it in.
+    // Rounding a vertex where lot edges cross can leave a lot a little outside its piece: the piece takes it
+    // in; if it cannot (the rounding pinches the same bit off again, baroque-residenz s2), the lot gives up
+    // the bit outside the piece, which is cut out with the slivers (FR-32).
+    const gs2 = gs.map((x) => ({ ...x }));
+    const setHeld = (t: number, p: Polygon): void => {
+      held[t] = p;
+      if (t < ls.length) lotPoly[ls[t]!] = p; else gs2[t - ls.length]!.poly = p;
+    };
+    const clipped = new Set<number>();
     for (let t = 0; t < held.length; t++) {
       if (at[t]! >= 0) continue;
       let k = -1, best = 0;
       pieces.forEach((x, j) => { const a = intersectionArea(held[t]!, x); if (a > best) { best = a; k = j; } });
-      if (k < 0 || polygonArea(held[t]!) - best > 2) return false;
+      if (k < 0 || polygonArea(held[t]!) - best > CLIP_M2) return false;
       const grownP = unionValid([pieces[k]!, held[t]!]);
-      if (grownP.length !== 1) return false;
-      pieces[k] = grownP[0]!;
-      for (let u = 0; u < held.length; u++) if (at[u] === k || u === t) at[u] = fitsIn(held[u]!, pieces[k]!) ? k : -2;
-      if (at.some((x) => x === -2)) return false;
+      if (grownP.length === 1) {
+        const at2 = at.map((x, u) => (x === k || u === t ? (fitsIn(held[u]!, grownP[0]!) ? k : -2) : x));
+        if (!at2.some((x) => x === -2)) {
+          pieces[k] = grownP[0]!;
+          at.splice(0, at.length, ...at2);
+          continue;
+        }
+      }
+      // The pinch can split the lot: it keeps its largest part, and the rest (free land of the piece, which
+      // the neighbours may take below) must stay within the INV-L3 margin of the piece.
+      const cut = intersection(held[t]!, pieces[k]!).map((p) => qPolygon(p)).filter((p) => isSimplePolygon(p)).sort((x, y) => polygonArea(y) - polygonArea(x));
+      const c = cut[0] ?? null;
+      const PA = polygonArea(pieces[k]!);
+      const rest = c === null ? Infinity : polygonArea(held[t]!) - polygonArea(c);
+      if (c === null || rest > Math.max(CLIP_M2, COVER_TOL_SHARE * Math.max(L3_MIN_M2, L3_SHARE * PA)) || !fitsIn(c, pieces[k]!)) return false;
+      held[t] = c;
+      clipped.add(t);
+      at[t] = k;
     }
     // Free land left inside a piece (a hole too thin to keep: its land fills back in) goes to the lot
     // or garden sharing most of its edge, if that keeps the lot one simple piece clear of the others.
-    const gs2 = gs.map((x) => ({ ...x }));
+    for (const t of clipped) setHeld(t, held[t]!);
     pieces.forEach((area, k) => {
       const mine = held.map((_, t) => t).filter((t) => at[t] === k);
       if (covered(area, mine.map((t) => held[t]!))) return;
@@ -113,8 +138,7 @@ export function assemble(
           if (u.length !== 1 || u[0]!.holes !== undefined || polygonArea(u[0]!) < polygonArea(held[t]!) - 0.1) continue;
           const g2 = u[0]!;
           if (!fitsIn(g2, area) || mine.some((o) => o !== t && intersectionArea(g2, held[o]!) > 0.4)) continue;
-          held[t] = g2;
-          if (t < ls.length) lotPoly[ls[t]!] = g2; else gs2[t - ls.length]!.poly = g2;
+          setHeld(t, g2);
           break;
         }
       }

@@ -583,6 +583,9 @@ function unfold(r0: Vec[]): Vec[] {
     const la = Math.sqrt(ax * ax + ay * ay), lb = Math.sqrt(bx * bx + by * by);
     return la > 0 && lb > 0 && (ax * bx + ay * by) / (la * lb) < -0.99;
   };
+  // A drop must not make a simple ring cross itself (the tip's new edge cutting a vertex of the crack's
+  // other side: the whole loop would be lost, baroque-residenz s1 town.0.b7v).
+  const keepSimple = isSimpleRing(r);
   for (let changed = true; changed && r.length > 4;) {
     changed = false;
     const n = r.length;
@@ -591,10 +594,62 @@ function unfold(r0: Vec[]): Vec[] {
       let drop: number[] = [];
       if (anti(b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]) && ringSignedArea([a, b, c]) < 0) drop = [i];
       else if (dist2(b, c) < 0.25 && anti(b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]) && ringSignedArea([a, b, c, d]) < 0) drop = [i, (i + 1) % n];
-      if (drop.length > 0 && n - drop.length >= 3) { r = cleanRing(r.filter((_, k) => !drop.includes(k))); changed = true; }
+      if (drop.length === 0 || n - drop.length < 3) continue;
+      const next = cleanRing(r.filter((_, k) => !drop.includes(k)));
+      if (keepSimple && !isSimpleRing(next)) continue;
+      r = next;
+      changed = true;
     }
   }
   return r;
+}
+/** Crossing edge pairs of a ring (proper crossings only), as [i, j] with i < j. */
+function crossings(r: readonly Vec[]): [number, number][] {
+  const n = r.length, out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!, b = r[(i + 1) % n]!;
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const c = r[j]!, d = r[(j + 1) % n]!;
+      if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+      if (segmentsCrossProperly(a, b, c, d)) out.push([i, j]);
+    }
+  }
+  return out;
+}
+
+/** Most vertices (cyclically) between two crossing edges that ringRepair removes to untangle them. */
+const REPAIR_SPAN = 4;
+/** Most area (m²) a repair may change. */
+const REPAIR_M2 = 1;
+
+/** A ring that 0.1 m rounding made cross itself near a thin spike (two edges a few vertices apart cross,
+ *  haussmann-city s2 town.0.b1): drops the vertex between them whose removal changes the area least
+ *  and removes a crossing, until simple; null if that fails. */
+function ringRepair(r0: readonly Vec[]): Vec[] | null {
+  let r = [...r0];
+  for (let pass = 0; pass < 20; pass++) {
+    const cr = crossings(r);
+    if (cr.length === 0) return isSimpleRing(r) ? r : null;
+    const n = r.length;
+    let best: Vec[] | null = null, bestD = Infinity;
+    for (const [i, j] of cr) {
+      const span = j - i <= n - (j - i) ? j - i : n - (j - i);
+      if (span > REPAIR_SPAN) continue;
+      const from = j - i <= n - (j - i) ? i : j;
+      for (let s = 1; s <= span; s++) {
+        const k = (from + s) % n;
+        const next = cleanRing(r.filter((_, x) => x !== k));
+        if (next.length < 3) continue;
+        const dA = Math.abs(ringSignedArea(next) - ringSignedArea(r));
+        if (dA <= REPAIR_M2 && dA < bestD && crossings(next).length < cr.length) { best = next; bestD = dA; }
+      }
+    }
+    if (best === null) return null;
+    r = best;
+  }
+  return null;
 }
 const dist2 = (a: Vec, b: Vec): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 
@@ -634,7 +689,8 @@ function ringLoops(r0: readonly Vec[], pins?: Vec[]): Vec[][] {
       seen.set(k, i);
     }
     const c0 = cleanRing(ring);
-    const c = c0.length >= 3 ? unfold(c0) : c0;
+    let c = c0.length >= 3 ? unfold(c0) : c0;
+    if (c.length >= 3 && !isSimpleRing(c)) c = ringRepair(c) ?? c;
     if (c.length >= 3 && Math.abs(ringSignedArea(c)) >= MIN_AREA_M2) loops.push(c);
     else if (pin !== undefined && pins !== undefined && c0.length >= 3 && ringSignedArea(c0) > 0) pins.push(pin);
   };
@@ -664,7 +720,7 @@ export function unionValid(ps: readonly Polygon[]): Polygon[] {
     outers = []; holes = [];
     const n0 = pins.length;
     for (const poly of raw) for (const ring of poly) for (const l of ringLoops(ring as unknown as Vec[], round === 0 ? pins : undefined)) {
-      if (!isSimpleRing(l)) continue;
+        if (!isSimpleRing(l)) continue;
       if (ringSignedArea(l) > 0) outers.push(l); else holes.push(l);
     }
     if (pins.length === n0) break;
