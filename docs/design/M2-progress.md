@@ -394,3 +394,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Not run: 3-seed sweeps of village/water/wards and M3a presets (shared code; orchestrator).
 - notes for 23d: the INV-L3 drop is small: the uncovered land is mostly replot gaps (band inset 0.1 at ra/rb), yard pull-back, pruned lots and unlotted block interiors (e.g. b1 ~80% uncovered), not strip cuts.
 - stubs: none. open questions: none.
+
+## Step 23d — Replot and infill keep shared cut vertices — done — 349012c
+- done-check (Node 22): detlint rc 0; typecheck rc 0; BURGWRIGHT_SWEEP_SEEDS=3 town+culture 11/11, city 3/3, wards+village 12/12, water+culture 16/16, m3a-sweep-haussmann-city-a 2/2 (s0, s2), all 0 violations (INV-L3 unregistered).
+- cover.ts Step 23c → after, INV-L3 blocks s0 s1 s2 / other violations: town 86 88 77 → 82 82 72; walled-town 126 100 121 → 118 95 118; city 633 710 632 → 585 652 580; ward-city 566 576 580 → 566 576 574 (total 4295 → 4100); other violations 0 → 0 on all 12. Lot cover: town .398 .39 .416 → .454 .393 .424; walled-town .493 .491 .477 → .493 .497 .419 (s2 selection moved); city .502 .474 .508 → .509 .482 .514; ward-city .787 .779 .688 → .795 .787 .698. Seconds: city 18–27, ward-city 19–22.
+- What: lots.ts yards no longer pulled back 0.15 m (clashesConformed, snapInside exported). replot.ts: band cut at ra/rb (no 0.1 inset), exact union of a run's strips (hull fallback), plain difference against neighbours, conformLots over neighbours + new lots; neighbours take inserted vertices in place only if the run is kept and the insert does not push them into a third block lot. infill.ts: no GAP; a lot cut right after another takes its side (front and back corner) exactly.
+- DECISIONS.md: Step 23d entry (in-place neighbour update; infill shared side).
+- Re-pinned (culture.test, s1): town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city.
+- notes for 23e: ward-city barely moves (its uncovered land is not replot/infill); remaining INV-L3 is freed land, unlotted interiors (b1-type outer blocks), pruned lots. Not run: other M3a shards, 20-seed sweeps.
+- stubs: none. open questions: none.
