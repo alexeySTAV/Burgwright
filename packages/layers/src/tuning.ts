@@ -106,6 +106,9 @@ export const SPARSE_NEIGHBOURS = 10;
 export const WEALTH_BONUS = { market: 0.2, street: 0.15, waterfront: 0.1 } as const;
 /** Merchant-class threshold (§8.2): roughly the top 15–25% of core lots. [VERIFY] */
 export const WEALTH_MERCHANT = 0.7;
+/* Building-derivation constants (§6.6: REAR_WING_P, REAR_WING_DEPTH_M, BACKHOUSE_MIN_DEPTH_M, BACKHOUSE_P,
+ * BACKHOUSE_COURT_M) live in packages/core/src/derive/rules.ts (core cannot import layers). Invariant they
+ * serve: built cover 50–70% of core and 25–45% of suburb block area (test/built-cover.test.ts). */
 
 /** One extra market per this many people (§6.5.4, FR-35): a pre-industrial market served ~10–15k. [VERIFY] */
 export const MARKET_EXTRA_POPULATION = 12_000;

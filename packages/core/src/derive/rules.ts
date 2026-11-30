@@ -28,6 +28,8 @@ export interface DeriveInput {
   form?: string;
   /** For a corner lot: the polyline of the second street running along one of its side edges. */
   sideFrontage?: readonly Vec[];
+  /** The lot's block lies in a district of use "core" (§6.6: terraces, rear wings, Hinterhäuser). */
+  core?: boolean;
 }
 
 export interface Footprint {
@@ -48,6 +50,17 @@ export const MERCHANT_MIN_W = 12;
 export const COURTYARD_MIN_AREA = 600;
 /** The court is at least this share of the enclosed area (§6.6). */
 export const COURT_MIN_SHARE = 0.25;
+
+/** §6.6 [Amendment 12], tuned to the built-cover ranges (core 50–70%, suburb 25–45% of block area;
+ *  Step 23a). Probability of a narrow lot's rear wing, in a core district and elsewhere. */
+export const REAR_WING_P = { core: 0.7, other: 0.4 } as const;
+/** Rear wing depth range (m) when there is no Hinterhaus. */
+export const REAR_WING_DEPTH_M = [8, 14] as const;
+/** A core lot deeper than this (m) may get a rear building (Hinterhaus) with probability BACKHOUSE_P. */
+export const BACKHOUSE_MIN_DEPTH_M = 30;
+export const BACKHOUSE_P = 0.6;
+/** The court between the front building and the Hinterhaus is at least this deep (m). */
+export const BACKHOUSE_COURT_M = 4;
 
 const NO_BUILDINGS = new Set(["open", "yard"]);
 
@@ -122,21 +135,39 @@ function rect(f: Frame, s0: number, s1: number, t0: number, t1: number): Vec[] |
   return isSimpleRing(ring) ? ring : null;
 }
 
-/** The lot clipped to the strip 0 ≤ t ≤ d (Sutherland–Hodgman with one half-plane), quantized. */
-function frontPart(lot: Polygon, f: Frame, d: number): Vec[] | null {
-  if ((lot.holes ?? []).length > 0) return null;
-  const tOf = (p: Vec): number => (p[0] - f.o[0]) * f.n[0] + (p[1] - f.o[1]) * f.n[1];
-  const pts: Vec[] = [];
-  const r = lot.outer;
-  for (let i = 0; i < r.length; i++) {
-    const p = r[i]!, q = r[(i + 1) % r.length]!;
-    const tp = tOf(p) - d, tq = tOf(q) - d;
-    if (tp <= 0) pts.push(p);
-    if ((tp <= 0) !== (tq <= 0)) {
-      const k = tp / (tp - tq);
-      pts.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+/** A half-plane in the lot frame: coordinate `ax` (s along the frontage, t into the lot) ≤ v, or ≥ v if `ge`. */
+interface Half { ax: "s" | "t"; v: number; ge?: boolean }
+
+const coord = (f: Frame, p: Vec, ax: "s" | "t"): number => {
+  const d = ax === "s" ? f.u : f.n;
+  return (p[0] - f.o[0]) * d[0] + (p[1] - f.o[1]) * d[1];
+};
+
+/** The lot's outer ring clipped to half-planes (Sutherland–Hodgman), unquantized. */
+function clipRing(ring: readonly Vec[], f: Frame, halves: readonly Half[]): Vec[] {
+  let pts: Vec[] = [...ring];
+  for (const h of halves) {
+    const g = (p: Vec): number => (h.ge === true ? h.v - coord(f, p, h.ax) : coord(f, p, h.ax) - h.v);
+    const next: Vec[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i]!, q = pts[(i + 1) % pts.length]!;
+      const gp = g(p), gq = g(q);
+      if (gp <= 0) next.push(p);
+      if ((gp <= 0) !== (gq <= 0)) {
+        const k = gp / (gp - gq);
+        next.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+      }
     }
+    pts = next;
+    if (pts.length < 3) return [];
   }
+  return pts;
+}
+
+/** The lot clipped to half-planes (e.g. the strip 0 ≤ t ≤ d), quantized, or null. */
+function clipPart(lot: Polygon, f: Frame, halves: readonly Half[]): Vec[] | null {
+  if ((lot.holes ?? []).length > 0) return null;
+  const pts = clipRing(lot.outer, f, halves);
   // Quantize; a vertex rounded out of the lot moves to the nearest grid point inside it.
   const out: Vec[] = [];
   for (const p of pts) {
@@ -208,7 +239,7 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
     }
     const pst = st ?? 4;
     const d = Math.min(0.6 * D, rng.float(12, 16));
-    const ring = frontPart(lot.area, f, d);
+    const ring = clipPart(lot.area, f, [{ ax: "t", v: d }]);
     if (!accept(ring, pst, lot.use)) tryRect(0.3, W - 0.6, 0.3, d - 0.3, pst, lot.use);
     // Corner: a second range along the side street (L); else a rear wing on the party-wall side if wide.
     let cornerSide: 0 | 1 | null = null;
@@ -305,17 +336,55 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
     if (wd > 4) tryRect(rng.chance(0.5) ? 0.5 : W - ww - 0.5, ww, d + 1.5, wd, warehouse ? 1 : Math.max(1, storeys - 1), warehouse ? "warehouse" : lot.use, false);
     return out;
   }
-  if (W < NARROW_LOT_M) {
-    // Terraced front building across the full lot width, with an optional rear wing.
-    const d = Math.min(0.5 * D, rng.float(10, 16));
-    const ring = frontPart(lot.area, f, d);
-    if (!accept(ring, storeys, lot.use)) tryRect(0.5, W - 1, 0.5, d - 0.5, storeys, lot.use);
-    if (rng.chance(0.4)) {
-      const ww = W * rng.float(0.4, 0.6);
-      const wd = Math.min(D - d - 2, rng.float(6, 12));
-      const left = rng.chance(0.5);
-      if (wd > 3) tryRect(left ? 0.3 : W - ww - 0.3, ww, d + 0.2, wd, Math.max(1, storeys - 1), lot.use, false);
+  /** A footprint filling the lot between t0 and t1 (from its side boundaries), narrowed to `share` of
+   *  that width: centred, or against one side ("l"/"r"). Falls back to a rectangle. */
+  const band = (t0: number, t1: number, share: number, side: "c" | "l" | "r", st: number, use: string): boolean => {
+    const pts = clipRing(lot.area.outer, f, [{ ax: "t", v: t0, ge: true }, { ax: "t", v: t1 }]);
+    if (pts.length < 3) return false;
+    const ss = pts.map((p) => coord(f, p, "s"));
+    const lo = Math.min(...ss), hi = Math.max(...ss), w = (hi - lo) * share;
+    const halves: Half[] = [{ ax: "t", v: t0, ge: true }, { ax: "t", v: t1 }];
+    if (share < 1) {
+      const a = side === "l" ? lo : side === "r" ? hi - w : (lo + hi - w) / 2;
+      halves.push({ ax: "s", v: a, ge: true }, { ax: "s", v: a + w });
     }
+    if (accept(clipPart(lot.area, f, halves), st, use)) return true;
+    const a = side === "l" ? lo + 0.3 : side === "r" ? hi - w + 0.3 : (lo + hi - w) / 2 + 0.3;
+    return tryRect(a, w - 0.6, t0, t1 - t0, st, use, side === "c");
+  };
+  /** Rear wing (narrow lots) and Hinterhaus (deep core lots) behind a front building of depth d. */
+  const rear = (d: number, wingP: number): void => {
+    let tBack = D - 1; // the wing stays clear of the Hinterhaus and the back boundary
+    const st = Math.max(1, storeys - 1);
+    if (lot.core === true && D > BACKHOUSE_MIN_DEPTH_M && rng.chance(BACKHOUSE_P)) {
+      const share = rng.float(0.6, 1), bd = rng.float(6, 10);
+      const t1 = D - 0.3, t0 = Math.max(d + BACKHOUSE_COURT_M, t1 - bd);
+      if (t1 - t0 >= 4 && band(t0, t1, share, "c", st, lot.use)) tBack = t0 - 0.2;
+    }
+    if (rng.chance(wingP)) {
+      const share = rng.float(0.4, 0.6);
+      // Behind a Hinterhaus the wing runs back to it (side wing closing one side of the court).
+      const wd = tBack < D - 1 ? tBack - d - 0.2 : Math.min(tBack - d - 0.2, rng.float(REAR_WING_DEPTH_M[0], REAR_WING_DEPTH_M[1]));
+      const left = rng.chance(0.5);
+      if (wd > 3) band(d + 0.2, d + 0.2 + wd, share, left ? "l" : "r", st, lot.use);
+    }
+  };
+  /** A front range across the full lot width, depth d (party walls with the neighbours). */
+  const frontRange = (d: number): void => {
+    if (!accept(clipPart(lot.area, f, [{ ax: "t", v: d }]), storeys, lot.use)) tryRect(0.5, W - 1, 0.5, d - 0.5, storeys, lot.use);
+  };
+  if (W < NARROW_LOT_M) {
+    // Terraced front building across the full lot width, an optional rear wing and, deep in the core, a Hinterhaus.
+    const d = Math.min(0.6 * D, rng.float(10, 16));
+    frontRange(d);
+    rear(d, lot.core === true ? REAR_WING_P.core : REAR_WING_P.other);
+    return out;
+  }
+  if (lot.core === true) {
+    // Wide core lot: a front range on the full width (closed street frontage), an optional rear outbuilding.
+    const d = Math.min(0.6 * D, rng.float(9, 14));
+    frontRange(d);
+    rear(d, REAR_WING_P.core);
     return out;
   }
   // Detached house set back from the frontage, optional outbuilding behind it.

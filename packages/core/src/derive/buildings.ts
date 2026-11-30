@@ -45,6 +45,10 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
   const frontage = Object.hasOwn(model.streetEdges, lot.frontage) ? model.streetEdges[lot.frontage]!.path : [];
   const rng = streamFor(model.seed, "buildings", lotId);
   const input = { area: lot.area as Polygon, use: lot.use, density: lot.density, frontage: frontage as never, ...(Number.isFinite(Number(lot.tags?.["wealth"] ?? NaN)) ? { wealth: Number(lot.tags!["wealth"]) } : {}), ...(lot.storeys !== undefined ? { storeys: lot.storeys } : {}) };
+  // A partial model (e.g. a planned-layer stub without blocks or districts) reads as "not core".
+  const block = model.blocks !== undefined && Object.hasOwn(model.blocks, lot.block) ? model.blocks[lot.block]! : undefined;
+  const dist = block?.district;
+  if (dist !== undefined && model.districts !== undefined && Object.hasOwn(model.districts, dist) && model.districts[dist]!.use === "core") Object.assign(input, { core: true });
   const form = lot.tags?.["form"];
   if (form === "perimeter" || form === "villa") {
     Object.assign(input, { form });
