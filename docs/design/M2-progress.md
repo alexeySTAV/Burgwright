@@ -435,3 +435,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23a entry (core median per preset, suburb pooled median; clipped wings).
 - Not run: 20-seed sweeps (derive is shared by every preset incl. M3a town layers).
 - stubs: none. open questions: none.
+
+## Step 23f — City time budget after the cover pass — done — 4991e1a
+- done-check (Node 22): detlint rc 0; tsc rc 0; core tests pass; hash lists a7058ae vs 4991e1a: 78/78 equal (12 M2 presets s0–s4, 6 M3a presets s0–s2); culture.test 4/4, nothing re-pinned.
+- Seconds, s0, run alone, 3 alternating runs, median: city 23.8 → 20.9 (23.8 23.7 23.8 → 23.2 20.5 20.9); ward-city 27.3 → 21.4 (23.8 27.6 27.3 → 21.4 21.3 24.5). Both under §13's 25 s. HEAD was already ~24 s for city on this (quieter) run.
+- Profile (city s0, --cpu-prof, under load): finishTown 27.4 s of 32; subdivide 11.0 (differenceEach 4.3: ~68k clipper differences in ward-city, 0.14 ms each, no failures), assemble/coverBlock 7.2, replot 3.1, computeBlocks 1.6; polygon-clipping run 10.5 overall; polygonsOverlap 5.7 (segInterior, generator edges); GC 2.8; ward-city also polygonEnvelope radius 1.6 s (now 0.2).
+- Commits: 69e7e2d predicates/contained loops; 3a1c3bd subdivide/conformLots/shanty prefilters; aa56228 ward radius; 504378d isSimpleRing pairs; beace60 assemble holds; 4991e1a replot.
+- DECISIONS.md: Step 23f entry (core predicates.ts and organic-wards.ts touched outside the card's file list, perf-only).
+- notes: remaining cost is mostly the vendored clipper's per-call overhead (differenceEach in subdivide); not run: 20-seed sweeps (output is byte-identical on 78 runs).
+- stubs: none. open questions: none.
