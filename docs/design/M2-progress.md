@@ -384,3 +384,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - What is left: (1) remaining INV-L3 blocks: 0.1–0.4 m cut-gap slivers conform misses, and uncovered pieces whose union into a lot fails (not simple) → residual; (2) a few new INV-L1/L2 violations from comb-shaped merged lots/gardens in cities; (3) perf; (4) culture.test hashes will move.
 - Suggestion: stop strips/replot/infill stopping 0.1 m short of cut lines and instead cut neighbours on shared, identical cut vertices (conforming at cut time), so coverBlock only handles freed land, not gaps; that is where most of the residual and the comb shapes come from.
 - open questions: 1. INVL3 skips planned (M3a) layers via L3_STRATEGIES until M3a amendment 3; confirm (recommend yes; blocks registering INV-L3 on M3a presets).
+
+## Step 23c — Street strips share their cut vertices — done — 16fca31
+- done-check (Node 22): detlint rc 0; BURGWRIGHT_SWEEP_SEEDS=3 town.test + city.test 10/10 pass (0 violations; INV-L3 unregistered); culture.test 4/4 after re-pinning.
+- cover.ts HEAD (d06ef7c) → after, INV-L3 blocks / other violations / lot cover, s0 s1 s2: town 87 88 78 → 86 88 77; walled-town 124 102 123 → 126 100 121; city 635 723 648 → 633 710 632; ward-city 568 580 592 → 566 576 580 (total 4348 → 4295); other violations 0 → 0 on all 12; lot cover within ±0.01 except city s1 0.544 → 0.474, city s2 0.471 → 0.508 (selection moved). Seconds: city 16–24, ward-city 23–26 (HEAD 23–30).
+- What: lots.ts cuts neighbours on the same cut line (no 0.1 m inset); conformLots per block (vertices ≤ 0.15 m → one; a vertex ≤ 0.12 m off a neighbour's edge inserted unless that pushes into it); corner/other-run clashes and leftover spur triangles judged at > 0.1 m² and removed by difference.
+- Deviation (DECISIONS.md): yards keep the 0.15 m pull-back — sharing the strips' inner vertices gave INV-L1 on city s1/s2 because re-plotting moves a strip's back ~0.2 m into its yard. Do that in 23d together with re-plotting keeping neighbours' vertices.
+- Re-pinned (culture.test, s1): all but m2-smoke (hamlet, village, river-village, town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city) — subdivide is shared by every organic preset.
+- Not run: 3-seed sweeps of village/water/wards and M3a presets (shared code; orchestrator).
+- notes for 23d: the INV-L3 drop is small: the uncovered land is mostly replot gaps (band inset 0.1 at ra/rb), yard pull-back, pruned lots and unlotted block interiors (e.g. b1 ~80% uncovered), not strip cuts.
+- stubs: none. open questions: none.
