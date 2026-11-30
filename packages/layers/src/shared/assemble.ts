@@ -170,8 +170,12 @@ export function assemble(
     const cv = coverBlock(g, b, mine.map((k) => lots[k]!));
     // INV-L2 on the 0.1 m grid the model stores: if a cut-down block no longer holds one of its lots or
     // gardens (a slit cut along a lot's side, river-village P150 s2), the face stays whole, uncovered.
+    // One quantized copy per block area: contained() then reuses its PolyIndex (cached per object).
+    const qAreas = new Map<Polygon, Polygon>();
     const holds = (area: Polygon, p: Polygon): boolean => {
-      const qa = qPolygon(area), qp = qPolygon(p);
+      let qa = qAreas.get(area);
+      if (qa === undefined) qAreas.set(area, (qa = qPolygon(area)));
+      const qp = qPolygon(p);
       return contained(qp, qa) || polygonArea(qp) - intersectionArea(qp, qa) <= HOLD_M2;
     };
     // A part that rounding leaves a lot sticking out of first takes in the bits that stick out.
