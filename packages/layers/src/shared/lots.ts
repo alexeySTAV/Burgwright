@@ -5,7 +5,7 @@
 // one street's carriageway edge, turning < 35°). Along a run, strips of the run's lot width are cut
 // perpendicular to it, to the run's lot depth, and intersected with the block; strips from other runs
 // are subtracted. Neighbouring strips are cut on the same cut line and the yard is the block minus the
-// strips (pulled 0.15 m back), then conformLots makes neighbours share their re-quantized cut vertices exactly (FR-32, INV-L3:
+// strips, then conformLots makes neighbours share their re-quantized cut vertices exactly (FR-32, INV-L3:
 // no gap at a cut; INV-L1: no overlap). What remains and touches a street becomes a `yard` lot; the
 // rest stays unassigned block land.
 import type { Rng } from "@burgwright/core";
@@ -182,9 +182,8 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       ps.forEach((p, t) => { if (p !== out[first0 + t]!.poly) out[first0 + t] = { ...out[first0 + t]!, poly: p }; });
     };
     if (!yards || mine.length === 0) { done(); return; }
-    // Remainder pieces that touch a street become yards, still pulled 0.15 m back from every boundary:
-    // re-plotting (§6.5.5) can move a strip's back up to 0.2 m into a yard sharing it (INV-L1, city s1/s2);
-    // sharing the strips' inner vertices waits for re-plotting to keep its neighbours' vertices (Step 23d).
+    // Remainder pieces that touch a street become yards. They are not pulled back: a yard shares the
+    // strips' inner vertices (FR-32, INV-L3), and re-plotting (§6.5.5) keeps them (Step 23d).
     // Only blocks with a substantial remainder are examined.
     const covered = mine.reduce((acc, m) => acc + polygonArea(m.poly), 0);
     if (polygonArea(blockRaw) - covered < 0.15 * polygonArea(blockRaw)) { done(); return; }
@@ -192,7 +191,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     const rest = rough.filter((p) => polygonArea(p) >= 60 && p.outer.some((v) => {
       const ne = g.nearestEdge(v, 12, fronts);
       return ne !== null && ne.d - ne.e.width / 2 <= FRONT_TOL;
-    })).flatMap((p) => shrink(p, 0.15));
+    }));
     for (const p of rest) {
       if (polygonArea(p) < 40) continue;
       let best: { e: GEdge; d: number } | null = null;
@@ -212,7 +211,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
 /** Overlap (m²) above which two lots clash; below it, it is re-quantization noise (INV-L1 allows 0.5). */
 const CLASH_M2 = 0.1;
 /** The interiors of a and b overlap by more than CLASH_M2 once they share each other's vertices (conformLots). */
-function clashesConformed(a: Polygon, b: Polygon): boolean {
+export function clashesConformed(a: Polygon, b: Polygon): boolean {
   if (!polygonsOverlap(a, b)) return false;
   const ps = [a, b];
   conformLots(ps);
@@ -346,7 +345,7 @@ function snapOutside(p: Polygon, others: readonly Polygon[]): Polygon | undefine
  * Moves vertices that rounding pushed outside `c` to the nearest 0.1 m grid point inside or on it.
  * Returns undefined if the result is not a valid ring (the caller then skips the lot).
  */
-function snapInside(p: Polygon, c: Polygon): Polygon | undefined {
+export function snapInside(p: Polygon, c: Polygon): Polygon | undefined {
   const inC = (v: Vec): boolean => inOrOn(v, c);
   let moved = false;
   const outer = p.outer.map((v): Vec => {

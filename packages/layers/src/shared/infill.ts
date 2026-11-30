@@ -106,6 +106,9 @@ export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBloc
       const d = c.dimsAt(pointAt(e.path, total / 2, cum).pt);
       const corner = total < 10 ? 0.3 : CORNER;
       let s = corner;
+      // The previous lot's far side (front and back corner) and where it ends along the edge: a lot cut
+      // right after it shares that side exactly, so the two neither gap nor overlap (FR-32).
+      let prev: { s: number; f: Vec; k: Vec } | null = null;
       for (let guard = 0; guard < 500 && lots.length < c.budget; guard++) {
         let w = rng.float(d.width[0], d.width[1]);
         const room = total - corner - s;
@@ -118,21 +121,26 @@ export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBloc
         const nn: Vec = [n[0] * side, n[1] * side];
         const depth0 = rng.float(d.depth[0], d.depth[1]);
         const off = e.width / 2 + GAP;
-        const a0 = add(a, u, GAP), b0 = add(b, u, -GAP);
+        // Consecutive lots of an edge share their side corners (FR-32: blocks stay covered).
+        const a0 = a, b0 = b;
         // The chord must lie on the carriageway side: a curved edge can pull the front away from the quad.
         let poly: Polygon | null = null;
         let bi = -1;
+        let far: Vec = a0;
         if (dot(sub(pointAt(e.path, s + w / 2, cum).pt, a), nn) <= w * 0.35) {
           // A strip that runs into another street or a block edge is retried shallower, down to MIN_DEPTH.
           for (const depth of [depth0, depth0 * 0.65, depth0 * 0.4, MIN_DEPTH]) {
             if (depth < MIN_DEPTH) continue;
-            const q: Polygon = { outer: ccw([add(a0, nn, off), add(b0, nn, off), add(b0, nn, off + depth), add(a0, nn, off + depth)]) };
+            const share = prev !== null && prev.s === s;
+            const af = share ? prev!.f : add(a0, nn, off), ak = share ? prev!.k : add(a0, nn, off + depth);
+            const q: Polygon = { outer: ccw([af, add(b0, nn, off), add(b0, nn, off + depth), ak]) };
             if (!touches(e, q) || !fits(q, e)) continue;
             bi = blockFor(q);
-            if (bi >= 0) { poly = q; break; }
+            if (bi >= 0) { poly = q; far = add(b0, nn, off + depth); break; }
           }
         }
         if (poly === null) { s += w * 0.5; continue; }
+        prev = { s: s + w, f: add(b0, nn, off), k: far };
         const mid = areaCentroid(poly);
         const wealth = c.wealthAt(mid, e, Math.floor(s / 20));
         lots.push({ poly, block: bi, edge: e.id, kind: "strip", frontM: w, at: a0, wealth });

@@ -7,13 +7,12 @@
 // while the selected land (and the run's frontage) stays the same. A run whose re-cut fails any
 // geometry check keeps its base lots.
 import type { Rng } from "@burgwright/core";
-import { areaCentroid, dist, distSegmentSegment, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
+import { areaCentroid, dist, isSimplePolygon, polygonArea, polygonsOverlap, qPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { contained, despike, difference, intersectConvex, intersection } from "../geom2/boolean.ts";
-import { grow } from "../geom2/buffer.ts";
+import { contained, despike, difference, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { add, perp } from "../geom2/util.ts";
 import type { GEdge } from "./graph.ts";
-import { fitInside, touches, wealthWidth } from "./lots.ts";
+import { clashesConformed as clashes, conformLots, fitInside, snapInside, touches, wealthWidth } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
 export const REPLOT_MIN_WIDTH = 5.5;
@@ -33,6 +32,9 @@ export interface ReplotCtx {
 }
 
 const EPS = 1e-6;
+/** Overlap (m²) of two conformed lots above which a re-cut is refused (INV-L1 allows 0.5). */
+const CLASH_M2 = 0.1;
+const clashNow = (a: Polygon, b: Polygon): boolean => polygonsOverlap(a, b) && intersectionArea(a, b) > CLASH_M2;
 /** Largest hull area, relative to the area of the band-clipped base strips, still taken as their union. */
 const HULL_SLACK = 2;
 
@@ -113,10 +115,9 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   const n = perp(u);
   const blockPoly = c.blocks[base[0]!.block]!;
   const rb0 = runBox(base);
-  // Only lots near the run can matter (new lots stay within the base lots' bbox plus the 0.15 m shifts and gaps).
+  // Only lots near the run can matter (new lots stay within the base lots' bbox). They share the run's
+  // boundary vertices (FR-32): a new lot may touch them but not overlap them beyond re-quantization noise.
   const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l) && near(rb0, lotBox(l)));
-  // Lots the base cut already left touching (corner lots) keep that relation; the rest must stay clear.
-  const closeTo = new Set(others.filter((o2) => base.some((b) => clash(b.poly, o2, 0.1))));
   // The block clipped to the run's neighbourhood (convex window cut), so boolean ops do not walk the whole block ring.
   let winCache: Polygon[] | undefined;
   const win = (): Polygon[] => {
@@ -133,7 +134,8 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     let poly: Polygon | undefined;
     if (covered.length === 1 && Math.abs(covered[0]!.chord!.x0 - ra) < EPS && Math.abs(covered[0]!.chord!.x1 - rb) < EPS) poly = covered[0]!.poly;
     else {
-      const band: Vec[] = [add(add(o, u, ra + 0.1), n, -500), add(add(o, u, rb - 0.1), n, -500), add(add(o, u, rb - 0.1), n, 500), add(add(o, u, ra + 0.1), n, 500)];
+      // Cut exactly at ra and rb: neighbouring new lots share the cut line (FR-32, no band inset).
+      const band: Vec[] = [add(add(o, u, ra), n, -500), add(add(o, u, rb), n, -500), add(add(o, u, rb), n, 500), add(add(o, u, ra), n, 500)];
     const cut = (strict: boolean): Polygon | undefined => {
       let region: Polygon[] = covered.map((l) => l.poly);
       if (covered.length > 1) {
@@ -141,19 +143,25 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
         // are near-parallel quadrilaterals with sub-metre gaps, which makes polygon-clipping's sweep loop spin forever (city s14),
         // so no union is run here: a hull that is not about the pieces' own area (a bend in the run) keeps the base lots.
         const parts = covered.flatMap((l) => intersectConvex(l.poly, band));
+        // Base strips share their cut lines exactly (FR-32), so their union is exact and keeps every
+        // boundary they share with the block's other lots (a yard behind them); the hull is the fallback.
+        const un = parts.length > 1 ? union(...parts) : [];
+        if (un.length === 1 && un[0]!.holes === undefined) region = un;
+        else {
         const hull = hullOf(parts.flatMap((p) => p.outer));
         const sum = parts.reduce((a, p) => a + polygonArea(p), 0);
         if (hull.length < 3 || polygonArea({ outer: hull }) > HULL_SLACK * sum) return undefined;
         region = [{ outer: hull }];
         if (strict) region = region.flatMap((p) => (contained(p, blockPoly) ? [p] : win().flatMap((w) => intersection(p, w))));
         if (strict) for (const o2 of others) { if (region.length === 0) break; if (region.some((p) => polygonsOverlap(p, o2.poly))) region = difference(region, o2.poly); }
+        }
       }
       const pieces = (covered.length > 1 ? region : region.flatMap((p) => intersectConvex(p, band))).filter((p) => touches(e, p)).sort((p, q) => polygonArea(q) - polygonArea(p));
       let best = pieces[0];
       const clear = (q: Polygon | undefined): Polygon | undefined => {
         for (const o2 of others) {
           if (q === undefined) break;
-          if (closeTo.has(o2) ? polygonsOverlap(q, o2.poly) : clash(q, o2, 0.1)) q = difference(q, grownOf(o2, 0.15)).filter((p) => touches(e, p)).sort((p, q2) => polygonArea(q2) - polygonArea(p))[0];
+          if (clashes(q, o2.poly)) q = difference(q, o2.poly).filter((p) => touches(e, p)).sort((p, q2) => polygonArea(q2) - polygonArea(p))[0];
         }
         return q;
       };
@@ -162,10 +170,12 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
       const ring = despike(best.outer, 0.05) as Vec[];
       let cand: Polygon | undefined = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
       // Re-quantize onto the model grid last, as the base cut does, so rounding cannot make neighbours overlap (INV-L1).
-      cand = cand.outer.length >= 3 ? fitInside(cand, blockPoly, e) : undefined;
+      // The cheap pass only snaps: a hull that leaves the block goes to the strict pass (clipped to the
+      // block) rather than being shrunk off its neighbours (FR-32: lots tile their block).
+      cand = cand.outer.length < 3 ? undefined : strict ? fitInside(cand, blockPoly, e) : snapInside(cand, blockPoly);
       if (cand === undefined || cand.outer.length < 3 || !isSimplePolygon(cand) || !touches(e, cand) || !contained(cand, blockPoly)) return undefined;
       // The cheap pass skipped the block and neighbour clipping: it must come out clear of both anyway.
-      if (!strict && others.some((o2) => (closeTo.has(o2) ? polygonsOverlap(cand!, o2.poly) : clash(cand!, o2, 0.1)))) return undefined;
+      if (!strict && others.some((o2) => clashes(cand!, o2.poly))) return undefined;
       return cand;
     };
     const cut1 = cut(false) ?? cut(true);
@@ -175,19 +185,44 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     const mid = (ra + rb) / 2;
     out.push({ poly, block: base[0]!.block, edge: base[0]!.edge, kind: "strip", frontM: rb - ra, at: at(ra + 0.1), wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)), chord: { run: ch.run, o, u, x0: ra, x1: rb } });
   }
+  // The new lots take their neighbours' cut vertices (and each other's), as the base cut does (FR-32);
+  // a neighbour takes the new lots' vertices lying on its edges. Neighbours change only if the run is kept.
+  const basePolys = new Set(base.map((b) => b.poly));
+  const pend = new Map<LotOut, Polygon>();
+  if (out.some((l) => !basePolys.has(l.poly))) {
+    const ps = [...others.map((l) => l.poly), ...out.map((l) => l.poly)];
+    conformLots(ps);
+    others.forEach((l, k) => { if (ps[k] !== l.poly && contained(ps[k]!, blockPoly)) pend.set(l, ps[k]!); });
+    out.forEach((l, k) => {
+      const p = ps[others.length + k]!;
+      if (p !== l.poly && contained(p, blockPoly)) out[k] = { ...l, poly: p };
+    });
+  }
+  // A vertex inserted into a neighbour must not push it into a third lot (it sat just across that lot's edge).
+  // Any lot of the block near it counts, not only the run's neighbours (haussmann-city s0).
+  if (pend.size > 0) {
+    const blockLots = byBlock.get(base[0]!.block) ?? [];
+    for (const [l, p] of [...pend]) {
+      const lb = lotBox(l);
+      if (blockLots.some((o2) => o2 !== l && !base.includes(o2) && near(lb, lotBox(o2)) && clashNow(p, o2.poly) && !clashNow(l.poly, o2.poly))) pend.delete(l);
+    }
+  }
+  const polyOf = (l: LotOut): Polygon => pend.get(l) ?? l.poly;
   // Checks: no overlaps among the new lots or with the block's other lots; land conserved.
   for (let i = 0; i < out.length; i++) {
-    for (let j = i + 1; j < out.length; j++) if (polygonsOverlap(out[i]!.poly, out[j]!.poly)) return keep();
-    for (const o2 of others) if (closeTo.has(o2) ? polygonsOverlap(out[i]!.poly, o2.poly) : clash(out[i]!.poly, o2, 0.05)) return keep();
+    for (let j = i + 1; j < out.length; j++) if (clashNow(out[i]!.poly, out[j]!.poly)) return keep();
+    for (const o2 of others) if (clashNow(out[i]!.poly, polyOf(o2))) return keep();
   }
   // As the model will hold them (coordinates rounded): still no overlap (INV-L1)?
   const qOut = out.map((l) => qPolygon(l.poly));
   for (let i = 0; i < out.length; i++) {
-    for (let j = i + 1; j < out.length; j++) if (polygonsOverlap(qOut[i]!, qOut[j]!)) return keep();
-    for (const o2 of others) if (polygonsOverlap(qOut[i]!, qPolygon(o2.poly))) return keep();
+    for (let j = i + 1; j < out.length; j++) if (clashNow(qOut[i]!, qOut[j]!)) return keep();
+    for (const o2 of others) if (clashNow(qOut[i]!, qPolygon(polyOf(o2)))) return keep();
   }
   const area = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + polygonArea(l.poly), 0);
   if (area(out) < 0.8 * area(base)) return keep();
+  // Kept: the neighbours take the shared vertices in place (they are the same objects the caller holds).
+  for (const [l, p] of pend) l.poly = p;
   return out;
 }
 
@@ -212,35 +247,6 @@ function near(a: Box, b: Box): boolean {
   return b[0] <= a[2] + NEAR && b[2] >= a[0] - NEAR && b[1] <= a[3] + NEAR && b[3] >= a[1] - NEAR;
 }
 
-const grownCache = new WeakMap<LotOut, Map<number, Polygon[]>>();
-/** The polygon comes within `r` m of (or overlaps) lot `o`. */
-function grownOf(o: LotOut, r: number): Polygon[] {
-  const m = grownCache.get(o) ?? grownCache.set(o, new Map()).get(o)!;
-  return m.get(r) ?? m.set(r, grow([o.poly], r)).get(r)!;
-}
-function clash(p: Polygon, o: LotOut, r: number): boolean {
-  // The grown outline stays within r (round joins) of the lot's bbox: a polygon clear of that box cannot clash.
-  const ob = lotBox(o);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const v of p.outer) { if (v[0] < x0) x0 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[0] > x1) x1 = v[0]; if (v[1] > y1) y1 = v[1]; }
-  const pad = r + 0.5;
-  if (x0 > ob[2] + pad || x1 < ob[0] - pad || y0 > ob[3] + pad || y1 < ob[1] - pad) return false;
-  if (polygonsOverlap(p, o.poly)) return true;
-  return ringsWithin(p.outer, o.poly.outer, r);
-}
-/** Some pair of edges of the two rings comes within r (bbox-pruned per edge). */
-function ringsWithin(a: readonly Vec[], b: readonly Vec[], r: number): boolean {
-  for (let i = 0; i < a.length; i++) {
-    const p0 = a[i]!, p1 = a[(i + 1) % a.length]!;
-    const lx = Math.min(p0[0], p1[0]) - r, hx = Math.max(p0[0], p1[0]) + r, ly = Math.min(p0[1], p1[1]) - r, hy = Math.max(p0[1], p1[1]) + r;
-    for (let j = 0; j < b.length; j++) {
-      const q0 = b[j]!, q1 = b[(j + 1) % b.length]!;
-      if (Math.max(q0[0], q1[0]) < lx || Math.min(q0[0], q1[0]) > hx || Math.max(q0[1], q1[1]) < ly || Math.min(q0[1], q1[1]) > hy) continue;
-      if (distSegmentSegment(p0, p1, q0, q1) <= r) return true;
-    }
-  }
-  return false;
-}
 /** Convex hull (counter-clockwise, monotone chain). */
 function hullOf(pts: readonly Vec[]): Vec[] {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
