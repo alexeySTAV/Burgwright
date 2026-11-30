@@ -1668,10 +1668,11 @@ Out of scope: replot and infill (Step 23d); freed land, INV-L3 registration, tim
 **Step 23d — Replot and infill keep shared cut vertices.**  model: opus · parallel-ok: no · depends: Step 23c [Amendment 12]
 Goal: wealth re-plotting (§6.5.5) and infill keep a block tiled: their new lots share identical vertices with their neighbours.
 Read: FR-32, §6.5.5, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows)
-Files: packages/layers/src/shared/{replot,infill}.ts, packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
+Files: packages/layers/src/shared/{replot,infill,lots}.ts (lots.ts: yard pull-back only), packages/layers/test/*.ts (pinned hashes only), DECISIONS.md
 Do:
 - Reusable, unverified: the replot/infill parts of `spikes/M2/step23c-wip.patch`.
-- Re-plotting merges or splits strips on the shared cut lines that Step 23c produces, so no gap or overlap appears at the new cuts.
+- Re-plotting merges or splits strips on the shared cut lines that Step 23c produces, so no gap or overlap appears at the new cuts. It keeps its neighbours' vertices: a re-plotted strip's back must not move into the yard behind it (Step 23c saw ~0.2 m, INV-L1 on city s1/s2).
+- Carried over from Step 23c (DECISIONS.md, 2026-11-30): drop the 0.15 m yard pull-back in lots.ts so the yard/open remainder shares the strips' inner vertices, and drop re-plotting's 0.1 m band inset. Step 23c measured these, not strip cuts, as most of the uncovered land.
 - cover.ts table for town, walled-town, city, ward-city s0–s2 before/after.
 Done-check: detlint rc 0; the table in the progress entry, INV-L3 blocks down from Step 23c's table; no new INV-L1/L2; 3-seed sweeps of town, city, ward-city 0 violations (INV-L3 unregistered); pinned hashes re-pinned where changed, each named.
 Out of scope: freed land, registration, time budget (Step 23e).
