@@ -382,7 +382,10 @@ export function differencePieces(a: Geom, bs: readonly Polygon[]): Polygon[] {
     let dx = cx - px, dy = cy - py;
     const l = Math.sqrt(dx * dx + dy * dy);
     if (l < 1e-6) { dx = 1; dy = 0; } else { dx /= l; dy /= l; }
-    const R = 1e5;
+    // Half-planes a few times the piece's size: at 1e5 m polygon-clipping loses the cut (an empty half).
+    let w = 0;
+    for (const v of outer) w = Math.max(w, Math.abs(v[0] - px), Math.abs(v[1] - py));
+    const R = 4 * w + 10;
     const nx = -dy, ny = dx;
     const half = (s: number): PcRing => [[px - dx * R, py - dy * R], [px + dx * R, py + dy * R], [px + dx * R + s * nx * R, py + dy * R + s * ny * R], [px - dx * R + s * nx * R, py - dy * R + s * ny * R]];
     const rs = [1, -1].map((s) => { const box = half(s); return tryOp((xs) => pc.intersection(xs[0]!, xs[1]!), [[p], [[s === 1 ? box : [...box].reverse()]]]); });

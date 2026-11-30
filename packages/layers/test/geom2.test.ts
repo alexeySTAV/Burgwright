@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { distPointSegment, isCCW, isQuantized, isSimplePolygon, pointInPolygon, polygonArea, ringSignedArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "../../core/test/testrng.ts";
-import { despike, difference, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
+import { despike, difference, differencePieces, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
 import { bufferPolyline } from "../src/geom2/buffer.ts";
 import { chaikin, chaikinRing } from "../src/geom2/chaikin.ts";
 import { delaunay, lloyd, voronoiCells } from "../src/geom2/delaunay.ts";
@@ -356,4 +356,16 @@ test("intersectConvex = general intersection on random holed subjects, incl. hol
   assert.ok(Math.abs(hash(intersectConvex(tsub, tclip)) - hash(intersection(tsub, { outer: tclip }))) <= 0.5);
   touching++;
   assert.ok(n >= 200 && crossing >= 50 && swallowing >= 5 && touching === 1, `exercised: crossing ${crossing}, swallowing ${swallowing}`);
+});
+
+test("differencePieces splits a hole that touches the outer ring at a vertex (town s0 block, Step 23c)", () => {
+  // The lot shares the block's first vertex: the difference is the block with a hole touching its outer
+  // ring there. The split half-planes used to be 1e5 m long, at which polygon-clipping returned an empty
+  // half, so the whole remainder was lost.
+  const block: Polygon = { outer: [[222.1, -144.7], [222.8, -196.4], [223, -196.3], [224.2, -193.5], [224.1, -185.4], [224, -179.6], [228.3, -180], [231.1, -178.8], [232.3, -176], [235.2, -145.9]] };
+  const lot: Polygon = { outer: [[222.1, -144.7], [222.6, -175.5], [228.3, -176], [231.2, -145.6]] };
+  const ps = differencePieces(block, [lot]);
+  const a = ps.reduce((s, p) => s + polygonArea(p), 0);
+  assert.ok(ps.length >= 1 && ps.every((p) => isSimplePolygon(p) && p.holes === undefined), "simple pieces without holes");
+  assert.ok(Math.abs(a - (polygonArea(block) - polygonArea(lot))) < 2, `remainder area ${a.toFixed(1)}`);
 });
