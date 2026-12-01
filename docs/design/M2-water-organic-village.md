@@ -1860,7 +1860,7 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts` on confluence-town s6, walled-town s12, city s2 s9 s12 0 violations; town.test and spines.test narrowed to those seeds (or BURGWRIGHT_SWEEP_SEEDS=13 for spines if not narrowable; one blocking command, timeout) pass; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: speed (Step 23q); planned-area "E outside O"; planned-layer bearings (M3a Step 21l).
 
-**Step 23q — Generation slowed 3–6× since Step 23j.**  model: opus · parallel-ok: no · depends: Step 23p · fix card 2026-12-02
+**Step 23q — Generation slowed 3–6× since Step 23j.**  model: opus · parallel-ok: no · depends: Step 23r · fix card 2026-12-02
 Goal: the 20-seed sweeps run in the time they took at 04da1eb, with byte-identical output.
 Read: §6.5.1 steps 8–9, FR-32, §13 (Built cover)
 Files: packages/layers/src/shared/{lots,replot,assemble,graph}.ts, packages/layers/src/geom2/boolean.ts (only where the cost is), DECISIONS.md
@@ -1869,6 +1869,17 @@ Do:
 - Profile (`--cpu-prof` or per-phase timer) haussmann-city s19 and city s2 at HEAD and at 04da1eb; put the top costs and seconds in the progress entry. Speed up the hot spots without changing output: `scripts/hash.ts` hashes of every M2 preset s0–s4 and every M3a preset s0–s2 equal before and after. A speed-up that changes a hash is dropped.
 Done-check: detlint rc 0; hash lists equal (counts in the progress entry); haussmann-city s19 and city s2 seconds alone, before/after. If the old times cannot be reached with identical output, commit what is sound and report the best times and what stands in the way.
 Out of scope: changing generation results; tuning constants.
+
+**Step 23r — river-town s3: sliver lots leave a block uncovered (INV-L3).**  model: opus · parallel-ok: no · depends: Step 23p · fix card 2026-12-02
+Goal: river-town s3 has 0 violations; no block's lots are cut into interleaved slivers, over 20 seeds of the town presets.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Built cover)
+Files: packages/layers/src/shared/{lots,replot,assemble}.ts, packages/layers/src/geom2/boolean.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- After Step 23p (8ed3235) river-town s3 breaks INV-L3: "block town.0.b1k is not covered by its lots (23.2 of 818 m² uncovered)". Step 23p's agent found the block's lots cut into interleaved slivers (re-plotting / infill); the street layout change only exposed it. It makes town.test (≥ 4 seeds) and spines.test fail.
+- Find which pass produces the slivers and fix it there (cut, merge or drop slivers so the block stays covered), not by loosening INV-L3 or special-casing the seed.
+- Keep: town.test `assertPlanarTown`, confluence-town ≥ 2 crossings, inputs London Road, ward-city Bridge Street, Step 23p's seeds (confluence-town s6, walled-town s12, city s2 s9 s12, port-town s10) at 0 violations.
+Done-check: detlint rc 0; `node scripts/hash.ts` on river-town s3 and Step 23p's seeds 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout; counts in the progress entry); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: citadel spines vs served pruning (open question to Alexey); speed (Step 23q); planned-area "E outside O".
 
 ## Section 11 — Extensibility Notes
 
