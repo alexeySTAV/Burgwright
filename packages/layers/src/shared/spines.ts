@@ -23,7 +23,11 @@ export interface SpineOptions {
   debug?(msg: string, fields: Record<string, unknown>): void;
 }
 
-export interface SpineResult { bridges: number; citadel: number; worship: number }
+export interface SpineResult {
+  bridges: number; citadel: number; worship: number;
+  /** The citadel spine's anchor node (the castle stands at its end), if the spine has an edge (Step 23k). */
+  citadelNode?: number;
+}
 
 const isRoute = (e: GEdge): boolean => e.alive && e.crossing === undefined && (e.role === "approach" || e.role === "main");
 
@@ -127,12 +131,12 @@ export function addSpines(g: StreetGraph, o: SpineOptions): SpineResult {
     }
     res.bridges++;
   });
-  const toMarket = (anchor: number, name: string | undefined, label: string): boolean => {
-    if (atMarket(anchor)) return true;
+  const toMarket = (anchor: number, name: string | undefined, label: string): GEdge[] | null => {
+    if (atMarket(anchor)) return [];
     const path = shortest(g, adj, anchor, (n) => atMarket(n) || onRoute(n), none, () => true);
-    if (path === null) { o.debug?.("spine unreachable: " + label, { anchor }); return false; }
+    if (path === null) { o.debug?.("spine unreachable: " + label, { anchor }); return null; }
     upgrade(path, name);
-    return true;
+    return path;
   };
   const nearestNode = (d: (p: Vec) => number): number | null => {
     let best: number | null = null, bd = Infinity;
@@ -144,12 +148,14 @@ export function addSpines(g: StreetGraph, o: SpineOptions): SpineResult {
     const dRing = (p: Vec): number => Math.min(...ring.map((a, i) => distPointSegment(p, a, ring[(i + 1) % ring.length]!)));
     const gate = null as number | null; // a citadel wall has no gate in the model (the wall entity carries none)
     const anchor = gate ?? nearestNode(dRing);
-    if (anchor !== null && toMarket(anchor, names.castle[0], "citadel")) res.citadel++;
+    const path = anchor !== null ? toMarket(anchor, names.castle[0], "citadel") : null;
+    if (path !== null) res.citadel++;
+    if (path !== null && path.length > 0) res.citadelNode = anchor!;
   }
   if (o.worshipSite != null) {
     const w = o.worshipSite;
     const anchor = nearestNode((p) => dist(p, w));
-    if (anchor !== null && toMarket(anchor, names.worship[0], "worship")) res.worship++;
+    if (anchor !== null && toMarket(anchor, names.worship[0], "worship") !== null) res.worship++;
   }
   return res;
 }

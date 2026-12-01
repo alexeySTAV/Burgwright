@@ -256,25 +256,33 @@ function loopArea(r: readonly Vec[], i: number, j: number): number {
 function unpinch(p: Polygon, e: GEdge): Polygon | undefined {
   if (p.holes !== undefined) return p;
   let r = p.outer;
-  for (let round = 0; round < 4; round++) {
+  const valid = (x: Vec[]): boolean => x.length >= 3 && isCCW(x) && isSimplePolygon({ outer: x }) && touches(e, { outer: x });
+  for (let round = 0; round < 8; round++) {
     const n = r.length;
-    let cut: Vec[][] | null = null;
-    for (let i = 0; i < n && cut === null; i++) {
+    let next: Vec[] | null = null;
+    for (let i = 0; i < n && next === null; i++) {
       for (let j = 0; j < n; j++) {
         const j1 = (j + 1) % n;
         if (j === i || j1 === i) continue;
         if (distPointSegment(r[i]!, r[j]!, r[j1]!) > LOT_NECK_M) continue;
         // Loops: r[i..j] and r[j1..i].
-        if (loopArea(r, i, j) < LOT_NECK_SIDE_M2 || loopArea(r, j1, i) < LOT_NECK_SIDE_M2) continue;
+        const a1 = loopArea(r, i, j), a2 = loopArea(r, j1, i);
         const take = (a: number, b: number): Vec[] => { const o: Vec[] = []; for (let k = a; ; k = (k + 1) % n) { o.push(r[k]!); if (k === b) break; } return o; };
-        cut = [take(i, j), take(j1, i)];
-        break;
+        if (a1 >= LOT_NECK_SIDE_M2 && a2 >= LOT_NECK_SIDE_M2) {
+          const ok = [take(i, j), take(j1, i)].map((x) => dedupe(x)).filter(valid);
+          if (ok.length === 0) return undefined;
+          next = ok.sort((x, y) => polygonArea({ outer: y }) - polygonArea({ outer: x }))[0]!;
+          break;
+        }
+        // Once cut, the kept part drops what is left of the neck: a thin spike along the cut-off side
+        // (one loop below LOT_NECK_SIDE_M2), which the block's union would not hold (confluence-town s10, Step 23k).
+        if (round === 0 || Math.min(a1, a2) <= 1e-9) continue;
+        const big = dedupe(a1 >= a2 ? take(i, j) : take(j1, i));
+        if (big.length < r.length && valid(big)) { next = big; break; }
       }
     }
-    if (cut === null) return round === 0 ? p : { outer: r };
-    const ok = cut.map((x) => dedupe(x)).filter((x) => x.length >= 3 && isCCW(x) && isSimplePolygon({ outer: x }) && touches(e, { outer: x }));
-    if (ok.length === 0) return undefined;
-    r = ok.sort((x, y) => polygonArea({ outer: y }) - polygonArea({ outer: x }))[0]!;
+    if (next === null) return round === 0 ? p : { outer: r };
+    r = next;
   }
   return { outer: r };
 }

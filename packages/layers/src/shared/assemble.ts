@@ -128,9 +128,9 @@ export function assemble(
     // Free land left inside a piece (a hole too thin to keep: its land fills back in) goes to the lot
     // or garden sharing most of its edge, if that keeps the lot one simple piece clear of the others.
     for (const t of clipped) setHeld(t, held[t]!);
-    pieces.forEach((area, k) => {
-      const mine = held.map((_, t) => t).filter((t) => at[t] === k);
-      if (covered(area, mine.map((t) => held[t]!))) return;
+    /** Gives the free land of `area` to the lots holding it (see above); true if `area` is then covered. */
+    const fillFree = (area: Polygon, mine: readonly number[]): boolean => {
+      if (covered(area, mine.map((t) => held[t]!))) return true;
       const free = differencePieces(area, mine.map((t) => held[t]!)).filter((f) => polygonArea(f) >= 0.2).sort((x, y) => polygonArea(y) - polygonArea(x));
       for (const f of free) {
         const near = (t: number): number => f.outer.reduce((c, v) => c + (distToRing(v, held[t]!.outer) <= 0.15 ? 1 : 0), 0);
@@ -144,6 +144,24 @@ export function assemble(
           break;
         }
       }
+      return covered(area, mine.map((t) => held[t]!));
+    };
+    pieces.forEach((area, k) => {
+      const mine = held.map((_, t) => t).filter((t) => at[t] === k);
+      if (covered(area, mine.map((t) => held[t]!))) return;
+      // The union can fill the ends of a thin gap between lots (a crack) and keep its middle as a hole: the
+      // free ends then cannot go to a lot without the hole. First try the piece without its holes; if its lots
+      // then cover it, the gap was given to them and the piece is kept whole (baroque-residenz s9, Step 23k).
+      if (area.holes !== undefined) {
+        const before = mine.map((t) => held[t]!);
+        const solid: Polygon = { outer: area.outer };
+        // (Not if another piece lies in a hole: the blocks would overlap.)
+        if (!pieces.some((x, j) => j !== k && contained(x, solid))) {
+          if (fillFree(solid, mine)) { pieces[k] = solid; return; }
+          mine.forEach((t, j) => setHeld(t, before[j]!));
+        }
+      }
+      fillFree(area, mine);
     });
     let first = true;
     pieces.forEach((area, k) => {

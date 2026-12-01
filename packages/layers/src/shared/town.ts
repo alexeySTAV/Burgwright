@@ -98,9 +98,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   phase(ctx, "bridges+quays", {});
   // Spines (§6.5.7) once the extra bridges are in; wards also ran them before the ward cuts, so this pass only adds what the later bridges made reachable.
+  let castleNode: number | null = null;
   {
     const sp = addSpines(g, { market: plan.market, marketNode: plan.marketNode, culture: plan.culture, inTown: plan.inTown ?? ((p) => plan.envelope.rho(p) <= 1), citadel: plan.citadel?.poly ?? null, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     phase(ctx, "spines", { ...sp });
+    castleNode = sp.citadelNode ?? null;
   }
   checkAbort(ctx.signal);
   const waterCut = site.waterCut();
@@ -327,10 +329,14 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const sumEq = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + eqOf(l), 0);
   // Served streets and bridges (§6.5.1 step 9, §6.4; amendment 7): no street or town bridge through empty land.
   {
-    const carry = new Set<number>([...allLots.map((l) => l.edge), ...special.flatMap((s) => (s.edge === null ? [] : [s.edge]))]);
+    // The castle is the special site at the end of its spine (§6.5.7): the spine's edge at the castle is served
+    // by it, so pruning the lots along it does not take the spine away (city s13, Step 23k).
+    const castleEdges = castleNode === null ? [] : g.live().filter((e) => (e.a === castleNode || e.b === castleNode) && e.role === "main").map((e) => e.id);
+    const siteEdges = [...special.flatMap((s) => (s.edge === null ? [] : [s.edge])), ...castleEdges];
+    const carry = new Set<number>([...allLots.map((l) => l.edge), ...siteEdges]);
     const servedLots = allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly }));
     const stubBudget = Math.max(0, Math.min(STUB_LOT_SHARE * servedLots.length, servedLots.length - STUB_FLOOR * size.target));
-    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(special.flatMap((s) => (s.edge === null ? [] : [s.edge]))), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(siteEdges), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     phase(ctx, "served", { streets: r.streets, bridges: r.bridges, exceptions: r.exceptions });
     // Infill (amendment 10): a house-less street the connectivity guard kept gets lots along it, before uses are assigned.
     const wantEdges = r.exceptionEdges.map((id) => g.edges[id]!).filter((e) => e.alive && e.crossing === undefined);

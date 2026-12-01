@@ -31,11 +31,11 @@ const BEFORE: Record<string, string> = {
   "village": "550a3fbdc84f0523",
   "river-village": "0079766d30a3f8ab",
   "town": "0fa5ae8ee088957d",
-  "walled-town": "06552e0b71131424",
+  "walled-town": "d30fa937604f82b4",
   "river-town": "f285a1d15ec80b79",
   "confluence-town": "f27d85d6726d5274",
   "port-town": "21495f0bd5096b7e",
-  "city": "73fe076b9acb668a",
+  "city": "f48dc794e79ff995",
   "ward-town": "8817f29d6159f717",
   "ward-city": "1624f5be92392b34",
 };
