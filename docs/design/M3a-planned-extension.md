@@ -1875,14 +1875,14 @@ Do:
 Done-check: `BURGWRIGHT_SWEEP_SEEDS=20 timeout 3000 node --test packages/layers/test/planned-ring.test.ts` passes, log shows s13's wall standing with its cover value.
 Out of scope: whether s13's ring should cover more of the wall (CP-M3a3).
 
-**Step 21j — haussmann-city: planned margin lots outside their (smaller) town block.**  model: opus · parallel-ok: no · depends: M2 Step 23g · fix card 2026-12-01 (M2 Amendment 15)
+**Step 21j — haussmann-city: planned margin lots outside their (smaller) town block.**  model: opus · parallel-ok: yes (with M2 Step 23i) · depends: M2 Steps 23g, 23h · fix card 2026-12-01 (M2 Amendment 15)
 Goal: haussmann-city has zero INV-L2 / INV-07 violations over 20 seeds.
 Read: §0 C4 (FR-32, INV-L3 as M2 Amendment 15 restates them), §6.8, §7.4
 Files: packages/layers/src/planned/ (percees.ts, strategy.ts or the margin re-lot code), DECISIONS.md
 Do:
 - The 20-seed run at da85f1a fails m3a-sweep-haussmann-city on INV-L2 "lot planned.0.X lies outside its block town.0.Y": s4 (l4f6 / b8r), s8 (l4bs / bm0, plus INV-07 "street graph component of 2 node(s) starting at planned.0.sn5i is disconnected"), s13 (l4do / blp), s16 (l4e4 / b1i), s17 (l4ga / b2n); the percées test fails on s4. Since M2 Amendment 15 a town block is the land within reach of its lots, no longer the whole street face, so a percée margin re-lot that assigns a planned lot to a town block can now reach past that block.
 - Fix in the planned layer: a margin lot is clipped to its block, or assigned to (or creates) a block that holds it; do not change M2's block rule. Find the cause of the s8 INV-07 too (may be the same pass).
-Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s4 s8 s13 s16 s17 s0` all 0 violations (s0 hash before/after, changes explained). 20-seed sweeps: orchestrator.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s4 s8 s13 s16 s17 s0` 0 INV-L2/INV-07 violations (s16's INV-L3 is M2 Step 23i's) (s0 hash before/after, changes explained). 20-seed sweeps: orchestrator.
 Out of scope: town-layer INV-L1/L2/L3 (M2 Steps 23g, 23h).
 
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]

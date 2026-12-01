@@ -1757,7 +1757,7 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts` on every listed preset/seed 0 violations; 3-seed sweeps of town, city, wards, village 0 violations; culture.test re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: the planned-layer INV-L2 failures (M3a Step 21j); the other M2 failures (Step 23h).
 
-**Step 23h — Other Step 23 regressions at 20 seeds.**  model: opus · parallel-ok: no · depends: Step 23g [Amendment 12] [Amendment 15] · fix card 2026-12-01
+**Step 23h — Other Step 23 regressions at 20 seeds.**  model: opus · parallel-ok: no · depends: Step 23g [Amendment 12] [Amendment 15] · fix card 2026-12-01 · done 5589d2d except haussmann-city s16 (→ Step 23i)
 Goal: the remaining M2-side failures of the da85f1a 20-seed sweep pass.
 Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L2, L3 rows), M1 INV-06 as restated in §0, the civic rules (§6.5 civic set)
 Files: packages/layers/src/shared/{lots,assemble,replot,infill,town}.ts, packages/layers/src/strategies/*.ts (only where the cause is), packages/layers/src/tuning.ts, DECISIONS.md
@@ -1765,6 +1765,16 @@ Do:
 - Failures (check first whether Step 23g fixed some): city s16 INV-06 "lot town.0.l1m4 does not front its street edge town.0.se52" (also fails civic, markets, wealth tests for s16); ward-city s7 INV-L2 "block town.0.b4k overlaps block town.0.b4l"; haussmann-city s4 INV-L2 "block town.0.b1l overlaps block town.0.b1m"; INV-L3 grid-port s17 (town.0.b8j, 272 of 10 661 m²) and haussmann-city s16 (town.0.bsu, 6 of 481 m²); civic.test "ward-city s4: townhall area" (townhall lot area outside 0.7×min…1.35×max, likely a garden or merge grew it); village.test "village.forms cluster: knot compactness 0.58" (< 0.6; find the seed).
 - One cause at a time, fastest seed first; fix causes, not tests.
 Done-check: detlint rc 0; `node scripts/hash.ts` on each listed preset/seed 0 violations; civic.test and village.test pass at BURGWRIGHT_SWEEP_SEEDS=20 for the failing preset only if quick, else the named seeds; 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-layer lots outside town blocks (M3a Step 21j).
+
+**Step 23i — haussmann-city s16: yard with a hair-thin arm leaves a block uncovered.**  model: opus · parallel-ok: yes (with M3a Step 21j) · depends: Step 23h · fix card 2026-12-01
+Goal: haussmann-city s16 has no INV-L3 violation; no yard lot carries a near-zero-width arm.
+Read: FR-32, §6.5.1 step 8, §7.4 (INV-L1, L2, L3 rows)
+Files: packages/layers/src/shared/{lots,assemble}.ts, packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Found by Step 23h: town.0.bs3 (481 m², 5.7 m² uncovered) is already uncovered in the town layer's output. One yard lot (a subdivide remainder piece) has an arm ~0.05 m wide running back along the block edge, so unionValid of the block's lots is not simple, emitCovered fails and the whole face is emitted uncovered. Giving the slivers to neighbours did not help.
+- Drop or despike near-zero-width arms of yard/open remainder pieces in subdivide's yard pass (before cover), so the union stays simple; the dropped land is then freed land under FR-32.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s16` has no INV-L3 (the planned-lot INV-L2 is M3a Step 21j's); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-layer lots outside town blocks (M3a Step 21j).
 
 ## Section 11 — Extensibility Notes
