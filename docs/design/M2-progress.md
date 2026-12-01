@@ -520,3 +520,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Re-pinned (culture.test, s1): city only. DECISIONS.md: Step 23n entry. Tuning: RADIAL_HOPS [VERIFY-free]. stubs: none.
 - Not run: other 20-seed sweeps (graph.ts, lots.ts shared by all organic/ward/village presets and M3a; orchestrator).
 - open questions: 1. city.test 20-seed median core 0.68 < 0.70, over all banks including small far banks. Recommend measuring the median over each seed's largest bank (as the per-seed floor already does), or lowering CITY_CORE_MEDIAN_MIN to 0.65; Alexey's decision. Blocks city.test at 20 seeds.
+
+## Step 23o — Shape on major banks; city far banks — done — 01a4ced
+- done-check (bun, --timeout 0): detlint rc 0; city.test BURGWRIGHT_SWEEP_SEEDS=20 3/3 pass (454 s); town, wards, inputs, village at 3 seeds 24/24 pass.
+- Test rule (test/shape.ts): per-seed floors and medians take every major bank (≥ MAJOR_BANK_SHARE 0.20 of measured lot area); minor banks go to the optional record.minor only.
+- Root cause of s4/s14/s15: a measurement artefact, not ragged growth. assertShape added the castle footprint to every bank's union, so a near-bank castle stretched the far bank's hull across the river. The castle now joins only its own bank (bankKey). Same models, far-bank core: s4 0.44 → 0.85, s14 0.48 → 0.74, s15 0.47 → 0.78.
+- No generation change, so no pins changed and there is no speed impact. A far-bank-radials attempt (organic-streets) was tried and reverted (DECISIONS.md Step 23o).
+- stubs: none. Tuning: none.
+- notes: bun test needs `--timeout 0` (its default is 5 s per test). The tool moves runs longer than 180 s to the background.
+- open questions: 1. The castle-per-bank fix is a measurement correction outside the card's "major bank" wording. Recommend confirming it in §13 Shape at the next amendment fold ("the castle counts toward the core of its own bank"). Blocks nothing.
