@@ -1903,6 +1903,16 @@ Do:
 Done-check: detlint rc 0; planned-network.test at BURGWRIGHT_SWEEP_SEEDS=3 passes with the L1 value in the progress entry; `node scripts/hash.ts open-town-1900 s0 s1 s2` 0 violations; 3-seed `m3a-sweep-open-town-1900-a` passes. 20-seed sweeps: orchestrator.
 Out of scope: town layer (M2 Step 23p); block fill (Step 24).
 
+**Step 21m — Split percees.test into seed shards.**  model: sonnet · parallel-ok: no · depends: Step 21l · fix card 2026-12-02
+Goal: percees.test at 20 seeds finishes inside its timeout, as two shards that run in parallel.
+Read: §7.4, §7.3 (haussmann-city)
+Files: packages/layers/test/percees.test.ts, packages/layers/test/percees-{a,b}.test.ts (new, if a split by file is used), packages/layers/test/m3a-sweep.ts (only to share the seed-shard helper), DECISIONS.md
+Do:
+- M2 Step 23q measured haussmann-city at 90–150 s per seed (bun); percees.test runs all 20 seeds inside one test() and hits the 50-min (3,000,000 ms) test timeout. Split it like `m3a-sweep-haussmann-city-{a,b}.test.ts`: shard a even seeds, shard b odd seeds, same assertions and same "exercised" counts (each shard asserts at least one percée and margin lots on its seeds). Remove the old single-file test if replaced.
+- No generation code changes.
+Done-check: detlint rc 0; both shards pass at BURGWRIGHT_SWEEP_SEEDS=3 (one blocking command each, or both in parallel, with timeout). 20-seed run: orchestrator.
+Out of scope: speed of generation; haussmann-city results.
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
