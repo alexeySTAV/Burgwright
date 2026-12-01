@@ -263,15 +263,13 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
     const open = ring.filter((x) => temple === null || !temple.poly.outer.some((v) => dist(v, g.nodes[x]!.at) < 20));
     const pool = open.length > 0 ? open : ring;
     const tgt = pool.length > 0 ? pool.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
-    const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, route: k, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) {
       // An entry cut off by water is dropped (logged); a town needs at least one approach.
       ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
       if (k === entries.length - 1 && !g.live().some((x) => x.role === "approach")) return res;
       continue;
     }
-    for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = k;
   }
   // Large towns get extra radial main streets from the plaza toward the growth radius, between the
   // approaches, so that growth (depth ≤ 3) can fill the built area.
@@ -314,11 +312,9 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
     if (closestOnPolyline(market, w.centreline as Vec[]).d > Math.max(R, site.side / 3)) continue;
     const far = chooseEntries(site, 6, rng("far", w.id)).filter((e) => sideOf(w, e) !== sideOf(w, market));
     for (const e of far) {
-      const before = g.edges.length;
       const tgt = ring.length > 0 ? ring.reduce((b, x) => (dist(g.nodes[x]!.at, e) < dist(g.nodes[b]!.at, e) ? x : b)) : marketNode;
-      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("far approach", w.id), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: tgt, reserved, builtRadius: builtR, rng: rng("far approach", w.id), capital: p.capital === true, route: entries.length + 20, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
       if ("fail" in res) continue;
-      for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.length + 20;
       break;
     }
   }

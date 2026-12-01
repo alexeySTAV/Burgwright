@@ -442,6 +442,9 @@ function buildSite(g: StreetGraph, site: Site, river: WaterBody, cs: CrossingSit
       if (h === null) return false;
       const host = g.split(h.e.id, h.s, "junction");
       const bn = g.node(ends[k]!); // typed by addCrossingEdge on success, so an abandoned attempt leaves no stray landing
+      // The stub runs from the junction as split (up to 0.5 m from the hit point, which the check above
+      // allows for): it must not cross a street there either (ring-city s10, Step 23m).
+      if (g.firstCrossing([g.nodes[host]!.at, ends[k]!]) !== null) return false;
       if (g.edge(host, bn, [g.nodes[host]!.at, ends[k]!], { cls: "street", role: "crossing", depth: 1 }) === null && dist(g.nodes[host]!.at, ends[k]!) > 0.5) return false;
       nodes.push(bn);
     }

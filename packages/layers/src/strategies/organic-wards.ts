@@ -256,13 +256,11 @@ function buildWards(ctx: LayerContext, site: Site, p: TownParams, attempt: numbe
   // 4. Outer roads from the entries to the outline, main streets from there to the plaza.
   for (let k = 0; k < entries.length; k++) {
     const e = entries[k]!;
-    const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: marketNode, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: pr.roads?.[k]?.class === "highway", capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    const res = routeApproaches(g, site, [e], { count: 1, population: P, target: marketNode, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: pr.roads?.[k]?.class === "highway", capital: p.capital === true, route: k, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) {
       ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
       continue;
     }
-    for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = k;
   }
   // Bridges (§6.4): demand-driven, over the patch edges that ran across a river or between street nodes either bank.
   {

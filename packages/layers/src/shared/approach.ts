@@ -46,6 +46,12 @@ export interface ApproachOptions {
   capital?: boolean;
   /** Debug log for demand fallbacks. */
   debug?: (msg: string, fields: Record<string, unknown>) => void;
+  /**
+   * Route index stamped on the approach edges this call grows (default: the entry's index). Set at
+   * creation, so the pieces of another route's edge that a route splits where it joins keep their own
+   * route (and given-road name, FR-85; Step 23m).
+   */
+  route?: number;
 }
 
 export interface ApproachResult {
@@ -148,7 +154,7 @@ export function routeApproaches(g: StreetGraph, site: Site, entries: readonly Ve
       for (let hop = 0; hop < 6 && !reached && !merged; hop++) {
         const path = routeLeg(site, pos, leg.to, opts.reserved, roads, target, opts.builtRadius);
         if (path === null) return fail(`approach ${k} finds no dry path`);
-        const eid = g.grow(from, path, { cls: "highway", role: "approach", depth: 0, route: k }, 1, 1);
+        const eid = g.grow(from, path, { cls: "highway", role: "approach", depth: 0, route: opts.route ?? k }, 1, 1);
         if (eid === null) { merged = true; break; }
         route.push(eid);
         const e = g.edges[eid]!;

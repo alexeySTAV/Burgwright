@@ -479,9 +479,7 @@ function greenForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, rivers
   reserved.addAll(grow([greenPoly], 3));
   for (const e of entries) {
     const tgt = dist(e, tip1) <= dist(e, tip2) ? t1 : t2;
-    const before = g.edges.length;
-    const res = routeApproaches(g, site, [e], { count: 1, population: p.population, target: tgt, reserved, builtRadius: R, rng: rng("approaches", g.edges.length), capital: p.capital === true, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
-    for (let i = before; i < g.edges.length; i++) if (g.edges[i]!.role === "approach") g.edges[i]!.route = entries.indexOf(e);
+    const res = routeApproaches(g, site, [e], { count: 1, population: p.population, target: tgt, reserved, builtRadius: R, rng: rng("approaches", g.edges.length), capital: p.capital === true, route: entries.indexOf(e), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
     if ("fail" in res) return res;
   }
   const churchAt = add(centre, u, (r.chance(0.5) ? 1 : -1) * (Lg / 2 + 30));

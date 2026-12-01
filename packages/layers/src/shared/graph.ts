@@ -95,6 +95,24 @@ export class StreetGraph {
     if (!e.alive) return;
     e.alive = false;
     this.unindex(e);
+    this.killed?.push(id);
+  }
+
+  /** Edges killed since a grow() attempt started (undo journal), or null outside one. */
+  private killed: number[] | null = null;
+
+  /** Undoes a grow() attempt: drops the edges and nodes made since (n0, m0), revives what it killed. */
+  private rollback(n0: number, m0: number, killed: readonly number[]): void {
+    while (this.edges.length > n0) {
+      const e = this.edges.pop()!;
+      if (e.alive) this.unindex(e);
+    }
+    while (this.nodes.length > m0) {
+      const n = this.nodes.pop()!;
+      this.at.delete(key(n.at));
+      this.nodeGrid.remove(String(n.id).padStart(7, "0"));
+    }
+    for (const id of killed) if (id < n0) this.revive(id);
   }
 
   /** Undoes kill() (the edge keeps its id). */
@@ -214,20 +232,30 @@ export class StreetGraph {
   }
 
   /**
-   * True if the polyline crosses a live edge away from both segments' ends, i.e.
-   * without a junction (Step 23l). Touching at an end or running along an edge does not count.
+   * First point (walking from the start) where the polyline crosses a live edge away from both
+   * segments' ends, i.e. without a junction (Step 23l), as firstHit's { s, pt, e, es }. Touching at
+   * an end or running along an edge does not count.
    */
-  private crossesLive(path: readonly Vec[]): boolean {
+  firstCrossing(path: readonly Vec[]): { s: number; pt: Vec; e: GEdge; es: number } | null {
+    let acc = 0;
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1]!, b = path[i]!;
+      const L = dist(a, b);
       const r: Rect = { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) };
+      let best: { t: number; pt: Vec; e: GEdge; k: number; u: number } | null = null;
       for (const { e, i: k } of this.segmentsNear(r)) {
         if (!e.alive) continue;
         const h = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
-        if (h !== null && h.t > 1e-6 && h.t < 1 - 1e-6 && h.u > 1e-6 && h.u < 1 - 1e-6) return true;
+        if (h === null || !(h.t > 1e-6 && h.t < 1 - 1e-6 && h.u > 1e-6 && h.u < 1 - 1e-6)) continue;
+        if (best === null || h.t < best.t - 1e-12) best = { t: h.t, pt: h.pt, e, k, u: h.u };
       }
+      if (best !== null) {
+        const cum = arcLengths(best.e.path);
+        return { s: acc + best.t * L, pt: best.pt, e: best.e, es: cum[best.k - 1]! + best.u * (cum[best.k]! - cum[best.k - 1]!) };
+      }
+      acc += L;
     }
-    return false;
+    return null;
   }
 
   /**
@@ -237,45 +265,62 @@ export class StreetGraph {
    */
   grow(from: number, path: readonly Vec[], props: Omit<GEdge, "id" | "a" | "b" | "path" | "alive" | "width"> & { width?: number }, snap: number, minLen: number): number | null {
     const start = this.nodes[from]!.at;
-    const pts: Vec[] = [start, ...path.slice(1)];
+    let pts: Vec[] = [start, ...path.slice(1)];
     const ignore = new Set(this.edgesAt(from).map((e) => e.id));
     // A path that runs along an edge (two approach routes sharing their last cells) joins it where
     // they meet; unseen, the overlap turns into a crossing once either is split (Step 23l).
-    const hit = this.firstHit(pts, 0.5, ignore, true);
-    let end: number;
-    let body: Vec[];
-    if (hit !== null) {
-      if (hit.s < minLen) return null;
-      body = slice(pts, 0, hit.s);
-      const n0 = this.edges.length;
-      end = this.split(hit.e.id, hit.es);
-      // The path as edge() will store it. The edges at `from` are skipped by the hit search, and the
-      // junction may sit up to 0.5 m from the hit (an end node), so either can leave a crossing
-      // without a junction: such a path is refused and the split undone (Step 23l).
-      if (this.crossesLive(cleanPath([start, ...body.slice(1, -1).map(qVec), this.nodes[end]!.at]))) {
-        if (this.edges.length > n0) {
-          for (let k = n0; k < this.edges.length; k++) this.kill(k);
-          this.revive(hit.e.id);
-        }
-        return null;
-      }
-    } else {
-      body = pts;
-      const last = pts[pts.length - 1]!;
-      const t = this.attach(last, snap, (e) => !ignore.has(e.id) && e.crossing === undefined);
-      if (t !== null && t !== from && !this.edgesAt(from).some((e) => e.a === t || e.b === t)) {
-        // The snap segment must not cross anything else.
-        const tail = [last, this.nodes[t]!.at];
-        const h2 = this.firstHit(tail, 0.01, new Set(this.edgesAt(t).map((e) => e.id)));
-        if (h2 === null) {
-          body = [...pts.slice(0, -1), this.nodes[t]!.at];
-          end = t;
+    let hit = this.firstHit(pts, 0.5, ignore, true);
+    for (let attempt = 0; ; attempt++) {
+      let end: number;
+      let body: Vec[];
+      const n0 = this.edges.length, m0 = this.nodes.length;
+      this.killed = [];
+      if (hit !== null) {
+        if (hit.s < minLen) { this.killed = null; return null; }
+        body = slice(pts, 0, hit.s);
+        end = this.split(hit.e.id, hit.es);
+      } else {
+        body = pts;
+        const last = pts[pts.length - 1]!;
+        const t = this.attach(last, snap, (e) => !ignore.has(e.id) && e.crossing === undefined);
+        if (t !== null && t !== from && !this.edgesAt(from).some((e) => e.a === t || e.b === t)) {
+          // The snap segment must not cross anything else.
+          const tail = [last, this.nodes[t]!.at];
+          const h2 = this.firstHit(tail, 0.01, new Set(this.edgesAt(t).map((e) => e.id)));
+          if (h2 === null) {
+            body = [...pts.slice(0, -1), this.nodes[t]!.at];
+            end = t;
+          } else end = this.node(last, "end");
         } else end = this.node(last, "end");
-      } else end = this.node(last, "end");
+      }
+      const killed = this.killed;
+      this.killed = null;
+      if (arcLengths(body).at(-1)! < minLen) return null;
+      // The path as edge() will store it. The edges at `from` are skipped by the hit search, and the
+      // junction may sit up to 0.5 m from the hit (an end node), so either can leave a crossing without
+      // a junction (Step 23l). The path is then undone and cut at that crossing instead, which becomes
+      // the junction (Step 23m: refusing it lost approaches, given roads and their bridges).
+      const stored = cleanPath([start, ...body.slice(1, -1).map(qVec), this.nodes[end]!.at]);
+      const c = this.firstCrossing(stored);
+      if (c === null) return this.edge(from, end, body, props);
+      this.rollback(n0, m0, killed);
+      // A crossing with a piece of the edge just split maps to that edge, now whole again.
+      const c2 = c.e.id < n0 ? c : this.firstCrossing(stored);
+      if (c2 === null || attempt >= GROW_RETRIES) return null;
+      if (c2.e.a === from || c2.e.b === from) {
+        // Crossing a street that leaves `from` (a routed path zigzags across it by a grid cell near its
+        // start): cutting there would leave a sliver beside that street, so the path instead runs
+        // straight from `from` to its first vertex past the crossing.
+        const cum = arcLengths(stored);
+        const i = cum.findIndex((x) => x >= c2.s);
+        if (i < 1) return null;
+        pts = [start, ...stored.slice(i)];
+        hit = this.firstHit(pts, 0.5, ignore, true);
+        continue;
+      }
+      pts = stored;
+      hit = c2;
     }
-    if (arcLengths(body).at(-1)! < minLen) return null;
-    if (hit === null && this.crossesLive(cleanPath([start, ...body.slice(1, -1).map(qVec), this.nodes[end]!.at]))) return null;
-    return this.edge(from, end, body, props);
   }
 
   /**
@@ -356,6 +401,9 @@ export class StreetGraph {
     return { nodes, edges, nodeId, edgeId };
   }
 }
+
+/** Times grow() cuts a path short at a crossing it would leave before giving up (Step 23m). [VERIFY-free] */
+const GROW_RETRIES = 6;
 
 /**
  * Where segment ab starts to run along segment cd (both ends of cd within 0.1 m of ab's line, one
