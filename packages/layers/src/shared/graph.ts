@@ -185,9 +185,10 @@ export class StreetGraph {
   /**
    * First hit of the polyline (walking from its start) with the live network, ignoring segments of
    * edges in `ignore` and hits within `skip` metres of the start. Returns the arc length on the new
-   * path, the point, and the edge hit.
+   * path, the point, and the edge hit. With `overlap`, a segment running along an edge (collinear,
+   * overlapping) hits it where the overlap starts.
    */
-  firstHit(path: readonly Vec[], skip: number, ignore: ReadonlySet<number>): { s: number; pt: Vec; e: GEdge; es: number } | null {
+  firstHit(path: readonly Vec[], skip: number, ignore: ReadonlySet<number>, overlap = false): { s: number; pt: Vec; e: GEdge; es: number } | null {
     let acc = 0;
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1]!, b = path[i]!;
@@ -196,7 +197,8 @@ export class StreetGraph {
       let best: { s: number; pt: Vec; e: GEdge; es: number } | null = null;
       for (const { e, i: k } of this.segmentsNear(r)) {
         if (!e.alive || ignore.has(e.id)) continue;
-        const hit = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
+        const x = segIntersect(a, b, e.path[k - 1]!, e.path[k]!), o = overlap ? overlapStart(a, b, e.path[k - 1]!, e.path[k]!) : null;
+        const hit = o !== null && (x === null || o.t < x.t) ? o : x;
         if (hit === null) continue;
         const s = acc + hit.t * L;
         if (s <= skip) continue;
@@ -212,6 +214,23 @@ export class StreetGraph {
   }
 
   /**
+   * True if the polyline crosses a live edge away from both segments' ends, i.e.
+   * without a junction (Step 23l). Touching at an end or running along an edge does not count.
+   */
+  private crossesLive(path: readonly Vec[]): boolean {
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]!, b = path[i]!;
+      const r: Rect = { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) };
+      for (const { e, i: k } of this.segmentsNear(r)) {
+        if (!e.alive) continue;
+        const h = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
+        if (h !== null && h.t > 1e-6 && h.t < 1 - 1e-6 && h.u > 1e-6 && h.u < 1 - 1e-6) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Inserts a polyline that starts at node `from`: it is cut at its first hit with the network (which
    * becomes a junction) or, failing that, its end is snapped to a node or edge within `snap`. Returns
    * the new edge id, or null if nothing usable remains (shorter than `minLen`).
@@ -220,13 +239,26 @@ export class StreetGraph {
     const start = this.nodes[from]!.at;
     const pts: Vec[] = [start, ...path.slice(1)];
     const ignore = new Set(this.edgesAt(from).map((e) => e.id));
-    const hit = this.firstHit(pts, 0.5, ignore);
+    // A path that runs along an edge (two approach routes sharing their last cells) joins it where
+    // they meet; unseen, the overlap turns into a crossing once either is split (Step 23l).
+    const hit = this.firstHit(pts, 0.5, ignore, true);
     let end: number;
     let body: Vec[];
     if (hit !== null) {
       if (hit.s < minLen) return null;
       body = slice(pts, 0, hit.s);
+      const n0 = this.edges.length;
       end = this.split(hit.e.id, hit.es);
+      // The path as edge() will store it. The edges at `from` are skipped by the hit search, and the
+      // junction may sit up to 0.5 m from the hit (an end node), so either can leave a crossing
+      // without a junction: such a path is refused and the split undone (Step 23l).
+      if (this.crossesLive(cleanPath([start, ...body.slice(1, -1).map(qVec), this.nodes[end]!.at]))) {
+        if (this.edges.length > n0) {
+          for (let k = n0; k < this.edges.length; k++) this.kill(k);
+          this.revive(hit.e.id);
+        }
+        return null;
+      }
     } else {
       body = pts;
       const last = pts[pts.length - 1]!;
@@ -234,7 +266,7 @@ export class StreetGraph {
       if (t !== null && t !== from && !this.edgesAt(from).some((e) => e.a === t || e.b === t)) {
         // The snap segment must not cross anything else.
         const tail = [last, this.nodes[t]!.at];
-        const h2 = this.firstHit(tail, 0.01, new Set([...ignore, ...this.edgesAt(t).map((e) => e.id)]));
+        const h2 = this.firstHit(tail, 0.01, new Set(this.edgesAt(t).map((e) => e.id)));
         if (h2 === null) {
           body = [...pts.slice(0, -1), this.nodes[t]!.at];
           end = t;
@@ -242,6 +274,7 @@ export class StreetGraph {
       } else end = this.node(last, "end");
     }
     if (arcLengths(body).at(-1)! < minLen) return null;
+    if (hit === null && this.crossesLive(cleanPath([start, ...body.slice(1, -1).map(qVec), this.nodes[end]!.at]))) return null;
     return this.edge(from, end, body, props);
   }
 
@@ -322,6 +355,25 @@ export class StreetGraph {
     }
     return { nodes, edges, nodeId, edgeId };
   }
+}
+
+/**
+ * Where segment ab starts to run along segment cd (both ends of cd within 0.1 m of ab's line, one
+ * quantum: grow() paths are not yet quantized, the network's are; overlapping by more than 1 cm), as
+ * segIntersect's { t, u, pt }; null otherwise.
+ */
+function overlapStart(a: Vec, b: Vec, c: Vec, d: Vec): { t: number; u: number; pt: Vec } | null {
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1];
+  const L2 = rx * rx + ry * ry, M2 = sx * sx + sy * sy;
+  if (L2 < 1e-12 || M2 < 1e-12) return null;
+  const L = Math.sqrt(L2);
+  if (Math.abs((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / L > 0.1 || Math.abs((d[0] - a[0]) * ry - (d[1] - a[1]) * rx) / L > 0.1) return null;
+  const tc = ((c[0] - a[0]) * rx + (c[1] - a[1]) * ry) / L2, td = ((d[0] - a[0]) * rx + (d[1] - a[1]) * ry) / L2;
+  const t0 = Math.max(0, Math.min(tc, td)), t1 = Math.min(1, Math.max(tc, td));
+  if ((t1 - t0) * L <= 0.01) return null;
+  const pt: Vec = [a[0] + t0 * rx, a[1] + t0 * ry];
+  const u = Math.min(1, Math.max(0, ((pt[0] - c[0]) * sx + (pt[1] - c[1]) * sy) / M2));
+  return { t: t0, u, pt };
 }
 
 /** Quantized path without repeated points (ends kept). */

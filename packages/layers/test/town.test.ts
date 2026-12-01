@@ -19,6 +19,35 @@ const common = (m: Settlement, rec: { core: number[]; overall: number[] }): void
   assertShape(m, rec);
 };
 
+/**
+ * Step 23l: no live town-layer street edge crosses another one except at a shared node (the graph is
+ * planar, FR-32). Returns the number of edges tested.
+ */
+export function assertPlanarTown(m: Settlement, label: string): number {
+  const E = edges(m).filter((e) => e.layer === "town" && e.demolishedBy === undefined);
+  const box = E.map((e) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of e.path) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return [x0, y0, x1, y1] as const;
+  });
+  const bad: string[] = [];
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+    const a = box[i]!, b = box[j]!;
+    if (a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]) continue;
+    const P = E[i]!.path, Q = E[j]!.path;
+    for (let p = 1; p < P.length; p++) for (let q = 1; q < Q.length; q++) {
+      const [ax, ay] = P[p - 1]!, [bx, by] = P[p]!, [cx, cy] = Q[q - 1]!, [dx, dy] = Q[q]!;
+      const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+      const den = rx * sy - ry * sx;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((cx - ax) * sy - (cy - ay) * sx) / den, u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+      if (t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6) bad.push(`${E[i]!.id} × ${E[j]!.id} at ${(ax + t * rx).toFixed(1)},${(ay + t * ry).toFixed(1)}`);
+    }
+  }
+  assert.deepEqual(bad, [], `${label}: town streets crossing without a junction`);
+  return E.length;
+}
+
 export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
   ["town", (m) => assert.equal(Object.keys(m.walls).length, 0, "unwalled by default")],
   ["walled-town", (m) => {
@@ -44,13 +73,16 @@ const btally = newBridgeTally();
 for (const [preset, check] of TOWN_CHECKS) {
   test(`${preset} × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, kinds present`, () => {
     const rec = { core: [] as number[], overall: [] as number[] };
+    let planar = 0;
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       common(m, rec);
+      planar += assertPlanarTown(m, `${preset} ${seed}`);
       assertServed(m, `${preset} ${seed}`, tally);
       assertBridges(m, `${preset} ${seed}`, btally);
       check(m);
     }
+    assert.ok(planar > 0, "town street edges tested for crossings");
     assert.ok(median(rec.core) >= CORE_MEDIAN_MIN, `median core compactness ${median(rec.core).toFixed(2)}`);
     assert.ok(median(rec.overall) >= OVERALL_MEDIAN_MIN, `median overall compactness ${median(rec.overall).toFixed(2)}`);
   });
