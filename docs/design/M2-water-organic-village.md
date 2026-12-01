@@ -1810,6 +1810,22 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts ring-city s10` has no town-layer crossing (verify with the new check logic on the saved model) and 0 violations; town.test and the 3-seed sweeps of town, city, wards, village pass; Step 23k's seeds (baroque-residenz s9, confluence-town s10, city s13) still 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-layer planarize (M3a Step 21k, done); planned-area "E outside O".
 
+**Step 23m — Regressions from Step 23l's stricter `grow()` (da03a6c 20-seed sweep).**  model: opus · parallel-ok: no · depends: Step 23l · fix card 2026-12-01
+Goal: keep Step 23l's planarity (town.test `assertPlanarTown` passes) while restoring what it broke: given roads, river crossings, spine names, city fan shape and generation speed.
+Read: §6.3, §6.4, §6.5.1, §6.5.2, §13 (Spines, Shape), FR-30, FR-85, INV-07
+Files: packages/layers/src/shared/{graph,approach,roads,growth,spines,crossings,town}.ts (only where the cause is), packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at da03a6c (after Step 23l, c506524) fails, all new since a404f3f:
+  - inputs.test "town s0: edges named London Road": a given road no longer appears (FR-85: given roads replace generated ones; `grow()` now refuses its path?).
+  - town.test confluence-town "≥ 2 crossings" (aggregate over 20 seeds): river crossings went missing.
+  - spines.test "a ward-city street named "Bridge Street"" (aggregate).
+  - city.test "s11: symmetric road fan" (§13 Shape).
+  - Speed: Step 23l slowed generation 30–50% (m3a-sweep-haussmann-city-a 1441 → 2060 s, wards 499 → 746 s, grid-port-a 619 → 876 s); percees.test (haussmann-city × 20) now hits its 3000 s test timeout. Bring the crossing checks back to Step 23f's speed (bbox or grid prefilter; no change in output from that part).
+- Refusing a path must not lose a road the design requires (approaches, given roads, bridge streets, spines): route around, split at a junction, or join the edge hit, as §6.3/§6.5.2 allow.
+- After fixing, report (do not chase) whether these also clear: planned-city s8 INV-L1 "lot town.0.l336 overlaps lot town.0.l3fm"; baroque-residenz s3 INV-07 "component of 41 node(s) starting at planned.0.sn10 is disconnected" (planned layer).
+Done-check: detlint rc 0; inputs.test, town.test, city.test pass (BURGWRIGHT_SWEEP_SEEDS=20 for town.test confluence-town and city.test only if under ~10 min each, else the named seeds plus 3-seed); spines.test ward-city Bridge Street check (narrow by a copy of its logic if needed); `node scripts/hash.ts haussmann-city s0` time within 10% of a404f3f's; Step 23k/23l seeds (ring-city s10, baroque-residenz s9, confluence-town s10, city s13) still 0 violations and planar; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-area "E outside O".
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
