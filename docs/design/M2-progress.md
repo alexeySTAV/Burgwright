@@ -490,3 +490,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23k entry. Tuning: none new. stubs: none.
 - Not run: 20-seed sweeps, M3a 3-seed sweeps (assemble.ts, lots.ts, town.ts, spines.ts are shared with M3a town layers and wards; orchestrator). M2-hash-baseline.txt not regenerated.
 - open questions: 1. §6.5.1 step 9 says spines get no exemption from served pruning; Step 23k reads the castle as a "special site standing on" its spine's anchor edge. Recommend a one-line doc confirmation (amendment fold); blocks nothing.
+
+## Step 23l — Town streets crossing each other without a junction — done — c506524
+- done-check (Node 22): detlint rc 0; tsc rc 0; full generate (diag script, model saved, town.test's crossing logic): ring-city s10 0v, 2260 town edges, 0 crossings; baroque-residenz s9, confluence-town s10, city s13 0v, 0 crossings; BURGWRIGHT_SWEEP_SEEDS=3 (bun): town+city 10/10, wards+village+culture 16/16 after re-pin.
+- Town-layer-only crossing scan after the fix: town, walled-town, river-town, confluence-town, port-town, ward-town × s0–s19 all 0; city s0/4/6/13, ring-city s0/4/6/10, haussmann-city s3/5, ward-city s0/4 all 0 (before: ring-city s6 6, haussmann-city 3, confluence-town s7 1, among others).
+- Causes (all in StreetGraph.grow, graph.ts): hit search skipped edges at the start node (s10: growth Sheep Street crossed the hooked approach at the gate); split() junction up to 0.5 m off the hit swung the last segment across; two approach routes shared their last cells collinearly (unquantized vs quantized) and crossed once growth split one (ring-city s6). Fix: grow() refuses a path whose stored form crosses a live edge (undoing its split); snap tail checked against the start node's edges too; collinear overlap (≤ 0.1 m) counts as a hit where it starts.
+- Test: town.test assertPlanarTown over all its presets × seeds; asserts edges tested > 0.
+- Re-pinned (culture.test, s1): river-town, port-town, city, ward-city.
+- DECISIONS.md: Step 23l entry. stubs: none. Tuning: overlap tolerance 0.1 m (one quantum) [VERIFY-free, geometry].
+- Not run: 20-seed sweeps, M3a 3-seed sweeps (graph.ts is shared by every organic/ward/village strategy and M3a town layers; orchestrator). Village presets' pins unchanged. M2-hash-baseline.txt not regenerated.
+- open questions: none.
