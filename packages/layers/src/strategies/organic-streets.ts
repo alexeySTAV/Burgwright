@@ -10,7 +10,7 @@ import { areaCentroid, dist, distPointSegment, isCCW, pointInPolygon, qVec } fro
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { acos } from "@burgwright/core/math";
 import { grow } from "../geom2/buffer.ts";
-import { add, angleOf as angleOfV, closestOnPolyline, dirOf, norm, perp, sub } from "../geom2/util.ts";
+import { add, angleOf as angleOfV, arcLengths, closestOnPolyline, dirOf, norm, perp, pointAt, slice, sub } from "../geom2/util.ts";
 import { sideOf } from "../shared/crossings.ts";
 import { FeatureRefused, attempts, checkAbort, fail, phase, runStrategy } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
@@ -26,7 +26,7 @@ import type { Site } from "../shared/site.ts";
 import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, RADIAL_HOPS, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
@@ -300,7 +300,7 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
       const from = ring.reduce((b, x) => (dist(g.nodes[x]!.at, tgt!) < dist(g.nodes[b]!.at, tgt!) ? x : b));
       const path = routeLeg(site, g.nodes[from]!.at, tgt, reserved, null, market, 0);
       if (path === null) continue;
-      g.grow(from, path, { cls: "street", role: "main", depth: 0, route: entries.length + k }, 15, 30);
+      growThrough(g, from, path, { cls: "street", role: "main", depth: 0, route: entries.length + k }, 15, 30);
     }
   }
   // Every river near the town gets at least one crossing (§2.6: each bank holding part of the town is
@@ -350,6 +350,46 @@ function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number
     walled: p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION),
     shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
   });
+}
+
+/**
+ * A radial main street, carried on through the streets it meets: grow() ends a path at its first hit
+ * with the network (a junction), and the rest of the path is grown on from there, so a radial that
+ * crosses an approach still reaches into its gap (Step 23n). Returns the first edge, or null.
+ */
+function growThrough(g: StreetGraph, from: number, path: readonly Vec[], props: Parameters<StreetGraph["grow"]>[2], snap: number, minLen: number): number | null {
+  let first: number | null = null;
+  let cur = from;
+  let rest: readonly Vec[] = path;
+  for (let hop = 0; hop < RADIAL_HOPS; hop++) {
+    const eid = g.grow(cur, rest, props, snap, minLen);
+    if (eid === null) {
+      // Refused at the start: the path runs along or across a street just past the plaza (two routes
+      // on the same grid cells). It starts where it leaves that street instead, as a junction on it.
+      if (first !== null || hop > 0) break;
+      const cum = arcLengths(rest);
+      const total = cum[cum.length - 1]!;
+      let host: { e: number; s: number; at: number } | null = null;
+      let s = 2;
+      for (; s < Math.min(total / 3, 200); s += 2) {
+        const h = g.nearestEdge(pointAt(rest, s, cum).pt, 1.5, (x) => x.crossing === undefined);
+        if (h === null) break;
+        host = { e: h.e.id, s: h.s, at: s };
+      }
+      if (host === null || s >= Math.min(total / 3, 200)) break;
+      cur = g.split(host.e, host.s, "junction");
+      rest = [g.nodes[cur]!.at, ...slice(rest, host.at, total, cum).slice(1)];
+      continue;
+    }
+    first ??= eid;
+    const e = g.edges[eid]!;
+    const total = arcLengths(rest).at(-1)!;
+    const at = closestOnPolyline(g.nodes[e.b]!.at, rest);
+    if (total - at.s < minLen + snap || at.d > 1) break;
+    cur = e.b;
+    rest = [g.nodes[cur]!.at, ...slice(rest, at.s, total).slice(1)];
+  }
+  return first;
 }
 
 const inFrame = (site: Site, v: Vec, m: number): boolean => v[0] > site.frame.minX + m && v[0] < site.frame.maxX - m && v[1] > site.frame.minY + m && v[1] < site.frame.maxY - m;

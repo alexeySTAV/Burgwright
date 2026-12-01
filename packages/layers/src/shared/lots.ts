@@ -236,7 +236,7 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
   return out;
 }
 
-/** Loop area (m², unsigned) of ring r from index i to j inclusive. */
+/** Loop area (m², signed: > 0 counter-clockwise) of ring r from index i to j inclusive. */
 function loopArea(r: readonly Vec[], i: number, j: number): number {
   let a = 0;
   const n = r.length;
@@ -245,7 +245,7 @@ function loopArea(r: readonly Vec[], i: number, j: number): number {
     a += p[0] * q[1] - q[0] * p[1];
     if (k === j) break;
   }
-  return Math.abs(a) / 2;
+  return a / 2;
 }
 
 /**
@@ -266,7 +266,12 @@ function unpinch(p: Polygon, e: GEdge): Polygon | undefined {
         if (j === i || j1 === i) continue;
         if (distPointSegment(r[i]!, r[j]!, r[j1]!) > LOT_NECK_M) continue;
         // Loops: r[i..j] and r[j1..i].
-        const a1 = loopArea(r, i, j), a2 = loopArea(r, j1, i);
+        const s1 = loopArea(r, i, j), s2 = loopArea(r, j1, i);
+        // A loop running clockwise is no part of p but a hole its ring winds round through a zero-width
+        // slit (a lot cut around a neighbour's lot): its other loop encloses that neighbour, so it is no
+        // neck (city s12, Step 23n: INV-L1).
+        if (Math.min(s1, s2) < -LOT_NECK_SIDE_M2) continue;
+        const a1 = Math.abs(s1), a2 = Math.abs(s2);
         const take = (a: number, b: number): Vec[] => { const o: Vec[] = []; for (let k = a; ; k = (k + 1) % n) { o.push(r[k]!); if (k === b) break; } return o; };
         if (a1 >= LOT_NECK_SIDE_M2 && a2 >= LOT_NECK_SIDE_M2) {
           const ok = [take(i, j), take(j1, i)].map((x) => dedupe(x)).filter(valid);

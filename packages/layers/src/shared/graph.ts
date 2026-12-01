@@ -264,9 +264,10 @@ export class StreetGraph {
    * the new edge id, or null if nothing usable remains (shorter than `minLen`).
    */
   grow(from: number, path: readonly Vec[], props: Omit<GEdge, "id" | "a" | "b" | "path" | "alive" | "width"> & { width?: number }, snap: number, minLen: number): number | null {
-    const start = this.nodes[from]!.at;
+    let start = this.nodes[from]!.at;
     let pts: Vec[] = [start, ...path.slice(1)];
-    const ignore = new Set(this.edgesAt(from).map((e) => e.id));
+    let ignore = new Set(this.edgesAt(from).map((e) => e.id));
+    let straight: { e: number; s: number } | null = null;
     // A path that runs along an edge (two approach routes sharing their last cells) joins it where
     // they meet; unseen, the overlap turns into a crossing once either is split (Step 23l).
     let hit = this.firstHit(pts, 0.5, ignore, true);
@@ -312,6 +313,21 @@ export class StreetGraph {
         // start): cutting there would leave a sliver beside that street, so the path instead runs
         // straight from `from` to its first vertex past the crossing.
         const cum = arcLengths(stored);
+        if (straight !== null && straight.e === c2.e.id && Math.abs(straight.s - c2.s) < 0.5) {
+          // Running straight still crosses it (the path leaves `from` on the far side of that street,
+          // not a zigzag): the path starts from the crossing instead, which becomes a junction on that
+          // street; the part before it would run beside the street (Step 23n).
+          const rest = slice(stored, c2.s, cum[cum.length - 1]!);
+          if (arcLengths(rest).at(-1)! < minLen) return null;
+          from = this.split(c2.e.id, c2.es, "junction");
+          start = this.nodes[from]!.at;
+          pts = [start, ...rest.slice(1)];
+          ignore = new Set(this.edgesAt(from).map((e) => e.id));
+          straight = null;
+          hit = this.firstHit(pts, 0.5, ignore, true);
+          continue;
+        }
+        straight = { e: c2.e.id, s: c2.s };
         const i = cum.findIndex((x) => x >= c2.s);
         if (i < 1) return null;
         pts = [start, ...stored.slice(i)];
