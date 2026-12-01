@@ -482,3 +482,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23j entry. Tuning: REPLOT_MIN_SHARE, LOT_NECK_M, LOT_NECK_SIDE_M2 [VERIFY-free, geometry]. stubs: none.
 - Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts, replot.ts, boolean.ts unionValid are shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
 - open questions: none.
+
+## Step 23k — INV-L3 and citadel reach after Step 23j — done — ce5b082
+- done-check (Node 22): detlint rc 0; tsc rc 0; hash.ts 0v on baroque-residenz s9, confluence-town s10, city s13, city s5, grid-port s9, planned-city s6, ring-city s0, haussmann-city s4, s16; city s13 citadel reaches the market over main streets (spines.test logic in a diag script; spines.test itself only runs all presets × N seeds: at 3 seeds its reach check passes, the aggregate "Bridge Street" assert needs more seeds); BURGWRIGHT_SWEEP_SEEDS=3 (bun): town+city 10/10, wards+village+culture 16/16 after re-pin.
+- Causes (none in a block unpinch touched; unpinch's changed lot set shifted ids/pruning): baroque s9 — unionValid filled a crack's ends, kept its middle as a hole, so the free ends fitted no lot → assemble emitCovered first tries the piece without holes, kept only if its lots then cover it. confluence s10 — an unpinched lot kept a hair-thin 12 m spike along the cut-off side; emitCovered failed (0.304 > HOLD_M2), face whole → unpinch, once it cut a neck, drops loops < LOT_NECK_SIDE_M2 behind a near-touching vertex. city s13 — all lots on the citadel spine's last edge (160 m dead end) were pruned and served pruning removed it → spines.ts returns the citadel anchor node; town.ts counts the castle as the special site on the main edges at that node (carry + fixed).
+- Re-pinned (culture.test, s1): walled-town, city.
+- DECISIONS.md: Step 23k entry. Tuning: none new. stubs: none.
+- Not run: 20-seed sweeps, M3a 3-seed sweeps (assemble.ts, lots.ts, town.ts, spines.ts are shared with M3a town layers and wards; orchestrator). M2-hash-baseline.txt not regenerated.
+- open questions: 1. §6.5.1 step 9 says spines get no exemption from served pruning; Step 23k reads the castle as a "special site standing on" its spine's anchor edge. Recommend a one-line doc confirmation (amendment fold); blocks nothing.
