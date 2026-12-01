@@ -135,6 +135,10 @@ export const STUB_FLOOR = 0.93;
 export const LOT_SELECT_BIAS = 1.03;
 /** Infill (Step 19b3) stops once selected plus infill base-plot equivalents exceed the selection by this share of the target. [VERIFY] */
 export const INFILL_OVER = 0.02;
+/** The cover pass (FR-32) grows a civic lot to at most this multiple of its rule's largest area (§6.5.6: placement caps it at 1.3×). [VERIFY] */
+export const CIVIC_COVER_CAP = 1.3;
+/** A strip lot needs at least min(this, a quarter of its chord) metres of street front, else it is a back lot reaching the street through a wedge (INV-06). [VERIFY] */
+export const FRONT_SPAN_M = 1.5;
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
 /** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots

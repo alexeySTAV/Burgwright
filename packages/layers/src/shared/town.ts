@@ -13,7 +13,7 @@ import { rdp } from "../geom2/simplify.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER } from "../tuning.ts";
+import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER, CIVIC_COVER_CAP } from "../tuning.ts";
 import { replot } from "./replot.ts";
 import { placeMarkets } from "./markets.ts";
 import { placeCivic } from "./civic.ts";
@@ -445,6 +445,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     for (const pl of placed) {
       const base = pl.from[0]!;
       const merged: LotOut = pl.from.length === 1 ? base : { poly: pl.poly, block: pl.block, edge: pl.edge, kind: "strip", frontM: pl.from.reduce((a, l) => a + l.frontM, 0), at: base.at, wealth: Math.max(...pl.from.map((l) => l.wealth ?? 0)) };
+      // The cover pass keeps it within the size the rule allows (civic lot area, §6.5.6).
+      merged.maxM2 = pl.rule.areaM2[1] * CIVIC_COVER_CAP;
       const gone = new Set(pl.from);
       allLots = [...allLots.filter((l) => !gone.has(l)), merged];
       civicLot.set(merged, pl);

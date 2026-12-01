@@ -15,7 +15,7 @@ import { contained, despike, difference, differencePieces, intersectConvex, inte
 import { shrink } from "../geom2/buffer.ts";
 import { inOrOn } from "../geom2/polyindex.ts";
 import { add, angleDiff, angleOf, convexHull, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
-import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2 } from "../tuning.ts";
+import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, FRONT_SPAN_M, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2 } from "../tuning.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { fronts } from "./blocks.ts";
@@ -41,6 +41,8 @@ export interface LotOut {
   wealth?: number;
   /** Strips only: the frontage chord the lot was cut on (origin, unit direction, x range in m, run index in the block). */
   chord?: { run: number; o: Vec; u: Vec; x0: number; x1: number };
+  /** Largest area (m²) the cover pass may grow the lot to (civic lots: their rule's size cap, §6.5.6). */
+  maxM2?: number;
 }
 
 /** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */
@@ -90,6 +92,20 @@ function runsOf(g: StreetGraph, ring: readonly Vec[]): Run[] {
     }
   }
   return runs;
+}
+
+/** Extent (m, along u) of p's vertices within touching distance of e: how much street front p has. */
+function frontSpan(e: GEdge, p: Polygon, u: Vec): number {
+  const tol = e.width / 2 + FRONT_TOL + 0.3;
+  let lo = Infinity, hi = -Infinity;
+  for (const v of p.outer) {
+    let dmin = Infinity;
+    for (let k = 0; k + 1 < e.path.length; k++) dmin = Math.min(dmin, distPointSegment(v, e.path[k]!, e.path[k + 1]!));
+    if (dmin > tol) continue;
+    const t = dot(v, u);
+    lo = Math.min(lo, t); hi = Math.max(hi, t);
+  }
+  return hi > lo ? hi - lo : 0;
 }
 
 export const touches = (e: GEdge, p: Polygon): boolean => distPolylineRing(e.path, p.outer) <= e.width / 2 + FRONT_TOL + 0.3;
@@ -161,6 +177,9 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
           const c: Polygon = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
           best = ring.length >= 3 && isSimplePolygon(c) && touches(run.edge, c) && contained(c, blockRaw) && !others.some((o) => clashesConformed(c, o)) ? c : undefined;
         }
+        // A lot that reaches its street only through a thin wedge is a back lot, not a strip (INV-06: the
+        // cover pass may cut the wedge off; city s16): it is dropped and its land left to the cover rules.
+        if (best !== undefined && frontSpan(run.edge, best, u) < Math.min(FRONT_SPAN_M, 0.25 * (x1 - x0))) best = undefined;
         if (best === undefined || polygonArea(best) < 0.35 * (x1 - x0) * d.depth[0]) continue;
         mine.push({ poly: best, bbox: bboxOfPolygon(best)!, run: ri });
         out.push({ poly: best, block: bi, edge: run.edge.id, kind: "strip", frontM: x1 - x0, at: a0, chord: { run: ri, o: first, u, x0, x1 } });
@@ -387,7 +406,7 @@ function innerReach(poly: Polygon, p: Vec, n: Vec, maxL: number): number | null 
 // Idea and first version: Step 23's WIP (spikes/M2/step23-wip2.patch), minus its gap-closing pass,
 // which Steps 23c/23d made unnecessary by cutting neighbours on shared vertices.
 
-export interface CoverLot { poly: Polygon; edge: number; chord?: LotOut["chord"] }
+export interface CoverLot { poly: Polygon; edge: number; chord?: LotOut["chord"]; maxM2?: number }
 
 export interface CoverOut {
   /** One block per connected piece of the covered face, with the indices of its lots and gardens. */
@@ -601,7 +620,9 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
       if (t === undefined || polygonArea(t) < polygonArea(polys[j]!) - 0.5 || clashing(t, pa.lots, j).length > 0) return undefined;
       acc = t;
     }
-    // It keeps its frontage (INV-06) and does not shrink.
+    // It keeps its frontage (INV-06), does not shrink, and stays within its size cap.
+    const mx = lots[j]!.maxM2;
+    if (mx !== undefined && polygonArea(acc) > Math.max(mx, polygonArea(polys[j]!))) return undefined;
     return polygonArea(acc) >= polygonArea(polys[j]!) - 0.5 && touches(g.edges[lots[j]!.edge]!, acc) && fitsIn(acc, pa.area) ? acc : undefined;
   };
   const retry: { p: Polygon; alts: number[]; pi: number }[] = [];

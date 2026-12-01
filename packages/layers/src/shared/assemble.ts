@@ -10,7 +10,7 @@ import type { Polygon } from "@burgwright/core/geom";
 import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
 import type { StreetGraph } from "./graph.ts";
-import { coverBlock } from "./lots.ts";
+import { coverBlock, touches } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
 /** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
@@ -115,7 +115,9 @@ export function assemble(
       // The pinch can split the lot: it keeps its largest part, and the rest (free land of the piece, which
       // the neighbours may take below) must stay within the INV-L3 margin of the piece.
       const cut = intersection(held[t]!, pieces[k]!).map((p) => qPolygon(p)).filter((p) => isSimplePolygon(p)).sort((x, y) => polygonArea(y) - polygonArea(x));
-      const c = cut[0] ?? null;
+      // It keeps its frontage (INV-06): the largest part still on its street (city s16).
+      const front = g.edges[t < ls.length ? lots[ls[t]!]!.edge : gs[t - ls.length]!.edge]!;
+      const c = cut.find((p) => touches(front, p)) ?? null;
       const PA = polygonArea(pieces[k]!);
       const rest = c === null ? Infinity : polygonArea(held[t]!) - polygonArea(c);
       if (c === null || rest > Math.max(CLIP_M2, COVER_TOL_SHARE * Math.max(L3_MIN_M2, L3_SHARE * PA)) || !fitsIn(c, pieces[k]!)) return false;

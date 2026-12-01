@@ -62,8 +62,9 @@ const FORMS: [string, number, (m: Settlement) => void][] = [
     assert.ok(Object.values(m.streetEdges).some((e) => e.class === "lane" || e.class === "path"), "lanes branch off the core");
     assert.ok(Object.values(m.landmarks).some((l) => l.type === "church" && l.footprint !== undefined));
     // FR-84: the farms form a compact knot (the 75% nearest the junction; the rest may be arms).
+    // Garden lots (FR-32 cover pass: freed block land, `garden=1`) are no farms.
     const church = Object.values(m.landmarks).find((l) => l.type === "church")!.at;
-    const farms = lotsOf(m).filter((l) => l.use !== "open").sort((a, b) => dist(centroidOf(a.area), church) - dist(centroidOf(b.area), church));
+    const farms = lotsOf(m).filter((l) => l.use !== "open" && l.tags?.["garden"] !== "1").sort((a, b) => dist(centroidOf(a.area), church) - dist(centroidOf(b.area), church));
     const knot = farms.slice(0, Math.ceil(0.75 * farms.length)).map((l) => l.area);
     assert.ok(compactness(knot) >= 0.6, `knot compactness ${compactness(knot).toFixed(2)}`);
   }],
