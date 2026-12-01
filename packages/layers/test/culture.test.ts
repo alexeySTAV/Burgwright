@@ -22,17 +22,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 // town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
 // all but m2-smoke re-pinned in Step 23e1 (freed block land goes to neighbours or gardens; blocks cut to their lots; Amendment 12).
+// walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23i (yards drop hair-thin arms).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2fa783b360b8e022",
   "village": "550a3fbdc84f0523",
   "river-village": "0079766d30a3f8ab",
   "town": "2e0256049a57f205",
-  "walled-town": "84994306f8cbf49c",
-  "river-town": "007de2b5b066a445",
-  "confluence-town": "e4afda0b15d6c1a8",
-  "port-town": "012e36e9693ba249",
-  "city": "32ed5aba74e1d809",
+  "walled-town": "df873c66e2238c23",
+  "river-town": "2395ad764460553d",
+  "confluence-town": "3f9f0e7f46345365",
+  "port-town": "6dbeefcf3c8c139b",
+  "city": "7fb49cdf6e34f22e",
   "ward-town": "b35f322c00933897",
   "ward-city": "18573764b4e9fe01",
 };

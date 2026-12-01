@@ -139,6 +139,11 @@ export const INFILL_OVER = 0.02;
 export const CIVIC_COVER_CAP = 1.3;
 /** A strip lot needs at least min(this, a quarter of its chord) metres of street front, else it is a back lot reaching the street through a wedge (INV-06). [VERIFY] */
 export const FRONT_SPAN_M = 1.5;
+/** A yard (subdivide remainder) drops arms narrower than this (m) that run along the block edge behind its
+ *  strips: their land is freed (FR-32) and the block's lots stay one simple union (INV-L3; haussmann-city s16). */
+export const YARD_ARM_M = 0.5;
+/** ...and at least this long (m, half the arm's perimeter); shorter bits are corners, kept. */
+export const YARD_ARM_LEN_M = 2;
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
 /** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots

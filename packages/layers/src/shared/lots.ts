@@ -12,10 +12,10 @@ import type { Rng } from "@burgwright/core";
 import { areaCentroid, bboxOfPolygon, dist, distPointSegment, distPolylineRing, isCCW, isSimplePolygon, pointInPolygon, pointOnRingBoundary, polygonArea, polygonsOverlap, qPolygon, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, differencePieces, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
-import { shrink } from "../geom2/buffer.ts";
+import { grow, shrink } from "../geom2/buffer.ts";
 import { inOrOn } from "../geom2/polyindex.ts";
 import { add, angleDiff, angleOf, convexHull, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
-import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, FRONT_SPAN_M, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2 } from "../tuning.ts";
+import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, FRONT_SPAN_M, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2, YARD_ARM_LEN_M, YARD_ARM_M } from "../tuning.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { fronts } from "./blocks.ts";
@@ -216,8 +216,9 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
       const ne = g.nearestEdge(v, 12, fronts);
       return ne !== null && ne.d - ne.e.width / 2 <= FRONT_TOL;
     }));
-    for (const p of rest) {
-      if (polygonArea(p) < 40) continue;
+    for (const p0 of rest) {
+      const p = dropArms(p0);
+      if (p === undefined || polygonArea(p) < 40) continue;
       let best: { e: GEdge; d: number } | null = null;
       for (const v of p.outer) {
         const ne = g.nearestEdge(v, 12, fronts);
@@ -230,6 +231,34 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     done();
   });
   return out;
+}
+
+/** Perimeter of a polygon's rings (m). */
+function perimeter(p: Polygon): number {
+  let s = 0;
+  for (const r of [p.outer, ...(p.holes ?? [])]) for (let i = 0; i < r.length; i++) s += dist(r[i]!, r[(i + 1) % r.length]!);
+  return s;
+}
+
+/**
+ * A remainder piece without its hair-thin arms (FR-32, INV-L3): the land a morphological opening of radius
+ * YARD_ARM_M / 2 removes, where it is at most YARD_ARM_M / 4 wide on average and at least YARD_ARM_LEN_M
+ * long (a strip of land between the strips' ends and the block edge, not a corner), is left free. The piece
+ * comes back unchanged (same object) if it has no such arm; undefined if nothing simple is left.
+ */
+function dropArms(p: Polygon): Polygon | undefined {
+  const r = YARD_ARM_M / 2;
+  const core = shrink(p, r);
+  if (core.length === 0) return p;
+  const arms = differencePieces(p, grow(core, r + 0.01)).filter((a) => {
+    const per = perimeter(a), A = polygonArea(a);
+    return per / 2 >= YARD_ARM_LEN_M && (2 * A) / per <= r / 2;
+  });
+  if (arms.length === 0) return p;
+  // The cut can leave the arm's root as a fold along the block edge: despiked like freed pieces.
+  return difference(p, ...arms)
+    .map((x): Polygon => { const o = despikeThin(x.outer); return x.holes !== undefined ? { outer: o, holes: x.holes } : { outer: o }; })
+    .filter((x) => x.outer.length >= 3 && isSimplePolygon(x)).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
 }
 
 /** Overlap (m²) above which two lots clash; below it, it is re-quantization noise (INV-L1 allows 0.5). */
