@@ -38,6 +38,9 @@ const OPEN_MIN_M2 = 15;
 const MARGIN_GAP_M = 0.3;
 /** A margin piece outside its block is clipped to the block shrunk by this (absorbs 0.1 m rounding). */
 const BLOCK_PULL_M = 0.1;
+/** A margin piece standing more than BLOCK_TOL_M2 outside its block is clipped; a final piece may stand out up to
+ * BLOCK_KEEP_M2 (INV-L2 allows 0.5 m²). */
+const BLOCK_TOL_M2 = 0.05, BLOCK_KEEP_M2 = 0.25;
 /**
  * A margin piece leaning over a neighbour lot by more than this (m²) is cut against the neighbour grown by
  * NEIGHBOUR_PULL_M: two 0.1 m quanta, so re-rounded cut ends stay on the piece's side of the shared side.
@@ -376,30 +379,45 @@ export function cutPercees(I: PerceeInput): PerceeResult {
     return best;
   };
   const margin = (src: Lot, area0: Polygon, k: number): void => {
-    // A remainder re-rounded to the 0.1 m grid can stand a few cm outside its block along a slanted side, which
-    // over a long side exceeds INV-L2's 0.5 m²: such a piece is clipped to the block pulled in by 0.1 m.
-    let area: Polygon | null = area0;
     const blk = I.m.blocks[src.block];
-    if (blk !== undefined && polygonArea(area0) - intersectionArea(area0, blk.area) > 0.05) {
-      let inner: Polygon[] = [];
-      try { inner = shrink(blk.area, BLOCK_PULL_M); } catch { inner = []; }
-      let cut: Polygon[] = [];
-      try { cut = inner.length > 0 ? intersection(area0, inner) : []; } catch { cut = []; }
-      area = cut.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
-      if (area === null || polygonArea(area) - intersectionArea(area, blk.area) > 0.25) return;
-    }
+    const outside = (p: Polygon): number => (blk === undefined ? 0 : polygonArea(p) - intersectionArea(p, blk.area));
+    const largest = (ps: readonly Polygon[]): Polygon | null => ps.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
     // The piece's cut ends (corridor buffer, pulled-in block side) are rounded to the 0.1 m grid; where such an end
     // lies on a side shared with a neighbour lot, rounding can move it into the neighbour, and over a long side the
     // sliver exceeds INV-L1's 0.5 m² (haussmann-city s11, Step 21f: 1.06 m² over an infill copy). The neighbours are
     // the source's fellow lower lots, whatever becomes of them (kept, copied, infill copy or margin of their own,
     // each inside the original), so the piece is cut against them, pulled back two quanta.
-    const nb = I.lotIndex.near(bboxOf(area.outer, 0)).filter((o) => o.id !== src.id).map((o) => o.area);
-    if (nb.length > 0 && intersectionArea(area, nb) > NEIGHBOUR_TOL_M2) {
+    const offNeighbours = (p: Polygon): Polygon | null => {
+      const nb = I.lotIndex.near(bboxOf(p.outer, 0)).filter((o) => o.id !== src.id).map((o) => o.area);
+      if (nb.length === 0 || intersectionArea(p, nb) <= NEIGHBOUR_TOL_M2) return p;
       let cut: Polygon[] = [];
-      try { cut = difference([area], grow(nb, NEIGHBOUR_PULL_M)); } catch { cut = []; }
-      area = cut.reduce<Polygon | null>((b, p) => (b === null || polygonArea(p) > polygonArea(b) ? p : b), null);
-      if (area === null || intersectionArea(area, nb) > NEIGHBOUR_TOL_M2) return;
+      try { cut = difference([p], grow(nb, NEIGHBOUR_PULL_M)); } catch { cut = []; }
+      const q = largest(cut);
+      return q === null || intersectionArea(q, nb) > NEIGHBOUR_TOL_M2 ? null : q;
+    };
+    // A remainder re-rounded to the 0.1 m grid can stand a few cm outside its block along a slanted side, which
+    // over a long side exceeds INV-L2's 0.5 m²: such a piece is clipped to the block pulled in by BLOCK_PULL_M. The
+    // neighbour cut re-rounds its own new ends, which can lean out of the block again where a neighbour's side meets
+    // the block side (haussmann-city s4, Step 21j: 0.50 m² along a slanted side), so the block test is repeated on
+    // the final piece, pulling the block in one more quantum per try; a piece that stays outside is dropped.
+    let area: Polygon | null = null;
+    for (let t = 0; t < 4 && area === null; t++) {
+      let p: Polygon | null = area0;
+      if (t > 0) {
+        if (blk === undefined) break;
+        let inner: Polygon[] = [];
+        try { inner = shrink(blk.area, BLOCK_PULL_M * t); } catch { inner = []; }
+        let cut: Polygon[] = [];
+        try { cut = inner.length > 0 ? intersection(area0, inner) : []; } catch { cut = []; }
+        p = largest(cut);
+      }
+      if (p === null) continue;
+      if (t === 0 && outside(p) > BLOCK_TOL_M2) continue;
+      p = offNeighbours(p);
+      if (p === null) return;
+      if (outside(p) <= BLOCK_KEEP_M2) area = p;
     }
+    if (area === null) return;
     const near = nearestPiece(area.outer);
     if (near.d > HALF + 0.9) return;
     const a = polygonArea(area);
