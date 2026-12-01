@@ -1777,6 +1777,19 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s16` has no INV-L3 (the planned-lot INV-L2 is M3a Step 21j's); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-layer lots outside town blocks (M3a Step 21j).
 
+**Step 23j — Town-layer failures of the 04da1eb 20-seed sweep.**  model: opus · parallel-ok: no · depends: Step 23i [Amendment 12] [Amendment 15] · fix card 2026-12-01
+Goal: the town (M2-strategy) layer passes INV-L1, INV-L2 and M1 INV-03 on every seed listed below.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), M1 INV-03 as restated in §0
+Files: packages/layers/src/shared/{lots,assemble,replot,infill,town}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at 04da1eb (after Steps 23g–23i) fails only on these town-layer outputs:
+  - INV-L2 "block town.0.X overlaps block town.0.Y": haussmann-city s4 (b1t/b1u; Step 23h had fixed b1l/b1m on this seed, so a later pass, likely Step 23i's dropArms, brings it back), planned-city s6 (bd2/bd3), ring-city s0 (bf9/bfb).
+  - INV-L1 "lot town.0.l11k overlaps lot town.0.l11l": grid-port s9.
+  - INV-03 "lots town.0.l41o: polygon area ≤ 1 m²": city s5 (fails the city, civic, markets, spines and wealth tests).
+- Find which pass makes each one (diff blocks/lots before and after each pass), fastest seed first (city s5, then grid-port s9); fix causes, not tests. A lot under 1 m² should never be emitted: it is freed land under FR-32.
+Done-check: detlint rc 0; `node scripts/hash.ts` on each listed preset/seed 0 violations; `node scripts/hash.ts haussmann-city s16` still 0 violations (Step 23i); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-area.test "E outside O" (pre-existing, M3a).
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
