@@ -529,3 +529,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - stubs: none. Tuning: none.
 - notes: bun test needs `--timeout 0` (its default is 5 s per test). The tool moves runs longer than 180 s to the background.
 - open questions: 1. The castle-per-bank fix is a measurement correction outside the card's "major bank" wording. Recommend confirming it in §13 Shape at the next amendment fold ("the castle counts toward the core of its own bank"). Blocks nothing.
+
+## Step 23p — Crossing and citadel reach after Step 23o — blocked (citadel: Alexey's decision; river-town s3 INV-L3 exposed) — 8ed3235
+- done-check (Node 22 / bun): detlint rc 0; tsc rc 0; generate (diag, 0v) confluence-town s6, walled-town s12, city s2 s9 s12 all 0v, 0 town crossings, citadels reach the market over streets; 3-seed town+inputs 12/12, wards+village+culture 16/16 (after re-pin). town.test at 7 seeds FAILS only river-town s3 (INV-L3); spines.test at 13 seeds FAILS on the same river-town s3 gen before its citadel check.
+- Scan 6 town presets × s0–s19 (diag): 0 town crossings everywhere; confluence-town all ≥ 2 crossings; walled-town citadels all reach; 0 violations except river-town s3.
+- Crossing cause (graph.ts): a radial ran exactly through an approach's inner vertex (no junction); a later split re-quantized it into a crossing. firstCrossing now counts inner-vertex contact (TOUCH 0.01 m) → grow() cuts there. That exposed port-town s10: insertSplitting skipped a hit 0.8 m from a bare quay start → fixed (line starts/ends at such a hit).
+- Citadel cause (all four seeds, traced at HEAD): served pruning (§6.5.1 step 9) removes house-less spine links further along than the castle anchor edge (Step 23k), since a served lane/path keeps the castle connected; the castle then reaches the market only over lanes. The four seeds now pass by layout change only; the mechanism remains.
+- river-town s3 (new): INV-L3 block town.0.b1k 23.2 of 818 m² uncovered: interleaved sliver lots from re-plot/infill in lots machinery (outside card files), exposed by the new layout.
+- Re-pinned (culture.test, s1): walled-town, port-town, city, ward-city. DECISIONS.md: Step 23p. Tuning: TOUCH 0.01 m [VERIFY-free]. stubs: none.
+- Not run: 20-seed sweeps (graph.ts shared by all organic/ward/village presets and M3a; orchestrator).
+- open questions: 1. Citadel spine vs served pruning: recommend adding "a spine edge whose removal would cut the castle's main-street link to the market is kept by the connectivity guard" (it then gets infill lots per amendment 10); blocks spines.test at 20 seeds. 2. river-town s3 INV-L3: recommend a fix card on lots.ts (replot/infill slivers); blocks town/spines/river-town sweeps.
