@@ -31,6 +31,9 @@ Why: "largest bank only" lets a city split roughly in half pass with a ragged se
 Old: `Per-seed floors apply to the largest bank (ports and rivers); other banks are recorded.`
 New: `Per-seed floors and sweep medians apply to every major bank: a bank (side of every river) holding ≥ MAJOR_BANK_SHARE = 20% of the measured lots' area (core lots for core compactness, formal lots for overall). Smaller banks are recorded only. [Amendment 16]`
 
+**P2 — §13 Shape, same sentence (added 2026-12-02, Alexey, from Step 23o's hand-back).**
+Append: ` The castle counts toward the core of its own bank only.` Step 23o (01a4ced) found the test added the castle to every bank's union, stretching far-bank hulls across the river.
+
 ## 3. Impact table
 
 | Consumer | Resolution |
