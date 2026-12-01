@@ -377,3 +377,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - done-check: BURGWRIGHT_SWEEP_SEEDS=20 node --test planned-ring.test.ts → pass 2 / fail 0 (~32 min). Log: "ring-city: 37 town walls demolished, 1 standing: s13:town.0.wl1@49%".
 - test only: each role=town wall is demolished by planned, or standing with ringCoverage < 80% (imported from src/planned/invariants.ts, no new export) and its gates standing; >= 1 wall demolished required.
 - no stubs, no open questions.
+
+## Step 21j — haussmann-city: planned margin lots outside their town block — done — d90a27f
+- done-check: detlint rc 0; haussmann-city (town layer memoized via cachetown-style script, same generate path) s4 afe3f5b3a4765cdd, s8 13c7aa72377a7359, s13 861dc1bc0741673f, s16 7c77835d9e2990b2, s17 a268f124d3a2d5ab: all 0v. s0 ab969eac13b13a9b → ff1c25eb30b7d72c, 0v both.
+- cause (s4, planned.0.l4dk, 0.50 m² outside town.0.bkx): margin() tested the block before the neighbour cut (Step 21f); that cut's re-rounded ends leaned out of the block along a slanted side. Not a block-rule effect as such.
+- fix: percees.ts margin() re-tests the final piece; > 0.25 m² outside → re-clip to the block pulled in 0.1/0.2/0.3 m, else drop. DECISIONS entry.
+- s0 hash change: three margin pieces (from town.0.l60g 1.20 m², l69c 0.33, l9c 0.30 outside after the neighbour cut) are now re-clipped.
+- s8: at HEAD (after M2 23g/23h) already 0v with the old percees.ts (same hash 13c7aa72…), so its INV-L2/INV-07 were town-layer effects fixed upstream; not separately traced.
+- 20-seed command (orchestrator): haussmann-city sweep shards plus percees.test.ts at 20 seeds (margin() runs only with percées).
+- no stubs, no open questions.
