@@ -500,3 +500,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23l entry. stubs: none. Tuning: overlap tolerance 0.1 m (one quantum) [VERIFY-free, geometry].
 - Not run: 20-seed sweeps, M3a 3-seed sweeps (graph.ts is shared by every organic/ward/village strategy and M3a town layers; orchestrator). Village presets' pins unchanged. M2-hash-baseline.txt not regenerated.
 - open questions: none.
+
+## Step 23m — Regressions from Step 23l's stricter grow() — done — e5e0c21
+- done-check (Node 22 / bun): detlint rc 0; tsc rc 0; BURGWRIGHT_SWEEP_SEEDS=3: town, inputs, wards, village, culture (after re-pin) pass; city.test FAILS its 3-seed median (core 0.67 < 0.70; s0 core 0.73 → 0.67). confluence-town s0–s19 all ≥ 2 crossings (s7 was 1); inputs town s0 London Road back; ward-city s11 Bridge Street back (s1, s4 bridges back); city s11 fan not symmetric; haussmann-city s0 118.3 s vs a404f3f 117.1 s (both alone); ring-city s10, baroque-residenz s9, confluence-town s10, city s13 0v and 0 town crossings.
+- Causes/fixes: (1) approach relabel loops (organic-streets ×2, organic-wards, village) set route=k on every approach edge made in the call, incl. pieces of another route's edge that 23l's overlap join now splits → London Road renamed; ApproachOptions.route stamps at creation. (2) grow() refusals dropped approaches/radials and their bridges → grow rolls back and cuts at the first crossing; a crossing with a street at the start node (grid zigzag) → path runs straight to its first vertex past it. Rollback pops edges/nodes (23l left dead edges + orphan nodes: the slowdown). (3) ring-city s10: demand-bridge stub from the split junction crossed a path 0.2 m off → crossings.ts checks the stub as built.
+- Re-pinned (culture.test, s1): river-town, confluence-town, port-town, city, ward-city.
+- Also clear now: planned-city s8 0v, baroque-residenz s3 0v.
+- DECISIONS.md: Step 23m entry. Tuning: GROW_RETRIES 6 [VERIFY-free]. stubs: none.
+- City compactness (assertShape, CITY_FLOORS), all 20 seeds by diag: s9 overall 0.47 < 0.5 floor (a404 0.68, 23l 0.56; due to the zigzag fix letting radial main 8 be built, as a404 had, then growth differs); s14 core 0.46 < floor (same at 23l: a 23l regression hidden behind s11's earlier throw). 20-seed median core ≈ 0.72.
+- Not run: 20-seed sweeps (graph.ts, approach.ts, crossings.ts shared by every organic/ward/village preset and M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
+- open questions: 1. city s9/s14 compactness floors fail after planarity (23l/23m): recommend a fix card (growth fills outward once core streets are cut short at crossings) or lower CITY_FLOORS; blocks city.test at 20 seeds.
