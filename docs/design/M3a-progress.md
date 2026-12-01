@@ -394,3 +394,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - not fixed here: the town-layer crossing itself (se129 × se12a) — M2 town layer, out of scope; the orchestrator may want a town-layer card for it.
 - 20-seed command (orchestrator): planarize is shared by all planned presets; seeds where no re-emitted piece crosses a lower street keep their hash. Run all m3a-sweep-* shards plus planned-lots/network/ring at 20 seeds.
 - no stubs, no open questions.
+
+## Step 21l — open-town-1900: radial and grid bearings too alike — done (no code change) — HEAD cbd5661
+- done-check: detlint rc 0; BURGWRIGHT_SWEEP_SEEDS=3 node --test planned-network.test.ts → pass 2 / fail 0 (371 s); `hash.ts open-town-1900` s0 bdcaf0b28fcbe03b, s1 a0c202b849d6cbd4, s2 ed10abef48a30f6b, all 0v; BURGWRIGHT_SWEEP_SEEDS=3 m3a-sweep-open-town-1900-a → pass 2 / fail 0.
+- measured at HEAD (cbd5661): radial vs grid L1 on s0 = 0.491 (test threshold 0.3; was 0.274 at 70f913e). Also s1 0.576, s2 0.357 (not tested, margin check only).
+- cause: the only packages/*/src commits since 70f913e are M2 Steps 23p (graph.ts crossing/splitting) and 23r (boolean.ts T-junction weld); the 0.274 was a town-layer effect those fixed. Planned layer untouched; no DECISIONS entry.
+- s0 histograms (10° bins, %): grid 12 2 3 0 0 1 2 15 16 18 4 5 5 0 1 0 7 8; radial 5 4 4 3 4 0 0 20 23 5 6 6 5 1 1 0 5 9.
+- 20-seed command (orchestrator): planned-network.test.ts at 20 seeds (the L1 check itself uses s0 only).
+- no stubs, no open questions.
