@@ -449,3 +449,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check (Node 22): detlint rc 0; gallery --presets town,city --seeds 1 --no-index: town s0 meta has cover (lot .999 built .543 yard .109), svg has garden fills; --set m3a --seeds 1 --no-index runs (6 maps).
 - What: debug-svg.ts garden fill + legend entry; gallery.ts meta `cover` (coverStats per layer) and index figcaption cover lines; M2-hash-baseline.txt re-recorded (12 presets × s0–s4, 60 lines; 55 changed vs the stale file, 0 refused). No test pins touched.
 - DECISIONS.md: Step 23b entry. stubs: none. open questions: none.
+
+## Step 23g — Town-layer lot overlaps after the cover pass — done — b001fc2
+- done-check (Node 22): detlint rc 0; tsc rc 0; hash.ts 0 violations on all 13 listed seeds (walled-town s19, open-town-1900 s16, baroque-residenz s6, grid-port s7 s10 s12, haussmann-city s9 s18, planned-city s13, ring-city s8 s17); BURGWRIGHT_SWEEP_SEEDS=3 (bun): town 7/7, city 3/3, wards 4/4, village 8/8; culture.test 4/4 after re-pin.
+- Causes (both in lots.ts): (1) coverBlock made two gardens overlapping each other (free pieces meeting at a thin spike, then despiked/snapped); its final guard only checked gardens vs lots → now also vs earlier kept gardens (walled-town s19, open-town s16). (2) subdivide done(): difference(b, a) came back whole for a 0.05 m-wide sliver (clipper miss), and was accepted → now only a result that clears the clash counts, else the other lot gives up (ring-city s8, grid-port s7/s10/s12, haussmann s9). baroque s6, haussmann s18, planned s13, ring-city s17 cleared by the same two fixes.
+- Re-pinned (culture.test, s1): river-town, confluence-town, city, ward-city.
+- DECISIONS.md: Step 23g entry. stubs: none.
+- Not run: M3a 3-seed sweeps and 20-seed sweeps (lots.ts is shared by every organic town layer incl. M3a; orchestrator). M2-hash-baseline.txt not regenerated (4 of the s1 hashes changed).
+- open questions: none.
