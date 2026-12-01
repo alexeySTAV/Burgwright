@@ -1800,6 +1800,16 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts` on baroque-residenz s9, confluence-town s10, city s13 and Step 23j's six seeds 0 violations; spines.test for city s13 (narrow it to the seed if the file allows); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-layer junctions (M3a Step 21k); planned-area "E outside O".
 
+**Step 23l — Town streets crossing each other without a junction.**  model: opus · parallel-ok: no · depends: Step 23k · fix card 2026-12-01
+Goal: no town-layer street edge crosses another street edge of the same graph except at a shared node, over 20 seeds of every preset; a test catches it.
+Read: §6.3, §6.5.1, §6.5.2, FR-32 (blocks are faces of the planarized graph), INV-07
+Files: packages/layers/src/shared/{approach,graph,town,roads,growth,prune,crossings}.ts (only where the cause is), packages/layers/test/town.test.ts (add the check), packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Found by M3a Step 21k: on ring-city s10 the town layer emits approach street town.0.se129 (gate snyo → west → back to end node sne) crossing town.0.se12a 1.3 m before sne, with no junction; all current checks report 0 violations, so the blocks there come from a non-planar graph.
+- Find the pass that leaves the crossing (approach routing, growth, pruning, or a re-emit) and fix it there: split both edges at a junction, or keep the edge clear. Then add a segment-crossing check over the town layer's street edges to town.test (all its presets × its seeds; count the edges tested so the test cannot pass empty).
+Done-check: detlint rc 0; `node scripts/hash.ts ring-city s10` has no town-layer crossing (verify with the new check logic on the saved model) and 0 violations; town.test and the 3-seed sweeps of town, city, wards, village pass; Step 23k's seeds (baroque-residenz s9, confluence-town s10, city s13) still 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-layer planarize (M3a Step 21k, done); planned-area "E outside O".
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
