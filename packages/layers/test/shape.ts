@@ -97,14 +97,16 @@ export function coreLots(m: Settlement): Lot[] {
 
 /** Lots grouped by bank: the side of every river they lie on; groups under 10% of the lots dropped. */
 export function byBank(m: Settlement, lots: readonly Lot[]): Lot[][] {
-  const rivers = Object.values(m.water).filter((w) => w.type === "river" && w.centreline !== undefined);
   const groups = new Map<string, Lot[]>();
   for (const l of lots) {
-    const c = areaCentroid(l.area);
-    const k = rivers.map((r) => sideOfLine(r.centreline as Vec[], c)).join("");
+    const k = bankKey(m, areaCentroid(l.area));
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(l);
   }
   return [...groups.values()].filter((g) => g.length >= 0.1 * lots.length);
+}
+/** The bank a point lies on: its side of every river. */
+export function bankKey(m: Settlement, p: Vec): string {
+  return Object.values(m.water).filter((w) => w.type === "river" && w.centreline !== undefined).map((r) => sideOfLine(r.centreline as Vec[], p)).join("");
 }
 function sideOfLine(cl: readonly Vec[], p: Vec): string {
   let best = Infinity, sgn = 0;
@@ -129,23 +131,33 @@ export const TOWN_CORE_MEDIAN_MIN = 0.80, TOWN_OVERALL_MEDIAN_MIN = 0.60;
 export const CITY_FLOORS = { core: 0.5, overall: 0.5 };
 export const CITY_CORE_MEDIAN_MIN = 0.70, CITY_OVERALL_MEDIAN_MIN = 0.60;
 
-/** FR-84: compact core (per bank), overall compactness (per bank), suburb share and arm length, no symmetric fan. */
-export function assertShape(m: Settlement, record?: { core: number[]; overall: number[] }, floors: { core: number; overall: number } = { core: CORE_MIN, overall: OVERALL_MIN }): void {
+/** §13 [Amendment 16]: a major bank holds at least this share of the measured lots' area. */
+export const MAJOR_BANK_SHARE = 0.20;
+
+/** FR-84: compact core (per major bank), overall compactness (per major bank), suburb share and arm length, no symmetric fan. */
+export function assertShape(m: Settlement, record?: { core: number[]; overall: number[]; minor?: number[] }, floors: { core: number; overall: number } = { core: CORE_MIN, overall: OVERALL_MIN }): void {
   const castle = Object.values(m.landmarks).filter((l) => l.type === "castle").map((l) => l.footprint!);
   const core = coreLots(m);
-  // Every bank is recorded; the per-seed floor applies to the largest bank (small far banks are ragged by nature).
-  const floor = (banks: Lot[][], min: number, what: string, extra: Polygon[], rec: number[] | undefined): void => {
-    const big = banks.reduce((b, x) => (x.length > b.length ? x : b), [] as Lot[]);
-    for (const bank of banks) {
-      const c = compactness([...bank.map((l) => l.area), ...extra]);
-      if (bank === big) assert.ok(c >= min, `${what} compactness ${c.toFixed(2)}`);
-      rec?.push(c);
+  // §13 [Amendment 16]: the per-seed floor and the medians take every major bank (≥ MAJOR_BANK_SHARE of
+  // the measured lots' area); smaller banks are recorded only (record.minor).
+  const floor = (lots: readonly Lot[], min: number, what: string, extra: Polygon[], rec: number[] | undefined): void => {
+    const area = (ls: readonly Lot[]): number => ls.reduce((s, l) => s + Math.abs(polygonArea(l.area)), 0);
+    const total = area(lots);
+    for (const bank of byBank(m, lots)) {
+      // A castle belongs to the core of its own bank only (one across a river is no part of this bank's outline).
+      const k = bankKey(m, areaCentroid(bank[0]!.area));
+      const c = compactness([...bank.map((l) => l.area), ...extra.filter((x) => bankKey(m, areaCentroid(x)) === k)]);
+      const share = total > 0 ? area(bank) / total : 1;
+      if (share >= MAJOR_BANK_SHARE) {
+        assert.ok(c >= min, `${what} compactness ${c.toFixed(2)} (bank ${(100 * share).toFixed(0)}% of area)`);
+        rec?.push(c);
+      } else record?.minor?.push(c);
     }
   };
-  floor(byBank(m, core), floors.core, "core", castle, record?.core);
+  floor(core, floors.core, "core", castle, record?.core);
   // Shanty lots line the approach roads (FR-37), linear by definition: overall compactness is of the rest.
   const all = Object.values(m.lots);
-  floor(byBank(m, all.filter((l) => l.tags?.["informal"] !== "1")), floors.overall, "overall", [], record?.overall);
+  floor(all.filter((l) => l.tags?.["informal"] !== "1"), floors.overall, "overall", [], record?.overall);
   const by = lotsByDistrict(m);
   const suburb = by.get("suburb") ?? [];
   assert.ok(suburb.length <= 0.12 * (all.length - (by.get("shanty")?.length ?? 0)) + 1, `suburb share ${suburb.length}/${all.length}`);
