@@ -1894,6 +1894,15 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts ring-city s10 s0` 0 violations, and the junction check planned-lots.test uses passes on s10 (narrow the test to the seed if possible); 3-seed `m3a-sweep-ring-city-a` passes. 20-seed sweeps: orchestrator.
 Out of scope: town-layer INV-L3 (M2 Step 23k); planned-area "E outside O".
 
+**Step 21l — open-town-1900: radial and grid bearings too alike.**  model: opus · parallel-ok: no · depends: M2 Step 23p · fix card 2026-12-02
+Goal: open-town-1900's radial planned network differs from its grid network by bearing histogram (L1 ≥ 0.3), as planned-network.test asserts.
+Read: §6.4 (styles: grid, radial), §6.3, §7.3
+Files: packages/layers/src/planned/ (field.ts, streets.ts, network.ts or wherever the cause is), packages/layers/test/planned-network.test.ts (only to name the seed in the message), DECISIONS.md
+Do:
+- The full sweep at 70f913e fails planned-network.test "open-town-1900: … radial vs grid bearing histograms differ (L1 0.274)" (needs ≥ 0.3; the test compares style overrides on SEEDS[0]). It passed at 04da1eb; town-layer streets moved in M2 Steps 23j–23o. Find why the radial style's streets align with the grid (field anchored to town edges, radials cut or pruned, grid-like infill dominating) and fix it in the planned layer. Do not lower the threshold or change the town layer.
+Done-check: detlint rc 0; planned-network.test at BURGWRIGHT_SWEEP_SEEDS=3 passes with the L1 value in the progress entry; `node scripts/hash.ts open-town-1900 s0 s1 s2` 0 violations; 3-seed `m3a-sweep-open-town-1900-a` passes. 20-seed sweeps: orchestrator.
+Out of scope: town layer (M2 Step 23p); block fill (Step 24).
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)

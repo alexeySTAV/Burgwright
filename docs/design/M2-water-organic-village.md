@@ -1849,6 +1849,27 @@ Do:
 Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout) passes; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: threshold values; planned-area "E outside O".
 
+**Step 23p — Crossing and citadel reach after Step 23o (70f913e 20-seed sweep).**  model: opus · parallel-ok: no · depends: Step 23o · fix card 2026-12-02
+Goal: confluence-town s6 has no town streets crossing without a junction; every citadel reaches the main market over main streets, over 20 seeds.
+Read: §6.3, §6.5.1 (steps 8–9), §6.5.2, the spines rule (§6.5 main streets), FR-32
+Files: packages/layers/src/shared/{graph,approach,town,spines,crossings,growth,prune}.ts, packages/layers/src/strategies/organic-streets.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at 70f913e fails: town.test "confluence-town s6: town streets crossing without a junction: town.0.se18 × town.0.senr at -235.0,80.0"; spines.test "4 unreachable: walled-town s12 citadel, city s2 citadel, city s9 citadel, city s12 citadel" (at a404f3f it was city s13 only; Step 23k fixed that one; Steps 23l–23n changed `grow()` and radials since).
+- Find which pass leaves the crossing (an edge added after the planarity check, e.g. an approach or a pruned/re-grown radial) and fix it there. For the citadels: find why the citadel's spine is no longer a main street to the market (pruned, cut at a crossing, regrown elsewhere) and fix the cause. Do not exempt the citadel from served pruning beyond what §6.5.1 states (that exemption is an open question to Alexey).
+- Fix causes, not tests, thresholds or special-cased seeds. Keep: town.test `assertPlanarTown`, confluence-town ≥ 2 crossings, inputs London Road, ward-city Bridge Street, §13 Shape on major banks (city.test 20 seeds).
+Done-check: detlint rc 0; `node scripts/hash.ts` on confluence-town s6, walled-town s12, city s2 s9 s12 0 violations; town.test and spines.test narrowed to those seeds (or BURGWRIGHT_SWEEP_SEEDS=13 for spines if not narrowable; one blocking command, timeout) pass; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: speed (Step 23q); planned-area "E outside O"; planned-layer bearings (M3a Step 21l).
+
+**Step 23q — Generation slowed 3–6× since Step 23j.**  model: opus · parallel-ok: no · depends: Step 23p · fix card 2026-12-02
+Goal: the 20-seed sweeps run in the time they took at 04da1eb, with byte-identical output.
+Read: §6.5.1 steps 8–9, FR-32, §13 (Built cover)
+Files: packages/layers/src/shared/{lots,replot,assemble,graph}.ts, packages/layers/src/geom2/boolean.ts (only where the cost is), DECISIONS.md
+Do:
+- Sweep wall times (2 files in parallel, 20 seeds) at 04da1eb → a404f3f (Step 23j, 50ff21d) → 70f913e: percees.test 681 s → 2920 s → 3916 s (now over its 50-min test timeout); planned-network 352 → 1647 → 1605 s; spines 274 → 925 → 1031 s. Town-only files (town, village) did not slow. Suspect Step 23j's `unpinch()` / `REPLOT_MIN_SHARE` replot / `unionValid` unfold on large (haussmann-city, city) seeds, or a retry loop added in 23k–23n (`GROW_RETRIES`, `emitCovered` hole-free retry).
+- Profile (`--cpu-prof` or per-phase timer) haussmann-city s19 and city s2 at HEAD and at 04da1eb; put the top costs and seconds in the progress entry. Speed up the hot spots without changing output: `scripts/hash.ts` hashes of every M2 preset s0–s4 and every M3a preset s0–s2 equal before and after. A speed-up that changes a hash is dropped.
+Done-check: detlint rc 0; hash lists equal (counts in the progress entry); haussmann-city s19 and city s2 seconds alone, before/after. If the old times cannot be reached with identical output, commit what is sound and report the best times and what stands in the way.
+Out of scope: changing generation results; tuning constants.
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
