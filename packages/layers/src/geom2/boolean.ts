@@ -213,14 +213,68 @@ function shiftMulti(m: PcMulti, d: number): PcMulti {
   return m.map((poly) => poly.map((ring) => ring.map((v) => [v[0] + d, v[1] + d] as [number, number])));
 }
 
+/** A vertex this close (m) to another ring's edge, off its ends, is inserted into that edge by weld(). */
+const WELD_M = 1e-6;
+
+/**
+ * Inserts into every edge the vertices of any operand ring lying on it (T-junctions made explicit).
+ * despike() drops a collinear vertex a neighbour shares, leaving the neighbour's vertex on the middle of
+ * an edge; polygon-clipping then computes that split point a float ulp off and fails ("Unable to complete
+ * output ring", river-town s3, Step 23r). Coordinates are unchanged: only vertices are added.
+ */
+function weld(ms: PcMulti[]): PcMulti[] {
+  const vs: [number, number][] = [];
+  for (const m of ms) for (const poly of m) for (const ring of poly) for (const v of ring) vs.push([v[0], v[1]]);
+  vs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lower = (x: number): number => { let lo = 0, hi = vs.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (vs[mid]![0] < x) lo = mid + 1; else hi = mid; } return lo; };
+  const fix = (ring: PcRing): PcRing => {
+    const out: [number, number][] = [];
+    const n = ring.length;
+    for (let i = 0; i < n; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % n]!;
+      out.push([a[0], a[1]]);
+      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+      if (l2 < 1e-18) continue;
+      const l = Math.sqrt(l2);
+      const ylo = Math.min(a[1], b[1]) - WELD_M, yhi = Math.max(a[1], b[1]) + WELD_M, xhi = Math.max(a[0], b[0]) + WELD_M;
+      const hits: { t: number; v: [number, number] }[] = [];
+      for (let k = lower(Math.min(a[0], b[0]) - WELD_M); k < vs.length && vs[k]![0] <= xhi; k++) {
+        const v = vs[k]!;
+        if (v[1] < ylo || v[1] > yhi) continue;
+        const t = ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / l2;
+        if (t * l <= WELD_M || (1 - t) * l <= WELD_M) continue;
+        if (Math.abs((v[0] - a[0]) * dy - (v[1] - a[1]) * dx) / l > WELD_M) continue;
+        if (hits.length > 0 && hits[hits.length - 1]!.v[0] === v[0] && hits[hits.length - 1]!.v[1] === v[1]) continue;
+        hits.push({ t, v });
+      }
+      hits.sort((x, y) => x.t - y.t);
+      for (const h of hits) { const last = out[out.length - 1]!; if (last[0] !== h.v[0] || last[1] !== h.v[1]) out.push(h.v); }
+    }
+    return out;
+  };
+  return ms.map((m) => m.map((poly) => poly.map(fix)));
+}
+
 function tryOp(op: (ms: PcMulti[]) => PcMulti, ms: PcMulti[]): PcMulti | null {
   // An input already on the 0.1 m grid gains nothing from a fine snap (it only rewrites float noise,
   // and the clipper then fails the same way or loops forever without an exception: city s15, step 14c,
   // a 0.2 m wedge between two near-parallel edges from one vertex). Such inputs are instead shifted by a
   // sub-millimetre offset (the result is re-quantized to 0.1 m anyway), then snapped coarsely.
   const grid = onGrid(ms);
+  let welded = false;
   for (const k of SNAPS) {
     if (grid && k !== 0 && k < 0.1) continue;
+    // Before a snap that moves vertices visibly (≥ 0.1 m grid), retry exactly with the T-junctions welded.
+    if (k >= 0.1 && !welded) {
+      welded = true;
+      try {
+        const r = op(weld(ms));
+        booleanStats.snapped++;
+        return r;
+      } catch {
+        // Fall through to the coarse snaps.
+      }
+    }
     for (const d of grid && k === 0 ? SHIFTS : [0]) {
       try {
         const r = op(ms.map((m) => snapMulti(d === 0 ? m : shiftMulti(m, d), k)));
