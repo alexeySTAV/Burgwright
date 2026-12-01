@@ -1826,6 +1826,17 @@ Do:
 Done-check: detlint rc 0; inputs.test, town.test, city.test pass (BURGWRIGHT_SWEEP_SEEDS=20 for town.test confluence-town and city.test only if under ~10 min each, else the named seeds plus 3-seed); spines.test ward-city Bridge Street check (narrow by a copy of its logic if needed); `node scripts/hash.ts haussmann-city s0` time within 10% of a404f3f's; Step 23k/23l seeds (ring-city s10, baroque-residenz s9, confluence-town s10, city s13) still 0 violations and planar; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-area "E outside O".
 
+**Step 23n — City compactness under planar growth.**  model: opus · parallel-ok: no · depends: Step 23m · fix card 2026-12-01
+Goal: city.test passes at 20 seeds with Step 23l/23m's planarity kept.
+Read: §6.5.1, §6.5.2, §13 (Shape, Spines), FR-30
+Files: packages/layers/src/shared/{graph,growth,town,spines}.ts, packages/layers/src/strategies/organic-streets.ts, packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Found by Step 23m (e5e0c21): with planar `grow()`, city compactness dropped: 3-seed median core 0.67 (< 0.70; s0 core 0.73 → 0.67); s9 overall 0.47 (< 0.5 floor; a404f3f 0.68); s14 core 0.46 (< floor; already so at Step 23l). 20-seed median core ≈ 0.72.
+- Bring them back through generation (e.g. how a cut-at-crossing path or a re-routed radial affects growth order, selection smoothing, suburb placement), not by changing thresholds, exempting seeds or special-casing seeds. If you can't without breaking other seeds, stop and report the measured values; the threshold decision is Alexey's.
+- Keep: no town-layer crossings (town.test `assertPlanarTown`), London Road (inputs.test), confluence-town ≥ 2 crossings, ward-city Bridge Street, Step 23m's speed (`hash.ts haussmann-city s0` ≈ 118 s alone).
+Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout); town, inputs, wards, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: thresholds, other presets' shapes.
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
