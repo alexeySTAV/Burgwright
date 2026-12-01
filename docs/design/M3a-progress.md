@@ -402,3 +402,8 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - s0 histograms (10° bins, %): grid 12 2 3 0 0 1 2 15 16 18 4 5 5 0 1 0 7 8; radial 5 4 4 3 4 0 0 20 23 5 6 6 5 1 1 0 5 9.
 - 20-seed command (orchestrator): planned-network.test.ts at 20 seeds (the L1 check itself uses s0 only).
 - no stubs, no open questions.
+
+## Step 21m — Split percees.test into seed shards — done — c5d9ee1
+- done-check: detlint rc 0; percees-a (s0,s2) and percees-b (s1) pass at SWEEP_SEEDS=3 under bun (218 s / 101 s) → pass
+- deviations: shared body in test/percees-body.ts (not *.test.ts); per-seed test() with 3,000,000 ms timeout each; old percees.test.ts removed
+- notes: 20-seed run is the orchestrator's (shards a/b in parallel)
