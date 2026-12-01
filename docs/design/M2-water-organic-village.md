@@ -1790,6 +1790,16 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts` on each listed preset/seed 0 violations; `node scripts/hash.ts haussmann-city s16` still 0 violations (Step 23i); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
 Out of scope: planned-area.test "E outside O" (pre-existing, M3a).
 
+**Step 23k — INV-L3 and citadel reach after Step 23j (a404f3f 20-seed sweep).**  model: opus · parallel-ok: yes (with M3a Step 21k) · depends: Step 23j [Amendment 15] · fix card 2026-12-01
+Goal: baroque-residenz s9 and confluence-town s10 have no INV-L3; city s13's citadel reaches the main market over main streets.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), the spines rule (§6.5 main streets)
+Files: packages/layers/src/shared/{lots,assemble,replot,town}.ts, packages/layers/src/geom2/boolean.ts, packages/layers/src/strategies/*.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at a404f3f (after Step 23j) fails, all new since 04da1eb: INV-L3 "block town.0.b1v is not covered by its lots (9.8 of 717 m² uncovered)" baroque-residenz s9; INV-L3 "block town.0.b66 … (55.8 of 2145 m² uncovered)" confluence-town s10; spines.test "city s13 citadel" unreachable over main streets. Suspect Step 23j's `unpinch()` (land behind a neck freed but not cut out of the block) and `unionValid` unfold change; confirm by diffing before/after 50ff21d.
+- Fix causes, not tests; keep Step 23j's six seeds (city s5, grid-port s9, planned-city s6, ring-city s0, haussmann-city s4, s16) at 0 violations.
+Done-check: detlint rc 0; `node scripts/hash.ts` on baroque-residenz s9, confluence-town s10, city s13 and Step 23j's six seeds 0 violations; spines.test for city s13 (narrow it to the seed if the file allows); 3-seed sweeps of town, city, wards, village 0 violations; pins re-pinned where changed, each named. 20-seed sweeps: orchestrator.
+Out of scope: planned-layer junctions (M3a Step 21k); planned-area "E outside O".
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.

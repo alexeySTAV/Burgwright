@@ -1885,6 +1885,15 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s4 s8 s13 s16 s17 s0` 0 INV-L2/INV-07 violations (s16's INV-L3 is M2 Step 23i's) (s0 hash before/after, changes explained). 20-seed sweeps: orchestrator.
 Out of scope: town-layer INV-L1/L2/L3 (M2 Steps 23g, 23h).
 
+**Step 21k — ring-city s10: planned edge crosses a town edge without a junction.**  model: opus · parallel-ok: yes (with M2 Step 23k) · depends: M2 Step 23j · fix card 2026-12-01
+Goal: ring-city has no planned edge crossing a lower edge without a junction, over 20 seeds.
+Read: §6.3 (Connection), §6.8, §7.4
+Files: packages/layers/src/planned/ (network.ts, crossings.ts, ring.ts or wherever the cause is), DECISIONS.md
+Do:
+- The full sweep at a404f3f fails planned-lots.test "ring-city s10: planned edge planned.0.seda crosses lower edge town.0.se12a without a junction at -930.7,223.7". (Earlier sweeps stopped at ring-city s0, so this may predate M2 Step 23j; town-layer edges moved in Steps 23g–23j.) Find which pass leaves the crossing and fix it in the planned layer: split both edges at a junction, or keep the planned edge clear. Do not change the town layer.
+Done-check: detlint rc 0; `node scripts/hash.ts ring-city s10 s0` 0 violations, and the junction check planned-lots.test uses passes on s10 (narrow the test to the seed if possible); 3-seed `m3a-sweep-ring-city-a` passes. 20-seed sweeps: orchestrator.
+Out of scope: town-layer INV-L3 (M2 Step 23k); planned-area "E outside O".
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
