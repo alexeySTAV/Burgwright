@@ -457,3 +457,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23g entry. stubs: none.
 - Not run: M3a 3-seed sweeps and 20-seed sweeps (lots.ts is shared by every organic town layer incl. M3a; orchestrator). M2-hash-baseline.txt not regenerated (4 of the s1 hashes changed).
 - open questions: none.
+
+## Step 23h — Other Step 23 regressions at 20 seeds — done (1 seed open) — 5589d2d, db84f8d
+- done-check (Node 22): detlint rc 0; tsc rc 0; hash.ts: city s16, ward-city s4, s7, grid-port s17 0v; haussmann-city s4 1v (planned.0.l4dk outside town block: M3a 21j scope; its block overlap is gone); haussmann-city s16 1v INV-L3 (open, below). civic.test ward-city ×5 seeds pass; village.test "forms cluster" ×20 pass. BURGWRIGHT_SWEEP_SEEDS=3 (bun): town 7/7, city 3/3, wards 4/4, village 8/8; culture.test 4/4 after re-pin.
+- Causes/fixes: ward-city s4 townhall 906 m²: coverBlock grew the civic lot → CoverLot/LotOut.maxM2, civic lots capped at CIVIC_COVER_CAP (1.3) × rule max. city s16 INV-06: subdivide made a back lot reaching its street only via a 0.7 m wedge; assemble's pinch clip cut the wedge off → subdivide drops strips with < min(FRONT_SPAN_M 1.5 m, ¼ chord) of street front; the pinch clip keeps the largest part still on the street. village cluster knot (s7 .575, s15 .572): garden lots counted as farms → test excludes garden=1 (.69/.79). ward-city s7, grid-port s17 pass now (23g or shifted seeds).
+- Re-pinned (culture.test, s1): town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city.
+- DECISIONS.md: Step 23h entry. stubs: none. Tuning: CIVIC_COVER_CAP, FRONT_SPAN_M [VERIFY].
+- Open: haussmann-city s16 town block town.0.bs3 5.7 of 481 m² uncovered (already in the town layer output). Lots fill the block, but a yard (subdivide remainder) is a ~0.05 m-wide strip running back along the block edge; unionValid of the lots is non-simple, emitCovered fails, the face stays whole. Tried: emit the part itself and give slivers to neighbours (no effect, reverted). Likely fix: drop/despike near-zero-width yard arms in subdivide's yard pass.
+- Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts/assemble.ts shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
