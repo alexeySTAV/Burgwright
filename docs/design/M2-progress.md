@@ -465,3 +465,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23h entry. stubs: none. Tuning: CIVIC_COVER_CAP, FRONT_SPAN_M [VERIFY].
 - Open: haussmann-city s16 town block town.0.bs3 5.7 of 481 m² uncovered (already in the town layer output). Lots fill the block, but a yard (subdivide remainder) is a ~0.05 m-wide strip running back along the block edge; unionValid of the lots is non-simple, emitCovered fails, the face stays whole. Tried: emit the part itself and give slivers to neighbours (no effect, reverted). Likely fix: drop/despike near-zero-width yard arms in subdivide's yard pass.
 - Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts/assemble.ts shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
+
+## Step 23i — haussmann-city s16: yard with a hair-thin arm — done — 53ebc17
+- done-check (Node 22): detlint rc 0; tsc rc 0; haussmann-city s16 0 violations (was 1v INV-L3 town.0.bs3; 218 s under load); BURGWRIGHT_SWEEP_SEEDS=3 (bun, --timeout): town 7/7, city 3/3, wards 4/4, village 8/8; culture.test 4/4 after re-pin.
+- Cause: yard town.0.l5kn carried an arm ~0.05 m × 33 m between the strips' ends and the block edge → non-simple lot union, emitCovered failed, face emitted whole.
+- Fix (lots.ts dropArms, in subdivide's yard pass before the frontage search): opening of radius YARD_ARM_M/2 (0.25 m); removed pieces ≥ YARD_ARM_LEN_M (2 m) long with mean width ≤ 0.125 m are arms, cut off and despiked; arm land is freed (FR-32, thin → cut out). Yards without an arm are unchanged.
+- Re-pinned (culture.test, s1): walled-town, river-town, confluence-town, port-town, city.
+- DECISIONS.md: Step 23i entry. Tuning: YARD_ARM_M, YARD_ARM_LEN_M [VERIFY-free, geometry]. stubs: none.
+- Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
+- open questions: none.
