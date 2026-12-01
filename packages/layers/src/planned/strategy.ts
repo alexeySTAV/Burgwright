@@ -817,8 +817,12 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   }
   const lowerKept = (): StreetEdge[] => liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id));
 
-  // --- planarize (§6.5): a kept lower street that a new edge crosses is re-emitted split at a new junction
-  {
+  // --- planarize (§6.5): a kept lower street that a new edge crosses is re-emitted split at a new junction.
+  // A re-emitted piece of a lower street is a planned edge too: where it crosses another kept lower street (a crossing
+  // the lower layer left, ring-city s10: a town approach street looping across its neighbour 1.3 m short of its end,
+  // Step 21k), the next pass splits both at a junction. Later passes see only the pieces the pass before re-emitted.
+  let fresh: Set<NewEdge> | null = null;
+  for (let pass = 0; pass < 4 && (fresh === null || fresh.size > 0); pass++) {
     const lowSeg: { e: StreetEdge; i: number }[] = [];
     const grid = new SpatialGrid(60);
     for (const e of lowerKept()) {
@@ -832,6 +836,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     interface Cross { tNode?: Id; /** The crossing is at this end node of the lower edge: only the new edge is split. */ lNode?: Id; ne: NewEdge; nSeg: number; nf: number; low: StreetEdge; lSeg: number; lf: number; pt: Vec }
     const found: Cross[] = [];
     for (const ne of edges) {
+      if (fresh !== null && !fresh.has(ne)) continue;
       const n = ne.path.length - 1;
       for (let i = 0; i < n; i++) {
         const a = ne.path[i]!, b = ne.path[i + 1]!;
@@ -864,7 +869,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
         }
       }
     }
-    for (const j of linkJoins) if (!reemitted.has(j.low.id)) found.push({ ne: j.ne, nSeg: 0, nf: 1, low: j.low, lSeg: j.seg, lf: j.f, pt: j.pt, tNode: j.ne.to });
+    if (fresh === null) for (const j of linkJoins) if (!reemitted.has(j.low.id)) found.push({ ne: j.ne, nSeg: 0, nf: 1, low: j.low, lSeg: j.seg, lf: j.f, pt: j.pt, tNode: j.ne.to });
     // Crossing a street that a landmark lot fronts: the planned edge is dropped instead (not a ring gate
     // link, which INV-P3 needs: that street is split and its landmark lot keeps the old edge as frontage).
     const dropped = new Set<NewEdge>(found.filter((f) => f.lNode === undefined && servedByLandmark.has(f.low.id) && !(f.ne.tags?.["role"] === "ring" && f.ne.tags?.["link"] === "gate")).map((f) => f.ne));
@@ -892,14 +897,19 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
     edges.length = 0;
     edges.push(...kept);
+    const next = new Set<NewEdge>();
     for (const { e, hits } of [...hitsLow.values()].sort((a, b) => (a.e.id < b.e.id ? -1 : 1))) {
       dem("streetEdges", e.id, "planned-extension");
       reemitted.add(e.id);
       for (const lid of frontOf.get(e.id) ?? []) demLot(lid, "planned-extension");
-      for (const pc of splitPath(e.path as Vec[], e.from, e.to, hits))
-        edges.push({ from: pc.from, to: pc.to, path: pc.path, cls: e.class, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), tags: { ...(e.tags ?? {}), replaces: e.id } });
+      for (const pc of splitPath(e.path as Vec[], e.from, e.to, hits)) {
+        const piece: NewEdge = { from: pc.from, to: pc.to, path: pc.path, cls: e.class, widthM: e.widthM, ...(e.name !== undefined ? { name: e.name } : {}), tags: { ...(e.tags ?? {}), replaces: e.id } };
+        edges.push(piece);
+        next.add(piece);
+      }
     }
-    netStats["crossings"] = hitsLow.size;
+    netStats["crossings"] = (netStats["crossings"] ?? 0) + hitsLow.size;
+    fresh = next;
   }
 
   /** Percée lots in the corridor of edges laid after the lot demolition above are not re-emitted either. */
