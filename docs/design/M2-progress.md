@@ -474,3 +474,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23i entry. Tuning: YARD_ARM_M, YARD_ARM_LEN_M [VERIFY-free, geometry]. stubs: none.
 - Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
 - open questions: none.
+
+## Step 23j — Town-layer failures of the 04da1eb 20-seed sweep — done — 50ff21d
+- done-check (Node 22): detlint rc 0; tsc rc 0; hash.ts 0v on city s5, grid-port s9, planned-city s6, ring-city s0, haussmann-city s4 and s16 (6 runs in parallel, 153–374 s each under load); BURGWRIGHT_SWEEP_SEEDS=3 (bun): town 7/7, city 3/3, wards 4/4, village 8/8; culture.test 4/4 after re-pin.
+- Causes/fixes: city s5 INV-03: replot cut a 0.5 m² sliver at a run's wedge end → replot refuses a run whose new lot holds < REPLOT_MIN_SHARE (0.25) of its frontage share of the base land (keeps base lots). grid-port s9 INV-L1: subdivide made a strip pinched to a ~0 m neck by another run's notch; done() could not clear its 0.9 m² overlap → unpinch(): cut at necks (LOT_NECK_M 0.15, LOT_NECK_SIDE_M2 1), keep the street part. planned-city s6 INV-L2: unionValid's unfold() filled a "crack" that was the gap between two polygons of the clipper result → no fill if another result polygon's vertex lies in it. ring-city s0, haussmann-city s4: clean after these (no separate cause traced).
+- Re-pinned (culture.test, s1): town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city.
+- DECISIONS.md: Step 23j entry. Tuning: REPLOT_MIN_SHARE, LOT_NECK_M, LOT_NECK_SIDE_M2 [VERIFY-free, geometry]. stubs: none.
+- Not run: 20-seed sweeps, M3a 3-seed sweeps (lots.ts, replot.ts, boolean.ts unionValid are shared with M3a town layers; orchestrator). M2-hash-baseline.txt not regenerated.
+- open questions: none.
