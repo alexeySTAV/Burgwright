@@ -241,13 +241,31 @@ export class StreetGraph {
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1]!, b = path[i]!;
       const L = dist(a, b);
-      const r: Rect = { minX: Math.min(a[0], b[0]), minY: Math.min(a[1], b[1]), maxX: Math.max(a[0], b[0]), maxY: Math.max(a[1], b[1]) };
-      let best: { t: number; pt: Vec; e: GEdge; k: number; u: number } | null = null;
+      const r: Rect = { minX: Math.min(a[0], b[0]) - TOUCH, minY: Math.min(a[1], b[1]) - TOUCH, maxX: Math.max(a[0], b[0]) + TOUCH, maxY: Math.max(a[1], b[1]) + TOUCH };
+      let best = null as { t: number; pt: Vec; e: GEdge; k: number; u: number } | null;
+      // Contact at a node (either path's end) is a junction; anywhere else it is a crossing.
+      const atPathEnd = (t: number): boolean => (i === 1 && t <= 1e-6) || (i === path.length - 1 && t >= 1 - 1e-6);
       for (const { e, i: k } of this.segmentsNear(r)) {
         if (!e.alive) continue;
-        const h = segIntersect(a, b, e.path[k - 1]!, e.path[k]!);
-        if (h === null || !(h.t > 1e-6 && h.t < 1 - 1e-6 && h.u > 1e-6 && h.u < 1 - 1e-6)) continue;
-        if (best === null || h.t < best.t - 1e-12) best = { t: h.t, pt: h.pt, e, k, u: h.u };
+        const c = e.path[k - 1]!, d = e.path[k]!;
+        const atEdgeEnd = (u: number): boolean => (k === 1 && u <= 1e-6) || (k === e.path.length - 1 && u >= 1 - 1e-6);
+        const take = (t: number, u: number, pt: Vec): void => {
+          if (atPathEnd(t) || atEdgeEnd(u)) return;
+          if (best === null || t < best.t - 1e-12) best = { t, pt, e, k, u };
+        };
+        const h = segIntersect(a, b, c, d);
+        if (h !== null && h.t > 1e-6 && h.t < 1 - 1e-6 && h.u > 1e-6 && h.u < 1 - 1e-6) { take(h.t, h.u, h.pt); continue; }
+        // Touching at an inner vertex (or passing within one quantum of it) is no junction either: a later
+        // split re-quantizes the vertex or the segment and turns the touch into a crossing (Step 23p,
+        // confluence-town s6: a radial ran through an approach route's vertex).
+        if (i < path.length - 1) {
+          const o = closestOnSegment(b, c, d);
+          if (o.d <= TOUCH) take(1, o.t, o.pt);
+        }
+        if (k < e.path.length - 1) {
+          const o = closestOnSegment(d, a, b);
+          if (o.d <= TOUCH) take(o.t, 1, o.pt);
+        }
       }
       if (best !== null) {
         const cum = arcLengths(best.e.path);
@@ -362,16 +380,30 @@ export class StreetGraph {
     const stops: { s: number; node: number }[] = [];
     const startN = this.attach(pts[0]!, 0.3) ?? this.node(pts[0]!, "end");
     stops.push({ s: 0, node: startN });
+    // A hit within 1 m of a bare end (a new node, no junction) is not skipped: the line starts or ends
+    // there instead, else the stub across the street it hits stays a crossing (Step 23p, port-town s10:
+    // a basin quay starting 0.8 m beyond the harbour quay).
+    const bare = (n: number): boolean => this.edgesAt(n).length === 0;
+    let endHit: { s: number; node: number } | null = null;
     for (const h of hits) {
-      if (h.s - stops[stops.length - 1]!.s < 1 || total - h.s < 1) continue;
+      const nearStart = h.s - stops[stops.length - 1]!.s < 1, nearEnd = total - h.s < 1;
+      const startOver = nearStart && stops.length === 1 && bare(stops[0]!.node) && !nearEnd;
+      if ((nearStart && !startOver) || (nearEnd && endHit !== null)) continue;
       const host = this.nearestEdge(h.pt, 0.05, (e) => !ignore.has(e.id));
       if (host === null) continue;
+      if (nearEnd) {
+        const t = this.attach(pts[pts.length - 1]!, 0.3);
+        if (t !== null) continue;
+        endHit = { s: h.s, node: this.split(host.e.id, host.s, "junction") };
+        continue;
+      }
       const n = this.split(host.e.id, host.s, "junction");
+      if (startOver) { stops[0] = { s: h.s, node: n }; continue; }
       if (n === stops[stops.length - 1]!.node) continue;
       stops.push({ s: h.s, node: n });
     }
-    const endN = this.attach(pts[pts.length - 1]!, 0.3) ?? this.node(pts[pts.length - 1]!, "end");
-    if (endN !== stops[stops.length - 1]!.node) stops.push({ s: total, node: endN });
+    const endN = endHit !== null ? endHit.node : this.attach(pts[pts.length - 1]!, 0.3) ?? this.node(pts[pts.length - 1]!, "end");
+    if (endN !== stops[stops.length - 1]!.node) stops.push({ s: endHit !== null ? endHit.s : total, node: endN });
     const out: number[] = [];
     for (let k = 1; k < stops.length; k++) {
       const a = stops[k - 1]!, b = stops[k]!;
@@ -420,6 +452,8 @@ export class StreetGraph {
 
 /** Times grow() cuts a path short at a crossing it would leave before giving up (Step 23m). [VERIFY-free] */
 const GROW_RETRIES = 6;
+/** Distance (m) at which an inner vertex counts as touching another street: one quantum (Step 23p). [VERIFY-free] */
+const TOUCH = 0.01;
 
 /**
  * Where segment ab starts to run along segment cd (both ends of cd within 0.1 m of ab's line, one
