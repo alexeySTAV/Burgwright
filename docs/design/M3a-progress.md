@@ -386,3 +386,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - s8: at HEAD (after M2 23g/23h) already 0v with the old percees.ts (same hash 13c7aa72…), so its INV-L2/INV-07 were town-layer effects fixed upstream; not separately traced.
 - 20-seed command (orchestrator): haussmann-city sweep shards plus percees.test.ts at 20 seeds (margin() runs only with percées).
 - no stubs, no open questions.
+
+## Step 21k — ring-city s10: planned edge crosses a town edge without a junction — done — 9966ddb
+- done-check: detlint rc 0, typecheck rc 0; `hash.ts ring-city s10 s0` → s10 8b75e2531fef9742 0v, s0 f6729cbfa11c1406 0v (both with M2 Step 23k's uncommitted town edits in the tree, so not comparable to earlier hashes); planned-lots' junction check (copied to a spike script, run on the s10 model) 0 crossings over 2.8M segment pairs; `BURGWRIGHT_SWEEP_SEEDS=3 m3a-sweep-ring-city-a` pass 2 / fail 0.
+- cause: the town layer leaves a lower-lower crossing: approach town.0.se129 (gate snyo → end sne) loops west and back, crossing town.0.se12a 1.3 m short of sne. The ring gate link split se129 at planned.0.sn9n; planarize re-emitted its pieces in the planned layer but never tested those pieces against the other lower streets, so planned.0.seda crossed se12a.
+- fix: strategy.ts planarize loops (≤ 4 passes); later passes test only the pieces the previous pass re-emitted, splitting both at a junction (same rules: landmark-fronted street → piece dropped). s10 now has junction planned.0.sna7 at -930.7,223.7. DECISIONS entry.
+- not fixed here: the town-layer crossing itself (se129 × se12a) — M2 town layer, out of scope; the orchestrator may want a town-layer card for it.
+- 20-seed command (orchestrator): planarize is shared by all planned presets; seeds where no re-emitted piece crosses a lower street keep their hash. Run all m3a-sweep-* shards plus planned-lots/network/ring at 20 seeds.
+- no stubs, no open questions.
