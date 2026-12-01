@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a Step 10: percées (§6.8) on haussmann-city. Every seed generates with zero violations, has at
+// M3a Step 10 (sharded in Step 21m; body for percees-{a,b}.test.ts, not itself a test file): percées (§6.8) on haussmann-city. Every seed generates with zero violations, has at
 // least one `role=percee` avenue and one margin lot fronting it, and no lower landmark or landmark lot
 // is demolished (INV-P1, asserted directly as well).
 import { test } from "node:test";
@@ -52,9 +52,12 @@ function check(m: Settlement, label: string): { percees: number; margins: number
   return { percees: new Set(percee.map((e) => e.tags?.["percee"])).size, margins: margins.length, copies: copies.length };
 }
 
-test("haussmann-city: percées cut through the old core, margins re-lotted, landmarks kept", () => {
-  for (const seed of SEEDS) {
-    const t = check(gen("haussmann-city", seed), `haussmann-city ${seed}`);
-    console.log(`# haussmann-city ${seed}: ${t.percees} percées, ${t.margins} margin lots, ${t.copies} re-fronted lots`);
-  }
-});
+export function percees(shard: 0 | 1): void {
+  SEEDS.forEach((seed, i) => {
+    if (i % 2 !== shard) return;
+    test(`haussmann-city ${seed}: percées cut through the old core, margins re-lotted, landmarks kept`, { timeout: 3_000_000 }, () => {
+      const t = check(gen("haussmann-city", seed), `haussmann-city ${seed}`);
+      console.log(`# haussmann-city ${seed}: ${t.percees} percées, ${t.margins} margin lots, ${t.copies} re-fronted lots`);
+    });
+  });
+}
