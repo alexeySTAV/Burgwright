@@ -144,6 +144,14 @@ export const FRONT_SPAN_M = 1.5;
 export const YARD_ARM_M = 0.5;
 /** ...and at least this long (m, half the arm's perimeter); shorter bits are corners, kept. */
 export const YARD_ARM_LEN_M = 2;
+/** A strip lot whose ring passes within this distance (m) of itself, with land on both sides, is pinched (a back
+ *  lot reaching its front through a neck, grid-port s9): it keeps the part on its street (FR-32, INV-L1). */
+export const LOT_NECK_M = 0.15;
+/** Each side of a neck holds at least this much land (m²); less is a spike or a corner, not a neck. */
+export const LOT_NECK_SIDE_M2 = 1;
+/** A re-cut lot (§6.5.5) holds at least this share of its frontage's part of the run's base land, else the run
+ *  keeps its base lots (a sliver at the run's wedge end, city s5). */
+export const REPLOT_MIN_SHARE = 0.25;
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
 /** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots

@@ -15,7 +15,7 @@ import { contained, despike, difference, differencePieces, intersectConvex, inte
 import { grow, shrink } from "../geom2/buffer.ts";
 import { inOrOn } from "../geom2/polyindex.ts";
 import { add, angleDiff, angleOf, convexHull, dot, norm, perp, segIntersect, sub } from "../geom2/util.ts";
-import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, FRONT_SPAN_M, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2, YARD_ARM_LEN_M, YARD_ARM_M } from "../tuning.ts";
+import { COVER_MERGE_FRONT_M, COVER_REACH_M, COVER_SPLIT_M2, FRONT_SPAN_M, GARDEN_MIN_FRONT_M, GARDEN_MIN_M2, LOT_NECK_M, LOT_NECK_SIDE_M2, YARD_ARM_LEN_M, YARD_ARM_M } from "../tuning.ts";
 import { CLASS_RANK } from "./graph.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { fronts } from "./blocks.ts";
@@ -177,6 +177,9 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
           const c: Polygon = best.holes !== undefined ? { outer: ring, holes: best.holes } : { outer: ring };
           best = ring.length >= 3 && isSimplePolygon(c) && touches(run.edge, c) && contained(c, blockRaw) && !others.some((o) => clashesConformed(c, o)) ? c : undefined;
         }
+        // A lot pinched to a neck (another run's lot cut a notch almost across it) keeps the part on its street;
+        // the land behind the neck is left to the cover rules (FR-32; grid-port s9, INV-L1).
+        if (best !== undefined) best = unpinch(best, run.edge);
         // A lot that reaches its street only through a thin wedge is a back lot, not a strip (INV-06: the
         // cover pass may cut the wedge off; city s16): it is dropped and its land left to the cover rules.
         if (best !== undefined && frontSpan(run.edge, best, u) < Math.min(FRONT_SPAN_M, 0.25 * (x1 - x0))) best = undefined;
@@ -231,6 +234,49 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     done();
   });
   return out;
+}
+
+/** Loop area (m², unsigned) of ring r from index i to j inclusive. */
+function loopArea(r: readonly Vec[], i: number, j: number): number {
+  let a = 0;
+  const n = r.length;
+  for (let k = i; ; k = (k + 1) % n) {
+    const p = r[k]!, q = r[k === j ? i : (k + 1) % n]!;
+    a += p[0] * q[1] - q[0] * p[1];
+    if (k === j) break;
+  }
+  return Math.abs(a) / 2;
+}
+
+/**
+ * The part of hole-free lot p on street e after cutting it at its necks (a vertex within LOT_NECK_M of a
+ * non-adjacent edge, with LOT_NECK_SIDE_M2 of land on both sides): p itself if it has no neck, undefined
+ * if no part is a simple polygon on e. A few cuts at most.
+ */
+function unpinch(p: Polygon, e: GEdge): Polygon | undefined {
+  if (p.holes !== undefined) return p;
+  let r = p.outer;
+  for (let round = 0; round < 4; round++) {
+    const n = r.length;
+    let cut: Vec[][] | null = null;
+    for (let i = 0; i < n && cut === null; i++) {
+      for (let j = 0; j < n; j++) {
+        const j1 = (j + 1) % n;
+        if (j === i || j1 === i) continue;
+        if (distPointSegment(r[i]!, r[j]!, r[j1]!) > LOT_NECK_M) continue;
+        // Loops: r[i..j] and r[j1..i].
+        if (loopArea(r, i, j) < LOT_NECK_SIDE_M2 || loopArea(r, j1, i) < LOT_NECK_SIDE_M2) continue;
+        const take = (a: number, b: number): Vec[] => { const o: Vec[] = []; for (let k = a; ; k = (k + 1) % n) { o.push(r[k]!); if (k === b) break; } return o; };
+        cut = [take(i, j), take(j1, i)];
+        break;
+      }
+    }
+    if (cut === null) return round === 0 ? p : { outer: r };
+    const ok = cut.map((x) => dedupe(x)).filter((x) => x.length >= 3 && isCCW(x) && isSimplePolygon({ outer: x }) && touches(e, { outer: x }));
+    if (ok.length === 0) return undefined;
+    r = ok.sort((x, y) => polygonArea({ outer: y }) - polygonArea({ outer: x }))[0]!;
+  }
+  return { outer: r };
 }
 
 /** Perimeter of a polygon's rings (m). */

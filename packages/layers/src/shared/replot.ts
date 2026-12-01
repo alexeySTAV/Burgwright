@@ -12,6 +12,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { add, perp } from "../geom2/util.ts";
 import type { GEdge } from "./graph.ts";
+import { REPLOT_MIN_SHARE } from "../tuning.ts";
 import { clashesConformed as clashes, conformLots, fitInside, snapInside, touches, wealthWidth } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
@@ -221,7 +222,11 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     for (const q2 of qOthers) if (clashNow(qOut[i]!, q2)) return keep();
   }
   const area = (ls: readonly LotOut[]): number => ls.reduce((a, l) => a + polygonArea(l.poly), 0);
-  if (area(out) < 0.8 * area(base)) return keep();
+  const A = area(base);
+  if (area(out) < 0.8 * A) return keep();
+  // Each new lot holds at least REPLOT_MIN_SHARE of its frontage's share of the run's land: a cut that
+  // leaves a sliver (the run's end lot is a wedge, city s5: 0.5 m² of a 7 m front) keeps the base lots.
+  if (out.some((l) => polygonArea(l.poly) < REPLOT_MIN_SHARE * A * (l.chord!.x1 - l.chord!.x0) / L)) return keep();
   // Kept: the neighbours take the shared vertices in place (they are the same objects the caller holds).
   for (const [l, p] of pend) l.poly = p;
   return out;
