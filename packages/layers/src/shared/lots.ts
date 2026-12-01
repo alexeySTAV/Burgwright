@@ -179,7 +179,9 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
         for (const [k, o] of [[j, i], [i, j]] as const) {
           const e = g.edges[out[first0 + k]!.edge]!;
           const r = difference(ps[k]!, ps[o]!).filter((x) => isSimplePolygon(x) && touches(e, x)).sort((x, y) => polygonArea(y) - polygonArea(x))[0];
-          if (r !== undefined && polygonArea(r) >= 0.8 * polygonArea(ps[k]!)) { ps[k] = r; bx[k] = bboxOfPolygon(r)!; break; }
+          // The clipper can miss a hair-thin overlap one way round (ring-city s8: b − a came back whole):
+          // only a result that no longer clashes counts.
+          if (r !== undefined && polygonArea(r) >= 0.8 * polygonArea(ps[k]!) && intersectionArea(r, ps[o]!) <= CLASH_M2) { ps[k] = r; bx[k] = bboxOfPolygon(r)!; break; }
         }
       }
       ps.forEach((p, t) => { if (p !== out[first0 + t]!.poly) out[first0 + t] = { ...out[first0 + t]!, poly: p }; });
@@ -738,13 +740,21 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
     qp[j] = qPolygon(polys[j]!);
     qboxes[j] = bboxOfPolygon(qp[j]!)!;
   }
+  // Gardens are also checked against the gardens kept before them: two free pieces that meet at a thin
+  // spike can both reach over it once despiked or snapped into the block (walled-town s19, open-town-1900 s16).
+  const keptG: { q: Polygon; box: Rect }[] = [];
+  const clashG = (p0: Polygon): Polygon[] => {
+    const p = qPolygon(p0), pb = bboxOfPolygon(p)!;
+    return [...clashAll(p, -1).map((k) => qp[k]!), ...keptG.filter((x) => nearBox(x.box, pb, 0) && polygonsOverlap(p, x.q) && intersectionArea(p, x.q) > COVER_CLASH_M2).map((x) => x.q)];
+  };
+  const keepG = (p: Polygon): void => { const q = qPolygon(p); keptG.push({ q, box: bboxOfPolygon(q)! }); };
   for (const pt of outParts) {
     pt.gardens = pt.gardens.filter((gi) => {
       const gd = gardens[gi]!;
-      const cl = clashAll(gd.poly, -1);
-      if (cl.length === 0) return true;
-      const t = trim(qPolygon(gd.poly), cl.map((k) => qp[k]!), 0.25 * polygonArea(gd.poly));
-      if (t !== undefined && polygonArea(t) >= GARDEN_MIN_M2 && touches(g.edges[gd.edge]!, t) && clashAll(t, -1).length === 0) { gd.poly = t; return true; }
+      const cl = clashG(gd.poly);
+      if (cl.length === 0) { keepG(gd.poly); return true; }
+      const t = trim(qPolygon(gd.poly), cl, 0.25 * polygonArea(gd.poly));
+      if (t !== undefined && polygonArea(t) >= GARDEN_MIN_M2 && touches(g.edges[gd.edge]!, t) && clashG(t).length === 0) { gd.poly = t; keepG(t); return true; }
       return false;
     });
   }
