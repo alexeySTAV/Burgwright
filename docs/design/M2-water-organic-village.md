@@ -1901,6 +1901,17 @@ Do:
 Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout) passes; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: threshold values; citadel spines (open question to Alexey); planned-area "E outside O".
 
+**Step 23u — city s13, s15: lot overlaps (INV-L1) after Step 23s.**  model: opus · parallel-ok: no · depends: Step 23t · fix card 2026-12-02
+Goal: city passes city.test at 20 seeds (INV-L1 and §13 Shape), without losing Step 23s's fix.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Built cover, Shape)
+Files: packages/layers/src/shared/{lots,assemble,replot}.ts, packages/layers/src/geom2/boolean.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Step 23t (no code change) found: Step 23s (221e675, `despikeOk` accepting > 1 m² of hair-thin loss) fixed city s14 Shape (overall 0.45 → 0.71) and haussmann-city s4 INV-L3, but broke city s13 (INV-L1: `town.0.l4eo` overlaps `town.0.lo2`) and s15 (`town.0.l4e0` / `town.0.l6h`). Reverting 23s's first call site (free pieces in `coverBlock`) removes both; the second (in `grown()`) is not the cause. In s13 a later `coverBlock` call on a 341 m² block with 3 lots gets a yard lot (l4eo) whose outer ring is the whole block with the other two lots as holes (net 135.4 m²); its hole for lo2 does not match lo2 (1.05 m² overlap on the 0.1 m grid). Trace in spikes/M2/step23t-diag/ (ov.ts, cb.log).
+- Find which step builds a lot with holes (garden/yard emission, re-plotting or infill) and why its hole no longer matches the neighbour after despiking; fix that cause. Whether lots may carry holes is not stated in the doc: if you make "a cut-out or merge splits the piece instead of leaving a hole" the rule, log it in DECISIONS.md and report it.
+- Keep: city s14 Shape and haussmann-city s4, river-town s3 at 0 violations; Step 23p's seeds (confluence-town s6, walled-town s12, city s2 s9 s12, port-town s10); town.test `assertPlanarTown`, confluence-town ≥ 2 crossings, inputs London Road, ward-city Bridge Street.
+Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout) passes; `node scripts/hash.ts haussmann-city s4` and `river-town s3` 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: citadel spines (open question to Alexey); `union()`/`difference()` dropping a piece whose hole touches its outer ring after rounding (noted by Step 23s; separate card unless it is the cause here); planned layer (M3a).
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
