@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in);
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in);
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -670,10 +670,13 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 [Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
    served if at least one kept lot that carries derived buildings touches its carriageway, or a
    landmark / special site stands on it (open, yard and market lots don't count unless a landmark
-   stands on them). [Amendments 8, 9] Edges that fail are removed, dead ends first and repeatedly.
+   stands on them). The castle stands on the citadel spine's edges at the spine's anchor node
+   (§6.5.7). [Amendment 17] [Amendments 8, 9] Edges that fail are removed, dead ends first and repeatedly.
    An edge is kept anyway only if removing it would disconnect nodes that were connected to the
-   market before pruning (INV-07); that is logged at DEBUG. [Amendment 9] Such an unserved link may
-   instead be removed together with a dead-end stub of at most `STUB_EDGES` (2) edges that only it
+   market before pruning (INV-07), or if it lies on the citadel's spine (§6.5.7) and removing it
+   would leave the citadel's anchor with no path of `street`-class-or-wider edges to the main
+   market [Amendment 17]; either is logged at DEBUG. [Amendment 9] Such an unserved link (never a
+   guarded citadel-spine edge [Amendment 17]) may instead be removed together with a dead-end stub of at most `STUB_EDGES` (2) edges that only it
    connects, dropping the stub's lots, within a per-town budget of `STUB_LOT_SHARE` (3%) of lots
    and never taking the lot count below the ±10% band of N. [Amendment 10] **Infill.** Every
    non-approach street edge still unserved after that (kept by the connectivity guard) gets infill
@@ -682,7 +685,8 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    special site or an existing lot. Infill lots get derived buildings like any lot; infill runs
    after wealth re-plotting, so they keep zone lot width and are not re-plotted (Step 19b3). An edge where no lot fits (too short, water- or wall-lined), or where infill
    would take the lot count above the ±10% band of N, stays a logged connectivity exception. Main streets
-   and spines get no exemption beyond this; approach routes are kept. Town bridges are then
+   and spines get no exemption beyond this (the citadel-spine guard is part of the guard, so its
+   edges still get infill); approach routes are kept. Town bridges are then
    checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept
    lots. [Amendment 6]
 10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
@@ -1933,6 +1937,17 @@ Do:
 - Keep the M2 presets green: the 6 town presets × s0–s19 and city.test 20 seeds at 0 violations, haussmann-city s4 s16 at 0 violations.
 Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts ring-city s14` and `grid-port s5` 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); city.test at BURGWRIGHT_SWEEP_SEEDS=20 passes; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: citadel spines (open question to Alexey); planned layer (M3a Step 21p); planned-area "E outside O".
+
+**Step 23x — Citadel-spine guard in served pruning.**  model: opus · parallel-ok: no · depends: Step 23w [Amendment 17] · fix card 2026-12-02
+Goal: in both town strategies, served pruning never cuts the citadel's main-street link to the main market; spines.test passes at 20 seeds.
+Read: FR-44, §6.5.1 step 9, §6.5.2 step 4, §6.5.7, §13 (Spines, Served streets and bridges)
+Files: packages/layers/src/shared/{served,town,spines}.ts, packages/layers/src/strategies/organic-wards.ts (only if its pruning path differs), packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at 1ef0e32 fails only spines.test: "2 unreachable: city s12 citadel, city s13 citadel". Cause (Step 23p): served pruning removes house-less citadel-spine edges beyond the castle's anchor edge; the castle stays connected over lanes, so the connectivity guard does not fire.
+- Implement the §6.5.1 step 9 citadel-spine guard (an edge on the citadel spine whose removal would leave the anchor without a `street`-class-or-wider path to the main market is kept and logged at DEBUG), and exclude guarded edges from the stub-removal pass. Guarded edges then get infill per step 9 like other guard-kept edges. Keep Step 23k's castle-as-special-site reading (now in the doc).
+- Report how many guarded citadel edges remain logged exceptions (no infill fit) over city and walled-town s0–s19.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts city s12` and `city s13` 0 violations with the citadel reaching the market over main streets; the 6 town presets and city × s0–s19 0 violations and every citadel reaching the main market over `street`-class-or-wider edges (spines.test's check in one blocking diag script, ≤ 2 processes, each call under 10 min); spines.test at BURGWRIGHT_SWEEP_SEEDS=3 passes; town, city, wards, village 3-seed pass; pins re-pinned where changed, each named. spines.test at 20 seeds and other 20-seed sweeps: orchestrator.
+Out of scope: bridge spines; planned layer (M3a); planned-area "E outside O".
 
 ## Section 11 — Extensibility Notes
 
