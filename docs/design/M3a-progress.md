@@ -424,3 +424,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: lots.ts StreetLookup.crossesKept; laneFor treats kept lower streets and bridges as barriers like walls (un-snap the end, else cut back). s19 now 0 crossings, 0v. DECISIONS entry.
 - 20-seed sweeps (orchestrator): lots.ts lane rule is shared by all planned presets — all m3a-sweep-* shards plus planned-lots at 20 seeds.
 - open questions: 1. ring-city s14 INV-L2 (town.0.bf × town.0.bg) is a town-layer failure at HEAD; recommend an M2 fix card. Blocks the ring-city 20-seed sweep passing.
+
+## Step 21p — haussmann-city: planned lot in an avenue corridor (INV-P4) — done — d0932e3
+- done-check: detlint rc 0, typecheck rc 0; `hash.ts haussmann-city` (after fix) s0 bcae599e2de2a346, s7 fd8604ab99f3648a, s10 2f00ced2201e8136, s16 a5316cfeb409e162 all 0v; percees-b SWEEP_SEEDS=3 pass 1/0 (s1 2 percées, 100 margins); narrowed s7 pass 1/0 (2 percées, 66 margins); m3a-sweep-haussmann-city-b SWEEP_SEEDS=3 pass 1/0 (s1 0v, 157 s) → pass.
+- at HEAD 53473dc (before fix) s7 was already clean (same hash after the fix). s0–s19 measured: only s0 failed, 2v INV-P4 (lot planned.0.l4kp × percées se7w 3.77 m², se7y 1.65 m²); s1–s6, s8–s16 0v. After the fix s17, s18, s19 also 0v (not measured before).
+- cause: l4kp is a whole-block park lot (townscape, = block b5u) whose side runs 55 m exactly on the percée corridor line; lots.ts streetMargin gave the 0.3 m block clearance only to streets >= 26 m, so 24 m percées had none and 0.1 m quantization left area inside. Strip lots stay under 1 m² each, which is why it was rare.
+- fix: streetMargin threshold >= PERCEE_WIDTH_M (24). Shared by every preset with percées (planned-city capitals / P >= 150 000, haussmann-city). DECISIONS entry.
+- 20-seed sweeps (orchestrator): haussmann-city a/b, percees-a/b, and the m3a-sweep shards of presets with percées (planned-city), planned-lots.
+- no stubs, no open questions. Diagnostics in spikes/M3a/step21p-diag/ (not committed).
