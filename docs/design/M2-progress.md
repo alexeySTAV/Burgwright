@@ -590,3 +590,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Re-pinned (culture.test, s1): walled-town, river-town, confluence-town, city (23i active again; the garden rule changes no s1 hash).
 - Not run: other 20-seed sweeps (lots.ts/assemble.ts shared by every organic/ward/village preset and M3a's town input; any Bun result since 221e675 ran without 23i; orchestrator).
 - open questions: none.
+
+## Step 23w — Town layer under M3a presets: ring-city s14 INV-L2, grid-port s5 INV-L3 — done — e25ac78
+- done-check (Node 22): detlint rc 0; typecheck rc 0; hash.ts ring-city s14 0v (146.9 s), grid-port s5 0v (151.1 s); 6 town presets (town, walled-town, river-town, confluence-town, port-town, ward-town) × s0–s19 120/120 0v; city.test BURGWRIGHT_SWEEP_SEEDS=20 3/3 (780 s); BURGWRIGHT_SWEEP_SEEDS=3 town+inputs 12/12, wards+village+culture 16/16 after re-pin; haussmann-city s4 s16 0v.
+- ring-city s14 cause (geom2 unionValid/unfold): a lot (town.0.l2ym) the clipper returned as its own piece sat in a thin crack of the neighbouring piece; unfold filled the crack because no vertex of the lot lay inside the tip, but the closing edge crossed the lot's side, so the two emitted blocks overlapped 2.9 m². Fix: unfold also refuses a drop whose closing edge properly crosses another piece's edge (others are now rings, not vertices).
+- grid-port s5 cause (geom2 cleanRing): after a spike vertex at the ring start is dropped, first and last vertex coincide and the same pass dropped both copies (it compared the last vertex with the stale first one), losing the vertex and 2.1 m² of lot land; union() of a cover part with a lot then lost the part (195 of 472 m²) and emitCovered failed, so the face was emitted whole (122.5 m² uncovered). Fix: the last vertex is compared with the first vertex kept in the pass.
+- Neither cause is in the town graph; both are geom2/boolean.ts. DECISIONS.md: Step 23w. Tuning: none. stubs: none.
+- Re-pinned (culture.test, s1): town, river-town, confluence-town, port-town, city, ward-town, ward-city.
+- Not run: other 20-seed sweeps (cleanRing/unionValid are used by every preset incl. M3a planned layers and ward-city; orchestrator).
+- open questions: none.
