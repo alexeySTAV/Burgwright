@@ -581,3 +581,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Not run: other 20-seed sweeps (subdivide is shared by every organic/ward/village preset and M3a's town input; orchestrator).
 - notes: replot.ts (line ~172) can still emit a lot keeping `best.holes`; not touched (not the cause here).
 - open questions: none.
+
+## Step 23v — Duplicate `perimeter` in lots.ts disables Step 23i under Bun — done — 62dcae2
+- done-check (Node 22 unless noted): detlint rc 0; `npm run typecheck` rc 0; lots.ts loads under Node; hash.ts haussmann-city s4 s16, river-town s3, city s13 s14 s15 all 0v; 6 town presets (town, walled-town, river-town, confluence-town, port-town, ward-town) × s0–s19 120/120 0v; BURGWRIGHT_SWEEP_SEEDS=3 town+inputs+village+culture+wards 28/28; city.test BURGWRIGHT_SWEEP_SEEDS=20 3/3 (bun --timeout 0).
+- Rename: Step 23s's ring helper is `ringPerimeter`; 23i's `perimeter(p: Polygon)` unchanged. Node and Bun give the same culture hashes.
+- What broke with 23i back on: only city s14 Shape (far bank overall 0.45). Not dropArms × despikeOk × hole-free yards (all INV checks held). The far bank grew differently, and a 455 m road-long garden (2436 m², mean width 3.8 m) beside the north approach road's shanty row, in a block that also holds 5 commercial lots, took `informal` from its single longest-sharing neighbour (a commercial lot), so it counted in overall compactness. Step 23t's "23s removed the s14 drop" was the duplicate turning 23i off.
+- Fix (assemble.ts, lots.ts CoverOut.gardens gains `sh`): a garden is `informal` when informal lots hold > half of its shared boundary (> 1 m each); else its nb decides as before. s14 now core .79/.73, overall .69/.58. DECISIONS.md: Step 23v. Tuning: none. stubs: none.
+- Re-pinned (culture.test, s1): walled-town, river-town, confluence-town, city (23i active again; the garden rule changes no s1 hash).
+- Not run: other 20-seed sweeps (lots.ts/assemble.ts shared by every organic/ward/village preset and M3a's town input; any Bun result since 221e675 ran without 23i; orchestrator).
+- open questions: none.
