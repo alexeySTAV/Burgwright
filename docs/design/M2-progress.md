@@ -564,3 +564,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Not run: other 20-seed sweeps (lots.ts coverBlock is shared by every organic/ward/village preset and M3a's town input; orchestrator).
 - notes: geom2 union()/difference() still drop a whole piece whose hole touches its outer ring after rounding (fromPc without pullTouchingHoles); coverBlock's cut-out and last resort depend on them, emitCovered (unionValid) is the backstop.
 - open questions: none.
+
+## Step 23t — city s14: far bank compactness under the floor after Step 23p — blocked (s14 fixed at HEAD by Step 23s; city s13/s15 now INV-L1) — no code commit (HEAD 307f4ff)
+- done-check (bun --timeout 0): detlint rc 0 (no source change); BURGWRIGHT_SWEEP_SEEDS=3 town+wards+inputs+village 24/24; city.test at 20 seeds FAILS at s13 gen: INV-L1 "lot town.0.l4eo overlaps lot town.0.lo2" (s0–s12 passed, 318 s).
+- Per seed at HEAD (gen + assertShape, CITY_FLOORS): s13 1v core .83 overall .74; s14 0v core .77/.73 overall .71/.67 (passes; far bank 32% of area); s15 1v (INV-L1 town.0.l4e0 / town.0.l6h) core .57 overall .60; s16–s19 0v, shape ok.
+- Bisect: with Step 23s's lots.ts change reverted, s13 and s15 are 0v and s14 fails again (overall 0.45, bank 34%). Reverting only the grown() call site keeps both overlaps, so the first call site (free pieces, despikeOk with > 1 m² hair loss) causes them. So the s14 far-bank drop came from hair wedges kept on lots (lost > 1 m² was refused before 23s), not from street growth; 23s removed it.
+- s13 mechanism (traced): a later coverBlock call (block 341 m², 3 lots) gets as input a yard lot (l4eo) whose outer ring is the whole block (341 m²) with the other two lots as holes (area 135.4); its hole for lo2 does not match lo2 (1.05 m² overlap on the 0.1 m grid). Which step builds a lot with holes (garden/yard emission, replot or infill) was not traced.
+- deviations: none; DECISIONS.md: none. stubs: none. Scratch in spikes/M2/step23t-diag/ (shape1.ts per-seed check, ov.ts, cb.log).
+- open questions: 1. City s13/s15 INV-L1 is a Step 23s regression in lots.ts (outside this card's Files). Recommend a fix card on lots.ts/assemble.ts: no lot or garden may carry holes (cut-out or merge must split, not hole), and find where the 341 m² block's yard gets its holes. Blocks city.test at 20 seeds (and likely other presets' 20-seed sweeps).
