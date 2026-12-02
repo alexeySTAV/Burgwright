@@ -82,6 +82,25 @@ class StreetLookup {
     }
     return best;
   }
+  /** Lane parameters (0..1 along p→q) of the first and last proper crossing of pq with a street a lane may not
+   * end on (a kept lower street or a bridge; not a lane), else null. Crossings within 0.5 m of an end of either
+   * line are not proper (a junction or a T), as in planned-lots' planarity check. */
+  crossesKept(p: Vec, q: Vec): { lo: number; hi: number } | null {
+    const len = d2(p, q);
+    if (len < 1e-9) return null;
+    let lo = Infinity, hi = -Infinity;
+    for (const k of this.grid.query({ minX: Math.min(p[0], q[0]), minY: Math.min(p[1], q[1]), maxX: Math.max(p[0], q[0]), maxY: Math.max(p[1], q[1]) })) {
+      const c = this.chunks[Number(k)]!;
+      if (c.s.isNew || c.s.id.startsWith("lane:")) continue;
+      const first = c.s.path[0]!, last = c.s.path[c.s.path.length - 1]!;
+      for (let i = 0; i + 1 < c.pts.length; i++) {
+        const h = segIntersect(p, q, c.pts[i]!, c.pts[i + 1]!);
+        if (h === null || h.t * len < 0.5 || (1 - h.t) * len < 0.5 || d2(h.pt, first) < 0.5 || d2(h.pt, last) < 0.5) continue;
+        lo = Math.min(lo, h.t); hi = Math.max(hi, h.t);
+      }
+    }
+    return lo === Infinity ? null : { lo, hi };
+  }
 }
 
 /** Blocks keep this clear of avenue and boulevard corridors (width >= 26 m): the INV-P4 corridor test
@@ -288,11 +307,18 @@ class BlockBuilder {
         }
       return lo === Infinity ? null : { lo, hi };
     };
+    // Step 21o (ring-city s19): a kept lower street runs inside a new street's corridor edge, so the block side
+    // there is the lower street's while the end snaps to the new street beyond it: the lane would cross the lower
+    // street without a junction. Kept lower streets (and bridges) are barriers to a lane like walls.
+    const across = (p: Vec, q: Vec): { lo: number; hi: number } | null => {
+      const w = crosses(p, q), s = this.look.crossesKept(p, q);
+      return w === null ? s : s === null ? w : { lo: Math.min(w.lo, s.lo), hi: Math.max(w.hi, s.hi) };
+    };
     let ea = end(A), eb = end(B);
-    if (ea.street !== null && crosses(A, ea.at) !== null) ea = { street: null, at: qVec(A) };
-    if (eb.street !== null && crosses(B, eb.at) !== null) eb = { street: null, at: qVec(B) };
+    if (ea.street !== null && across(A, ea.at) !== null) ea = { street: null, at: qVec(A) };
+    if (eb.street !== null && across(B, eb.at) !== null) eb = { street: null, at: qVec(B) };
     if (ea.street === null && eb.street === null) return null;
-    const x = crosses(ea.at, eb.at);
+    const x = across(ea.at, eb.at);
     if (x !== null) {
       const P = ea.at, Q = eb.at, len = d2(P, Q), clr = LANE_WALL_CLEAR_M / len;
       const at = (t: number): Vec => qVec([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]);
