@@ -407,3 +407,12 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - done-check: detlint rc 0; percees-a (s0,s2) and percees-b (s1) pass at SWEEP_SEEDS=3 under bun (218 s / 101 s) → pass
 - deviations: shared body in test/percees-body.ts (not *.test.ts); per-seed test() with 3,000,000 ms timeout each; old percees.test.ts removed
 - notes: 20-seed run is the orchestrator's (shards a/b in parallel)
+
+## Step 21n — haussmann-city s10, s16: no percée — done — 61c36b3
+- done-check (bun; node cannot load HEAD, see Q1): detlint rc 0; `hash.ts haussmann-city` s10 0e1466a92b5d07df 0v, s16 2c3278857e226c9c 0v, s4 df7b8cf9d4704071 0v (none refused; s10/s16 hashes identical before/after the change); percees-a SWEEP_SEEDS=3 2/0 (s0 2 percées, 90 margins; s2 2, 83), percees-b 1/0 (s1 1, 53); narrowed percees-a s10 1 percée/36 margins, s16 1/42 → pass.
+- at HEAD c80dae2 s10 and s16 already have 1 percée (2nd skipped). Margin: base search admits only 3 (s10) / 5 (s16) of ~1500 tries; main rejection is landmark clearance (s10 850, bend 468, water 80; s16 water 676, bend 460, landmark 368).
+- fix: percees.ts wide fallback search when the base search admits nothing (12 end junctions, bend at 0.2–0.8 up to the 15° limit). Forced on, it admits s10 11, s16 19 candidates, 0v. Seeds with a base candidate stay byte-identical. DECISIONS entry. No "refused" seen on s10 (bun).
+- stubs: none. Diagnostics in spikes/M3a/step21n-diag/ (not committed).
+- open questions:
+  1. HEAD's packages/layers/src/shared/lots.ts declares `function perimeter` twice (l.299 Step 23i, l.531 Step 23s). Node 22 refuses to load it (SyntaxError), so every `node scripts/*.ts` run fails; bun keeps the last one, so dropArms() gets perimeter(Polygon)=0 and never drops an arm (Step 23i disabled under bun tests). Recommend an M2 fix card: rename the l.531 one (ringPerimeter) and re-run the 23i/23s/23u checks. Blocks the node done-checks and any node sweep. Likely also explains "refused" seen by 23q? (not reproduced).
+- 20-seed sweeps (orchestrator): percees-a/b and haussmann-city shards at 20 seeds (only seeds with no base candidate change).
