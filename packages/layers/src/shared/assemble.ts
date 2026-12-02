@@ -69,7 +69,7 @@ export function assemble(
   lots.forEach((l, i) => void (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(i));
   const lotBlock: string[] = [];
   const lotPoly: Polygon[] = lots.map((l) => l.poly);
-  const gardens: { poly: Polygon; edge: number; block: string; nb: number }[] = [];
+  const gardens: { poly: Polygon; edge: number; block: string; nb: number; sh: readonly (readonly [number, number])[] }[] = [];
   /** INV-L3 on the 0.1 m grid, with a margin: the part's free land is within COVER_TOL_SHARE of the tolerance. */
   const covered = (area: Polygon, held: readonly Polygon[]): boolean => {
     const qa = qPolygon(area), A = polygonArea(qa);
@@ -82,7 +82,7 @@ export function assemble(
    * polygons) on blocks that are exactly their land (unionValid), one block per piece; false, with
    * nothing emitted, if some lot or garden fits no piece.
    */
-  const emitCovered = (i: number, ls: readonly number[], gs: readonly { poly: Polygon; edge: number; nb: number }[], held0: readonly Polygon[]): boolean => {
+  const emitCovered = (i: number, ls: readonly number[], gs: readonly { poly: Polygon; edge: number; nb: number; sh: readonly (readonly [number, number])[] }[], held0: readonly Polygon[]): boolean => {
     const held = (held0.length > 0 ? held0 : ls.map((k) => lotPoly[k]!)).map((p) => qPolygon(p));
     if (held.length === 0) return false;
     const pieces = unionValid(held);
@@ -221,7 +221,7 @@ export function assemble(
     for (const part of cv.parts) {
       const ls = part.lots.map((j) => mine[j]!);
       for (const j of part.lots) lotPoly[mine[j]!] = cv.polys[j]!;
-      const gs = part.gardens.map((gi) => ({ poly: cv.gardens[gi]!.poly, edge: cv.gardens[gi]!.edge, nb: cv.gardens[gi]!.nb >= 0 ? mine[cv.gardens[gi]!.nb]! : -1 }));
+      const gs = part.gardens.map((gi) => ({ poly: cv.gardens[gi]!.poly, edge: cv.gardens[gi]!.edge, nb: cv.gardens[gi]!.nb >= 0 ? mine[cv.gardens[gi]!.nb]! : -1, sh: cv.gardens[gi]!.sh.map(([j, l]) => [mine[j]!, l] as const) }));
       const held = [...ls.map((k) => lotPoly[k]!), ...gs.map((x) => x.poly)];
       // Free land the cover rules left in the part (slivers they could not cut out) is cut out now, on the
       // 0.1 m grid the model stores: the part becomes the land of its lots and gardens (FR-32, INV-L3).
@@ -243,8 +243,15 @@ export function assemble(
   });
   const outLots: Lot[] = [];
   const lotId = new Map<number, string>();
-  // A garden next to a shanty lot is part of the shanty (FR-37: informal land lines the approach roads).
+  // A garden beside shanty lots is part of the shanty (FR-37: informal land lines the approach roads): it is
+  // informal when informal lots hold most of the boundary it shares with lots (Step 23v: a road-long garden
+  // along a shanty row also touching one formal lot at its end is shanty land; city s14).
   const informal = new Set<number>();
+  const informalGarden = (gd: { nb: number; sh: readonly (readonly [number, number])[] }): boolean => {
+    let all = 0, inf = 0;
+    for (const [j, l] of gd.sh) { all += l; if (informal.has(j)) inf += l; }
+    return all > 0 ? inf > all / 2 : informal.has(gd.nb);
+  };
   lots.forEach((l, i) => {
     const front = edgeId.get(l.edge);
     if (front === undefined) throw new Error(`assemble: lot ${i} fronts a dead edge ${l.edge}`);
@@ -261,7 +268,7 @@ export function assemble(
   for (const gd of gardens) {
     const front = edgeId.get(gd.edge);
     if (front === undefined) continue;
-    outLots.push({ id: ids.next("lots"), layer, origin: "generated", area: gd.poly, block: gd.block, frontage: front, use: "yard", buildings: "derived", density: 0, tags: informal.has(gd.nb) ? { garden: "1", informal: "1" } : { garden: "1" } });
+    outLots.push({ id: ids.next("lots"), layer, origin: "generated", area: gd.poly, block: gd.block, frontage: front, use: "yard", buildings: "derived", density: 0, tags: informalGarden(gd) ? { garden: "1", informal: "1" } : { garden: "1" } });
   }
   return { nodes, edges, blocks: outBlocks, lots: outLots, nodeId, edgeId, blockId, lotId };
 }

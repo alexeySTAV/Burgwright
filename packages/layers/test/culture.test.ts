@@ -28,17 +28,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // city re-pinned in Step 23n (radials grown through the streets they meet; unpinch ignores keyhole loops).
 // walled-town, port-town, city, ward-city re-pinned in Step 23p (a touch at an inner vertex counts as a crossing in grow(); insertSplitting starts/ends at a hit within 1 m of a bare end).
 // All presets but m2-smoke re-pinned in Step 23s (a free piece or merged lot drops a hair-thin wedge over 1 m² when despiked).
+// walled-town, river-town, confluence-town, city re-pinned in Step 23v (duplicate `perimeter` in lots.ts had disabled Step 23i under Bun since 23s).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
   "town": "e89c0ff4ab39b940",
-  "walled-town": "71ad8cfd226a9880",
-  "river-town": "01aaa17f7a9b22ac",
-  "confluence-town": "80cfa1e4e0fac3bb",
+  "walled-town": "8735c5d16558861a",
+  "river-town": "bac4c610ce4feeab",
+  "confluence-town": "e66cd724f4e2a6a5",
   "port-town": "29e11aa74f35369c",
-  "city": "5d35ccee20d99988",
+  "city": "234d830cc81d9fc2",
   "ward-town": "e6fe34f02d4f08bd",
   "ward-city": "3c9304cb0bb056b5",
 };

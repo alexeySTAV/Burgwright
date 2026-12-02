@@ -504,8 +504,9 @@ export interface CoverOut {
   parts: { area: Polygon; lots: number[]; gardens: number[] }[];
   /** Final polygon of every input lot (the input polygon if nothing was added). */
   polys: Polygon[];
-  /** New `yard` lots tagged `garden=1`, each with the input lot it shares most boundary with (nb, −1 if none). */
-  gardens: { poly: Polygon; edge: number; frontM: number; nb: number }[];
+  /** New `yard` lots tagged `garden=1`, each with the input lot it shares most boundary with (nb, −1 if none)
+   *  and every input lot it shares over 1 m with, by index (sh: [lot, metres]). */
+  gardens: { poly: Polygon; edge: number; frontM: number; nb: number; sh: [number, number][] }[];
   /** Freed land (m²) given to no lot and cut out of its block instead. */
   residual: number;
 }
@@ -527,8 +528,8 @@ function folds(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
   return dot(u, v) / (lu * lv) > 0.9986 && off < 0.5;
 }
 
-/** Perimeter of a ring (m). */
-function perimeter(r: readonly Vec[]): number {
+/** Perimeter of a ring (m); `perimeter` above takes a whole polygon. */
+function ringPerimeter(r: readonly Vec[]): number {
   let s = 0;
   for (let i = 0; i < r.length; i++) s += dist(r[i]!, r[(i + 1) % r.length]!);
   return s;
@@ -543,7 +544,7 @@ function despikeOk(raw: Polygon, clean: Polygon): boolean {
   const lost = polygonArea(raw) - polygonArea(clean);
   if (lost <= 1) return true;
   if (differencePieces(clean, [raw]).some((p) => polygonArea(p) >= 0.1)) return false;
-  return differencePieces(raw, [clean]).every((p) => (2 * polygonArea(p)) / perimeter(p.outer) < COVER_THIN_M);
+  return differencePieces(raw, [clean]).every((p) => (2 * polygonArea(p)) / ringPerimeter(p.outer) < COVER_THIN_M);
 }
 
 /** Drops spike tips: k ≤ 3 vertices between neighbours p, c < 0.5 m apart and nearer each other than
@@ -657,7 +658,7 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
         const gp = A >= GARDEN_MIN_M2 && touches(e, piece) ? (contained(piece, part.area) ? piece : snapInside(piece, part.area) ?? piece) : undefined;
         if (gp !== undefined && isSimplePolygon(gp) && fitsIn(gp, part.area)) {
           part.gardens.push(gardens.length);
-          gardens.push({ poly: gp, edge: fe, frontM: Math.round(fl * 10) / 10, nb: best(shared) ?? same ?? -1 });
+          gardens.push({ poly: gp, edge: fe, frontM: Math.round(fl * 10) / 10, nb: best(shared) ?? same ?? -1, sh: [...shared].filter(([, l]) => l > 1).sort((x, y) => x[0] - y[0]) });
           continue;
         }
         if (same !== null) { give(same, piece, shared); continue; }
