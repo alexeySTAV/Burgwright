@@ -1923,6 +1923,17 @@ Do:
 Done-check: detlint rc 0; `npm run typecheck` rc 0; lots.ts loads under Node 22; `node scripts/hash.ts` 0 violations on haussmann-city s4 s16, river-town s3, city s13 s14 s15; city.test at BURGWRIGHT_SWEEP_SEEDS=20 passes; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: citadel spines (open question to Alexey); planned layer (M3a).
 
+**Step 23w — Town layer under M3a presets: ring-city s14 INV-L2, grid-port s5 INV-L3 (ae9b871 sweep).**  model: opus · parallel-ok: no · depends: Step 23v · fix card 2026-12-02
+Goal: the town layer of every M3a preset has 0 INV-L1/L2/L3 violations over 20 seeds.
+Read: FR-32, §6.3, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Built cover)
+Files: packages/layers/src/shared/{lots,assemble,replot,graph,town}.ts, packages/layers/src/geom2/boolean.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at ae9b871 passes every M2 test file except spines (citadel; open question to Alexey), but fails two M3a presets in the town layer: ring-city s14 "INV-L2: block town.0.bf overlaps block town.0.bg" (fails m3a-sweep-ring-city-a, planned-lots, planned-network, planned-ring, planned-townscape); grid-port s5 "INV-L3: block town.0.bhh is not covered by its lots (122.5 of 931 m² uncovered)". Both are new since 75b10a4; town-layer changes since: Steps 23s (despikeOk), 23u (hole-free yard split), 23v (23i's dropArms active again, garden informal rule).
+- Two overlapping blocks are faces of the street graph that should not overlap: find whether an edge was added or moved after faces were taken (town graph), or whether block polygons were changed later (clipping/rounding). For the INV-L3 block, find which lot pass leaves land uncovered. Fix the causes, not the invariants or the seeds.
+- Keep the M2 presets green: the 6 town presets × s0–s19 and city.test 20 seeds at 0 violations, haussmann-city s4 s16 at 0 violations.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts ring-city s14` and `grid-port s5` 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); city.test at BURGWRIGHT_SWEEP_SEEDS=20 passes; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: citadel spines (open question to Alexey); planned layer (M3a Step 21p); planned-area "E outside O".
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.

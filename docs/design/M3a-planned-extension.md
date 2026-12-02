@@ -1932,6 +1932,16 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts ring-city s1 s10 s0` 0 violations; planned-lots.test at BURGWRIGHT_SWEEP_SEEDS=3 passes and a narrowed run of ring-city s1 passes its junction check; 3-seed `m3a-sweep-ring-city-a` passes. 20-seed sweeps: orchestrator.
 Out of scope: town layer (M2); planned-area "E outside O".
 
+**Step 21p — haussmann-city s7: planned lot in an avenue corridor (INV-P4).**  model: opus · parallel-ok: no · depends: M2 Step 23w · fix card 2026-12-02
+Goal: haussmann-city has 0 violations over 20 seeds; no planned lot overlaps a planned street corridor.
+Read: §6.5, §6.8, §7.4 (INV-P4)
+Files: packages/layers/src/planned/ (lots.ts, percees.ts or wherever the cause is), packages/layers/src/planned/tuning.ts, DECISIONS.md
+Do:
+- The full sweep at ae9b871 fails m3a-sweep-haussmann-city-b and percees-b on haussmann-city s7: "INV-P4: lot planned.0.l4kb overlaps the corridor of avenue planned.0.se7c". New since 75b10a4; planned-layer changes since: Step 21n (percée wide-search fallback) and Step 21o (lanes treat kept lower streets as barriers, cut back by LANE_WALL_CLEAR_M); the town layer also changed (M2 Steps 23s–23v). Find which pass places or keeps the lot in the corridor (margin re-lotting after a percée, lane cut-back, corridor not subtracted) and fix it there. Do not relax INV-P4.
+- Re-measure first at HEAD after M2 Step 23w lands.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts haussmann-city s7 s10 s16` 0 violations; percees-b at BURGWRIGHT_SWEEP_SEEDS=3 plus a narrowed run of s7 pass; 3-seed `m3a-sweep-haussmann-city-b` passes. 20-seed sweeps: orchestrator.
+Out of scope: town layer (M2 Step 23w).
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
