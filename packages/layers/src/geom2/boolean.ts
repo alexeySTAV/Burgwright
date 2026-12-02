@@ -69,7 +69,10 @@ export function cleanRing(r: readonly (readonly number[])[]): Vec[] {
     for (let i = 0; i < n; i++) {
       const a = out.length > 0 ? out[out.length - 1]! : pts[(i + n - 1) % n]!;
       const b = pts[i]!;
-      const c = pts[(i + 1) % n]!;
+      // The last vertex's successor is the first one kept: if a spike was dropped at the start of the ring,
+      // the ring's first and last vertex can be the same point, and comparing with the dropped first copy
+      // would drop the last copy too (the vertex lost, its land with it: grid-port s5 town.0.bhh, Step 23w).
+      const c = i === n - 1 && out.length > 0 ? out[0]! : pts[(i + 1) % n]!;
       if ((b[0] === c[0] && b[1] === c[1]) || orient(a, b, c) === 0) {
         changed = true;
         continue;
@@ -632,7 +635,7 @@ const HOLE_IN_M = 0.15;
 /** Drops the tips (one vertex, or two < 0.5 m apart) of hair-thin spikes and cracks where the ring turns
  *  back on itself (within ~8°), only where that adds land: a crack into an outer ring or a spike of a
  *  hole into the land. A lot's own thin tail (land) is kept. */
-function unfold(r0: Vec[], others: readonly Vec[] = []): Vec[] {
+function unfold(r0: Vec[], others: readonly (readonly Vec[])[] = []): Vec[] {
   let r = r0;
   const anti = (ax: number, ay: number, bx: number, by: number): boolean => {
     const la = Math.sqrt(ax * ax + ay * ay), lb = Math.sqrt(bx * bx + by * by);
@@ -654,7 +657,11 @@ function unfold(r0: Vec[], others: readonly Vec[] = []): Vec[] {
       // apart, its tip in the gap: filling would overlap it; planned-city s6 INV-L2, Step 23j).
       if (others.length > 0) {
         const tip = drop.length === 1 ? [a, b, c] : [a, b, c, d];
-        if (others.some((v) => pointInRing(v, tip) && !pointOnRingBoundary(v, tip))) continue;
+        if (others.some((o) => o.some((v) => pointInRing(v, tip) && !pointOnRingBoundary(v, tip)))) continue;
+        // Nor if the tip's closing edge cuts across another piece (its vertices all outside the thin tip, its
+        // side in the crack: ring-city s14 town.0.bf / bg INV-L2, Step 23w).
+        const e0 = a, e1 = drop.length === 1 ? c : d;
+        if (others.some((o) => o.some((v, k) => segmentsCrossProperly(e0, e1, v, o[(k + 1) % o.length]!)))) continue;
       }
       const next = cleanRing(r.filter((_, k) => !drop.includes(k)));
       if (keepSimple && !isSimpleRing(next)) continue;
@@ -716,7 +723,7 @@ const dist2 = (a: Vec, b: Vec): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 
 
 /** Splits a quantized ring at every grid point it passes twice (after inserting vertices that lie on its
  *  own non-adjacent edges) into its loops, each cleaned; loops keep their own orientation. */
-function ringLoops(r0: readonly Vec[], pins?: Vec[], others?: readonly Vec[]): Vec[][] {
+function ringLoops(r0: readonly Vec[], pins?: Vec[], others?: readonly (readonly Vec[])[]): Vec[][] {
   const r = cleanRing(r0);
   if (r.length < 3) return [];
   // A vertex lying on another edge of the ring (a T-touch) becomes a vertex of that edge too.
@@ -780,9 +787,10 @@ export function unionValid(ps: readonly Polygon[]): Polygon[] {
     const raw = robust((xs) => pc.union(xs[0]!, ...xs.slice(1)), ms);
     outers = []; holes = [];
     const n0 = pins.length;
-    // Vertices of the other result polygons near each polygon: a crack unfold() would fill must hold none of them.
+    // Outer rings of the other result polygons near each polygon: a crack unfold() would fill must hold none
+    // of their vertices, and its closing edge must cross none of their edges.
     const boxes = raw.map((poly) => bboxPc(poly[0]!));
-    const near = (k: number): Vec[] => raw.flatMap((poly, j) => (j !== k && bboxesMeet(boxes[j]!, boxes[k]!) ? (poly[0]! as unknown as Vec[]) : []));
+    const near = (k: number): Vec[][] => raw.flatMap((poly, j) => (j !== k && bboxesMeet(boxes[j]!, boxes[k]!) ? [poly[0]! as unknown as Vec[]] : []));
     for (const [k, poly] of raw.entries()) for (const ring of poly) for (const l of ringLoops(ring as unknown as Vec[], round === 0 ? pins : undefined, near(k))) {
         if (!isSimpleRing(l)) continue;
       if (ringSignedArea(l) > 0) outers.push(l); else holes.push(l);

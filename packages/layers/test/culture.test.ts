@@ -34,14 +34,14 @@ const BEFORE: Record<string, string> = {
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
-  "town": "e89c0ff4ab39b940",
+  "town": "f1e25e00ee1214e8",
   "walled-town": "8735c5d16558861a",
-  "river-town": "bac4c610ce4feeab",
-  "confluence-town": "e66cd724f4e2a6a5",
-  "port-town": "29e11aa74f35369c",
-  "city": "234d830cc81d9fc2",
-  "ward-town": "e6fe34f02d4f08bd",
-  "ward-city": "3c9304cb0bb056b5",
+  "river-town": "efc688a16602a332",
+  "confluence-town": "6862f72218c6b725",
+  "port-town": "a864d1097bc36153",
+  "city": "bf5ef309245aecb6",
+  "ward-town": "7455187f3a3484b7",
+  "ward-city": "49e406e1ec0e06d7",
 };
 
 const hash = (preset: string, params?: object): string => {
