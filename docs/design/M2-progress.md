@@ -599,3 +599,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Re-pinned (culture.test, s1): town, river-town, confluence-town, port-town, city, ward-town, ward-city.
 - Not run: other 20-seed sweeps (cleanRing/unionValid are used by every preset incl. M3a planned layers and ward-city; orchestrator).
 - open questions: none.
+
+## Step 23x — Citadel-spine guard in served pruning — done — e45a308
+- done-check (Node 22): detlint rc 0; typecheck rc 0; hash.ts city s12 0v (84.5 s), s13 0v (74.0 s); diag (spines.test's citadel check): city s0–s19 20/20 0v citadel reaches the market over street-class-or-wider; town, walled-town, river-town, confluence-town, port-town, ward-town × s0–s19 120/120 0v, walled-town citadels 20/20 ok; BURGWRIGHT_SWEEP_SEEDS=3 town+city+wards 3 files pass, village+culture pass; spines.test at 3 seeds FAILS only its exercise assert `a ward-city street named "Bridge Street"` (ward-city s0–s2 have none; guard does not fire there, no castle, so output equals HEAD: the assert needs more than 3 seeds, not a regression).
+- Fix (served.ts pruneUnserved, town.ts finishTown passes citadelAnchor = spine anchor): a killed street-class-or-wider edge that leaves the anchor with no wide path (bridges counted) to the market node / plaza-edge nodes is revived, logged at DEBUG, added to the exception list (gets infill) and skipped by the dead-end and stub passes. Guard off (logged) if no wide path before pruning. Wards share finishTown, no separate path. Castle-as-special-site (23k) kept.
+- Guarded citadel edges, city + walled-town s0–s19: city s12 1 (1 without infill), city s13 4 (3 without infill); all others 0. So 4 remain logged exceptions with no infill.
+- DECISIONS.md: Step 23x. Tuning: none. stubs: none. Re-pinned: none (culture.test passes; guard fires on no preset at s1).
+- Not run: 20-seed spines.test and other 20-seed sweeps (served.ts shared by every organic/ward preset and M3a town input; orchestrator).
+- open questions: none.
