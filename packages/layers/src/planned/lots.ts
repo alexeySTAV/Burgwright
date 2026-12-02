@@ -14,7 +14,7 @@ import { bufferPolyline, grow } from "../geom2/buffer.ts";
 import { difference, differenceKeepingHoles, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { shrink } from "../geom2/buffer.ts";
 import { arcLengths, closestOnPolyline, obb, segIntersect, slice } from "../geom2/util.ts";
-import { LANE_WALL_CLEAR_M, LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
+import { LANE_WALL_CLEAR_M, LANE_WIDTH_M, LOT_FRONT_PULL_M, LOT_MIN_AREA_M2, PERCEE_WIDTH_M, PLANNED_LOT_D, PLANNED_LOT_W, YARD_MAX_M2 } from "./tuning.ts";
 
 export interface LotStreet { id: string; path: readonly Vec[]; widthM: number; /** Planned, ring or avenue: a lane may end on it. */ isNew: boolean }
 export interface LotOut { poly: Polygon; frontage: string; /** A point of the lot on its frontage side, to re-resolve the frontage after edge splits. */ at: Vec; kind: "perimeter" | "yard"; block: number }
@@ -103,9 +103,11 @@ class StreetLookup {
   }
 }
 
-/** Blocks keep this clear of avenue and boulevard corridors (width >= 26 m): the INV-P4 corridor test
- *  buffers at 0.5 m tolerance and allows only 1 m² of overlap. Block corridors are buffered at 0.1 m. */
-const streetMargin = (s: { widthM: number }): number => (s.widthM >= 26 ? 0.3 : 0);
+/** Blocks keep this clear of avenue and boulevard corridors (width >= PERCEE_WIDTH_M, the narrowest avenue):
+ *  the INV-P4 corridor test buffers at 0.5 m tolerance and allows only 1 m² of overlap. Block corridors are
+ *  buffered at 0.1 m. Step 21p (haussmann-city s0): percées (24 m) had no margin, so a whole-block park lot
+ *  along 55 m of a percée kept 3.8 m² of its corridor after 0.1 m quantization. */
+const streetMargin = (s: { widthM: number }): number => (s.widthM >= PERCEE_WIDTH_M ? 0.3 : 0);
 
 interface Run { street: LotStreet; pts: Vec[]; len: number; from: number; to: number; depth: number; placed: boolean }
 
