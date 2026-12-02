@@ -27,19 +27,20 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // (re-plot keeps base lots over slivers; pinched strips keep their street part; unionValid leaves gaps between pieces open).
 // city re-pinned in Step 23n (radials grown through the streets they meet; unpinch ignores keyhole loops).
 // walled-town, port-town, city, ward-city re-pinned in Step 23p (a touch at an inner vertex counts as a crossing in grow(); insertSplitting starts/ends at a hit within 1 m of a bare end).
+// All presets but m2-smoke re-pinned in Step 23s (a free piece or merged lot drops a hair-thin wedge over 1 m² when despiked).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
-  "hamlet": "2fa783b360b8e022",
-  "village": "550a3fbdc84f0523",
-  "river-village": "0079766d30a3f8ab",
-  "town": "0fa5ae8ee088957d",
-  "walled-town": "41ab1d05a9e16307",
-  "river-town": "2e7beccfaa383bd5",
-  "confluence-town": "74b451de28d69f5a",
-  "port-town": "2a4e5e1fc1c61b78",
-  "city": "b2cfc9d919187319",
-  "ward-town": "8817f29d6159f717",
-  "ward-city": "4d316d8ee4146df0",
+  "hamlet": "b67c9566ee735f8c",
+  "village": "4ce9095325658091",
+  "river-village": "8d271d6ec20d21bc",
+  "town": "e89c0ff4ab39b940",
+  "walled-town": "24e71ce23e090b05",
+  "river-town": "39d270d20ecc28b1",
+  "confluence-town": "de65fc873181f36a",
+  "port-town": "29e11aa74f35369c",
+  "city": "c223f9aa707b5691",
+  "ward-town": "e6fe34f02d4f08bd",
+  "ward-city": "3c9304cb0bb056b5",
 };
 
 const hash = (preset: string, params?: object): string => {

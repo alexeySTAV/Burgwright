@@ -524,6 +524,25 @@ function folds(a: Vec, b: Vec, c: Vec, d: Vec): boolean {
   return dot(u, v) / (lu * lv) > 0.9986 && off < 0.5;
 }
 
+/** Perimeter of a ring (m). */
+function perimeter(r: readonly Vec[]): number {
+  let s = 0;
+  for (let i = 0; i < r.length; i++) s += dist(r[i]!, r[(i + 1) % r.length]!);
+  return s;
+}
+
+/**
+ * True if `clean` (`raw` with spike vertices dropped by despikeThin) loses at most 1 m², or loses only
+ * hair-thin land (each lost piece under COVER_THIN_M mean width) and gains none: a long hair wedge along
+ * a lot's frontage can hold more than 1 m² (haussmann-city s4, Step 23s: 1.2 m² over 40 m).
+ */
+function despikeOk(raw: Polygon, clean: Polygon): boolean {
+  const lost = polygonArea(raw) - polygonArea(clean);
+  if (lost <= 1) return true;
+  if (differencePieces(clean, [raw]).some((p) => polygonArea(p) >= 0.1)) return false;
+  return differencePieces(raw, [clean]).every((p) => (2 * polygonArea(p)) / perimeter(p.outer) < COVER_THIN_M);
+}
+
 /** Drops spike tips: k ≤ 3 vertices between neighbours p, c < 0.5 m apart and nearer each other than
  *  to the tip (a hair-thin spike), or k ≤ 2 close vertices where the ring folds back along the line it
  *  came in on. Freed pieces and merged lots carry such spikes. */
@@ -616,7 +635,7 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
     for (const raw of differencePieces(part.area, mine.map((j) => polys[j]!))) {
       const ring = despikeThin(raw.outer);
       const clean = withRing(raw, ring);
-      const piece = ring.length >= 3 && ring.length < raw.outer.length && isSimplePolygon(clean) && polygonArea(clean) >= polygonArea(raw) - 1 ? clean : raw;
+      const piece = ring.length >= 3 && ring.length < raw.outer.length && isSimplePolygon(clean) && despikeOk(raw, clean) ? clean : raw;
       if (piece !== raw) left[pi]!.push(raw);
       const A = polygonArea(piece);
       if (A < 0.5) continue;
@@ -700,7 +719,7 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
     let acc = u[0]!;
     const r = despikeThin(acc.outer);
     const c = withRing(acc, r);
-    if (r.length >= 3 && r.length < acc.outer.length && isSimplePolygon(c) && polygonArea(c) >= polygonArea(acc) - 1) acc = c;
+    if (r.length >= 3 && r.length < acc.outer.length && isSimplePolygon(c) && despikeOk(acc, c)) acc = c;
     if (!contained(acc, pa.area)) acc = snapInside(acc, pa.area) ?? acc;
     const cl = clashing(acc, pa.lots, j);
     if (cl.length > 0) {
