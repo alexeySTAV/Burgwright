@@ -554,3 +554,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - HEAD haussmann-city takes > 90 s on 18 of 19 seeds (bun), and s10 is refused at 151 s. 20 seeds × ~120–200 s does not fit percees.test's 50-min timeout.
 - deviations: no code change (the card's Files have no hot spot that 23j–23r added). stubs: none. Tuning: none.
 - open questions: 1. percees.test (and any other single-test 20-seed sweep of a large preset) cannot fit its timeout at 20 seeds. Recommend sharding it per seed range like m3a-sweep-*-a/b, or raising its timeout to ~90 min; orchestrator/test card. Blocks percees.test at 20 seeds. 2. haussmann-city s10 is refused at HEAD (bun, 151 s, seen while timing). Recommend checking whether that is expected (refusal is allowed) or a new regression; not investigated (out of scope).
+
+## Step 23s — haussmann-city s4: town block uncovered (INV-L3) — done — 221e675
+- done-check (bun --timeout 0): detlint rc 0; hash.ts haussmann-city s4 0v (95.9 s), river-town s3 0v; 6 town presets (town, walled-town, river-town, confluence-town, port-town, ward-town) × s0–s19: 120/120 0v (incl. confluence-town s6, walled-town s12, port-town s10); city s2 s9 s12 0v; BURGWRIGHT_SWEEP_SEEDS=3: town+inputs 12/12, wards+village 15/15, culture 4/4 after re-pin.
+- Bisect: not Step 23r (same s4 hash with the weld disabled); Step 23p's layout exposed it. The block is an edge block (face ∩ lots' reach), legitimately large; its lots were all there.
+- Cause: a free piece in coverBlock carried a 40 m hair wedge (1.2 m², ≤ 0.06 m wide) along a lot's frontage; despikeThin's result was refused by the "loses ≤ 1 m²" rule, so the merged lot kept the wedge. coverBlock's cut-out then failed (union()/difference() drop a 13 000 m² piece whose 1.1 m² hole touches the outer ring after rounding), and assemble's emitCovered failed because that lot, cut to its unionValid piece, stuck out 0.66 m² after 0.1 m rounding (HOLD_M2 0.3).
+- Fix (lots.ts despikeOk): the cleaned ring is kept also when everything it loses is hair-thin (< COVER_THIN_M mean width) and it gains nothing. DECISIONS.md: Step 23s. Tuning: none. stubs: none.
+- Re-pinned (culture.test, s1): hamlet, village, river-village, town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city (all but m2-smoke).
+- Not run: other 20-seed sweeps (lots.ts coverBlock is shared by every organic/ward/village preset and M3a's town input; orchestrator).
+- notes: geom2 union()/difference() still drop a whole piece whose hole touches its outer ring after rounding (fromPc without pullTouchingHoles); coverBlock's cut-out and last resort depend on them, emitCovered (unionValid) is the backstop.
+- open questions: none.
