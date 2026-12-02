@@ -1881,6 +1881,26 @@ Do:
 Done-check: detlint rc 0; `node scripts/hash.ts` on river-town s3 and Step 23p's seeds 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout; counts in the progress entry); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: citadel spines vs served pruning (open question to Alexey); speed (Step 23q); planned-area "E outside O".
 
+**Step 23s — haussmann-city s4: town block uncovered (INV-L3) after Step 23r.**  model: opus · parallel-ok: no · depends: Step 23r · fix card 2026-12-02
+Goal: haussmann-city s4 has 0 violations; INV-L3 holds over 20 seeds of every preset.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Built cover)
+Files: packages/layers/src/shared/{lots,replot,assemble}.ts, packages/layers/src/geom2/boolean.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at 75b10a4 fails m3a-sweep-haussmann-city-a and percees-a on haussmann-city s4: "INV-L3: block town.0.bgj is not covered by its lots (6249.2 of 77756 m² uncovered)". It had 0 violations at 70f913e; the only src changes since are Step 23p (graph.ts `firstCrossing` touch, `insertSplitting`) and Step 23r (boolean.ts `tryOp` T-junction weld before coarse snaps). First bisect which one; a 7.8 ha town block is itself unusual — check whether the block should exist (a face that should have been split by streets) or whether its lots were dropped by a clipper result that changed with the weld.
+- Fix the cause, not INV-L3 or the seed. Keep Step 23r's river-town s3 and Step 23p's seeds (confluence-town s6, walled-town s12, city s2 s9 s12, port-town s10) at 0 violations.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s4` and `river-town s3` 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout; counts in the progress entry); town, wards, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: city s14 Shape (Step 23t); citadel spines (open question to Alexey); planned-layer percées (M3a Step 21n).
+
+**Step 23t — city s14: far bank compactness under the floor after Step 23p.**  model: opus · parallel-ok: no · depends: Step 23s · fix card 2026-12-02
+Goal: city passes §13 Shape on every major bank at 20 seeds again.
+Read: §13 (Shape), §6.5.1, §6.5.2, FR-84
+Files: packages/layers/src/shared/{growth,town,graph}.ts, packages/layers/src/strategies/organic-streets.ts, packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- The full sweep at 75b10a4 fails city.test "s14: overall compactness 0.45 (bank 34% of area)" (floor 0.5). It passed at 70f913e (Step 23o); Steps 23p/23r changed where radials cut and how crossings split. Find why the s14 far bank grows less compact and fix it through generation, as Step 23o did, not thresholds, exemptions or special-cased seeds. If you can't without breaking other seeds, stop and report the measured values (spikes/M2/step23-diag/banks.ts measures per bank).
+- Keep: town.test `assertPlanarTown`, confluence-town ≥ 2 crossings, inputs London Road, ward-city Bridge Street, haussmann-city s4 and river-town s3 0 violations.
+Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout) passes; town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: threshold values; citadel spines (open question to Alexey); planned-area "E outside O".
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.

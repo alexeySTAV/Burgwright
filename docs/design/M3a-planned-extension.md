@@ -1913,6 +1913,25 @@ Do:
 Done-check: detlint rc 0; both shards pass at BURGWRIGHT_SWEEP_SEEDS=3 (one blocking command each, or both in parallel, with timeout). 20-seed run: orchestrator.
 Out of scope: speed of generation; haussmann-city results.
 
+**Step 21n — haussmann-city s10, s16: no percée.**  model: opus · parallel-ok: no · depends: M2 Step 23t · fix card 2026-12-02
+Goal: every haussmann-city seed cuts at least one percée through the old core, over 20 seeds.
+Read: §6.8, §7.3 (haussmann-city), §7.4
+Files: packages/layers/src/planned/ (percees.ts and wherever the cause is), packages/layers/src/planned/tuning.ts, DECISIONS.md
+Do:
+- The full sweep at 75b10a4 fails percees-a on haussmann-city s10 and s16: "no role=percee edge". At 70f913e s10 had 1 percée and 52 margin lots; the town layer changed since (M2 Steps 23p, 23r, and 23s/23t when they land). M2 Step 23q's agent also saw `hash.ts haussmann-city s10` return "refused" at 8ed3235+; check that first and report the refusal reason. Find why no percée route is accepted on these seeds (no candidate, every candidate rejected by a landmark or length rule, …) and fix it in the planned layer so percées are robust to town-layout changes. Do not change the town layer or relax INV-P1.
+Done-check: detlint rc 0; `node scripts/hash.ts haussmann-city s10 s16 s4` 0 violations and not refused; percees-a and percees-b at BURGWRIGHT_SWEEP_SEEDS=3 pass, plus a narrowed run of s10 and s16 (one blocking command, timeout); per-seed percée counts in the progress entry. 20-seed sweeps: orchestrator.
+Out of scope: town layer (M2); ring-city crossings (Step 21o).
+
+**Step 21o — ring-city s1: planned edge crosses a town edge without a junction.**  model: opus · parallel-ok: no · depends: Step 21n · fix card 2026-12-02
+Goal: ring-city has no planned edge crossing a lower edge without a junction, over 20 seeds; planned-lots.test passes in full.
+Read: §6.3 (Connection), §6.8, §7.4
+Files: packages/layers/src/planned/ (network.ts, crossings.ts, ring.ts or wherever the cause is), DECISIONS.md
+Do:
+- The full sweep at 75b10a4 fails planned-lots.test "ring-city s1: planned edge planned.0.seo4 crosses lower edge town.0.se15d without a junction at -541.3,721.5". Step 21k fixed the same symptom on s10 (9966ddb: planarize repeats ≤ 4 passes); this one appeared after town edges moved in M2 Steps 23p/23r. Find which pass leaves it and fix it so it is robust, not seed-by-seed (if planarize simply needs more passes, find why it doesn't converge). Do not change the town layer.
+- The second planned-lots failure ("≥ 1 demolished suburb lot over the seeds") counts only seeds of tests that completed; confirm it passes once ring-city runs through, and report if it does not.
+Done-check: detlint rc 0; `node scripts/hash.ts ring-city s1 s10 s0` 0 violations; planned-lots.test at BURGWRIGHT_SWEEP_SEEDS=3 passes and a narrowed run of ring-city s1 passes its junction check; 3-seed `m3a-sweep-ring-city-a` passes. 20-seed sweeps: orchestrator.
+Out of scope: town layer (M2); planned-area "E outside O".
+
 **Step 22 — Prefilter sideStreet by bounding box.**  model: sonnet · parallel-ok: yes · depends: — [Amendment 3]
 Goal: core `sideStreet()` skips far edges by bbox; identical output, faster derivation for every caller.
 Read: §6.6 (last bullet)
