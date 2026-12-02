@@ -8,7 +8,8 @@
 // then shorter, ties by gate id. The corridor demolishes the lower lots and street edges it overlaps;
 // each cut street is re-emitted from its outside ends to new junctions on the percée (fragments < 20 m
 // dropped unless the graph needs them); lots fronting a cut street are re-emitted fronting its new
-// parts; the remainder of each demolished lot becomes a margin lot fronting the percée.
+// parts; the remainder of each demolished lot becomes a margin lot fronting the percée. When no base line is admissible,
+// a wider search (more end junctions, bends anywhere within 15°) runs (Step 21n).
 import type { Id, Lot, Rng, Settlement, StreetClass, StreetEdge, StreetNode } from "@burgwright/core";
 import { SpatialGrid, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
@@ -50,6 +51,11 @@ const NEIGHBOUR_PULL_M = 0.2;
 /** Target junctions lie this far from the market / worship lot. ASSUMPTION [VERIFY] */
 const TARGET_REACH_M = { min: HALF + LANDMARK_CLEAR_M + 0.5, max: 90 } as const;
 const TARGET_NODES = 6;
+/** Wide search (no base candidate admissible): end junctions per target, bend positions and offsets (share of the
+ * largest offset a bend at that position may take). ASSUMPTION [VERIFY] */
+const WIDE_TARGET_NODES = 12;
+const WIDE_BEND_AT = [0.5, 0.35, 0.65, 0.2, 0.8] as const;
+const WIDE_BEND_OFFSETS = [0.25, 0.5, 0.75, 0.98] as const;
 /** Near the ring junction the ring boulevard's own corridor applies (RING_WIDTH_M / 2). */
 const START_EXEMPT_M = 20;
 /** Streets meeting the end junction keep their first metres in the corridor's end cap. */
@@ -127,6 +133,14 @@ function bboxOf(pts: readonly Vec[], pad: number): { minX: number; minY: number;
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
 
+/** Largest offset h (share of the chord) of a bend at f (share of the chord) that keeps the bend within 15°. */
+function maxBendOffset(f: number): number {
+  const cosAt = (h: number): number => (f * (1 - f) - h * h) / (Math.sqrt(f * f + h * h) * Math.sqrt((1 - f) * (1 - f) + h * h));
+  let lo = 0, hi = 0.5;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (cosAt(mid) >= COS_MAX_BEND) lo = mid; else hi = mid; }
+  return lo;
+}
+
 interface Candidate { start: PerceeStart; target: string; end: Id; path: Vec[]; len: number; lots: number; score: number }
 
 export function cutPercees(I: PerceeInput): PerceeResult {
@@ -199,29 +213,50 @@ export function cutPercees(I: PerceeInput): PerceeResult {
   // --- candidates
   const cands: Candidate[] = [];
   const nodeIds = [...deg.keys()].sort();
-  for (const t of targets) {
-    const poly = polyOf(t)!;
-    const ends = nodeIds.map((id) => ({ id, d: distPolylineRing([I.posOf.get(id)!, I.posOf.get(id)!], poly.outer) }))
-      .filter((x) => x.d >= TARGET_REACH_M.min && x.d <= TARGET_REACH_M.max).sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).slice(0, TARGET_NODES);
-    for (const st of [...I.starts].sort((a, b) => (a.gate < b.gate ? -1 : 1))) {
-      for (const en of ends) {
-        const S = st.at, T = I.posOf.get(en.id)!;
-        const L = d2(S, T);
-        const variants: Vec[][] = [[S, T]];
-        for (const f of [0.5, 0.3, 0.7]) for (const k of [0.03, -0.03, 0.065, -0.065]) {
-          const nx = -(T[1] - S[1]) / L, ny = (T[0] - S[0]) / L;
-          variants.push([S, [S[0] + (T[0] - S[0]) * f + nx * k * L, S[1] + (T[1] - S[1]) * f + ny * k * L], T]);
-        }
-        for (const C of variants) {
-          const ev = evaluate(st, en.id, C);
-          res.stats["candidates"]!++;
-          if (ev === null) continue;
-          cands.push({ start: st, target: t.id, end: en.id, path: C.map((p) => qVec(p)), len: ev.len, lots: ev.lots, score: (100 * ev.lots) / ev.len });
-          break; // the straight line, else the first admissible bend
+  const startsSorted = [...I.starts].sort((a, b) => (a.gate < b.gate ? -1 : 1));
+  /** Base variants: the straight line, then a bend at 0.5 / 0.3 / 0.7 of the way, offset ±3 % / ±6.5 % of the length. */
+  const baseVariants = (S: Vec, T: Vec): Vec[][] => {
+    const L = d2(S, T), nx = -(T[1] - S[1]) / L, ny = (T[0] - S[0]) / L;
+    const out: Vec[][] = [[S, T]];
+    for (const f of [0.5, 0.3, 0.7]) for (const k of [0.03, -0.03, 0.065, -0.065]) out.push([S, [S[0] + (T[0] - S[0]) * f + nx * k * L, S[1] + (T[1] - S[1]) * f + ny * k * L], T]);
+    return out;
+  };
+  /** Wide variants (only when the base search admits nothing): a bend at 0.2..0.8 of the way, offset up to the 15° limit. */
+  const wideVariants = (S: Vec, T: Vec): Vec[][] => {
+    const L = d2(S, T), nx = -(T[1] - S[1]) / L, ny = (T[0] - S[0]) / L;
+    const out: Vec[][] = [];
+    for (const f of WIDE_BEND_AT) {
+      const hMax = maxBendOffset(f);
+      for (const r of WIDE_BEND_OFFSETS) for (const sg of [1, -1]) {
+        const k = sg * r * hMax;
+        out.push([S, [S[0] + (T[0] - S[0]) * f + nx * k * L, S[1] + (T[1] - S[1]) * f + ny * k * L], T]);
+      }
+    }
+    return out;
+  };
+  const search = (nEnds: number, variantsOf: (S: Vec, T: Vec) => Vec[][]): void => {
+    for (const t of targets) {
+      const poly = polyOf(t)!;
+      const ends = nodeIds.map((id) => ({ id, d: distPolylineRing([I.posOf.get(id)!, I.posOf.get(id)!], poly.outer) }))
+        .filter((x) => x.d >= TARGET_REACH_M.min && x.d <= TARGET_REACH_M.max).sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).slice(0, nEnds);
+      for (const st of startsSorted) {
+        for (const en of ends) {
+          const S = st.at, T = I.posOf.get(en.id)!;
+          for (const C of variantsOf(S, T)) {
+            const ev = evaluate(st, en.id, C);
+            res.stats["candidates"]!++;
+            if (ev === null) continue;
+            cands.push({ start: st, target: t.id, end: en.id, path: C.map((p) => qVec(p)), len: ev.len, lots: ev.lots, score: (100 * ev.lots) / ev.len });
+            break; // the straight line, else the first admissible bend
+          }
         }
       }
     }
-  }
+  };
+  search(TARGET_NODES, baseVariants);
+  // A town layout can leave no base line clear of the old core's landmarks (haussmann-city s10 / s16, Step 21n):
+  // then search wider (more end junctions, bends anywhere within the 15° limit). DECISIONS.md.
+  if (cands.length === 0) { res.stats["wideSearch"] = 1; search(WIDE_TARGET_NODES, wideVariants); }
   cands.sort((a, b) => a.score - b.score || a.len - b.len || (a.start.gate < b.start.gate ? -1 : a.start.gate > b.start.gate ? 1 : 0) || (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
 
   const apart = (A: Candidate, B: Candidate): boolean => {
