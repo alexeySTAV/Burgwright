@@ -416,3 +416,11 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - open questions:
   1. HEAD's packages/layers/src/shared/lots.ts declares `function perimeter` twice (l.299 Step 23i, l.531 Step 23s). Node 22 refuses to load it (SyntaxError), so every `node scripts/*.ts` run fails; bun keeps the last one, so dropArms() gets perimeter(Polygon)=0 and never drops an arm (Step 23i disabled under bun tests). Recommend an M2 fix card: rename the l.531 one (ringPerimeter) and re-run the 23i/23s/23u checks. Blocks the node done-checks and any node sweep. Likely also explains "refused" seen by 23q? (not reproduced).
 - 20-seed sweeps (orchestrator): percees-a/b and haussmann-city shards at 20 seeds (only seeds with no base candidate change).
+
+## Step 21o — ring-city: planned edge crosses a town edge without a junction — done — 297157c
+- done-check: detlint rc 0, typecheck rc 0; `hash.ts ring-city` s1 38c71a349d32c139, s10 f246e8a615150275, s0 c2c5b52b2e14128e, s19 ee2484079187a72d, all 0v; planned-lots.test SWEEP_SEEDS=3 pass 3 / fail 0 (suburb-lot test passes: 303 demolished); m3a-sweep-ring-city-a SWEEP_SEEDS=3 pass 2 / fail 0.
+- at HEAD b686cbd s1 was already clean (0 crossings; hash identical after the fix). Junction check on s0–s19 (spike script): all 0 except s19 (planned.0.sefv lane × town.0.sewq at 69.8,785.2) and s14 (generation fails before the check: INV-L2 town.0.bf overlaps town.0.bg — town layer, out of scope).
+- cause (s19): town street sewq runs 0.8–5 m inside planned street sefr/sefs's corridor edge; the block side there is sewq's, but laneFor's end snapped across sewq to the planned street. Lanes are built after planarize, so no planarize pass sees them.
+- fix: lots.ts StreetLookup.crossesKept; laneFor treats kept lower streets and bridges as barriers like walls (un-snap the end, else cut back). s19 now 0 crossings, 0v. DECISIONS entry.
+- 20-seed sweeps (orchestrator): lots.ts lane rule is shared by all planned presets — all m3a-sweep-* shards plus planned-lots at 20 seeds.
+- open questions: 1. ring-city s14 INV-L2 (town.0.bf × town.0.bg) is a town-layer failure at HEAD; recommend an M2 fix card. Blocks the ring-city 20-seed sweep passing.
