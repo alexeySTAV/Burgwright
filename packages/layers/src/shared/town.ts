@@ -336,10 +336,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const carry = new Set<number>([...allLots.map((l) => l.edge), ...siteEdges]);
     const servedLots = allLots.filter((l) => l.kind !== "yard").map((l) => ({ at: areaCentroid(l.poly), edge: l.edge, poly: l.poly }));
     const stubBudget = Math.max(0, Math.min(STUB_LOT_SHARE * servedLots.length, servedLots.length - STUB_FLOOR * size.target));
-    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(siteEdges), debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
-    phase(ctx, "served", { streets: r.streets, bridges: r.bridges, exceptions: r.exceptions });
+    const r = pruneUnserved(g, { marketNode: plan.marketNode, lotPoints: servedLots, stubBudget, carry, fixed: new Set(siteEdges), citadelAnchor: castleNode, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
+    phase(ctx, "served", { streets: r.streets, bridges: r.bridges, exceptions: r.exceptions, citadelGuarded: r.guardedEdges.length });
     // Infill (amendment 10): a house-less street the connectivity guard kept gets lots along it, before uses are assigned.
     const wantEdges = r.exceptionEdges.map((id) => g.edges[id]!).filter((e) => e.alive && e.crossing === undefined);
+    let filled: number[] = [];
     if (wantEdges.length > 0) {
       const inf = infill({
         g, edges: wantEdges, blocks: [...blocks, ...extraBlocks],
@@ -352,8 +353,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       infillBlocks = inf.newBlocks;
       allLots = [...allLots, ...inf.lots];
       keptLots = [...keptLots, ...inf.lots];
+      filled = inf.edges;
       ctx.log.debug("served: infill", { layer: ctx.layer.id, wanted: wantEdges.length, edges: inf.edges.length, lots: inf.lots.length });
     }
+    const bare = [...new Set(r.guardedEdges)].filter((id) => g.edges[id]!.alive && !filled.includes(id));
+    if (r.guardedEdges.length > 0) ctx.log.debug("served: citadel-spine guard", { layer: ctx.layer.id, guarded: new Set(r.guardedEdges).size, noInfill: bare.length });
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
       allLots = allLots.filter((l) => g.edges[l.edge]!.alive);

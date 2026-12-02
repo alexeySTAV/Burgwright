@@ -10,6 +10,7 @@ import { dist, distPolylineRing } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { arcLengths, pointAt } from "../geom2/util.ts";
 import { BRIDGE_LOT_REACH, STUB_EDGES } from "../tuning.ts";
+import { CLASS_RANK } from "./graph.ts";
 import { dropOrphanCrossings } from "./approach.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
 import { FRONT_TOL } from "./lots.ts";
@@ -31,6 +32,8 @@ export interface ServedOptions {
   carry: ReadonlySet<number>;
   /** Lots stub removal may drop in total: min(STUB_LOT_SHARE · lots, lots above 0.9 · size target) (computed by the caller). */
   stubBudget: number;
+  /** The citadel spine's anchor node (§6.5.7): its street-class-or-wider path to the main market is guarded (amendment 17). */
+  citadelAnchor?: number | null;
   debug?(msg: string, fields: Record<string, unknown>): void;
 }
 
@@ -58,7 +61,7 @@ export const midpointOf = (e: GEdge): Vec => {
 };
 
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
-export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[] } {
+export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[]; guardedEdges: number[] } {
   let front = new Set<number>();
   let bgrid = new PointGrid([], BRIDGE_LOT_REACH);
   const refresh = (): void => {
@@ -115,8 +118,44 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     const { inMarket, frame } = reachable();
     return g.live().every((e) => !needed(e) || inMarket.has(e.a) || (frame.has(e.a) && !market0.has(e.a)));
   };
-  const out = { streets: 0, bridges: 0, exceptions: 0, exceptionEdges: [] as number[] };
+  // Citadel-spine guard (§6.5.1 step 9, amendment 17): the citadel's anchor keeps a path of street-class-or-wider
+  // edges to the main market (its node or any node of a plaza edge). Lanes never carry it, so only wide edges are checked.
+  const wide = (e: GEdge): boolean => CLASS_RANK[e.cls] >= CLASS_RANK.street || e.crossing !== undefined;
+  const citadelReaches = (): boolean => {
+    const from = o.citadelAnchor!;
+    const adj = new Map<number, number[]>();
+    const goal = new Set<number>([o.marketNode]);
+    for (const e of g.live()) {
+      if (e.role === "plaza") { goal.add(e.a); goal.add(e.b); }
+      if (!wide(e)) continue;
+      (adj.get(e.a) ?? adj.set(e.a, []).get(e.a)!).push(e.b);
+      (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push(e.a);
+    }
+    const seen = new Set<number>([from]);
+    const stack = [from];
+    while (stack.length > 0) {
+      const n = stack.pop()!;
+      if (goal.has(n)) return true;
+      for (const v of adj.get(n) ?? []) if (!seen.has(v)) { seen.add(v); stack.push(v); }
+    }
+    return false;
+  };
+  const guardOn = o.citadelAnchor != null && citadelReaches();
+  if (o.citadelAnchor != null && !guardOn) o.debug?.("served: citadel has no wide path to the market before pruning", { anchor: o.citadelAnchor });
+  /** Called with `e` already killed: true (and `e` revived and logged) if the citadel spine needs it. */
+  const guarded = (e: GEdge): boolean => {
+    if (!guardOn || !wide(e) || citadelReaches()) return false;
+    g.revive(e.id);
+    o.debug?.("served: citadel-spine street kept", { edge: e.id });
+    return true;
+  };
+  const out = { streets: 0, bridges: 0, exceptions: 0, exceptionEdges: [] as number[], guardedEdges: [] as number[] };
   const kept = new Set<number>();
+  const guard = (e: GEdge): void => {
+    out.guardedEdges.push(e.id);
+    if (kept.has(e.id)) return;
+    kept.add(e.id); out.exceptions++; out.exceptionEdges.push(e.id);
+  };
   let stubLotsGone = 0;
   for (let round = 0; round < 50; round++) {
     let did = false;
@@ -125,15 +164,20 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       again = false;
       const deg = g.degrees();
       for (const e of g.live()) {
-        if (!fails(e)) continue;
+        if (!fails(e) || out.guardedEdges.includes(e.id)) continue;
         const leaf = (n: number): boolean => n !== o.marketNode && (deg.get(n) ?? 0) === 1 && g.nodes[n]!.type !== "frameEdge";
-        if (leaf(e.a) || leaf(e.b)) { g.kill(e.id); out.streets++; again = true; did = true; deg.set(e.a, (deg.get(e.a) ?? 1) - 1); deg.set(e.b, (deg.get(e.b) ?? 1) - 1); }
+        if (leaf(e.a) || leaf(e.b)) {
+          g.kill(e.id);
+          if (guarded(e)) { guard(e); continue; }
+          out.streets++; again = true; did = true; deg.set(e.a, (deg.get(e.a) ?? 1) - 1); deg.set(e.b, (deg.get(e.b) ?? 1) - 1); }
       }
     }
     // Then the rest, unless removing one disconnects something that carries lots.
     for (const e of g.live()) {
       if (!fails(e) || kept.has(e.id)) continue;
       g.kill(e.id);
+      // A guarded citadel-spine edge is kept, and never removed with a stub (amendment 17).
+      if (guarded(e)) { guard(e); continue; }
       if (ok()) { out.streets++; did = true; continue; }
       // A tiny lot-bearing stub hanging off a house-less link goes with it (its few lots are dropped by the caller).
       const r = reachable();
