@@ -214,7 +214,10 @@ export function subdivide(g: StreetGraph, blocks: readonly Polygon[], dims: (e: 
     // Only blocks with a substantial remainder are examined.
     const covered = mine.reduce((acc, m) => acc + polygonArea(m.poly), 0);
     if (polygonArea(blockRaw) - covered < 0.15 * polygonArea(blockRaw)) { done(); return; }
-    const rough = differenceEach(block, mine.map((m) => m.poly));
+    // A yard carries no holes: a remainder that winds round strips (through a hair-thin gap along the
+    // street) is cut into hole-free pieces. conformLots moves the strips' outer rings only, so a hole
+    // would no longer match its strip (city s13/s15, Step 23u: INV-L1).
+    const rough = differenceEach(block, mine.map((m) => m.poly)).flatMap((p) => (p.holes !== undefined ? differencePieces(p, []) : [p]));
     const rest = rough.filter((p) => polygonArea(p) >= 60 && p.outer.some((v) => {
       const ne = g.nearestEdge(v, 12, fronts);
       return ne !== null && ne.d - ne.e.width / 2 <= FRONT_TOL;
