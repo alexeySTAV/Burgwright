@@ -1912,6 +1912,17 @@ Do:
 Done-check: detlint rc 0; city.test at BURGWRIGHT_SWEEP_SEEDS=20 (one blocking command, timeout) passes; `node scripts/hash.ts haussmann-city s4` and `river-town s3` 0 violations; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
 Out of scope: citadel spines (open question to Alexey); `union()`/`difference()` dropping a piece whose hole touches its outer ring after rounding (noted by Step 23s; separate card unless it is the cause here); planned layer (M3a).
 
+**Step 23v — Duplicate `perimeter` in lots.ts disables Step 23i under Bun.**  model: opus · parallel-ok: no · depends: Step 23u · fix card 2026-12-02
+Goal: lots.ts loads under Node 22 and Bun with the same behaviour; Steps 23i, 23s and 23u's fixes all hold together.
+Read: FR-32, §6.5.1 steps 8–9, §7.4 (INV-L1, L2, L3 rows), §13 (Built cover, Shape)
+Files: packages/layers/src/shared/{lots,assemble,replot}.ts, packages/layers/src/geom2/boolean.ts (only where the cause is), packages/layers/src/tuning.ts, packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Step 23s (221e675) added `function perimeter(r: readonly Vec[])` at lots.ts:531, a second declaration next to Step 23i's `perimeter(p: Polygon)` at :299. Node 22 refuses the file ("Identifier 'perimeter' has already been declared"), so every `node scripts/*.ts` run fails; Bun keeps the second one, so `dropArms()` (Step 23i) gets perimeter 0 and never drops an arm — 23i has been off in every Bun test since 221e675, including Steps 23s, 23u and M3a 21n's checks. Rename the 23s helper (e.g. `ringPerimeter`) and update its caller.
+- Then re-run the checks of Steps 23i (haussmann-city s16 INV-L3), 23s (haussmann-city s4, city s14 Shape), 23u (city s13, s15 INV-L1) and 23r (river-town s3) with both fixes active, under Node. Fix whatever breaks at its cause (the interaction of `dropArms` with `despikeOk` and the hole-free yard split), not by turning one of them off.
+- Add `npm run typecheck` to this card's done-check so a duplicate declaration is caught next time.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; lots.ts loads under Node 22; `node scripts/hash.ts` 0 violations on haussmann-city s4 s16, river-town s3, city s13 s14 s15; city.test at BURGWRIGHT_SWEEP_SEEDS=20 passes; the 6 town presets × s0–s19 0 violations (one blocking script, ≤ 2 processes, timeout); town, wards, inputs, village 3-seed pass; pins re-pinned where changed, each named. Other 20-seed sweeps: orchestrator.
+Out of scope: citadel spines (open question to Alexey); planned layer (M3a).
+
 ## Section 11 — Extensibility Notes
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
