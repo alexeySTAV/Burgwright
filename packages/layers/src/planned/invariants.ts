@@ -267,5 +267,5 @@ export const INVP6: Invariant = {
   },
 };
 
-/** INV-P6 is a check for the Step 24a probe; Step 24b adds it here once generation satisfies it. */
-export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5, INVP7];
+/** M3a generation invariants (§7.4); INV-P6 since Step 24b. */
+export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5, INVP6, INVP7];

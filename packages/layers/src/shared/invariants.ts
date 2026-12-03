@@ -93,9 +93,9 @@ export const INVL2: Invariant = {
 /** INV-L3 tolerance (§7.4, amendment 12): uncovered block land ≤ max(5 m², 1% of the block area). */
 export const L3_MIN_M2 = 5;
 export const L3_SHARE = 0.01;
-/** Strategies whose layers' blocks INV-L3 checks: the M2 organic and village strategies. Planned layers
- *  (M3a) join when their lots cover their blocks (M3a amendment 3); until then their blocks are skipped. */
-export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "organic.wards", "village.forms"]);
+/** Strategies whose layers' blocks INV-L3 checks: the M2 organic and village strategies and, since M3a Step 24b
+ *  (amendment 3), the planned extension. */
+export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "organic.wards", "village.forms", "planned.extension"]);
 
 /**
  * INV-L3 (§7.4): each non-demolished block is covered by its lots that are non-demolished or were
@@ -105,7 +105,7 @@ export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "o
  */
 export const INVL3: Invariant = makeL3(L3_STRATEGIES);
 
-/** Strategies of INV-L3's planned-block scope (M3a Step 24a): not registered in the generation suite until Step 24b. */
+/** Strategies of INV-L3's planned-block scope (M3a Step 24a probe; the generation suite's INVL3 covers them since Step 24b). */
 export const L3_PLANNED_STRATEGIES: ReadonlySet<string> = new Set(["planned.extension"]);
 /** INV-L3 over planned blocks only (§6.4 block shape, §6.5; M3a Step 24a probe check). */
 export const INVL3_PLANNED: Invariant = makeL3(L3_PLANNED_STRATEGIES);

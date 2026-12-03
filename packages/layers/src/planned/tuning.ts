@@ -245,3 +245,15 @@ export const PLANNED_LOT_D_MIN = 16;
 export const PLANNED_YARD_MAX_SHARE = { modern: 0.25, other: 0.5 } as const;
 /** §8.2 gross density band of E (median over seeds): year >= 1870 300–800, else 200–500 people/ha. [VERIFY] */
 export const PLANNED_DENSITY_BAND = { lateFrom: 1870, late: { min: 300, max: 800 }, early: { min: 200, max: 500 } } as const;
+
+// --- Step 24b: block separations and lot depth (§6.4 Separation, §6.5) ---
+/** Streamline separation dsep per family, drawn once per layer U[lo, hi] m (§6.4, Amendment 3). [VERIFY] */
+export const BLOCK_LONG_M = { lo: 150, hi: 250 } as const;
+export const BLOCK_SHORT_M = { lo: 100, hi: 140 } as const;
+/** Baroque (§6.10): Mannheim / Vienna-scale blocks. [VERIFY] */
+export const BAROQUE_BLOCK_LONG_M = { lo: 90, hi: 130 } as const;
+export const BAROQUE_BLOCK_SHORT_M = { lo: 70, hi: 95 } as const;
+/** Deepest planned lot (§6.5): lots run to the block's centre line, clamped to [PLANNED_LOT_D_MIN, this]. [VERIFY] */
+export const PLANNED_LOT_D_MAX = { modern: 45, baroque: 40 } as const;
+/** A centre-band remainder at least this large (m²) and not on a street is the block's `yard`; smaller ones join a lot. */
+export const YARD_MIN_M2 = 150;

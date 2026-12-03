@@ -18,7 +18,7 @@ import { TensorField, globalGrid, gridBasesAlong, gridBasis, radialBasis } from 
 import type { BasisField } from "./field.ts";
 import { STREAMLINE_DEFAULTS, traceStreamlines } from "./streamlines.ts";
 import type { EndKind, Family, Streamline } from "./streamlines.ts";
-import {
+import { BAROQUE_BLOCK_LONG_M, BAROQUE_BLOCK_SHORT_M, BLOCK_LONG_M, BLOCK_SHORT_M,
   NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
   PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT,
 } from "./tuning.ts";
@@ -54,6 +54,8 @@ export interface NetworkInput {
   globalRng: Rng;
   /** [seed, "planned", "field", "seeds"] */
   seedsRng: Rng;
+  /** Streamline separations for this layer (§6.4, drawn once per layer); defaults to STREAMLINE_DEFAULTS. */
+  dsep?: { major: number; minor: number };
   signal?: AbortSignal;
 }
 
@@ -164,6 +166,14 @@ export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | 
 
 interface Line { pts: Vec[]; anchor: number | null; family: Family | null; sl: number }
 
+/** §6.4 Separation [Amendment 3]: major dsep = BLOCK_LONG_M, minor = BLOCK_SHORT_M (baroque: the smaller pair), drawn once
+ *  per layer from stream [seed, "planned", "blocks", "sep"]. */
+export function blockSeparation(baroque: boolean, rng: Rng): { major: number; minor: number } {
+  const L = baroque ? BAROQUE_BLOCK_LONG_M : BLOCK_LONG_M, S = baroque ? BAROQUE_BLOCK_SHORT_M : BLOCK_SHORT_M;
+  const major = rng.float(L.lo, L.hi);
+  return { major, minor: rng.float(S.lo, S.hi) };
+}
+
 export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   const field = plannedField(inp);
   const anchors = inp.anchors;
@@ -179,6 +189,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   const seen = new Set<string>();
   for (const a of anchors) for (const p of [a.path[0]!, a.path[a.path.length - 1]!]) { const k = `${p[0]},${p[1]}`; if (!seen.has(k)) { seen.add(k); prio.push(p); } }
 
+  const sepParams = inp.dsep === undefined ? {} : { dsepMajor: inp.dsep.major, dsepMinor: inp.dsep.minor };
   // --- trace per component
   const traced: Streamline[] = [];
   for (const region of inp.regions) {
@@ -186,7 +197,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     const rb = boxOf(region.outer);
     const obstacles = inp.obstacles.filter((_, i) => boxesMeet(obsBoxes[i]!, rb, 1));
     const barriers = inp.barriers.filter((b) => boxesMeet(boxOf(b), rb, 1));
-    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng });
+    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng }, sepParams);
     traced.push(...res.major, ...res.minor);
   }
   const stats = { major: traced.filter((l) => l.family === "major").length, minor: traced.filter((l) => l.family === "minor").length, planned: 0, avenues: 0 };
@@ -195,7 +206,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   // the cut ends are joined to the anchor's nearest point.
   const lines: Line[] = anchors.map((a, k) => ({ pts: a.path.map((p) => [p[0], p[1]] as Vec), anchor: k, family: null, sl: -1 }));
   const nAnchor = lines.length;
-  const dsep = (f: Family): number => (f === "major" ? STREAMLINE_DEFAULTS.dsepMajor : STREAMLINE_DEFAULTS.dsepMinor);
+  const dsep = (f: Family): number => (f === "major" ? inp.dsep?.major ?? STREAMLINE_DEFAULTS.dsepMajor : inp.dsep?.minor ?? STREAMLINE_DEFAULTS.dsepMinor);
   const joinTo = (end: Vec, r: number): Vec | null => {
     const c = anchorGrid.closest(end, r);
     if (c === null || c.d < 1e-6) return null;

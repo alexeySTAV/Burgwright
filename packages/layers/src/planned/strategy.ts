@@ -17,7 +17,7 @@ import { growExtension, oldBuiltArea, provisionalRing, treeUnion } from "./area.
 import type { ExtensionOpts, RingLine } from "./area.ts";
 import { buildRing, indexRun, nearestOnRuns, subPath } from "./ring.ts";
 import type { RunIndex } from "./ring.ts";
-import { buildPlannedNetwork } from "./network.ts";
+import { blockSeparation, buildPlannedNetwork } from "./network.ts";
 import type { Anchor, PlannedStyle } from "./network.ts";
 import { plannedSize } from "./size.ts";
 import { FORECOURT_M, PolyTest, axisLine, chooseSites, planFan, wallEnclosed } from "./baroque.ts";
@@ -37,6 +37,7 @@ import {
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
   isGateLink,
   BAROQUE_FAN_SIDES, BAROQUE_GROW_COS,
+  PLANNED_LOT_D_MAX,
 } from "./tuning.ts";
 
 export const PLANNED_PARAMS = {
@@ -597,6 +598,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       ...(baroque && site !== null ? { gridDir: site.dir } : {}),
       globalRng: ctx.rng("field", "global"),
       seedsRng: ctx.rng("field", "seeds"),
+      dsep: blockSeparation(baroque, ctx.rng("blocks", "sep")),
       ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
     });
     const deg = net.nodes.map(() => 0);
@@ -1011,7 +1013,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     const region: Polygon[] = ext.extension;
     regionM2 = totalArea(region);
     const barriers = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]);
-    const r = fillBlocks({ streets, region, exclude: cutOut, barriers, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
+    const r = fillBlocks({ streets, region, dMax: baroque ? PLANNED_LOT_D_MAX.baroque : PLANNED_LOT_D_MAX.modern, exclude: cutOut, barriers, rng: (i) => ctx.rng("lots", i), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
     blocks = r.blocks;
     lanes = r.lanes;
     // Copy blocks: (infilled block − E) ∪ its copies, minus the planned blocks just laid (+0.15 m), so no block
@@ -1087,7 +1089,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       lotCount -= n;
     }
     blocks = blocks.filter((b) => !drop.has(b.id));
-    lanes = lanes.filter((l) => !drop.has(l.block));
+    lanes = lanes.filter((l) => l.blocks.some((x) => !drop.has(x)));
   }
   // Planned dead-end streets that no lot fronts are removed, leaf first.
   {
@@ -1189,7 +1191,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   // Landmarks, wealth, storeys, villas, districts (§6.9).
   nameStreets(edges, profile);
   const oldPts = old.flatMap((o) => o.outer);
-  const laneBlockIdx = new Set(lanes.map((l) => l.block));
+  const laneBlockIdx = new Set(blocks.filter((b) => b.lane).map((b) => b.id));
   const ts = placeTownscape({
     layer: L, lots: outLots, blocks: outBlocks,
     laneBlocks: new Set(blocks.filter((b) => laneBlockIdx.has(b.id)).map((b) => outBlocks[blocks.indexOf(b)]!.id)),
