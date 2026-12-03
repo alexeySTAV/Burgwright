@@ -26,6 +26,6 @@ for (const seed of seeds) {
   if (m === null) { console.log(preset, seed, "no planned layer", `${s}s`); continue; }
   const l3 = plannedFailures(r.model as never, INVL3_PLANNED), p6 = plannedFailures(r.model as never, INVP6);
   console.log([`${preset} s${seed}`, `blocks ${m.blocks}/${f(m.blocksHa, 1)}ha`, `lotless ${m.lotless}`, `yard ${f(m.yardHa, 1)}ha`, `cover ${f(m.coverAll)}/med ${f(m.coverMedian)}`,
-    `shape n${m.shapeBlocks} short ${f(m.shortMedian, 0)}m asp ${f(m.aspectMedian)} thin<${m.thinLimitM}m ${f(m.thinShare * 100, 0)}%`, `L3 ${l3}`, `P6 ${p6}`,
+    `shape n${m.shapeBlocks} short ${f(m.shortMedian, 0)}m asp ${f(m.aspectMedian)} thin<${m.thinLimitM}m ${f(m.thinShare * 100, 0)}%`, `residual ${m.residual}/${f(m.residualHa, 1)}ha`, `L3 ${l3}`, `P6 ${p6}`,
     `lots ${laid["lotsActual"] ?? "-"}/${laid["lotsTarget"] ?? "-"}`, `E ${f((laid["areaM2"] ?? NaN) / 1e4, 1)}ha/A_t ${f((laid["targetM2"] ?? NaN) / 1e4, 1)}ha`, `viol ${r.violations.length}`, `${s}s`].join(" | "));
 }

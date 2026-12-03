@@ -21,12 +21,16 @@ export interface PlannedMetrics {
   builtM2: number;
   coverAll: number;
   coverMedian: number;
-  /** §6.4 numbers over street-bounded perimeter blocks (no park, landmark, from; not cut by E's edge). */
+  /** §6.4 numbers over street-bounded perimeter blocks (no park, landmark, from; not cut by E's edge; not residual). */
   shapeBlocks: number;
   shortMedian: number;
   aspectMedian: number;
   thinShare: number;
   thinLimitM: number;
+  /** Residual pieces (§6.4, Amendment 4): street-bounded perimeter blocks with less than half their boundary on
+   *  planned streamline streets (role=planned); left out of the shape numbers above. */
+  residual: number;
+  residualHa: number;
   plannedLots: number;
 }
 
@@ -34,6 +38,8 @@ export interface PlannedMetrics {
 const ON_STREET_M = 2;
 /** Share of a block's boundary on streets for it to count as street-bounded (not cut by E's edge). */
 const STREET_BOUNDED = 0.9;
+/** Share of a block's boundary on planned streamline streets below which it is a residual piece (§6.4, Amendment 4). */
+const STREAMLINE_MIN = 0.5;
 
 export const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -56,7 +62,7 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
   const edges = live(model.streetEdges);
   const thinM = 2 * PLANNED_LOT_D_MIN + 8;
   const shorts: number[] = [], aspects: number[] = [], covers: number[] = [];
-  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, plannedLots: 0 };
+  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0 };
   let areaSum = 0;
   for (const b of live(model.blocks).filter((x) => ids.has(x.layer)).sort((a, c) => (a.id < c.id ? -1 : 1))) {
     const ls = lotsOf.get(b.id) ?? [];
@@ -73,14 +79,17 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
     const ring = b.area.outer as Vec[];
     const bx = ring.reduce((r, p) => [Math.min(r[0]!, p[0]), Math.min(r[1]!, p[1]), Math.max(r[2]!, p[0]), Math.max(r[3]!, p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     const near = edges.filter((e) => e.path.some((p) => p[0] >= bx[0]! - 60 && p[0] <= bx[2]! + 60 && p[1] >= bx[1]! - 60 && p[1] <= bx[3]! + 60));
-    let on = 0, tot = 0;
+    let on = 0, onSl = 0, tot = 0;
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i]!, q = ring[(i + 1) % ring.length]!, len = Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
       const mid: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
       tot += len;
-      if (near.some((e) => e.path.some((_, k) => k > 0 && distPointSegment(mid, e.path[k - 1] as Vec, e.path[k] as Vec) <= e.widthM / 2 + ON_STREET_M))) on += len;
+      const hit = near.filter((e) => e.path.some((_, k) => k > 0 && distPointSegment(mid, e.path[k - 1] as Vec, e.path[k] as Vec) <= e.widthM / 2 + ON_STREET_M));
+      if (hit.length > 0) on += len;
+      if (hit.some((e) => ids.has(e.layer) && e.tags?.["role"] === "planned")) onSl += len;
     }
     if (on < STREET_BOUNDED * tot) continue;
+    if (onSl < STREAMLINE_MIN * tot) { out.residual++; out.residualHa += A / 10_000; continue; }
     const o = obb(ring);
     shorts.push(2 * o.halfWid); aspects.push(o.halfLen / Math.max(o.halfWid, 1e-6));
   }

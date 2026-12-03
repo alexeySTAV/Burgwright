@@ -466,13 +466,33 @@ function cleanPoly(p: Polygon): Polygon | null {
     const out: Vec[] = [];
     for (const v of r) { const w = qVec(v); const l = out[out.length - 1]; if (l === undefined || l[0] !== w[0] || l[1] !== w[1]) out.push(w); }
     while (out.length > 1 && out[0]![0] === out[out.length - 1]![0] && out[0]![1] === out[out.length - 1]![1]) out.pop();
-    return out;
+    return despike(out);
   };
   const outer = q(p.outer);
   if (outer.length < 3) return null;
   const holes = (p.holes ?? []).map(q).filter((h) => h.length >= 3);
   const res: Polygon = holes.length > 0 ? { outer, holes } : { outer };
   return polygonArea(res) > 1 && isSimplePolygon(res) ? res : null;
+}
+
+/** Spikes: a vertex where the ring doubles back on itself along a line (a lot side that runs out and back along the
+ *  street, the union of two strips meeting at 0.1 m rounding; isSimplePolygon misses the collinear overlap) or that
+ *  repeats its neighbour within 0.05 m. Such a lot derives no building (INV-P6, Step 24b2, ring-city s1). */
+function despike(r: Vec[]): Vec[] {
+  const out = [...r];
+  for (let changed = true; changed && out.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < out.length && out.length > 3; i++) {
+      const a = out[(i + out.length - 1) % out.length]!, b = out[i]!, c = out[(i + 1) % out.length]!;
+      const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1];
+      const lu = Math.sqrt(ux * ux + uy * uy), lv = Math.sqrt(vx * vx + vy * vy);
+      const dup = lu < 0.05;
+      // Doubling back: the turn at b is within ~10° of a full reversal and the cut-off triangle is under 0.5 m².
+      const back = !dup && lv >= 0.05 && ux * vx + uy * vy < 0 && Math.abs(ux * vy - uy * vx) < 0.17 * lu * lv && Math.abs(ux * vy - uy * vx) / 2 < 0.5;
+      if (dup || back) { out.splice(i, 1); changed = true; i--; }
+    }
+  }
+  return out;
 }
 
 /** A lot may stand this far (m²) outside its block: rounding to the 0.1 m grid along the block edge (INV-L2: 0.5 m²). */
@@ -483,8 +503,9 @@ const GROW_OUT_M2 = 3;
 const YARD_SHARE_CAP = 0.2;
 
 /** Rounding of the boolean results can leave neighbours overlapping by up to ~1 m² (INV-L1 allows 0.5): the later
- *  lot gives way. */
-function untangle(lots: LotOut[]): void {
+ *  lot gives way. A cut that leaves a lot off its street is refused (`fronts`, INV-06): a yard whose passage to the
+ *  street is thin loses that passage to `largest` (Step 24b2, grid-port s1). */
+function untangle(lots: LotOut[], fronts: (l: LotOut, p: Polygon) => boolean): void {
   const box = lots.map((l) => bboxOf(l.poly.outer));
   for (let j = 0; j < lots.length; j++)
     for (let i = 0; i < j; i++) {
@@ -498,7 +519,7 @@ function untangle(lots: LotOut[]): void {
         for (const g of [0, 0.1, 0.25]) {
           let c: Polygon | null = null;
           try { const q = largest(difference(px, g === 0 ? [py] : grow([py], g))); c = q === null ? null : cleanPoly(q); } catch { c = null; }
-          if (c === null || polygonArea(c) < 0.85 * polygonArea(px) || intersectionArea(c, [py]) > 0.2) continue;
+          if (c === null || polygonArea(c) < 0.85 * polygonArea(px) || intersectionArea(c, [py]) > 0.2 || (fronts(lots[x]!, px) && !fronts(lots[x]!, c))) continue;
           lots[x] = { ...lots[x]!, poly: c }; box[x] = bboxOf(c.outer);
           done = true;
           break;
@@ -525,6 +546,8 @@ export interface FillInput {
 /** The blocks of `region` between the streets, filled with lots. */
 export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneOut[] } {
   const look = new StreetLookup();
+  // INV-06 with margin: some point of the lot within the frontage street's half width + 0.9 m.
+  const fronts = (l: LotOut, p: Polygon): boolean => { const st = look.byId.get(l.frontage); return st === undefined || distPolylineRing(st.path, p.outer) <= st.widthM / 2 + 0.9; };
   for (const s of input.streets) look.add(s);
   const lanes: LaneOut[] = [];
   const blocks: BlockOut[] = [];
@@ -569,7 +592,7 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
       const outside = (x: Polygon, c: Polygon): number => (withinClosure(x, c) ? 0 : polygonArea(x) - intersectionArea(x, c));
       // A lot standing up to GROW_OUT_M2 out of its block is 0.1 m rounding along the corridor edge: the block grows
       // to hold it (as M2 FR-32 does), so the lots keep the block's edge and cover it (INV-L2, INV-L3).
-      untangle(leaf0.lots);
+      untangle(leaf0.lots, fronts);
       let leaf = leaf0;
       const over = leaf0.lots.filter((l) => { const o = outside(l.poly, leaf0.poly); return o > GUARD_OUT_M2 && o <= GROW_OUT_M2; });
       // One lot at a time: a union that changes the block's holes or splits it is skipped for that lot only.
@@ -590,7 +613,7 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
         if (q !== null && !out(q) && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push({ ...l, poly: q, block: id });
       }
       // The clipping above re-rounds: separate neighbours once more, then pull any lot that now stands out inside.
-      untangle(lots);
+      untangle(lots, fronts);
       for (let k = 0; k < lots.length; k++) {
         if (outside(lots[k]!.poly, leaf.poly) <= GUARD_OUT_M2) continue;
         let c: Polygon | null = null;
