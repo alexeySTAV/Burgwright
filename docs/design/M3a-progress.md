@@ -584,3 +584,13 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - bench (Bun, haussmann-city s0): percées row 9.14 → 7.38 s (-1.8 s, not the 10–14 s expected); generate 108.58 → 112.65 s (run noise swamps it; saving is ~1.6 % at best). Below the 3 % gate, reverted. s1 and the 3-seed probe not run.
 - note: PERF-REPORT's 15.3 s lot-count share came from the Node profile; on Bun the whole percées layer is only 9.1 s (8.4 %), so H4 cannot give 10 s. Rows in ~/.cache/burgwright-runs/bench-250d3c0/.
 - open question: 1. Drop P5 (rec), or re-apply for ~1.8 s if wanted (diff kept outside repo only in agent scratch; ~25 lines, easy to rewrite).
+
+## Step P45 — Re-apply P5 and P4, measured under Node — done — P5 e585879, P4 (see git log)
+- done-check: tsc rc 0; detlint rc 0; geom2.test.ts incl. new intersectionArea equality test (150 lot/E pairs, both orders, ±1e-6 m², exercised windowed/positive/disjoint asserted) pass. Hashes identical under Node 22.23.5: city s0 ab5099abd5194aca, ring-city s0 e74547d90485857b, haussmann-city s0 167a663bffc3e998 (P5 alone and P5+P4).
+- Node before→after (ms; before = bench-3f2a18d / e7f68aa; after rows in bench-742c293/):
+  haussmann s0 P5: percées 26911→13745 (−49%), generate 157003→146378 (−6.8%). P5+P4: percées 14003, lot demolition 11148→1498 (−87%), town assembled 11092→6745 (−39%), planned blocks/lots 20378→20520 (flat), generate 157003→131252 (−16.4%).
+  ring-city s0 (P4): lot demolition 4241→1517 (−64%), assembled 4773→4860, blocks/lots 8457→8964 (noise), generate 70539→67603 (−4.2%).
+  city s0 (P4): assembled 5236→4892 (−6.6%), generate 23194→22406 (−3.4%).
+- gate: P5 and P4 both pass (≥10% on targeted rows, hash identical). P4's gain is lot demolition + haussmann assembled; blocks/lots not moved by it.
+- stubs: none. DECISIONS: none. Probe counters added: bool.iaWindowed / bool.iaSkipped.
+- orchestrator to run: haussmann-city s1, grid-port s0, planned-city s0 hash compare (`node bench/bench.ts --preset <p> --seed s<n> --json ...` vs hashes in bench-3f2a18d/*-node.json); 20-seed sweeps via CI.
