@@ -461,6 +461,46 @@ class BlockBuilder {
   }
 }
 
+/**
+ * The gap fill of fillBlocks (§6.5, INV-L3): a piece g of the block no lot covers joins one of the lots it touches,
+ * most contact first (ties by index). The union re-rounds along the block edge (baroque-residenz s5, Step 25d: 0.8 m²
+ * out): it is clipped back into the block as the pull does, and the next touching lot is tried when the result still
+ * stands out or overlaps another lot. When no lot takes g, its body (g without its spurs: runs out and back at under
+ * ~3°, whatever their area) is tried instead: a missing strip lot whose gap also ran as ~1 m² slivers along its
+ * neighbours' fronts (haussmann-city s11, Step 25e) stood out of the block or into a neighbour once joined; the
+ * slivers stay uncovered. Returns the lot index
+ * that took the gap, or -1. Exported for tests.
+ */
+export function joinGap<T extends { poly: Polygon }>(block: Polygon, lots: T[], g: Polygon): number {
+  const outside = (x: Polygon): number => (withinClosure(x, block) ? 0 : polygonArea(x) - intersectionArea(x, block));
+  const tryJoin = (g: Polygon): number => {
+    const gg = grow([g], 0.5);
+    const touch = lots.map((l, k) => ({ k, a: intersectionArea(gg, l.poly) })).filter((x) => x.a > 1e-9).sort((x, y) => y.a - x.a || x.k - y.k);
+    for (const { k: best } of touch) {
+      const u = union(lots[best]!.poly, g);
+      let c = u.length === 1 ? cleanPoly(u[0]!) : null;
+      for (const clip of [block, shrink(block, 0.12)]) {
+        if (c === null || outside(c) <= GUARD_OUT_M2) break;
+        const q = largest(intersection(c, clip));
+        c = q === null ? null : cleanPoly(q);
+      }
+      if (c === null || outside(c) > GUARD_OUT_M2 || polygonArea(c) < polygonArea(lots[best]!.poly) + 0.5 * polygonArea(g)) continue;
+      if (lots.some((o, k) => k !== best && polygonsOverlap(c!, o.poly) && intersectionArea(c!, o.poly) > GUARD_OUT_M2)) continue;
+      lots[best] = { ...lots[best]!, poly: c };
+      return best;
+    }
+    return -1;
+  };
+  try {
+    const k = tryJoin(g);
+    if (k >= 0) return k;
+    if ((g.holes?.length ?? 0) > 0) return -1;
+    const body = cleanPoly({ outer: despike(g.outer.map((v) => qVec(v)), GAP_SPUR_SIN, Infinity) });
+    if (body !== null && polygonArea(body) > GAP_FILL_M2 && polygonArea(body) < polygonArea(g) - 0.5) return tryJoin(body);
+  } catch { /* keep the lots as they are */ }
+  return -1;
+}
+
 function cleanPoly(p: Polygon): Polygon | null {
   const q = (r: readonly Vec[]): Vec[] => {
     const out: Vec[] = [];
@@ -478,7 +518,7 @@ function cleanPoly(p: Polygon): Polygon | null {
 /** Spikes: a vertex where the ring doubles back on itself along a line (a lot side that runs out and back along the
  *  street, the union of two strips meeting at 0.1 m rounding; isSimplePolygon misses the collinear overlap) or that
  *  repeats its neighbour within 0.05 m. Such a lot derives no building (INV-P6, Step 24b2, ring-city s1). */
-function despike(r: Vec[]): Vec[] {
+function despike(r: Vec[], sinMax = 0.17, areaMax = 0.5): Vec[] {
   const out = [...r];
   for (let changed = true; changed && out.length > 3; ) {
     changed = false;
@@ -488,7 +528,7 @@ function despike(r: Vec[]): Vec[] {
       const lu = Math.sqrt(ux * ux + uy * uy), lv = Math.sqrt(vx * vx + vy * vy);
       const dup = lu < 0.05;
       // Doubling back: the turn at b is within ~10° of a full reversal and the cut-off triangle is under 0.5 m².
-      const back = !dup && lv >= 0.05 && ux * vx + uy * vy < 0 && Math.abs(ux * vy - uy * vx) < 0.17 * lu * lv && Math.abs(ux * vy - uy * vx) / 2 < 0.5;
+      const back = !dup && lv >= 0.05 && ux * vx + uy * vy < 0 && Math.abs(ux * vy - uy * vx) < sinMax * lu * lv && Math.abs(ux * vy - uy * vx) / 2 < areaMax;
       if (dup || back) { out.splice(i, 1); changed = true; i--; }
     }
   }
@@ -501,6 +541,8 @@ const GUARD_OUT_M2 = 0.4;
 const GROW_OUT_M2 = 3;
 /** An uncovered piece of a block larger than this (m²) joins the lot it touches most (INV-L3; Step 25b). */
 const GAP_FILL_M2 = 2;
+/** A gap's spur (joinGap, Step 25e): its ring doubles back with |sin| of the turn under this (~3°). */
+const GAP_SPUR_SIN = 0.05;
 /** Yards (courts) laid in a block stay within this share of its area (INV-P6 allows 0.25, baroque and villa 0.5). */
 const YARD_SHARE_CAP = 0.2;
 
@@ -637,32 +679,12 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
         if (!pulled) break;
       }
       // Gaps the strips left at an odd corner (baroque-residenz s2 after the §6.4 corridor separation, Step 25b): a
-      // piece of the block no lot covers, over GAP_FILL_M2, joins the lot it touches most (INV-L3).
+      // piece of the block no lot covers, over GAP_FILL_M2, joins the lot it touches most (INV-L3). differencePieces, not
+      // difference: a gap strip pinched against the lots (a hole touching its outer ring) was dropped (baroque s19, Step 25e).
       if (lots.length > 0) {
         let gaps: Polygon[] = [];
-        try { gaps = difference(leaf.poly, ...lots.map((l) => l.poly)).filter((g) => polygonArea(g) > GAP_FILL_M2); } catch { gaps = []; }
-        for (const g of gaps) {
-          try {
-            // The lots the gap touches, most contact first (ties by index). The union re-rounds along the block edge
-            // (baroque-residenz s5, Step 25d: 0.8 m² out): clip it back into the block as the pull above does, and
-            // try the next touching lot when the result still stands out or overlaps another lot.
-            const gg = grow([g], 0.5);
-            const touch = lots.map((l, k) => ({ k, a: intersectionArea(gg, l.poly) })).filter((x) => x.a > 1e-9).sort((x, y) => y.a - x.a || x.k - y.k);
-            for (const { k: best } of touch) {
-              const u = union(lots[best]!.poly, g);
-              let c = u.length === 1 ? cleanPoly(u[0]!) : null;
-              for (const clip of [leaf.poly, shrink(leaf.poly, 0.12)]) {
-                if (c === null || outside(c, leaf.poly) <= GUARD_OUT_M2) break;
-                const q = largest(intersection(c, clip));
-                c = q === null ? null : cleanPoly(q);
-              }
-              if (c === null || outside(c, leaf.poly) > GUARD_OUT_M2 || polygonArea(c) < polygonArea(lots[best]!.poly) + 0.5 * polygonArea(g)) continue;
-              if (lots.some((o, k) => k !== best && polygonsOverlap(c!, o.poly) && intersectionArea(c!, o.poly) > GUARD_OUT_M2)) continue;
-              lots[best] = { ...lots[best]!, poly: c };
-              break;
-            }
-          } catch { /* keep the lots as they are */ }
-        }
+        try { gaps = differencePieces(leaf.poly, lots.map((l) => l.poly)).filter((g) => polygonArea(g) > GAP_FILL_M2); } catch { gaps = []; }
+        for (const g of gaps) joinGap(leaf.poly, lots, g);
       }
       if (!lots.some((l) => l.kind === "perimeter")) continue;
       leafIds.push(id);
