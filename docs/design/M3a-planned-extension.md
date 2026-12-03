@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — provisional, confirm at CP-M3a3; fix card 24b2; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -770,8 +770,10 @@ a WARN naming both pieces and the area (Step 19h). [Amendment 3]
   U[100, 140] m (class `street` 14 m wide), drawn once per layer (per parcel with `patchwork`);
   baroque: major U[90, 130], minor U[70, 95] [VERIFY: Cerdà 113 m, Hobrecht 150–400 m, Vienna
   80–150 m, Mannheim ~80–100 m]; `dtest` = 0.5 · `dsep`. **Block shape invariant** (sweep test):
-  over a preset's planned perimeter blocks (parks, landmarks and pieces cut by `E`'s edge
-  excluded), the median short side ≥ 70 m (baroque 55 m), median aspect ≤ 2.5, and ≤ 10% of blocks
+  over a preset's planned perimeter blocks (parks, landmarks, pieces cut by `E`'s edge, and
+  residual pieces — blocks with less than half their boundary length on planned streamline
+  streets, i.e. not on the ring, avenues, fan, links or kept lower edges — excluded; the sweep
+  reports the residual count and area) [Amendment 4, provisional until CP-M3a3], the median short side ≥ 70 m (baroque 55 m), median aspect ≤ 2.5, and ≤ 10% of blocks
   are thinner than 2 × `PLANNED_LOT_D_MIN` + 8 m [VERIFY]. Lookahead joining: a dangling end within 40 m
   of another streamline is extended to it.
 - **Graph.** Simplify (RDP 1 m), planarize all planned streamlines with the ring and avenues, snap
@@ -1994,7 +1996,17 @@ Do:
 Done-check: detlint rc 0; `npm run typecheck` rc 0; probe on the six §7.3 presets × s0–s2: 0 violations, block-shape numbers within §6.4, 0 INV-L3/INV-P6; 3-seed sweeps of all six presets 0 violations (report any lot-count/density assertion failures with numbers). Full 20-seed sweeps: orchestrator.
 Out of scope: building derivation (24c); households and `PLANNED_NET_SHARE` (24d); diagonals and patchwork (Step 25); old-town lots (M2).
 
-**Step 24c — Perimeter derivation per §6.6.**  model: sonnet · parallel-ok: no · depends: Step 24b [Amendment 3] · split from Step 24, 2026-12-03
+**Step 24b2 — Step 24b sweep failures; residual pieces in the shape metric.**  model: opus · parallel-ok: no · depends: Step 24b [Amendment 4] · fix card 2026-12-03
+Goal: the six §7.3 presets have 0 violations over s0–s2 under Bun and Node, and the §6.4 block shape invariant (amended population) holds at s0–s2.
+Read: §6.4 (Block shape invariant), §6.5, §7.4 (INV-06, INV-L3, INV-P6)
+Files: packages/layers/src/planned/{lots,strategy}.ts, packages/layers/test/planned-metrics.ts, packages/layers/scripts/planned-probe.ts, DECISIONS.md
+Do:
+- The orchestrator's 3-seed sweep at 62bbfcf fails: grid-port s1 "INV-06: lot planned.0.l2rv does not front its street edge planned.0.seex"; haussmann-city s1 "INV-06: lot planned.0.l5s4 does not front its street edge planned.0.seyr" (Step 24b's node probe of s1 had 0 violations, at a6aedb8); ring-city s1 "INV-P6: planned block planned.0.b63 has no lot with a building" (likely Step 24b's 20% yard cap in 370e00a). Find each cause (frontage after untangle/clipping or after edge splits; the yard-cap pass) and fix it there.
+- Give the metrics helper the amended §6.4 population: exclude residual pieces (< half the boundary length on planned streamline streets) and report their count and area.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts` grid-port s1, haussmann-city s1, ring-city s1 0 violations; probe on the six presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, block shape within §6.4 (report residual count/area); Bun `BURGWRIGHT_SWEEP_SEEDS=3` on m3a-sweep-{grid-port,haussmann-city,ring-city}-b and planned-{bridges,lots,network,ring,townscape} pass (one blocking call per pair, timeout 1500 s; planned-area "E outside O" is known). Other 3-seed and 20-seed sweeps: orchestrator.
+Out of scope: built cover and lot-count calibration (24d); building derivation (24c); old-town lots (M2).
+
+**Step 24c — Perimeter derivation per §6.6.**  model: sonnet · parallel-ok: no · depends: Step 24b2 [Amendment 3] · split from Step 24, 2026-12-03
 Goal: lots tagged `form=perimeter` get §6.6 buildings whose built cover lands in the §6.5 bands; other lots are byte-identical.
 Read: §6.6 (`perimeter`), §6.5 (Fill invariants: built cover), §8.2 (storeys)
 Files: packages/core/src/derive/ (perimeter case), packages/core/test/*.ts
