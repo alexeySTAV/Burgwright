@@ -642,14 +642,25 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
         let gaps: Polygon[] = [];
         try { gaps = difference(leaf.poly, ...lots.map((l) => l.poly)).filter((g) => polygonArea(g) > GAP_FILL_M2); } catch { gaps = []; }
         for (const g of gaps) {
-          let best = -1, bestA = 0;
           try {
+            // The lots the gap touches, most contact first (ties by index). The union re-rounds along the block edge
+            // (baroque-residenz s5, Step 25d: 0.8 m² out): clip it back into the block as the pull above does, and
+            // try the next touching lot when the result still stands out or overlaps another lot.
             const gg = grow([g], 0.5);
-            lots.forEach((l, k) => { const a = intersectionArea(gg, l.poly); if (a > bestA + 1e-9) { bestA = a; best = k; } });
-            if (best < 0) continue;
-            const u = union(lots[best]!.poly, g);
-            const c = u.length === 1 ? cleanPoly(u[0]!) : null;
-            if (c !== null && outside(c, leaf.poly) <= GUARD_OUT_M2 && !lots.some((o, k) => k !== best && polygonsOverlap(c, o.poly) && intersectionArea(c, o.poly) > GUARD_OUT_M2)) lots[best] = { ...lots[best]!, poly: c };
+            const touch = lots.map((l, k) => ({ k, a: intersectionArea(gg, l.poly) })).filter((x) => x.a > 1e-9).sort((x, y) => y.a - x.a || x.k - y.k);
+            for (const { k: best } of touch) {
+              const u = union(lots[best]!.poly, g);
+              let c = u.length === 1 ? cleanPoly(u[0]!) : null;
+              for (const clip of [leaf.poly, shrink(leaf.poly, 0.12)]) {
+                if (c === null || outside(c, leaf.poly) <= GUARD_OUT_M2) break;
+                const q = largest(intersection(c, clip));
+                c = q === null ? null : cleanPoly(q);
+              }
+              if (c === null || outside(c, leaf.poly) > GUARD_OUT_M2 || polygonArea(c) < polygonArea(lots[best]!.poly) + 0.5 * polygonArea(g)) continue;
+              if (lots.some((o, k) => k !== best && polygonsOverlap(c!, o.poly) && intersectionArea(c!, o.poly) > GUARD_OUT_M2)) continue;
+              lots[best] = { ...lots[best]!, poly: c };
+              break;
+            }
           } catch { /* keep the lots as they are */ }
         }
       }

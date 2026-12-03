@@ -65,8 +65,11 @@ test("open-town-1900: one villa quarter, parks >= 2 ha, a church", () => {
     assert.equal(lots.filter((l) => l.tags?.["form"] === "villa").length, villas.length, `${seed}: no villas outside residential lots`);
     if (villas.length > 0) {
       villaSeeds++;
-      const share = villas.length / res.length;
-      assert.ok(share >= 0.045 && share <= 0.105, `${seed}: villas ${villas.length}/${res.length} = ${share.toFixed(3)}`);
+      // §6.9 (Amendment 5): the share is counted before the pair merge; a merged villa lot records how many lots it replaced.
+      const pre = (l: (typeof res)[number]): number => Number(l.tags?.["villaLots"] ?? "1");
+      const vN = villas.reduce((s, l) => s + pre(l), 0), rN = res.reduce((s, l) => s + pre(l), 0);
+      const share = vN / rN;
+      assert.ok(share >= 0.045 && share <= 0.105, `${seed}: villas ${vN}/${rN} (before merging) = ${share.toFixed(3)}`);
       // Connected: villa lots chained by gaps of at most one street width (40 m).
       const parent = villas.map((_, i) => i);
       const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));

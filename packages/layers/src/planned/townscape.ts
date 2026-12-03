@@ -41,6 +41,8 @@ export interface TownscapeInput {
   ids: IdAllocator;
   frame: Rect;
   info: (msg: string, data?: Record<string, unknown>) => void;
+  /** Whether a lot derives a building (C6); the villa pair merge keeps two lots apart when their union would not. */
+  derives?: (l: Lot) => boolean;
 }
 export interface TownscapeOut { lots: Lot[]; landmarks: Landmark[]; districts: District[]; stats: Record<string, number> }
 
@@ -356,7 +358,11 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
         const blk = inp.blocks.find((x) => x.id === a.block);
         // Two lots each just inside the 0.5 m² INV-L2 tolerance can sum past it (rounding along the block edge): no merge then.
         if (blk !== undefined && area(m2) - intersectionArea(m2, blk.area) > 0.25) continue;
+        // A union no villa footprint fits (an L of two lots, grid-port s7, Step 25d) would leave its street unserved
+        // and the served rule would drop the lot: the pair stays two villas.
+        if (inp.derives !== undefined && !inp.derives({ ...a, area: m2 })) continue;
         a.area = m2;
+        a.tags = { ...(a.tags ?? {}), villaLots: "2" }; // §6.9: the villa share counts the lots before merging
         gone.add(b.id); merged++;
         i++;
       }

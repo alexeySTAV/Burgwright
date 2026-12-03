@@ -961,7 +961,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   // a piece of the new network off after the link step above. Each piece left without the main graph or the frame
   // gets one straight link, node to node, that crosses no street, wall, water or landmark.
   {
-    const links = linkDetached({
+    const { links, left } = linkDetached({
       edges, lower: lowerKept(), posOf, frame: m.frame,
       walls: Object.values(m.walls).filter((w) => w.demolishedBy === undefined && !gone.has(w.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path) as Vec[]),
       water: Object.values(m.water).filter((w) => w.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((w) => w.area),
@@ -973,6 +973,24 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
     dropPerceeLotsIn(links);
     netStats["finalLinks"] = links.length;
+    // §6.4 Graph: a component no link can join (baroque-residenz s10, Step 25d: a 13 m fan-ray tail left when the
+    // ray piece before it crossed a landmark's street) is not connected to the ring or an avenue and is removed,
+    // provided it holds new edges only (a kept lower street is never dropped here).
+    if (left.size > 0) {
+      const lowerIn = new Set<Id>();
+      for (const e of lowerKept()) if (left.has(e.from) || left.has(e.to)) { lowerIn.add(e.from); lowerIn.add(e.to); }
+      const comp = new Map<Id, Id>();
+      const find = (x: Id): Id => { let r = x; while ((comp.get(r) ?? r) !== r) r = comp.get(r)!; return r; };
+      for (const e of edges) if (left.has(e.from) && left.has(e.to)) { const a = find(e.from), b = find(e.to); if (a !== b) comp.set(a < b ? b : a, a < b ? a : b); }
+      const tainted = new Set([...lowerIn].map(find));
+      const keep = edges.filter((e) => !(left.has(e.from) && left.has(e.to) && !tainted.has(find(e.from))));
+      if (keep.length < edges.length) {
+        netStats["detachedRemoved"] = edges.length - keep.length;
+        ctx.log.info("planned.extension: detached street pieces removed (no link)", { edges: edges.length - keep.length });
+        edges.length = 0;
+        edges.push(...keep);
+      }
+    }
   }
 
   // --- blocks and lots (§6.5)
@@ -1200,6 +1218,33 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
   }
 
+  // INV-P5 counts derived buildings: a villa or perimeter lot whose footprint rule yields nothing serves nobody.
+  // deriveBuildings' side-street search scans every street edge of the model it is given; with the whole town's
+  // edges that was ~90 s on ring-city s2 (Step 19i). Each lot gets a stub holding its frontage plus only the edges
+  // whose box comes within 1 m of the lot's box: a side street must pass within 0.5 m of a lot edge's midpoint, so
+  // the result is the same. Paths are copied once out of the model's read-only views.
+  const allEdges = new Map<string, { path: Vec[] }>();
+  for (const e of liveEdges) allEdges.set(e.id, { path: e.path.map((p) => [p[0], p[1]] as Vec) });
+  for (const e of edges) if (e.id !== undefined) allEdges.set(e.id, { path: e.path as Vec[] });
+  const edgeGrid = new SpatialGrid(60);
+  for (const [id, e] of allEdges) {
+    let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+    for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+    if (e.path.length > 0) edgeGrid.insert(id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
+  }
+  const stub = { seed: ctx.below.seed, layers: [ctx.layer], lots: {} as Record<string, Lot>, streetEdges: {} as Record<string, { path: Vec[] }>, landmarks: {}, buildings: {} };
+  // Whether a lot derives a building (C6), also asked by the villa pair merge (§6.9) before it merges.
+  const derivesRaw = (l: Lot): boolean => {
+    stub.lots = { [l.id]: l };
+    let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
+    for (const [x, y] of l.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
+    const se: Record<string, { path: Vec[] }> = {};
+    for (const id of edgeGrid.query({ minX: xs - 1, minY: ys - 1, maxX: xe + 1, maxY: ye + 1 })) se[id] = allEdges.get(id)!;
+    const fe = allEdges.get(l.frontage);
+    if (fe !== undefined) se[l.frontage] = fe;
+    stub.streetEdges = se;
+    return deriveBuildings(stub as never, l.id).length > 0;
+  };
   // Landmarks, wealth, storeys, villas, districts (§6.9).
   nameStreets(edges, profile);
   const oldPts = old.flatMap((o) => o.outer);
@@ -1218,6 +1263,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     profile, churchNames: cultureProfile(culture)?.worship.minor.names ?? [],
     rng: (...path) => ctx.rng(...path), ids: ctx.ids, frame: ctx.frame,
     info: (msg, data) => ctx.log.info(msg, data),
+    derives: derivesRaw,
   });
   // INV-P7 (Amendment 3) measures the Neustadt's side against the gate road chosen here: recorded on its districts.
   if (baroque && site !== null && barMarket !== null) {
@@ -1258,33 +1304,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       rings.push(area.outer as Vec[]);
     };
     const builds = (l: Lot): boolean => lmLots.has(l.id) || (l.use !== "open" && l.use !== "yard" && (l.density ?? 0) > 0);
-    // INV-P5 counts derived buildings: a villa or perimeter lot whose footprint rule yields nothing serves nobody.
-    // deriveBuildings' side-street search scans every street edge of the model it is given; with the whole town's
-    // edges that was ~90 s on ring-city s2 (Step 19i). Each lot gets a stub holding its frontage plus only the edges
-    // whose box comes within 1 m of the lot's box: a side street must pass within 0.5 m of a lot edge's midpoint, so
-    // the result is the same. Paths are copied once out of the model's read-only views.
-    const allEdges = new Map<string, { path: Vec[] }>();
-    for (const e of liveEdges) allEdges.set(e.id, { path: e.path.map((p) => [p[0], p[1]] as Vec) });
-    for (const e of edges) if (e.id !== undefined) allEdges.set(e.id, { path: e.path as Vec[] });
-    const edgeGrid = new SpatialGrid(60);
-    for (const [id, e] of allEdges) {
-      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
-      for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
-      if (e.path.length > 0) edgeGrid.insert(id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
-    }
-    const stub = { seed: ctx.below.seed, layers: [ctx.layer], lots: {} as Record<string, Lot>, streetEdges: {} as Record<string, { path: Vec[] }>, landmarks: {}, buildings: {} };
-    const derives = (l: Lot): boolean => {
-      if (lmLots.has(l.id) || l.tags?.["park"] === "1") return true;
-      stub.lots = { [l.id]: l };
-      let xs = Infinity, ys = Infinity, xe = -Infinity, ye = -Infinity;
-      for (const [x, y] of l.area.outer) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
-      const se: Record<string, { path: Vec[] }> = {};
-      for (const id of edgeGrid.query({ minX: xs - 1, minY: ys - 1, maxX: xe + 1, maxY: ye + 1 })) se[id] = allEdges.get(id)!;
-      const fe = allEdges.get(l.frontage);
-      if (fe !== undefined) se[l.frontage] = fe;
-      stub.streetEdges = se;
-      return deriveBuildings(stub as never, l.id).length > 0;
-    };
+    const derives = (l: Lot): boolean => lmLots.has(l.id) || l.tags?.["park"] === "1" || derivesRaw(l);
     // INV-P6 (§6.5, Step 24b): a planned block none of whose lots derives a building (a small or jagged block of the
     // villa quarter; ring-city s2, 235–640 m² blocks) has its villa lots laid as perimeter lots instead, and if that
     // still derives nothing, as plain lots (C6 derivation, no `form`).
@@ -1456,14 +1476,14 @@ interface LinkInput {
  * touch the frame) to one of them (INV-07). A link crosses no street, wall or water, keeps FINAL_LINK_CLEAR_M from
  * other streets and takes no landmark lot. Components are handled in id order; a joined component can host later links.
  */
-function linkDetached(I: LinkInput): NewEdge[] {
+function linkDetached(I: LinkInput): { links: NewEdge[]; left: Set<Id> } {
   const all: { from: Id; to: Id; path: readonly Vec[] }[] = [...I.lower.map((e) => ({ from: e.from, to: e.to, path: e.path as Vec[] })), ...I.edges];
   const par = new Map<Id, Id>();
   const find = (x: Id): Id => { let r = x; while ((par.get(r) ?? r) !== r) r = par.get(r)!; return r; };
   for (const e of all) { if (!par.has(e.from)) par.set(e.from, e.from); if (!par.has(e.to)) par.set(e.to, e.to); const a = find(e.from), b = find(e.to); if (a !== b) par.set(a < b ? b : a, a < b ? a : b); }
   const comps = new Map<Id, Id[]>();
   for (const id of [...par.keys()].sort()) { const r = find(id); const l = comps.get(r) ?? []; l.push(id); comps.set(r, l); }
-  if (comps.size <= 1) return [];
+  if (comps.size <= 1) return { links: [], left: new Set() };
   const f = I.frame;
   const onFrame = (p: Vec): boolean => p[0] <= f.minX || p[0] >= f.maxX || p[1] <= f.minY || p[1] >= f.maxY;
   const list = [...comps.values()].sort((a, b) => b.length - a.length || (a[0]! < b[0]! ? -1 : 1));
@@ -1471,7 +1491,7 @@ function linkDetached(I: LinkInput): NewEdge[] {
   const addGood = (ids: readonly Id[]): void => { for (const id of ids) { const p = I.posOf.get(id)!; good.insert(id, { minX: p[0], minY: p[1], maxX: p[0], maxY: p[1] }); } };
   const bad: Id[][] = [];
   list.forEach((c, k) => { if (k === 0 || c.some((id) => onFrame(I.posOf.get(id)!))) addGood(c); else bad.push(c); });
-  if (bad.length === 0) return [];
+  if (bad.length === 0) return { links: [], left: new Set() };
   // Street segments, for the crossing and clearance tests.
   const segs: [Vec, Vec][] = [];
   const segGrid = new SpatialGrid(60);
@@ -1530,7 +1550,7 @@ function linkDetached(I: LinkInput): NewEdge[] {
     }
     if (!progress) break;
   }
-  return out;
+  return { links: out, left: new Set(bad.flat()) };
 }
 
 function newEdgeKeys(edges: readonly NewEdge[]): { a: Id; b: Id }[] {
