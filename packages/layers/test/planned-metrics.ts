@@ -32,6 +32,12 @@ export interface PlannedMetrics {
   residual: number;
   residualHa: number;
   plannedLots: number;
+  /** Per-block values for pooling over seeds (Step 24d): shape blocks' short sides and aspects; built cover of
+   *  perimeter blocks (no villa lot) and of villa blocks (any villa lot). */
+  shorts: number[];
+  aspects: number[];
+  perimeterCovers: number[];
+  villaCovers: number[];
 }
 
 /** A block side counts as on a street when its midpoint lies within half the street's width + this (m). */
@@ -62,7 +68,7 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
   const edges = live(model.streetEdges);
   const thinM = 2 * PLANNED_LOT_D_MIN + 8;
   const shorts: number[] = [], aspects: number[] = [], covers: number[] = [];
-  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0 };
+  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0, shorts: [], aspects: [], perimeterCovers: [], villaCovers: [] };
   let areaSum = 0;
   for (const b of live(model.blocks).filter((x) => ids.has(x.layer)).sort((a, c) => (a.id < c.id ? -1 : 1))) {
     const ls = lotsOf.get(b.id) ?? [];
@@ -75,6 +81,8 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
     let built = 0;
     for (const l of ls) for (const s of deriveBuildings(ro, l.id)) built += polygonArea(s.footprint);
     out.builtM2 += built; areaSum += A; covers.push(built / A);
+    if (ls.some((l) => l.tags?.["form"] === "villa")) out.villaCovers.push(built / A);
+    else if (ls.some((l) => l.tags?.["form"] === "perimeter")) out.perimeterCovers.push(built / A);
     if (ls.some((l) => l.tags?.["form"] === "villa") || !ls.some((l) => l.tags?.["form"] === "perimeter")) continue;
     const ring = b.area.outer as Vec[];
     const bx = ring.reduce((r, p) => [Math.min(r[0]!, p[0]), Math.min(r[1]!, p[1]), Math.max(r[2]!, p[0]), Math.max(r[3]!, p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
@@ -96,6 +104,7 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
   out.coverAll = areaSum > 0 ? out.builtM2 / areaSum : NaN;
   out.coverMedian = median(covers);
   out.shapeBlocks = shorts.length;
+  out.shorts = shorts; out.aspects = aspects;
   out.shortMedian = median(shorts);
   out.aspectMedian = median(aspects);
   out.thinShare = shorts.length > 0 ? shorts.filter((s) => s < thinM).length / shorts.length : NaN;

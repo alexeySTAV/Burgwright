@@ -10,10 +10,10 @@ import type { Preset, Settlement } from "@burgwright/core";
 import { pointInPolygon, closestOnPolylineXY } from "./planned-area-helpers.ts";
 import { fullRegistries } from "./helpers.ts";
 import { growExtension, oldBuiltArea, provisionalRing } from "../src/planned/area.ts";
-import { plannedSize } from "../src/planned/size.ts";
+import { householdsPerLot, plannedSize } from "../src/planned/size.ts";
 import { difference, intersectionArea } from "../src/geom2/boolean.ts";
 import { slopeAt } from "../src/water/terrain.ts";
-import { AREA_SLOPE_MAX, PLANNED_DENSITY_PER_HA, VILLA_MAX_SHARE } from "../src/planned/tuning.ts";
+import { AREA_SLOPE_MAX, PLANNED_DENSITY_BAND, VILLA_MAX_SHARE } from "../src/planned/tuning.ts";
 
 const ERA = { from: 1100, to: 1800 };
 const sq = (s: number) => ({ minX: -s / 2, minY: -s / 2, maxX: s / 2, maxY: s / 2 });
@@ -44,14 +44,22 @@ test("size model invariants (§8.2)", () => {
   for (const P of [3_000, 19_000, 60_000, 180_000]) {
     const s = plannedSize(P);
     assert.ok(Math.abs(s.households - P / 4.3) < 1e-6);
-    assert.ok(s.householdsPerLot >= 8 && s.householdsPerLot <= 14, `hh/lot ${s.householdsPerLot}`);
+    assert.ok(s.householdsPerLot >= 8 && s.householdsPerLot <= 35, `hh/lot ${s.householdsPerLot}`);
     assert.ok(s.targetAreaM2 > 0 && s.lots > 0 && s.lotsEquivalent > 0);
     const v = plannedSize(P, { villaShare: VILLA_MAX_SHARE });
     assert.ok(Math.abs(v.villas - 0.15 * v.lots) < 1e-6 && v.lots > s.lots, "villas are a minority and need more lots for the same households");
     // Households are conserved: tenement households plus one per villa.
     assert.ok(Math.abs(v.lots * (1 - 0.15) * v.householdsPerLot + v.villas - v.households) < 1e-6);
-    assert.ok(s.densityPerHa < 2 * PLANNED_DENSITY_PER_HA.max && s.densityPerHa > PLANNED_DENSITY_PER_HA.min / 2, `density ${s.densityPerHa}`);
+    assert.ok(s.densityPerHa <= PLANNED_DENSITY_BAND.late.max && s.densityPerHa >= PLANNED_DENSITY_BAND.late.min, `density ${s.densityPerHa}`);
+    const b = plannedSize(P, { year: 1760, baroque: true });
+    assert.ok(b.densityPerHa <= PLANNED_DENSITY_BAND.early.max && b.densityPerHa >= PLANNED_DENSITY_BAND.early.min, `baroque density ${b.densityPerHa}`);
   }
+  // §8.2 (Amendment 3): a 5-storey front house (15 m lot, front range only) holds ~8–14 households, with side wing
+  // and rear range ~20–35 (the 0.8 ÷ 55 m² rule lands slightly above both; [VERIFY]).
+  const front = householdsPerLot(15, 17.5, 5, 1900, 0.5), full = householdsPerLot(15, 40, 5, 1900, 0.5);
+  assert.ok(front >= 8 && front <= 16, `front house ${front.toFixed(1)} households`);
+  assert.ok(full >= 20 && full <= 38 && full > 2 * front, `front house with wing and rear range ${full.toFixed(1)} households`);
+  assert.ok(householdsPerLot(15, 40, 5, 1900, 0.85) < front, "rich lots hold fewer, larger dwellings");
 });
 
 const SEEDS = Array.from({ length: 5 }, (_, i) => `s${i}`);

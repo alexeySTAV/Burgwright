@@ -34,7 +34,7 @@ import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
 import {
   LOT_TARGET_BAND, LOT_ACCEPT, LOT_ACCEPT_OVER, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
-  AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, BAROQUE_MEAN_STOREYS, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
+  AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
   isGateLink,
   BAROQUE_FAN_SIDES, BAROQUE_GROW_COS,
   PLANNED_LOT_D_MAX,
@@ -271,7 +271,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
 
   // --- baroque (§6.10): the gate road the Neustadt hangs on; walls stay, there is no ring
   const baroque = P.style === "baroque";
-  const sizeOpts = baroque ? { meanStoreys: BAROQUE_MEAN_STOREYS } : {};
+  const sizeOpts = { year: ctx.layer.era?.to ?? ctx.layer.era?.from ?? 1850, baroque };
   let site: BaroqueSite | null = null;
   let barEnclosed: Polygon[] = [];
   let sites: BaroqueSite[] = [];

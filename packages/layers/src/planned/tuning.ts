@@ -54,10 +54,24 @@ export const PERCEES_CITY_POPULATION = 150_000;
 // --- Planned size model (§8.2) ------------------------------------------------------------------
 /** People per household in 1900. Invariant: 4–4.5. [VERIFY] */
 export const PLANNED_HOUSEHOLD_SIZE = 4.3;
-/** Dwellings per floor at the 15 m base lot width (proportional to width). Invariant: a 5-storey
- *  tenement holds about 8–14 households. [VERIFY] */
-export const DWELLINGS_PER_FLOOR = 2;
+/** Base lot width for lot equivalents (§8.2: 15 m wide at the mean depth). */
 export const BASE_LOT_WIDTH_M = 15;
+/** §8.2 (Amendment 3): floor area per dwelling, m² — year ≥ 1850: 55, wealth ≥ 0.7: 150; before 1850: 70. Invariant: a
+ *  5-storey front house holds about 8–14 households, with side wing and rear range about 20–35. [VERIFY] */
+export const DWELLING_M2 = { modern: 55, rich: 150, early: 70 } as const;
+/** §8.2: share of gross floor area that is dwellings (stairs, walls, shops excluded). [VERIFY] */
+export const DWELLING_USABLE_SHARE = 0.8;
+/** Storey band of planned tenement lots by year (era.to) and style (§6.9, §6.10); ring and percée frontage add one. */
+export const plannedStoreys = (year: number, baroque: boolean): [number, number] => (baroque ? [2, 3] : year < 1850 ? [3, 4] : year < 1890 ? [4, 5] : [5, 6]);
+/** Mean depth of a planned lot (lots run to the block's medial line, §6.5), m: measured mean lot area ÷ mean width
+ *  17 m over the six §7.3 presets (Step 24d: 640–680 m² modern, 467 m² baroque). [VERIFY] */
+export const PLANNED_MEAN_LOT_D = { modern: 33, baroque: 23.5 } as const;
+/** Share of tenement lots with wealth ≥ 0.7 (ring and percée frontage, by parks and water), measured 0.07–0.13 at
+ *  Step 24d; they hold fewer, larger dwellings (§8.2). [VERIFY] */
+export const PLANNED_RICH_SHARE = 0.3;
+/** Expected villa share of planned lots when the villa quarter is laid (year ≥ 1860, not baroque; §6.9), measured
+ *  0.07–0.08 at Step 24d. [VERIFY] */
+export const PLANNED_VILLA_SHARE = { fromYear: 1860, share: 0.07 } as const;
 /** Villas are at most this share of lots, 1 household each. Invariant: a minority. [VERIFY] */
 export const VILLA_MAX_SHARE = 0.15;
 /** Gross density band of the extension, people per hectare (check, not a rule). [VERIFY] */
@@ -67,7 +81,7 @@ export const PLANNED_DENSITY_PER_HA = { min: 250, max: 500 } as const;
 /** Share of extension area that ends up as perimeter-lot ground (the rest: streets, courtyards, squares,
  *  cut-outs round kept lower blocks). Measured at 0.26 on ring-city and open-town-1900 (Step 7), set to
  *  0.38 to leave room for narrower lots (the mean planted lot is about 250 m2, not 357); gross density then about 400 people/ha, inside the 250-500 band of §8.2. [VERIFY] */
-export const PLANNED_NET_SHARE = 0.38;
+export const PLANNED_NET_SHARE = 0.3;
 /** Ring boulevard width (class `boulevard`), m. Invariant: wider than any avenue. [VERIFY] */
 export const RING_WIDTH_M = 40;
 /** Ring is left open (a hull offset) from this population. [VERIFY] */
@@ -76,17 +90,12 @@ export const RING_OPEN_MIN_POPULATION = 20_000;
 export const AVENUE_WIDTH_M = 26;
 /** Tensor-field radial decay σ, m: weight exp(−d²/σ²). [VERIFY] */
 export const FIELD_DECAY_M = 350;
-/** Planned lot width range U[lo, hi] m (wealth-scaled) and depth range, m. [VERIFY] */
+/** Planned lot width range U[lo, hi] m (wealth-scaled). [VERIFY] */
 export const PLANNED_LOT_W = { lo: 12, hi: 22 } as const;
-export const PLANNED_LOT_D = { lo: 16, hi: 26 } as const;
 /** Percée corridor width, m. [VERIFY] */
 export const PERCEE_WIDTH_M = 24;
 
 // --- Size model and extension area (§6.2, §8.2; Step 3) -----------------------------------------
-/** Mean storeys of planned residential lots before wealth sets them (Step 11). Invariant: with the
- *  15 m / 2 dwellings rule a lot holds 8–14 households; 4 keeps gross density near the 250–500 band
- *  (5 storeys overshoots it). ASSUMPTION [VERIFY] */
-export const PLANNED_MEAN_STOREYS = 4;
 /** Area-growth raster cell, m (§6.2 step 3). */
 export const AREA_CELL_M = 20;
 /** Cells steeper than this (rise/run) are never part of E. Invariant: streets and perimeter blocks
@@ -225,8 +234,6 @@ export const GRID_FAR_BANK_M = 150;
 /** An old crossing on an avenue counts as in the extension when within this distance of the avenue axis. */
 export const UPGRADE_AVENUE_M = 30;
 
-/** Baroque (§6.10): storeys are 2–3, so the lot target and extension area use this mean (the default is 5). */
-export const BAROQUE_MEAN_STOREYS = 2.5;
 /** Baroque (§6.10, Amendment 3): E only takes cells within ±90° of the gate road's direction, seen from the main market (cos ≥ 0). */
 export const BAROQUE_GROW_COS = 0;
 /** Baroque (§6.10, §9b): sides (gate roads, best first) a capital tries for its palace fan before refusing. */
@@ -257,3 +264,11 @@ export const BAROQUE_BLOCK_SHORT_M = { lo: 70, hi: 95 } as const;
 export const PLANNED_LOT_D_MAX = { modern: 45, baroque: 40 } as const;
 /** A centre-band remainder at least this large (m²) and not on a street is the block's `yard`; smaller ones join a lot. */
 export const YARD_MIN_M2 = 150;
+
+// --- Step 24d: sweep checks (§6.4 block shape, §6.5 built cover; checks, not rules) ---
+/** §6.5 built cover (footprints ÷ block area), median per preset: year ≥ 1850 45–70%, before 1850 (baroque included)
+ *  25–45%, villa blocks 10–25%. [VERIFY] */
+export const PLANNED_COVER_BAND = { modernFrom: 1850, modern: { min: 0.45, max: 0.7 }, early: { min: 0.25, max: 0.45 }, villa: { min: 0.1, max: 0.25 } } as const;
+/** §6.4 block shape over a preset's street-bounded planned perimeter blocks: median short side (baroque), median
+ *  aspect, share thinner than 2 × PLANNED_LOT_D_MIN + 8 m. [VERIFY] */
+export const PLANNED_BLOCK_SHAPE = { shortMin: 70, baroqueShortMin: 55, aspectMax: 2.5, thinMax: 0.1 } as const;

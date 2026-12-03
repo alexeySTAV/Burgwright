@@ -31,7 +31,7 @@ function properT(a: readonly number[], b: readonly number[], c: readonly number[
 function check(m: Settlement, label: string, tally: Tally): void {
   const layer = m.layers.find((l) => l.kind === "planned")!;
   const P = (layer.params as { population: number }).population;
-  const target = plannedSize(P).lots;
+  const target = plannedSize(P, { year: layer.era?.to ?? layer.era?.from ?? 1850, baroque: (layer.params as { style?: string }).style === "baroque" }).lots;
   const mine = live(m.lots).filter((l) => l.layer === layer.id);
   const perimeter = mine.filter((l) => l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa");
   const yards = mine.filter((l) => l.use === "yard");

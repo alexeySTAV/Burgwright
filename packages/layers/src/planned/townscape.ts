@@ -12,6 +12,7 @@ import { closestOnPolyline } from "../geom2/util.ts";
 import { districtsFromLots } from "../shared/districts.ts";
 import { footprintIn } from "../shared/landmarks.ts";
 import type { PlannedProfile } from "./profile.ts";
+import { plannedStoreys } from "./tuning.ts";
 
 export interface TsEdge { id: Id; from: Id; to: Id; path: readonly Vec[]; cls: string; role?: string }
 export interface TownscapeInput {
@@ -319,7 +320,7 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
       for (const x of best.g) for (const l of x.ls) villas.add(l.id);
     }
   }
-  const [s0, s1] = inp.baroque ? [2, 3] : inp.year < 1850 ? [3, 4] : inp.year < 1890 ? [4, 5] : [5, 6];
+  const [s0, s1] = plannedStoreys(inp.year, inp.baroque === true);
   for (const l of planned) {
     const r = inp.rng("storeys", l.id);
     const w = wealth.get(l.id)!;
