@@ -8,7 +8,8 @@
 // angles under 25°, drops short dangling edges and removes components that do not reach an anchor.
 // Pure geometry: no model types; strategy.ts maps the result to street nodes and edges.
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
+import { pointInPolygon, polygonArea, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
+import { polyIndex } from "../geom2/polyindex.ts";
 import type { Rng } from "@burgwright/core";
 import { cos } from "@burgwright/core/math";
 import { SegmentIndex } from "../geom2/segindex.ts";
@@ -17,10 +18,12 @@ import { segIntersect } from "../geom2/util.ts";
 import { TensorField, globalGrid, gridBasesAlong, gridBasis, radialBasis } from "./field.ts";
 import type { BasisField } from "./field.ts";
 import { STREAMLINE_DEFAULTS, traceStreamlines } from "./streamlines.ts";
-import type { EndKind, Family, Streamline } from "./streamlines.ts";
+import { parcelField, splitParcels } from "./parcels.ts";
+import type { DirectionField, EndKind, Family, Streamline, StreamlineParams } from "./streamlines.ts";
 import { BAROQUE_BLOCK_LONG_M, BAROQUE_BLOCK_SHORT_M, BLOCK_LONG_M, BLOCK_SHORT_M,
   NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
-  PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT,
+  PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT, SEAM_WIDTH_M, DIAG_WIDTH_M,
+  DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M,
 } from "./tuning.ts";
 
 export type PlannedStyle = "grid" | "radial" | "mixed" | "baroque";
@@ -56,6 +59,11 @@ export interface NetworkInput {
   seedsRng: Rng;
   /** Streamline separations for this layer (§6.4, drawn once per layer); defaults to STREAMLINE_DEFAULTS. */
   dsep?: { major: number; minor: number };
+  /** §6.4 Patchwork [Amendment 3]: split E into parcels along `cutLines` (anchors and kept lower streets) and straight
+   *  cuts; `rng(key)` is [seed, "planned", "parcel", key]. */
+  patchwork?: { cutLines: readonly (readonly Vec[])[]; rng: (key: string | number) => Rng };
+  /** The old town O: diagonals never enter it (§6.4). Diagonals are laid for every style but baroque. */
+  old?: readonly Polygon[];
   signal?: AbortSignal;
 }
 
@@ -76,15 +84,28 @@ export interface NetEdge {
   cls: "avenue" | "street" | null;
   widthM: number;
   family: Family | null;
+  /** role=seam (patchwork parcel border) or role=diagonal; absent for streamline streets. */
+  role?: "seam" | "diagonal";
 }
 
 export interface NetworkResult {
   nodes: NetNode[];
   edges: NetEdge[];
-  stats: { major: number; minor: number; planned: number; avenues: number };
+  stats: { major: number; minor: number; planned: number; avenues: number; parcels?: number; seams?: number; diagonals?: number };
 }
 
 // ---- small helpers -------------------------------------------------------------------------------
+
+/** Diagonal anchors closer than this merge (m); seam ends within DIAG_SEAM_AVENUE_M of an avenue are anchors. */
+const DIAG_POINT_MERGE_M = 30;
+const DIAG_SEAM_AVENUE_M = 12;
+/** Longest diagonal considered (m). */
+const DIAG_MAX_M = 3000;
+/** A diagonal keeps this far from a nearly parallel diagonal already taken (m). */
+const DIAG_CLEAR_M = 150;
+/** A diagonal with more than DIAG_ALONG_SHARE of its samples within DIAG_ALONG_M of the ring or an avenue duplicates it. */
+const DIAG_ALONG_M = 20;
+const DIAG_ALONG_SHARE = 0.15;
 
 const dist = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 const plen = (pts: readonly Vec[]): number => { let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1]!, pts[i]!); return s; };
@@ -164,7 +185,9 @@ export function plannedField(inp: Pick<NetworkInput, "regions" | "waterLines" | 
 
 // ---- network -------------------------------------------------------------------------------------
 
-interface Line { pts: Vec[]; anchor: number | null; family: Family | null; sl: number }
+interface Line { pts: Vec[]; anchor: number | null; family: Family | null; sl: number; role?: "seam" | "diagonal" }
+/** An anchor, or a seam (no fixed end ids) treated like one while streamlines are separated and joined. */
+type AnchorX = Omit<Anchor, "from" | "to"> & { from?: string; to?: string; seam?: true };
 
 /** §6.4 Separation [Amendment 3]: major dsep = BLOCK_LONG_M, minor = BLOCK_SHORT_M (baroque: the smaller pair), drawn once
  *  per layer from stream [seed, "planned", "blocks", "sep"]. */
@@ -175,10 +198,8 @@ export function blockSeparation(baroque: boolean, rng: Rng): { major: number; mi
 }
 
 export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
-  const field = plannedField(inp);
-  const anchors = inp.anchors;
-  const anchorGrid = new SegGrid(50);
-  anchors.forEach((a, k) => anchorGrid.add(k, a.path));
+  const real = inp.anchors;
+  const nReal = real.length;
   const blockers = new SegmentIndex(50);
   for (const o of inp.obstacles) blockers.addPolygon(o);
   for (const b of inp.barriers) blockers.addPolyline(b);
@@ -187,26 +208,51 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   // Priority seeds: ring and avenue nodes.
   const prio: Vec[] = [];
   const seen = new Set<string>();
-  for (const a of anchors) for (const p of [a.path[0]!, a.path[a.path.length - 1]!]) { const k = `${p[0]},${p[1]}`; if (!seen.has(k)) { seen.add(k); prio.push(p); } }
+  for (const a of real) for (const p of [a.path[0]!, a.path[a.path.length - 1]!]) { const k = `${p[0]},${p[1]}`; if (!seen.has(k)) { seen.add(k); prio.push(p); } }
 
   const sepParams = inp.dsep === undefined ? {} : { dsepMajor: inp.dsep.major, dsepMinor: inp.dsep.minor };
-  // --- trace per component
-  const traced: Streamline[] = [];
-  for (const region of inp.regions) {
+  // --- trace per component (patchwork: per parcel, each with its own field and separation)
+  const traced: { sl: Streamline; key: number; sep: { major: number; minor: number } }[] = [];
+  const defSep = { major: inp.dsep?.major ?? STREAMLINE_DEFAULTS.dsepMajor, minor: inp.dsep?.minor ?? STREAMLINE_DEFAULTS.dsepMinor };
+  const traceIn = (region: Polygon, field: DirectionField, params: Partial<StreamlineParams>, sep: { major: number; minor: number }, keyBase: number): void => {
     inp.signal?.throwIfAborted();
     const rb = boxOf(region.outer);
     const obstacles = inp.obstacles.filter((_, i) => boxesMeet(obsBoxes[i]!, rb, 1));
     const barriers = inp.barriers.filter((b) => boxesMeet(boxOf(b), rb, 1));
-    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng }, sepParams);
-    traced.push(...res.major, ...res.minor);
+    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng }, params);
+    for (const l of [...res.major, ...res.minor]) traced.push({ sl: l, key: keyBase + l.id + (l.family === "minor" ? 1e6 : 0), sep });
+  };
+  const seamAnchors: AnchorX[] = [];
+  let parcelCount: number | undefined;
+  /** The field that governs a point (its parcel's with patchwork), for the diagonal angle test. */
+  const fieldAt: { poly: Polygon | null; field: DirectionField }[] = [];
+  if (inp.patchwork !== undefined && inp.style !== "baroque") {
+    const pw = inp.patchwork;
+    const split = splitParcels(inp.regions, pw.cutLines, (k) => pw.rng(k), (id) => pw.rng(id));
+    parcelCount = split.parcels.length;
+    split.parcels.forEach((pc, i) => {
+      const sep = blockSeparation(false, pw.rng(`${pc.id}:sep`));
+      const pf = parcelField(pc, inp.waterLines);
+      fieldAt.push({ poly: pc.poly, field: pf });
+      traceIn(pc.poly, pf, { dsepMajor: sep.major, dsepMinor: sep.minor }, sep, 2e6 * (i + 1));
+    });
+    for (const sm of split.seams) seamAnchors.push({ path: sm, widthM: SEAM_WIDTH_M, ring: false, seam: true });
+  } else {
+    const field = plannedField(inp);
+    fieldAt.push({ poly: null, field });
+    for (const region of inp.regions) traceIn(region, field, sepParams, defSep, 0);
   }
-  const stats = { major: traced.filter((l) => l.family === "major").length, minor: traced.filter((l) => l.family === "minor").length, planned: 0, avenues: 0 };
+  const anchors: AnchorX[] = [...real, ...seamAnchors];
+  const anchorGrid = new SegGrid(50);
+  anchors.forEach((a, k) => anchorGrid.add(k, a.path));
+  const isReal = (k: number | null): boolean => k !== null && k < nReal;
+  const stats: NetworkResult["stats"] = { major: traced.filter((t) => t.sl.family === "major").length, minor: traced.filter((t) => t.sl.family === "minor").length, planned: 0, avenues: 0,
+    ...(parcelCount !== undefined ? { parcels: parcelCount, seams: seamAnchors.length } : {}) };
 
   // --- separate streamlines from anchors: near runs that cross an anchor stay, others are cut and
   // the cut ends are joined to the anchor's nearest point.
   const lines: Line[] = anchors.map((a, k) => ({ pts: a.path.map((p) => [p[0], p[1]] as Vec), anchor: k, family: null, sl: -1 }));
-  const nAnchor = lines.length;
-  const dsep = (f: Family): number => (f === "major" ? inp.dsep?.major ?? STREAMLINE_DEFAULTS.dsepMajor : inp.dsep?.minor ?? STREAMLINE_DEFAULTS.dsepMinor);
+
   const joinTo = (end: Vec, r: number): Vec | null => {
     const c = anchorGrid.closest(end, r);
     if (c === null || c.d < 1e-6) return null;
@@ -214,9 +260,10 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     return hit === null ? c.pt : null;
   };
   const dangling = (k: EndKind): boolean => k !== "joined" && k !== "loop";
-  for (const sl of traced) {
+  for (const { sl, key, sep } of traced) {
     const pts = sl.points;
     const f = sl.family;
+    const dsep = (g: Family): number => (g === "major" ? sep.major : sep.minor);
     const thrOf = (k: number): number => Math.max(0.5 * dsep(f), anchors[k]!.widthM / 2 + NET_ANCHOR_CLEAR_EXTRA_M);
     const maxThr = Math.max(0.5 * dsep(f), ...anchors.map((a) => a.widthM / 2 + NET_ANCHOR_CLEAR_EXTRA_M));
     const near = pts.map((p) => { const c = anchorGrid.closest(p, maxThr); return c !== null && c.d < thrOf(c.line); });
@@ -249,7 +296,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
         const j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, NET_JOIN_M) : null;
         if (j0 !== null) piece.unshift(j0);
         if (j1 !== null) piece.push(j1);
-        if (plen(piece) > 1) lines.push({ pts: rdp(piece, NET_RDP_M), anchor: null, family: f, sl: sl.id + (f === "minor" ? 1e6 : 0) });
+        if (plen(piece) > 1) lines.push({ pts: rdp(piece, NET_RDP_M), anchor: null, family: f, sl: key });
       }
       cur = [];
     };
@@ -262,6 +309,13 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     if (cur.length > 0) flush(false);
   }
 
+  // --- diagonals and star squares (§6.4, Amendment 3): straight streets between anchors, laid over the grid.
+  if (inp.style !== "baroque") {
+    const diags = chooseDiagonals(inp, real, seamAnchors, fieldAt, blockers, anchorGrid, nReal);
+    diags.forEach((d, k) => lines.push({ pts: d, anchor: null, family: "major", sl: -1 - k, role: "diagonal" }));
+    stats.diagonals = diags.length;
+  }
+
   // --- planarize: crossings split both lines; ends within NET_SNAP_M of another line split it.
   const grid = new SegGrid(50);
   lines.forEach((l, i) => grid.add(i, l.pts));
@@ -271,7 +325,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     for (const j of grid.near(boxOf([s.a, s.b]))) {
       if (j <= i) continue;
       const o = grid.segs[j]!;
-      if (s.line < nAnchor && o.line < nAnchor) continue;
+      if (s.line < nReal && o.line < nReal) continue;
       if (s.line === o.line) {
         const n = lines[s.line]!.pts.length - 1;
         if (Math.abs(s.seg - o.seg) <= 1 || (Math.min(s.seg, o.seg) === 0 && Math.max(s.seg, o.seg) === n - 1)) continue;
@@ -282,7 +336,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
       cuts[o.line]!.push({ seg: o.seg, t: h.u, pt: h.pt });
     }
   }
-  for (let i = nAnchor; i < lines.length; i++) {
+  for (let i = nReal; i < lines.length; i++) {
     const l = lines[i]!;
     for (const endI of [0, 1] as const) {
       const e = endI === 0 ? l.pts[0]! : l.pts[l.pts.length - 1]!;
@@ -346,7 +400,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   };
 
   // --- pieces
-  interface E { a: number; b: number; path: Vec[]; anchor: number | null; s: number; family: Family | null; sl: number; alive: boolean; len: number }
+  interface E { a: number; b: number; path: Vec[]; anchor: number | null; s: number; family: Family | null; sl: number; alive: boolean; len: number; role?: "seam" | "diagonal" }
   const edges: E[] = [];
   lines.forEach((l, li) => {
     const cs = lineCuts[li]!;
@@ -363,7 +417,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
       const len = plen(clean);
       if (a === b || clean.length < 2) continue; // a piece shorter than the snap radius (or a lone loop)
       const s = cum[p.seg]! + p.t * (cum[p.seg + 1]! - cum[p.seg]!);
-      edges.push({ a, b, path: clean, anchor: l.anchor, s, family: l.family, sl: l.sl, alive: true, len });
+      edges.push({ a, b, path: clean, anchor: l.anchor, s, family: l.family, sl: l.sl, alive: true, len, ...(l.role !== undefined ? { role: l.role } : {}) });
     }
   });
   // Duplicate planned edges between the same nodes.
@@ -380,7 +434,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   // A planned edge that RDP, snapping or a straight join pulled into an obstacle (water, landmark lot) goes;
   // the dangling and component passes below tidy up after it. Tested on the 0.1 m-quantized path the strategy emits.
   for (const e of edges) {
-    if (!e.alive || e.anchor !== null) continue;
+    if (!e.alive || isReal(e.anchor)) continue;
     const eb = boxOf(e.path);
     const q = e.path.map((p) => qVec(p));
     if (inp.obstacles.some((o, i) => boxesMeet(obsBoxes[i]!, eb, 1) && polylineIntersectsPolygonInterior(q, o))) e.alive = false;
@@ -409,10 +463,12 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
       const list = inc[n]!.filter((i) => edges[i]!.alive);
       for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
         const ea = edges[list[x]!]!, eb = edges[list[y]!]!;
-        if (!ea.alive || !eb.alive || (ea.anchor !== null && eb.anchor !== null)) continue;
+        if (!ea.alive || !eb.alive || (isReal(ea.anchor) && isReal(eb.anchor))) continue;
         const da = dirAt(ea, n), db = dirAt(eb, n);
         if (da[0] * db[0] + da[1] * db[1] < cosMin) continue;
-        const drop = ea.anchor !== null ? eb : eb.anchor !== null ? ea : ea.len < eb.len || (ea.len === eb.len && list[x]! > list[y]!) ? ea : eb;
+        // Real anchors stay, then seams; among equals the shorter goes.
+        const rank = (e: E): number => (isReal(e.anchor) ? 2 : e.anchor !== null ? 1 : 0);
+        const drop = rank(ea) !== rank(eb) ? (rank(ea) > rank(eb) ? eb : ea) : ea.len < eb.len || (ea.len === eb.len && list[x]! > list[y]!) ? ea : eb;
         drop.alive = false;
         changed = true;
       }
@@ -421,7 +477,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     inc = incident();
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i]!;
-      if (!e.alive || e.anchor !== null || e.len >= NET_DANGLE_MIN_M) continue;
+      if (!e.alive || isReal(e.anchor) || e.len >= NET_DANGLE_MIN_M) continue;
       const deg = (n: number): number => inc[n]!.filter((k) => edges[k]!.alive).length;
       if ((deg(e.a) === 1 && nodes[e.a]!.id === undefined) || (deg(e.b) === 1 && nodes[e.b]!.id === undefined)) { e.alive = false; changed = true; }
     }
@@ -432,8 +488,8 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   const f2 = (x: number): number => { while (up[x] !== x) { up[x] = up[up[x]!]!; x = up[x]!; } return x; };
   for (const e of edges) if (e.alive) { const ra = f2(e.a), rb = f2(e.b); if (ra !== rb) up[Math.max(ra, rb)] = Math.min(ra, rb); }
   const anchored = new Set<number>();
-  for (const e of edges) if (e.alive && e.anchor !== null) anchored.add(f2(e.a));
-  if (anchors.length > 0) for (const e of edges) if (e.alive && e.anchor === null && !anchored.has(f2(e.a))) e.alive = false;
+  for (const e of edges) if (e.alive && isReal(e.anchor)) anchored.add(f2(e.a));
+  if (nReal > 0) for (const e of edges) if (e.alive && !isReal(e.anchor) && !anchored.has(f2(e.a))) e.alive = false;
 
   // --- classes: a major streamline whose both outermost surviving ends sit on the ring is an avenue.
   const onRing = new Set<number>();
@@ -450,7 +506,14 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   const out: NetEdge[] = [];
   for (const e of edges) {
     if (!e.alive) continue;
-    if (e.anchor !== null) { out.push({ a: e.a, b: e.b, path: e.path, anchor: e.anchor, s: e.s, cls: null, widthM: anchors[e.anchor]!.widthM, family: null }); continue; }
+    if (isReal(e.anchor)) { out.push({ a: e.a, b: e.b, path: e.path, anchor: e.anchor, s: e.s, cls: null, widthM: anchors[e.anchor!]!.widthM, family: null }); continue; }
+    if (e.anchor !== null || e.role !== undefined) {
+      // A seam piece (role=seam, class street) or a diagonal (role=diagonal).
+      const seam = e.anchor !== null;
+      out.push({ a: e.a, b: e.b, path: e.path, anchor: null, s: 0, cls: "street", widthM: seam ? SEAM_WIDTH_M : DIAG_WIDTH_M, family: seam ? "minor" : "major", role: seam ? "seam" : "diagonal" });
+      stats.planned++;
+      continue;
+    }
     const ave = avenueSl.has(e.sl);
     out.push({ a: e.a, b: e.b, path: e.path, anchor: null, s: 0, cls: ave ? "avenue" : "street", widthM: ave ? AVENUE_WIDTH_M : e.family === "major" ? PLANNED_MAJOR_STREET_M : PLANNED_MINOR_STREET_M, family: e.family });
     stats.planned++;
@@ -460,3 +523,83 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
 }
 
 const cosDeg = (deg: number): number => cos((deg * Math.PI) / 180);
+
+/**
+ * §6.4 Diagonals [Amendment 3]: candidates between anchors (ring×avenue junctions, avenue ends including gate
+ * junctions, seam ends on avenues), each ≥ DIAG_INSIDE_SHARE inside E, crossing no water, landmark lot, wall or O,
+ * meeting the local grid's two families at ≥ DIAG_MIN_DEG; taken longest first (ties by anchor keys), at most one per
+ * DIAG_HA of E, never within DIAG_MIN_DEG and DIAG_CLEAR_M of a diagonal already taken. Squares, parks and church sites
+ * are placed after the network (townscape), so they are not anchors here (DECISIONS, Step 25).
+ */
+function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: readonly AnchorX[], fieldAt: readonly { poly: Polygon | null; field: DirectionField }[],
+  blockers: SegmentIndex, anchorGrid: SegGrid, nReal: number): Vec[][] {
+  const eHa = inp.regions.reduce((s, r) => s + polygonArea(r), 0) / 10_000;
+  const quota = Math.floor(eHa / DIAG_HA);
+  if (quota < 1) return [];
+  // Anchor points, keyed for tie-breaks.
+  const pts: { key: string; at: Vec }[] = [];
+  const add = (key: string, at: Vec): void => { if (!pts.some((q) => dist(q.at, at) < DIAG_POINT_MERGE_M)) pts.push({ key, at: [at[0], at[1]] }); };
+  const ringIds = new Set<string>();
+  for (const a of real) if (a.ring) { ringIds.add(a.from); ringIds.add(a.to); }
+  const ends: { key: string; at: Vec }[] = [];
+  for (const a of real) if (!a.ring) { ends.push({ key: a.from, at: a.path[0]! }); ends.push({ key: a.to, at: a.path[a.path.length - 1]! }); }
+  ends.sort((p, q) => Number(ringIds.has(q.key)) - Number(ringIds.has(p.key)) || (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
+  for (const e of ends) add(e.key, e.at);
+  const avenueGrid = new SegGrid(50);
+  real.forEach((a, k) => { if (!a.ring) avenueGrid.add(k, a.path); });
+  seams.forEach((sm, k) => { for (const [i, p] of [sm.path[0]!, sm.path[sm.path.length - 1]!].entries()) { const c = avenueGrid.closest(p, DIAG_SEAM_AVENUE_M); if (c !== null) add(`~seam${String(k).padStart(4, "0")}.${i}`, c.pt); } });
+  if (pts.length < 2) return [];
+  const regionIdx = inp.regions.map((r) => polyIndex(r));
+  const inE = (p: Vec): boolean => inp.regions.some((r, i) => (regionIdx[i] !== null ? regionIdx[i]!.inPolygon(p) : pointInPolygon(p, r)));
+  const old = inp.old ?? [];
+  const inOld = (p: Vec): boolean => old.some((o) => pointInPolygon(p, o));
+  const fieldOf = (p: Vec): DirectionField | null => {
+    for (const f of fieldAt) if (f.poly === null || pointInPolygon(p, f.poly)) return f.field;
+    return null;
+  };
+  const cMax = cosDeg(DIAG_MIN_DEG), cMin = cosDeg(90 - DIAG_MIN_DEG);
+  interface Cand { a: number; b: number; len: number; key: string }
+  const cands: Cand[] = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const len = dist(pts[i]!.at, pts[j]!.at);
+    if (len < DIAG_MIN_M || len > DIAG_MAX_M) continue;
+    const [ka, kb] = pts[i]!.key < pts[j]!.key ? [pts[i]!.key, pts[j]!.key] : [pts[j]!.key, pts[i]!.key];
+    cands.push({ a: i, b: j, len, key: `${ka}|${kb}` });
+  }
+  cands.sort((p, q) => q.len - p.len || (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
+  const taken: [Vec, Vec][] = [];
+  for (const c of cands) {
+    if (taken.length >= quota) break;
+    const A = pts[c.a]!.at, B = pts[c.b]!.at;
+    const d: Vec = [(B[0] - A[0]) / c.len, (B[1] - A[1]) / c.len];
+    // Not along or close to a diagonal already taken.
+    if (taken.some(([P, Q]) => { const l = dist(P, Q); const cc = Math.abs(((Q[0] - P[0]) * d[0] + (Q[1] - P[1]) * d[1]) / l); return cc > cMax && segDist(A, B, P, Q) < DIAG_CLEAR_M; })) continue;
+    // Samples: inside share, O, the grid angle, and runs along an existing ring or avenue.
+    const n = Math.max(2, Math.ceil(c.len / 10));
+    let inside = 0, bad = false, alongAnchor = 0;
+    for (let k = 0; k <= n && !bad; k++) {
+      const p: Vec = [A[0] + (B[0] - A[0]) * (k / n), A[1] + (B[1] - A[1]) * (k / n)];
+      if (inOld(p)) { bad = true; break; }
+      if (!inE(p)) continue;
+      inside++;
+      if (anchorGrid.closest(p, DIAG_ALONG_M, (line) => line < nReal) !== null) alongAnchor++;
+      if (k % 5 !== 0) continue;
+      const m = fieldOf(p)?.major(p) ?? null;
+      if (m === null) continue;
+      const cc = Math.abs(m[0] * d[0] + m[1] * d[1]);
+      if (cc > cMax || cc < cMin) bad = true;
+    }
+    if (bad || inside < DIAG_INSIDE_SHARE * (n + 1) || alongAnchor > DIAG_ALONG_SHARE * (n + 1)) continue;
+    // No water, landmark lot or wall on the way (the ends sit on streets, so the test runs 1 m in from them).
+    const a1: Vec = [A[0] + d[0], A[1] + d[1]], b1: Vec = [B[0] - d[0], B[1] - d[1]];
+    if (blockers.firstCrossing(a1, b1) !== null) continue;
+    if (inp.obstacles.some((o) => pointInPolygon(a1, o) || pointInPolygon(b1, o))) continue;
+    taken.push([A, B]);
+  }
+  return taken.map(([A, B]) => [A, B]);
+}
+
+function segDist(a: Vec, b: Vec, c: Vec, d: Vec): number {
+  if (segIntersect(a, b, c, d) !== null) return 0;
+  return Math.min(foot(a, c, d).d, foot(b, c, d).d, foot(c, a, b).d, foot(d, a, b).d);
+}

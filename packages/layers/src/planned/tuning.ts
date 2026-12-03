@@ -272,3 +272,31 @@ export const PLANNED_COVER_BAND = { modernFrom: 1850, modern: { min: 0.45, max: 
 /** §6.4 block shape over a preset's street-bounded planned perimeter blocks: median short side (baroque), median
  *  aspect, share thinner than 2 × PLANNED_LOT_D_MIN + 8 m. [VERIFY] */
 export const PLANNED_BLOCK_SHAPE = { shortMin: 70, baroqueShortMin: 55, aspectMax: 2.5, thinMax: 0.1 } as const;
+
+// ---- §6.4 Patchwork, diagonals and star squares [Amendment 3] (Step 25; all [VERIFY] at CP-M3a3) ----
+/** §7.1: patchwork auto is on for non-capitals from this year (never baroque). */
+export const PATCHWORK_MIN_YEAR = 1850;
+/** Parcel ("former field") size band, ha, and the largest aspect of a cut parcel. */
+export const PARCEL_MIN_HA = 6;
+export const PARCEL_MAX_HA = 25;
+export const PARCEL_MAX_ASPECT = 4;
+/** Parcel grid angle jitter, degrees (± around its longest bounding road or edge). */
+export const PARCEL_ANGLE_JITTER_DEG = 10;
+/** Water-bank grids within this distance of a parcel join its field (m). */
+export const PARCEL_WATER_M = 150;
+/** A parcel border counts as on a bounding road when within this distance of the road's centreline (m). */
+export const PARCEL_ROAD_TOL_M = 30;
+/** Seam streets (class street, role=seam). */
+export const SEAM_WIDTH_M = 14;
+/** One diagonal per this many hectares of E (§6.4). */
+export const DIAG_HA = 60;
+/** Diagonal streets (class street, role=diagonal). */
+export const DIAG_WIDTH_M = 18;
+/** A diagonal candidate lies at least this share inside E. */
+export const DIAG_INSIDE_SHARE = 0.9;
+/** A diagonal meets both local grid families at least at this angle (degrees). */
+export const DIAG_MIN_DEG = 25;
+/** Diagonal candidates shorter than this are not taken (m). */
+export const DIAG_MIN_M = 300;
+/** §6.4 orientation invariant: with E >= minHa, >= bins of the 10° orientation bins each hold >= share of the planned street length. */
+export const PATCHWORK_ORIENTATION = { minHa: 50, binDeg: 10, bins: 4, share: 0.08 } as const;

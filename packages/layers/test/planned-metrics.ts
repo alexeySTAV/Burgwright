@@ -38,7 +38,14 @@ export interface PlannedMetrics {
   aspects: number[];
   perimeterCovers: number[];
   villaCovers: number[];
+  /** §6.4 Patchwork orientation (Step 25): share of the planned layer's street length (role planned, seam, diagonal)
+   *  per 10° orientation bin, mod 180°; and the edge counts by role. */
+  orientShares: number[];
+  roles: Record<string, number>;
 }
+
+/** Roles of planned streamline-type streets: counted as "planned streamline streets" for residual pieces and orientation. */
+export const STREAMLINE_ROLES = new Set(["planned", "seam", "diagonal"]);
 
 /** A block side counts as on a street when its midpoint lies within half the street's width + this (m). */
 const ON_STREET_M = 2;
@@ -68,7 +75,24 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
   const edges = live(model.streetEdges);
   const thinM = 2 * PLANNED_LOT_D_MIN + 8;
   const shorts: number[] = [], aspects: number[] = [], covers: number[] = [];
-  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0, shorts: [], aspects: [], perimeterCovers: [], villaCovers: [] };
+  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0, shorts: [], aspects: [], perimeterCovers: [], villaCovers: [], orientShares: [], roles: {} };
+  const bins = new Array<number>(18).fill(0);
+  let streetLen = 0;
+  for (const e of edges) {
+    if (!ids.has(e.layer)) continue;
+    const role = e.tags?.["role"] ?? "-";
+    out.roles[role] = (out.roles[role] ?? 0) + 1;
+    if (!STREAMLINE_ROLES.has(role)) continue;
+    for (let k = 1; k < e.path.length; k++) {
+      const dx = e.path[k]![0] - e.path[k - 1]![0], dy = e.path[k]![1] - e.path[k - 1]![1], len = Math.sqrt(dx * dx + dy * dy);
+      if (!(len > 0)) continue;
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      deg = ((deg % 180) + 180) % 180;
+      bins[Math.min(17, Math.floor(deg / 10))]! += len;
+      streetLen += len;
+    }
+  }
+  out.orientShares = bins.map((b) => (streetLen > 0 ? b / streetLen : 0));
   let areaSum = 0;
   for (const b of live(model.blocks).filter((x) => ids.has(x.layer)).sort((a, c) => (a.id < c.id ? -1 : 1))) {
     const ls = lotsOf.get(b.id) ?? [];
@@ -94,7 +118,7 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
       tot += len;
       const hit = near.filter((e) => e.path.some((_, k) => k > 0 && distPointSegment(mid, e.path[k - 1] as Vec, e.path[k] as Vec) <= e.widthM / 2 + ON_STREET_M));
       if (hit.length > 0) on += len;
-      if (hit.some((e) => ids.has(e.layer) && e.tags?.["role"] === "planned")) onSl += len;
+      if (hit.some((e) => ids.has(e.layer) && STREAMLINE_ROLES.has(e.tags?.["role"] ?? ""))) onSl += len;
     }
     if (on < STREET_BOUNDED * tot) continue;
     if (onSl < STREAMLINE_MIN * tot) { out.residual++; out.residualHa += A / 10_000; continue; }

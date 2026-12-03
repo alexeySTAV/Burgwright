@@ -44,6 +44,7 @@ export const PLANNED_PARAMS = {
   population: { type: "number", integer: true, min: 1, doc: "Inhabitants of the planned extension." },
   style: { type: "enum", values: ["grid", "radial", "mixed", "baroque"], doc: "Street plan style." },
   percees: { type: "number", integer: true, min: 0, max: PERCEES_MAX, doc: "Percée avenues cut through the old town (0..3)." },
+  patchwork: { type: "boolean", optional: true, doc: "§6.4 parcels: differently oriented small grids joined by seams (default false; never baroque)." },
   capital: { type: "boolean", doc: "A capital (palace, wider avenues)." },
   port: { type: "boolean", doc: "A port city." },
   culture: { type: "string", minLength: 1, maxLength: 64, doc: "Culture id; must have a plannedProfile." },
@@ -599,6 +600,12 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       globalRng: ctx.rng("field", "global"),
       seedsRng: ctx.rng("field", "seeds"),
       dsep: blockSeparation(baroque, ctx.rng("blocks", "sep")),
+      old,
+      ...((P as { patchwork?: boolean }).patchwork === true && !baroque ? { patchwork: {
+        // §6.4: parcels split first along the ring, avenues and kept lower streets that run through E.
+        cutLines: [...anchorList.map((a) => a.path), ...liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id) && e.crossing === undefined && e.class !== "path" && e.class !== "quay").map((e) => e.path as Vec[])],
+        rng: (k: string | number) => ctx.rng("parcel", k),
+      } } : {}),
       ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
     });
     const deg = net.nodes.map(() => 0);
@@ -620,7 +627,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       let cls = e.cls!, widthM = e.widthM;
       // A planned avenue whose corridor would take a landmark lot stays a street.
       if (cls === "avenue" && lotsInCorridor(e.path, widthM, lotIndex).some((id) => landmarkLots.has(id))) { cls = "street"; widthM = PLANNED_MAJOR_STREET_M; }
-      const ne: NewEdge = { from: idOf(e.a), to: idOf(e.b), path: e.path, cls, widthM, tags: { role: "planned", family: e.family! } };
+      const ne: NewEdge = { from: idOf(e.a), to: idOf(e.b), path: e.path, cls, widthM, tags: { role: e.role ?? "planned", family: e.family! } };
       addEdge(ne);
       planned++;
       if (cls === "avenue") { avenueEdges.push(ne); plannedAvenues++; }
@@ -664,7 +671,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
         if (atEnd === null) { const a = lp[best.seg]!, b = lp[best.seg + 1]!; linkJoins.push({ ne, low: best.low, seg: best.seg, f: d2(a, q) / (d2(a, b) || 1), pt: q }); }
       }
     }
-    Object.assign(netStats, { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues });
+    Object.assign(netStats, { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues, ...(net.stats.parcels !== undefined ? { parcels: net.stats.parcels, seams: net.stats.seams ?? 0 } : {}), ...(net.stats.diagonals !== undefined ? { diagonals: net.stats.diagonals } : {}) });
   }
 
   // --- demolition of lots
@@ -1100,7 +1107,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       const deg = new Map<Id, number>();
       for (const e of edges) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
       for (const e of lowerKept()) { deg.set(e.from, (deg.get(e.from) ?? 0) + 1); deg.set(e.to, (deg.get(e.to) ?? 0) + 1); }
-      const k = edges.findIndex((e) => e.tags?.["role"] === "planned" && !fronted.has(e.id!) && ((deg.get(e.from) ?? 0) <= 1 || (deg.get(e.to) ?? 0) <= 1));
+      const k = edges.findIndex((e) => (e.tags?.["role"] === "planned" || e.tags?.["role"] === "seam" || e.tags?.["role"] === "diagonal") && !fronted.has(e.id!) && ((deg.get(e.from) ?? 0) <= 1 || (deg.get(e.to) ?? 0) <= 1));
       if (k < 0) break;
       edges.splice(k, 1);
     }

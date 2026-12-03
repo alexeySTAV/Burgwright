@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";
 import { SEEDS } from "./sweep.ts";
 import { median } from "./planned-metrics.ts";
-import { LOT_TARGET_BAND, PLANNED_BLOCK_SHAPE, PLANNED_COVER_BAND, PLANNED_DENSITY_BAND } from "../src/planned/tuning.ts";
+import { LOT_TARGET_BAND, PATCHWORK_ORIENTATION, PLANNED_BLOCK_SHAPE, PLANNED_COVER_BAND, PLANNED_DENSITY_BAND } from "../src/planned/tuning.ts";
 
 /** Typical solo seconds per seed; the limit is 3 x this. Over budget is reported, not a failure. */
 export const BUDGET_S: Record<string, number> = {
@@ -28,6 +28,7 @@ interface PlannedResult {
   population: number; lotsTarget: number; lotsActual: number; areaM2: number; targetM2: number;
   year: number; baroque: boolean; shorts: number[]; aspects: number[]; thinLimitM: number;
   residual: number; residualHa: number; perimeterCovers: number[]; villaCovers: number[];
+  patchwork: boolean; parcels: number; seams: number; diagonals: number; orientShares: number[];
 }
 
 interface SeedResult {
@@ -94,6 +95,14 @@ export function sweepPreset(preset: string, shard?: 0 | 1): void {
       pooled.push({ ...p, seed });
       const err = p.lotsActual / p.lotsTarget - 1;
       console.log(`${preset} ${seed}: planned lots ${p.lotsActual}/${p.lotsTarget} (${(100 * err).toFixed(1)}%), E ${(p.areaM2 / 1e4).toFixed(1)}/A_t ${(p.targetM2 / 1e4).toFixed(1)} ha, ${(p.population / (p.areaM2 / 1e4)).toFixed(0)} people/ha`);
+      // §6.4 Patchwork (Step 25): a patchwork layer has parcels; with E >= 50 ha its planned streets (role planned, seam,
+      // diagonal) fill >= 4 orientation bins of 10° with >= 8% of the length each.
+      const strong = p.orientShares.filter((x) => x >= PATCHWORK_ORIENTATION.share).length;
+      console.log(`${preset} ${seed}: patchwork ${p.patchwork} parcels ${p.parcels} seams ${p.seams} diagonals ${p.diagonals}; orientation ${strong} bins >= ${100 * PATCHWORK_ORIENTATION.share}% [${p.orientShares.map((x) => Math.round(100 * x)).join(",")}]`);
+      if (p.patchwork) {
+        assert.ok(p.parcels >= 2, `${preset} ${seed}: patchwork layer with ${p.parcels} parcels`);
+        if (p.areaM2 >= PATCHWORK_ORIENTATION.minHa * 1e4) assert.ok(strong >= PATCHWORK_ORIENTATION.bins, `${preset} ${seed}: ${strong} orientation bins hold >= ${100 * PATCHWORK_ORIENTATION.share}% of the planned street length (< ${PATCHWORK_ORIENTATION.bins})`);
+      }
       assert.ok(p.lotsTarget > 0 && Math.abs(err) <= LOT_TARGET_BAND, `${preset} ${seed}: ${p.lotsActual} planned lots vs target ${p.lotsTarget} (±${100 * LOT_TARGET_BAND}%)`);
     });
   });

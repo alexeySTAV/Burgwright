@@ -27,6 +27,8 @@ if (!r.ok) {
     lotsTarget: got["lotsTarget"] ?? NaN, lotsActual: Object.values(r.model.lots).filter((l) => l.layer === L.id && l.demolishedBy === undefined && l.tags?.["from"] === undefined && (l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa")).length, areaM2: got["areaM2"] ?? NaN, targetM2: got["targetM2"] ?? NaN,
     year: m.year, baroque: m.baroque, shorts: m.shorts, aspects: m.aspects, thinLimitM: m.thinLimitM,
     residual: m.residual, residualHa: m.residualHa, perimeterCovers: m.perimeterCovers, villaCovers: m.villaCovers,
+    // Step 25 (§6.4 Patchwork, diagonals): the patchwork flag, parcel/seam/diagonal counts and the orientation shares.
+    patchwork: (L.params as { patchwork?: boolean }).patchwork === true, parcels: got["parcels"] ?? 0, seams: m.roles["seam"] ?? 0, diagonals: m.roles["diagonal"] ?? 0, orientShares: m.orientShares,
   };
   parentPort!.postMessage({
     ok: true,

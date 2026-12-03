@@ -92,7 +92,7 @@ test("ring city: core and planned layers, eras, frame, preset", () => {
   const r = plan({ population: 100_000, year: 1880, style: "grid" });
   assert.equal(r.input.preset, "planned-city");
   assert.equal(popOf(r, "town"), 35_000);
-  assert.deepEqual(r.input.params?.["planned"], { population: 65_000, style: "grid", percees: 0, capital: false, port: false, culture: "western-european", townPopulation: 100_000 });
+  assert.deepEqual(r.input.params?.["planned"], { population: 65_000, style: "grid", percees: 0, patchwork: true, capital: false, port: false, culture: "western-european", townPopulation: 100_000 });
   assert.deepEqual(r.input.era, { base: { from: 1100, to: 1880 }, town: { from: 1100, to: 1840 }, planned: { from: 1840, to: 1880 } });
   const f = r.input.frame!;
   assert.ok(f.maxX - f.minX >= 600 && f.maxX - f.minX <= 24_000);
@@ -154,4 +154,20 @@ test("style auto draws from the planner stream and is stable", () => {
   const seen = new Set<string>();
   for (let i = 0; i < 60; i++) seen.add((plan({ population: 100_000, year: 1890, seed: "st" + i }).input.params?.["planned"] as { style: string }).style);
   assert.deepEqual([...seen].sort(), ["grid", "mixed", "radial"]);
+});
+
+// ---- Step 25: §7.1 patchwork (Amendment 3) --------------------------------------------------------
+test("patchwork auto: non-capital and year >= 1850, never baroque; explicit values honoured", () => {
+  const pw = (over: Record<string, unknown>): boolean | undefined => (plan(over).input.params?.["planned"] as { patchwork?: boolean } | undefined)?.patchwork;
+  assert.equal(pw({ population: 100_000, year: 1890 }), true);
+  assert.equal(pw({ population: 100_000, year: 1890, patchwork: "auto" }), true);
+  assert.equal(pw({ population: 100_000, year: 1890, capital: true }), false);
+  assert.equal(pw({ population: 100_000, year: 1849, planned: "force", style: "grid" }), false);
+  assert.equal(pw({ population: 100_000, year: 1890, patchwork: false }), false);
+  assert.equal(pw({ population: 100_000, year: 1890, capital: true, patchwork: true }), true);
+  const b = plan({ population: 10_000, planned: "force", year: 1760, patchwork: true });
+  assert.equal((b.input.params?.["planned"] as { style: string; patchwork: boolean }).style, "baroque");
+  assert.equal((b.input.params?.["planned"] as { patchwork: boolean }).patchwork, false);
+  assert.ok(b.notes.some((x) => x.startsWith("patchwork: ignored")));
+  assert.match(refused({ patchwork: "yes" }), /^patchwork: /);
 });

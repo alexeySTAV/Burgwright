@@ -12,7 +12,7 @@ import { gen, SEEDS } from "./sweep.ts";
 
 type Edge = Settlement["streetEdges"][string];
 const live = (m: Settlement): Edge[] => Object.values(m.streetEdges).filter((e) => e.demolishedBy === undefined);
-const plannedStreets = (m: Settlement): Edge[] => live(m).filter((e) => e.layer === "planned" && e.tags?.["role"] === "planned");
+const plannedStreets = (m: Settlement): Edge[] => live(m).filter((e) => e.layer === "planned" && ["planned", "seam", "diagonal"].includes(e.tags?.["role"] ?? ""));
 
 /** Length-weighted bearing histogram (mod 180°, 10° bins) of the planned street edges. */
 function bearings(m: Settlement): number[] {

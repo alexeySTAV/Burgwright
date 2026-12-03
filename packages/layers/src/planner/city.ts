@@ -11,7 +11,7 @@ import { sizePlan, frameSide } from "../size/model.ts";
 import {
   BAROQUE_CORE_SHARE, BAROQUE_MAX_YEAR, BAROQUE_MIN_YEAR, BAROQUE_P, BAROQUE_START, CITY_MAX_POPULATION, CORE_SHARE_CAPITAL, CORE_SHARE_FLOOR, CORE_SHARE_INDUSTRIAL,
   CORE_SHARE_POINTS, FORCE_PLANNED_SHARE, INDUSTRY_SHARE, INDUSTRY_START, PERCEES_MAX, PLANNED_DENSITY_PER_HA, PLANNED_MIN_POPULATION, RAIL_MAX_DIRS, RAIL_MIN_SEPARATION_DEG,
-  RING_START, STYLE_WEIGHTS, PERCEES_MIN_YEAR, PERCEES_CITY_POPULATION,
+  RING_START, STYLE_WEIGHTS, PATCHWORK_MIN_YEAR, PERCEES_MIN_YEAR, PERCEES_CITY_POPULATION,
 } from "../planned/tuning.ts";
 import { planSettlement } from "./plan.ts";
 import type { SettlementRequest, PlanResult } from "./plan.ts";
@@ -22,6 +22,7 @@ export interface CityRequest extends Omit<SettlementRequest, "population" | "era
   planned?: "auto" | "force" | "none";
   style?: "auto" | "grid" | "radial" | "mixed";
   percees?: number;
+  patchwork?: "auto" | boolean;
   industrial?: boolean;
   rail?: false | { from: number[] };
   canals?: boolean;
@@ -29,7 +30,7 @@ export interface CityRequest extends Omit<SettlementRequest, "population" | "era
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const PLANNED_DENSITY_MID_PER_HA = (PLANNED_DENSITY_PER_HA.min + PLANNED_DENSITY_PER_HA.max) / 2;
-const CITY_KEYS = ["year", "planned", "style", "percees", "industrial", "rail", "canals"];
+const CITY_KEYS = ["year", "planned", "style", "percees", "patchwork", "industrial", "rail", "canals"];
 
 export function planCity(req: CityRequest): PlanResult {
   const refusals: Refusal[] = [];
@@ -46,6 +47,7 @@ export function planCity(req: CityRequest): PlanResult {
   if (r["style"] !== undefined && !["auto", "grid", "radial", "mixed"].includes(r["style"] as string)) bad("style", 'style must be "auto", "grid", "radial" or "mixed"');
   const pc = r["percees"];
   if (pc !== undefined && (typeof pc !== "number" || !Number.isSafeInteger(pc) || pc < 0 || pc > PERCEES_MAX)) bad("percees", `percees must be an integer in 0..${PERCEES_MAX}`);
+  if (r["patchwork"] !== undefined && r["patchwork"] !== "auto" && typeof r["patchwork"] !== "boolean") bad("patchwork", 'patchwork must be "auto" or a boolean');
   for (const b of ["industrial", "canals"]) if (r[b] !== undefined && typeof r[b] !== "boolean") bad(b, `${b} must be a boolean`);
   const rail = r["rail"];
   if (rail !== undefined && rail !== false) {
@@ -119,6 +121,13 @@ export function planCity(req: CityRequest): PlanResult {
     percees = 0;
     if (r["percees"] !== undefined && r["percees"] !== 0) notes.push("percees: ignored, a baroque layer has none");
   } else percees = (r["percees"] as number | undefined) ?? (year < PERCEES_MIN_YEAR ? 0 : capital ? 2 : (P as number) >= PERCEES_CITY_POPULATION ? 1 : 0);
+  // §7.1 [Amendment 3]: patchwork auto = not a capital and year >= 1850; never baroque.
+  const pw = r["patchwork"] as "auto" | boolean | undefined;
+  let patchwork: boolean;
+  if (split.baroque) {
+    patchwork = false;
+    if (pw === true) notes.push("patchwork: ignored, a baroque layer has none");
+  } else patchwork = pw === undefined || pw === "auto" ? !capital && year >= PATCHWORK_MIN_YEAR : pw;
   if (split.industryShare > 0) notes.push(`industry-share-folded: ${Math.round(split.industryShare * 100)}% of the planned population (${Math.round(split.planned * split.industryShare)}) is folded into planned until M3b`);
   notes.push(`shares: core ${split.core} (${Math.round((100 * split.core) / (P as number))}%), planned ${split.planned} (${Math.round((100 * split.planned) / (P as number))}%), style ${style}`);
 
@@ -130,7 +139,7 @@ export function planCity(req: CityRequest): PlanResult {
   const areaM2 = coreSize.builtAreaM2 + (split.planned / PLANNED_DENSITY_MID_PER_HA) * 10_000;
   const side = frameSide(2 * Math.sqrt(areaM2 / Math.PI));
   const plannedParams: Record<string, Json> = {
-    population: split.planned, style, percees, capital, port,
+    population: split.planned, style, percees, patchwork, capital, port,
     culture: (r["culture"] as string | undefined) ?? "western-european", townPopulation: P as number,
   };
   const input: GenerateInput = {
