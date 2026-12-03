@@ -594,3 +594,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - gate: P5 and P4 both pass (≥10% on targeted rows, hash identical). P4's gain is lot demolition + haussmann assembled; blocks/lots not moved by it.
 - stubs: none. DECISIONS: none. Probe counters added: bool.iaWindowed / bool.iaSkipped.
 - orchestrator to run: haussmann-city s1, grid-port s0, planned-city s0 hash compare (`node bench/bench.ts --preset <p> --seed s<n> --json ...` vs hashes in bench-3f2a18d/*-node.json); 20-seed sweeps via CI.
+
+## Step P6 — indexed polygonsOverlap against large polygons (H4) — done (partial gain) — 920a3cc
+- done-check: tsc rc 0 (both projects); detlint rc 0; geom.test.ts new property test (indexed == brute force on 12 star polygons of 300-520 vertices, with/without hole; overlap, point, segment; positives/negatives asserted) passes. Hashes identical under Node 22.23.5: haussmann-city s0 167a663bffc3e998, ring-city s0 e74547d90485857b, city s0 ab5099abd5194aca, 0 violations. Rows in bench-p6/.
+- Node before (bench-742c293) -> after: haussmann s0 INV-05 4348 -> 382 ms (-91%), generate 131252 -> 121219 (-7.6%), blocks/lots 20520 -> 19250, town lots 19143 -> 18408 (-4%); ring-city s0 INV-05 1819 -> 184, generate 67603 -> 63519 (-6%), town lots 7402 -> 7322, served 2018 -> 1894; city s0 no change (24609 vs 23874 same-day baseline: noise; E is small there).
+- INV-03 NOT moved (2915 -> 2846 ms): isSimplePolygon over all polygons of a haussmann s1 dump costs only ~90 ms on plain objects, so INV-03's 2.9 s is not ringsTouch/isSimpleRing; ringsTouch left unindexed. Town lots/served are below the 10% gate (their polygonsOverlap callers mostly test small-vs-small).
+- design: per-polygon-object WeakMap (rebuilt if outer/holes ref or length changes) bucket grid (CSR cells, ~2 edges/cell); Proxy views return one cached proxy per target, so identity is stable. Exported test hook `setEdgeIndexThreshold`. DECISIONS: none. Stubs: none.
+- open questions: 1. Accept P6 with INV-05 as its win and drop the INV-03/town-lots expectation? Rec: yes. 2. INV-03 2.9 s needs a profile (Proxy reads? polylines?) before any card.
