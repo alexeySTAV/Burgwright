@@ -1273,6 +1273,22 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       stub.streetEdges = se;
       return deriveBuildings(stub as never, l.id).length > 0;
     };
+    // INV-P6 (§6.5, Step 24b): a planned block none of whose lots derives a building (a small or jagged block of the
+    // villa quarter; ring-city s2, 235–640 m² blocks) has its villa lots laid as perimeter lots instead, and if that
+    // still derives nothing, as plain lots (C6 derivation, no `form`).
+    {
+      const byBlock = new Map<Id, Lot[]>();
+      for (const l of ts.lots) { const a = byBlock.get(l.block); if (a === undefined) byBlock.set(l.block, [l]); else a.push(l); }
+      let refit = 0;
+      for (const [, ls] of [...byBlock].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        if (ls.some((l) => l.tags?.["from"] !== undefined || l.tags?.["park"] === "1" || lmLots.has(l.id)) || !ls.some((l) => l.tags?.["form"] === "villa")) continue;
+        if (ls.some((l) => builds(l) && derives(l))) continue;
+        for (const l of ls) if (l.tags?.["form"] === "villa") { l.tags["form"] = "perimeter"; l.density = 0.8; }
+        if (!ls.some((l) => builds(l) && derives(l))) for (const l of ls) if (l.tags?.["form"] === "perimeter") delete l.tags["form"];
+        refit++;
+      }
+      if (refit > 0) netStats["villaBlocksRefit"] = refit;
+    }
     for (const l of ts.lots) if (builds(l) && derives(l)) addLot(l.area);
     // A kept lower lot serves only if it derives a building too (INV-P5; a jagged remnant lot may derive none). Tested
     // lazily, only for lots near a candidate street.
