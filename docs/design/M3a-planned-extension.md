@@ -2177,6 +2177,7 @@ Saving: `dilateEach` 10.5 of 16.3 s on haussmann s0; setup/old area sums 96.5 s 
 runs → expect 40–60 s over the set (≈ 10 s on haussmann s0, 8–15 s on ring/planned-city).
 
 **Step P4 — local `intersectionArea` (H7).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+**Attempt 1 (87fae14), reverted:** hash-identical; city s0 −1.6%, ring-city s0 −1.2% (lot demolition 2.68 → 0.97 s) under Bun, below the orchestrator's 3% gate, which was judged on the wrong presets. Re-issue after P5 with the gate on haussmann-city s0 (Bun), where the 24.6 s was profiled; keep it if hash-identical and ≥ 3% there.
 Goal: `intersectionArea(small, big)` stops feeding whole-city polygons to the clipper.
 Files: packages/layers/src/geom2/boolean.ts, its test; call sites unchanged.
 Do: (1) exact early exit: bboxes disjoint → 0 without a clipper call; (2) when the other operand has
