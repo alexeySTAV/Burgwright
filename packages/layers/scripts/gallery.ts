@@ -4,7 +4,7 @@
 // Seed gallery (M2 FR-82, dev only): every M2 preset (including ward-*, and excluding the smoke
 // preset) × 6 seeds → spikes/M2/gallery (or, with --set m3a, the six M3a presets into spikes/M3a/gallery)/<preset>-<seed>.svg plus index.html. Files are written
 // atomically; SIGINT stops after the current file and exits 130 (M1 §9e).
-// Usage: npm run gallery -w @burgwright/layers [-- --set m3a --presets a,b --seeds 6 --no-index | --index-only]
+// Usage: npm run gallery -w @burgwright/layers [-- --set m3a --presets a,b --seeds 6 | --seed-list s0,s7 --no-index | --index-only]
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +23,8 @@ const opt = (k: string): string | undefined => {
 };
 const set = opt("set") ?? "m2";
 const OUT = resolve(here, `../../../spikes/${set === "m3a" ? "M3a" : "M2"}/gallery`);
-const seeds = Number(opt("seeds") ?? 6);
+// --seed-list s0,s7,s13 renders exactly those seeds (e.g. a sweep's failed seeds) instead of s0…s(N-1).
+const seedList: string[] = opt("seed-list")?.split(",") ?? Array.from({ length: Number(opt("seeds") ?? 6) }, (_, i) => `s${i}`);
 
 let stop = false;
 process.on("SIGINT", () => {
@@ -42,15 +43,14 @@ const M3A = ["planned-city", "ring-city", "grid-port", "open-town-1900", "haussm
 const presets = (opt("presets")?.split(",") ?? (set === "m3a" ? M3A : all)).filter((p) => reg.presets.has(p));
 mkdirSync(OUT, { recursive: true });
 
-interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; cover?: LayerCover[]; error?: string }
+interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; firstViolations?: string[]; cover?: LayerCover[]; error?: string }
 const rows: Row[] = [];
 // --index-only rebuilds index.html from the per-map .meta.json sidecars (so presets can be rendered by parallel processes).
 const indexOnly = args.includes("--index-only");
 const noIndex = args.includes("--no-index");
 outer: for (const preset of indexOnly ? [] : presets) {
-  for (let i = 0; i < seeds; i++) {
+  for (const seed of seedList) {
     if (stop) break outer;
-    const seed = `s${i}`;
     const t0 = performance.now();
     const r = generate({ preset, seed }, { registries: reg });
     const ms = Math.round(performance.now() - t0);
@@ -63,7 +63,7 @@ outer: for (const preset of indexOnly ? [] : presets) {
     }
     const lots = Object.keys(r.model.lots).length;
     writeAtomic(join(OUT, file), debugSvg(r.model, { title: `${preset} / ${seed} — ${lots} lots, ${ms} ms`, px: 1400 }));
-    rows.push({ preset, seed, file, ms, lots, violations: r.violations.length, cover: coverStats(r.model) });
+    rows.push({ preset, seed, file, ms, lots, violations: r.violations.length, firstViolations: r.violations.slice(0, 3).map((v) => v.message.startsWith(v.invariant) ? v.message : `${v.invariant}: ${v.message}`), cover: coverStats(r.model) });
     writeAtomic(join(OUT, `${preset}-${seed}.meta.json`), JSON.stringify(rows[rows.length - 1]));
     process.stderr.write(`${preset} ${seed}: ${lots} lots, ${r.violations.length} violations, ${ms} ms\n`);
   }
@@ -71,8 +71,8 @@ outer: for (const preset of indexOnly ? [] : presets) {
 
 if (indexOnly || !noIndex) {
   rows.length = 0;
-  for (const preset of presets) for (let i = 0; i < seeds; i++) {
-    const mf = join(OUT, `${preset}-s${i}.meta.json`);
+  for (const preset of presets) for (const seed of seedList) {
+    const mf = join(OUT, `${preset}-${seed}.meta.json`);
     if (existsSync(mf)) rows.push(JSON.parse(readFileSync(mf, "utf8")) as Row);
   }
 }
@@ -100,7 +100,7 @@ ferries dashed blue. Dashed saturated outlines are districts, drawn over the pas
 squares, demolished town walls dashed grey.</p>
 ${presets.map((p) => `<h2>${esc(p)}</h2><div class="grid">${rows.filter((r) => r.preset === p).map((r) => r.error !== undefined
     ? `<figure><figcaption class="err">${esc(r.seed)}: ${esc(r.error)}</figcaption></figure>`
-    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations${coverLine(r)}</figcaption></figure>`).join("")}</div>`).join("\n")}
+    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations${(r.firstViolations ?? []).map((v) => `<br><b>${esc(v)}</b>`).join("")}${coverLine(r)}</figcaption></figure>`).join("")}</div>`).join("\n")}
 </body></html>
 `;
 if (!noIndex) writeAtomic(join(OUT, "index.html"), html);

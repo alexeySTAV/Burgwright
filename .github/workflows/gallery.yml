@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Seed gallery (M2 FR-82), one job per preset (manual trigger only).
+#   gh workflow run gallery.yml --ref main -f set=m3a -f seeds=s0,s1,s2,s3,s4,s5
+#   gh workflow run gallery.yml --ref main -f set=m3a -f presets=ring-city -f seeds=s7,s13   (failed seeds)
+# Artifact "gallery-<set>": the SVGs, .meta.json sidecars and index.html.
+name: gallery
+
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: m2 or m3a
+        default: m3a
+      presets:
+        description: comma-separated presets (empty = the whole set)
+        default: ""
+      seeds:
+        description: comma-separated seeds
+        default: s0,s1,s2,s3,s4,s5
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      presets: ${{ steps.p.outputs.presets }}
+    steps:
+      - id: p
+        env:
+          SET: ${{ inputs.set }}
+          PRESETS: ${{ inputs.presets }}
+        run: |
+          if [ -n "$PRESETS" ]; then list="$PRESETS"
+          elif [ "$SET" = m3a ]; then list="planned-city,ring-city,grid-port,open-town-1900,haussmann-city,baroque-residenz"
+          else list="hamlet,village,river-village,town,walled-town,river-town,confluence-town,port-town,city,ward-town,ward-city"; fi
+          echo "presets=$(echo "$list" | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        preset: ${{ fromJson(needs.plan.outputs.presets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - env:
+          SET: ${{ inputs.set }}
+          SEEDS: ${{ inputs.seeds }}
+          P: ${{ matrix.preset }}
+        run: node packages/layers/scripts/gallery.ts --set "$SET" --presets "$P" --seed-list "$SEEDS" --no-index
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.preset }}
+          path: spikes/*/gallery/
+          retention-days: 14
+
+  index:
+    needs: [plan, render]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: spikes
+      - env:
+          SET: ${{ inputs.set }}
+          SEEDS: ${{ inputs.seeds }}
+          PRESETS: ${{ join(fromJson(needs.plan.outputs.presets), ',') }}
+        run: node packages/layers/scripts/gallery.ts --set "$SET" --presets "$PRESETS" --seed-list "$SEEDS" --index-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-${{ inputs.set }}
+          path: spikes/*/gallery/
+          retention-days: 30
