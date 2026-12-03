@@ -566,3 +566,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - proposed cards (report §7, for §10): P3 O dilation by hull (H7), P4 local intersectionArea (H7), P5 percées lot-count prefilter (H4), P6 indexed polygonsOverlap in core (H4), P7 plain geometry instead of Proxy reads (H6).
 - DECISIONS: none. Stubs: none. No generation code changed.
 - open questions: 1. retries (E1): measure per attempt first, then Alexey decides on predicting the loss (amendment); rec measure-card. 2. P3/P4 if the hash moves: drop/report (rec). 3. P6/P7 edit M1-owned core without contract change: rec allow; blocks P6.
+
+## Step P3 — O without per-lot clipper unions (H7) — blocked (no gain; nothing committed in src)
+- done-check: hull path (convexHull + cleanRing quantised, convex hole-free lots only) reproduces `union` exactly on 1500+ lots (0 mismatches) and hashes are unchanged (ring-city s0 e74547d90485857b, planned-city s0 e8f35e4ab2fb77e5; others not re-run), BUT setup/old area did not move: ring-city 10.84 s vs 10.94 s before, planned-city 12.03 vs 12.35 s.
+- cause: only ~25% of old-area lots are convex (ring-city s0: 1511 of 5951; histogram 7-gon n 1030, 6-gon n 753, 4-gon c 690, 8-gon n 603, ...), and the convex ones are the cheap ones. dilateEach 9.8 s, treeUnion 3.4 s, shrink 1.2 s (per attempt sum, ring-city s0). Change reverted.
+- note: area.ts has its own local `cleanRing` (no quantisation) that shadows the boolean.ts export; import as alias if reused.
+- open question: 1. Non-convex lots (7–14 vertices, probably near-collinear/reflex corners) dominate; a gain needs a different dilation (e.g. one `union` of all capsules per lot ring without the lot itself, or dilation by offsetting vertices) which can change the hash: needs an amendment/Alexey call. Rec: drop P3, or re-plan as "treeUnion all capsules + lots directly".
