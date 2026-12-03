@@ -64,8 +64,9 @@ test("open-town-1900: planned network, zero violations; radial bearings differ f
   }
   assert.ok(major > 0 && minor > 0, `both families exercised (${major} major, ${minor} minor)`);
   const seed = SEEDS[0]!;
-  const grid = gen("open-town-1900", seed, { planned: { style: "grid" } });
-  const radial = gen("open-town-1900", seed, { planned: { style: "radial" } });
+  // §6.4 patchwork parcels carry no radial field, so the style comparison runs without patchwork.
+  const grid = gen("open-town-1900", seed, { planned: { style: "grid", patchwork: false } });
+  const radial = gen("open-town-1900", seed, { planned: { style: "radial", patchwork: false } });
   checkSeed(grid, `grid ${seed}`);
   checkSeed(radial, `radial ${seed}`);
   const a = bearings(grid), b = bearings(radial);

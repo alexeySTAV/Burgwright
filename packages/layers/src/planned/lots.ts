@@ -507,26 +507,32 @@ const YARD_SHARE_CAP = 0.2;
  *  street is thin loses that passage to `largest` (Step 24b2, grid-port s1). */
 function untangle(lots: LotOut[], fronts: (l: LotOut, p: Polygon) => boolean): void {
   const box = lots.map((l) => bboxOf(l.poly.outer));
-  for (let j = 0; j < lots.length; j++)
-    for (let i = 0; i < j; i++) {
-      const a = box[i]!, b = box[j]!;
-      if (a.minX > b.maxX || a.maxX < b.minX || a.minY > b.maxY || a.maxY < b.minY) continue;
-      if (!polygonsOverlap(lots[j]!.poly, lots[i]!.poly) || intersectionArea(lots[j]!.poly, [lots[i]!.poly]) <= 0.2) continue;
-      // The later lot gives way; if no cut of it works, the earlier one does.
-      let done = false;
-      for (const [x, y] of [[j, i], [i, j]] as const) {
-        const px = lots[x]!.poly, py = lots[y]!.poly;
-        for (const g of [0, 0.1, 0.25]) {
-          let c: Polygon | null = null;
-          try { const q = largest(difference(px, g === 0 ? [py] : grow([py], g))); c = q === null ? null : cleanPoly(q); } catch { c = null; }
-          if (c === null || polygonArea(c) < 0.85 * polygonArea(px) || intersectionArea(c, [py]) > 0.2 || (fronts(lots[x]!, px) && !fronts(lots[x]!, c))) continue;
-          lots[x] = { ...lots[x]!, poly: c }; box[x] = bboxOf(c.outer);
-          done = true;
-          break;
+  // A cut of the earlier lot (or cleanPoly's re-rounding) can open an overlap with a pair already passed: repeat the
+  // sweep while it cuts something (ring-city s2, Step 25a), at most three times.
+  for (let round = 0, cut = true; cut && round < 3; round++) {
+    cut = false;
+    for (let j = 0; j < lots.length; j++)
+      for (let i = 0; i < j; i++) {
+        const a = box[i]!, b = box[j]!;
+        if (a.minX > b.maxX || a.maxX < b.minX || a.minY > b.maxY || a.maxY < b.minY) continue;
+        if (!polygonsOverlap(lots[j]!.poly, lots[i]!.poly) || intersectionArea(lots[j]!.poly, [lots[i]!.poly]) <= 0.2) continue;
+        // The later lot gives way; if no cut of it works, the earlier one does.
+        let done = false;
+        for (const [x, y] of [[j, i], [i, j]] as const) {
+          const px = lots[x]!.poly, py = lots[y]!.poly;
+          for (const g of [0, 0.1, 0.25]) {
+            let c: Polygon | null = null;
+            try { const q = largest(difference(px, g === 0 ? [py] : grow([py], g))); c = q === null ? null : cleanPoly(q); } catch { c = null; }
+            if (c === null || polygonArea(c) < 0.85 * polygonArea(px) || intersectionArea(c, [py]) > 0.2 || (fronts(lots[x]!, px) && !fronts(lots[x]!, c))) continue;
+            lots[x] = { ...lots[x]!, poly: c }; box[x] = bboxOf(c.outer);
+            done = true;
+            break;
+          }
+          if (done) break;
         }
-        if (done) break;
+        if (done) cut = true;
       }
-    }
+  }
 }
 
 export interface FillInput {
@@ -613,13 +619,20 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
         if (q !== null && !out(q) && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push({ ...l, poly: q, block: id });
       }
       // The clipping above re-rounds: separate neighbours once more, then pull any lot that now stands out inside.
-      untangle(lots, fronts);
-      for (let k = 0; k < lots.length; k++) {
-        if (outside(lots[k]!.poly, leaf.poly) <= GUARD_OUT_M2) continue;
-        let c: Polygon | null = null;
-        try { const q = largest(intersection(lots[k]!.poly, shrink(leaf.poly, 0.12))); c = q === null ? null : cleanPoly(q); } catch { c = null; }
-        if (c !== null && outside(c, leaf.poly) <= GUARD_OUT_M2) lots[k] = { ...lots[k]!, poly: c };
-        else lots.splice(k--, 1);
+      // A pulled lot can fold a sliver back over its neighbour (ring-city s2, Step 25a), so untangle again after a
+      // pull; untangle only removes area, but its cleanPoly re-rounds, hence the bounded loop.
+      for (let pass = 0; pass < 3; pass++) {
+        untangle(lots, fronts);
+        let pulled = false;
+        for (let k = 0; k < lots.length; k++) {
+          if (outside(lots[k]!.poly, leaf.poly) <= GUARD_OUT_M2) continue;
+          pulled = true;
+          let c: Polygon | null = null;
+          try { const q = largest(intersection(lots[k]!.poly, shrink(leaf.poly, 0.12))); c = q === null ? null : cleanPoly(q); } catch { c = null; }
+          if (c !== null && outside(c, leaf.poly) <= GUARD_OUT_M2) lots[k] = { ...lots[k]!, poly: c };
+          else lots.splice(k--, 1);
+        }
+        if (!pulled) break;
       }
       if (!lots.some((l) => l.kind === "perimeter")) continue;
       leafIds.push(id);
