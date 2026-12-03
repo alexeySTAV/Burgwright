@@ -2034,6 +2034,15 @@ Do: `patchwork` param + planner rule + preset values (equivalence test); parcels
 Done-check: detlint rc 0; 3-seed sweeps of all six §7.3 presets 0 violations with the orientation assertion on ring-city, grid-port, open-town-1900; one rendered look at ring-city s0. Full 20-seed sweeps and the gallery: orchestrator (CP-M3a3).
 Out of scope: block fill (Step 24).
 
+**Step 25a — Step 25 sweep failures: ring-city s2 lot overlap; open-town-1900 radial vs grid bearings.**  model: opus · parallel-ok: no · depends: Step 25 · fix card 2026-12-03
+Goal: ring-city s2 has 0 violations and open-town-1900's radial and grid parts have distinct bearing histograms again.
+Read: §6.4 (Patchwork, Diagonals and star squares), §6.5, §7.4 (INV-L1)
+Files: packages/layers/src/planned/{lots,network,parcels,strategy}.ts, packages/layers/test/planned-network.test.ts (only if the test misreads patchwork edges), DECISIONS.md
+Do:
+- The orchestrator's 3-seed sweep at 606d2f5 fails, besides assertions awaiting Alexey (cover bands, thin share, orientation rule, "E outside O"): ring-city s2 "INV-L1: lot planned.0.l2hg overlaps lot planned.0.l2hn" (0.65 m², block b7u; the lot folds back on itself after the last untangle pass in lots.ts; Step 25 tried one lots.ts fix that did not help) — it also fails planned-{lots,network,ring,townscape} through that seed; planned-network "open-town-1900: radial vs grid bearing histograms differ (L1 0.000)" — new since Step 25 (patchwork parcels, seams). Find each cause and fix it there.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts ring-city s2` 0 violations; Bun `BURGWRIGHT_SWEEP_SEEDS=3` planned-network and planned-lots pass except assertions awaiting Alexey (name each remaining failure). Long runs that your environment moves to the background: hand the exact command back instead of waiting. Other sweeps: orchestrator.
+Out of scope: the cover bands, thin-share, orientation and "E outside O" rules (Alexey's decisions at CP-M3a3).
+
 **CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
 full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
 cover numbers and the §13 numbers to Alexey.
