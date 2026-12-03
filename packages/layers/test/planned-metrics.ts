@@ -26,6 +26,8 @@ export interface PlannedMetrics {
   shortMedian: number;
   aspectMedian: number;
   thinShare: number;
+  /** The measured blocks thinner than thinLimitM (dev diagnosis): id, short and long side (m), street roles around. */
+  thinBlocks?: { id: string; short: number; long: number; roles: string[] }[];
   thinLimitM: number;
   /** Residual pieces (§6.4, Amendment 4): street-bounded perimeter blocks with less than half their boundary on
    *  planned streamline streets (role=planned); left out of the shape numbers above. */
@@ -125,18 +127,21 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
     const bx = ring.reduce((r, p) => [Math.min(r[0]!, p[0]), Math.min(r[1]!, p[1]), Math.max(r[2]!, p[0]), Math.max(r[3]!, p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     const near = edges.filter((e) => e.path.some((p) => p[0] >= bx[0]! - 60 && p[0] <= bx[2]! + 60 && p[1] >= bx[1]! - 60 && p[1] <= bx[3]! + 60));
     let on = 0, onSl = 0, tot = 0;
+    const roles = new Set<string>();
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i]!, q = ring[(i + 1) % ring.length]!, len = Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
       const mid: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
       tot += len;
       const hit = near.filter((e) => e.path.some((_, k) => k > 0 && distPointSegment(mid, e.path[k - 1] as Vec, e.path[k] as Vec) <= e.widthM / 2 + ON_STREET_M));
       if (hit.length > 0) on += len;
+      for (const e of hit) roles.add(`${e.tags?.["role"] ?? e.class}${ids.has(e.layer) ? "" : "(old)"}`);
       if (hit.some((e) => ids.has(e.layer) && STREAMLINE_ROLES.has(e.tags?.["role"] ?? ""))) onSl += len;
     }
     if (on < STREET_BOUNDED * tot) continue;
     if (onSl < STREAMLINE_MIN * tot) { out.residual++; out.residualHa += A / 10_000; continue; }
     const o = obb(ring);
     shorts.push(2 * o.halfWid); aspects.push(o.halfLen / Math.max(o.halfWid, 1e-6));
+    if (2 * o.halfWid < thinM) (out.thinBlocks ??= []).push({ id: b.id, short: 2 * o.halfWid, long: 2 * o.halfLen, roles: [...roles].sort() });
   }
   out.coverAll = areaSum > 0 ? out.builtM2 / areaSum : NaN;
   out.coverMedian = median(covers);
