@@ -559,3 +559,10 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - notes: Bun never emits `gc` perf entries → reported n/a. run-slow.sh writes to bench-<HEAD at run time> (now 05edad9 dir, not e7f68aa; code identical except the GC label); LIMIT=1800 s per run.
 - sweeps (orchestrator): hooks touch shared geom2/prune/site (one null test each, hashes unchanged on 3 presets); a 20-seed sweep is optional, not run.
 - open questions: none.
+
+## Step P2 — Profile analysis and hypothesis verdicts (PERF-REPORT, before half) — done — 6a98ae7
+- done-check: PERF-REPORT.md §1–§9 (machine/runtimes, before tables, phase × preset, scaling exponents, top-15 self/total of haussmann s0 and city s0, H1–H8 verdicts, fix cards, open questions); all numbers from bench-e7f68aa / bench-3f2a18d JSON + 2 .cpuprofile via `bench/analyze.ts` (tsc rc 0). Node/Bun hashes equal on 12/12 preset/seeds.
+- verdicts: H4, H7 confirmed; H6 partial (GC 5.8–14.5 %, read-only Proxy `get` 3.8 %); H1, H2, H3, H5, H8 ruled out. Booleans 44.6 % of haussmann s0 time. Extra: planned attempt() runs twice in 6/7 planned runs; haussmann s0 builds the town twice (~22 s).
+- proposed cards (report §7, for §10): P3 O dilation by hull (H7), P4 local intersectionArea (H7), P5 percées lot-count prefilter (H4), P6 indexed polygonsOverlap in core (H4), P7 plain geometry instead of Proxy reads (H6).
+- DECISIONS: none. Stubs: none. No generation code changed.
+- open questions: 1. retries (E1): measure per attempt first, then Alexey decides on predicting the loss (amendment); rec measure-card. 2. P3/P4 if the hash moves: drop/report (rec). 3. P6/P7 edit M1-owned core without contract change: rec allow; blocks P6.
