@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a invariants INV-P1…INV-P5 and INV-P7 (§7.4). Scoped mode finds the same violations as the full check
+// M3a invariants INV-P1…INV-P7 (§7.4). Scoped mode finds the same violations as the full check
 // that involve a scoped entity (it computes all and filters).
 import { deriveBuildings } from "@burgwright/core";
 import type { Invariant, Settlement, Violation } from "@burgwright/core";
@@ -9,7 +9,8 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { SpatialGrid, distPolylineRing } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { LotIndex, lotsInCorridor } from "./corridor.ts";
-import { BAROQUE_FAN_APEX_M, BAROQUE_SIDE_COS, GATE_JUNCTION_MAX_M, RING_WIDTH_M, isGateLink } from "./tuning.ts";
+import { BAROQUE_FAN_APEX_M, BAROQUE_SIDE_COS, GATE_JUNCTION_MAX_M, PLANNED_YARD_MAX_SHARE, RING_WIDTH_M, isGateLink } from "./tuning.ts";
+import { polygonArea } from "@burgwright/core/geom";
 import { areaCentroid } from "@burgwright/core/geom";
 import { pointInPolygon } from "@burgwright/core/geom";
 
@@ -230,4 +231,41 @@ export const INVP7: Invariant = {
   },
 };
 
+/**
+ * INV-P6 (§7.4, Amendment 3): in every live planned block holding no `park=1` and no landmark lot, `yard` lots cover at
+ * most PLANNED_YARD_MAX_SHARE of the block (year >= 1850: 0.25; baroque, villa blocks and earlier years: 0.5), and at
+ * least one lot is a non-open lot with a building.
+ */
+export const INVP6: Invariant = {
+  id: "INV-P6",
+  summary: "A planned block without a park or landmark lot has yards on at most 25% of its area (baroque, villa: 50%) and a lot with a building.",
+  kinds: ["blocks", "lots"],
+  check(model, scope) {
+    const m = model as unknown as Settlement;
+    const out: Violation[] = [];
+    const layers = new Map(m.layers.filter((L) => L.strategy.id === "planned.extension").map((L) => [L.id, L] as const));
+    if (layers.size === 0) return out;
+    const lm = new Set<string>();
+    for (const l of live(m.landmarks)) if (l.lot !== null && l.lot !== undefined) lm.add(l.lot);
+    const lotsOf = new Map<string, typeof m.lots[string][]>();
+    for (const l of live(m.lots).sort((a, b) => (a.id < b.id ? -1 : 1))) { const a = lotsOf.get(l.block); if (a === undefined) lotsOf.set(l.block, [l]); else a.push(l); }
+    for (const b of live(m.blocks).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+      const L = layers.get(b.layer);
+      if (L === undefined) continue;
+      const ls = lotsOf.get(b.id) ?? [];
+      if (ls.some((l) => l.tags?.["park"] === "1" || lm.has(l.id) || l.tags?.["landmark"] !== undefined)) continue;
+      const year = L.era?.to ?? L.era?.from ?? 1850;
+      const baroque = (L.params as { style?: string } | undefined)?.style === "baroque";
+      const villa = ls.some((l) => l.tags?.["form"] === "villa");
+      const share = year >= 1850 && !baroque && !villa ? PLANNED_YARD_MAX_SHARE.modern : PLANNED_YARD_MAX_SHARE.other;
+      const A = polygonArea(b.area as Polygon);
+      const yard = ls.filter((l) => l.use === "yard").reduce((s2, l) => s2 + polygonArea(l.area as Polygon), 0);
+      if (yard > share * A) out.push({ invariant: "INV-P6", message: `planned block ${b.id}: yards cover ${((100 * yard) / A).toFixed(0)}% of ${A.toFixed(0)} m² (max ${share * 100}%)`, entities: [{ kind: "blocks", id: b.id }] });
+      if (!ls.some((l) => l.use !== "open" && l.use !== "yard" && deriveBuildings(model, l.id).length > 0)) out.push({ invariant: "INV-P6", message: `planned block ${b.id} has no lot with a building`, entities: [{ kind: "blocks", id: b.id }] });
+    }
+    return out.filter((v) => inScope(v, scope as Scope));
+  },
+};
+
+/** INV-P6 is a check for the Step 24a probe; Step 24b adds it here once generation satisfies it. */
 export const PLANNED_INVARIANTS: readonly Invariant[] = [INVP1, INVP2, INVP3, INVP4, INVP5, INVP7];

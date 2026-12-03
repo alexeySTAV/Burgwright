@@ -103,7 +103,14 @@ export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "o
  * keeps live lots disjoint (≤ 0.5 m² pairwise), so a sum stands in for the union without a clipper call.
  * Scoped: the scope's blocks, the blocks of the scope's lots, and blocks within the scope bbox.
  */
-export const INVL3: Invariant = {
+export const INVL3: Invariant = makeL3(L3_STRATEGIES);
+
+/** Strategies of INV-L3's planned-block scope (M3a Step 24a): not registered in the generation suite until Step 24b. */
+export const L3_PLANNED_STRATEGIES: ReadonlySet<string> = new Set(["planned.extension"]);
+/** INV-L3 over planned blocks only (§6.4 block shape, §6.5; M3a Step 24a probe check). */
+export const INVL3_PLANNED: Invariant = makeL3(L3_PLANNED_STRATEGIES);
+
+function makeL3(strategies: ReadonlySet<string>): Invariant { return {
   id: "INV-L3",
   summary: "Each non-demolished block is covered by its lots (uncovered ≤ max(5 m², 1% of the block)); a block with no lot is a violation.",
   kinds: ["lots", "blocks"],
@@ -125,7 +132,7 @@ export const INVL3: Invariant = {
       (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
     }
     const out: Violation[] = [];
-    const checked = new Set(m.layers.filter((L) => L3_STRATEGIES.has(L.strategy.id)).map((L) => L.id));
+    const checked = new Set(m.layers.filter((L) => strategies.has(L.strategy.id)).map((L) => L.id));
     for (const b of blocks) {
       if (subj !== null && !subj.has(b.id)) continue;
       const layer = m.blocks[b.id]!.layer;
@@ -146,7 +153,7 @@ export const INVL3: Invariant = {
     }
     return out;
   },
-};
+}; }
 
 /** INV-C1 tolerances (§7.4). */
 export const C1_GATE_ON_M = 0.5;

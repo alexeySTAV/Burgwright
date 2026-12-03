@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M3a Step 24a (§6.4 block shape, §6.5 built cover, §7.4 INV-P6, §8.2): per-seed measurements of the planned layer
+// for the probe (scripts/planned-probe.ts) and, later, the sweep shards.
+import { deriveBuildings } from "@burgwright/core";
+import type { Invariant, Polygon, ReadonlyModel, Settlement } from "@burgwright/core";
+import { distPointSegment, polygonArea } from "@burgwright/core/geom";
+import type { Vec } from "@burgwright/core/geom";
+import { obb } from "../src/geom2/util.ts";
+import { PLANNED_LOT_D_MIN } from "../src/planned/tuning.ts";
+
+export interface PlannedMetrics {
+  year: number;
+  baroque: boolean;
+  blocks: number;
+  blocksHa: number;
+  lotless: number;
+  yardHa: number;
+  /** Footprint and block area (m²) over planned blocks holding lots (all), and the per-block cover ratios. */
+  builtM2: number;
+  coverAll: number;
+  coverMedian: number;
+  /** §6.4 numbers over street-bounded perimeter blocks (no park, landmark, from; not cut by E's edge). */
+  shapeBlocks: number;
+  shortMedian: number;
+  aspectMedian: number;
+  thinShare: number;
+  thinLimitM: number;
+  plannedLots: number;
+}
+
+/** A block side counts as on a street when its midpoint lies within half the street's width + this (m). */
+const ON_STREET_M = 2;
+/** Share of a block's boundary on streets for it to count as street-bounded (not cut by E's edge). */
+const STREET_BOUNDED = 0.9;
+
+export const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const k = s.length >> 1;
+  return s.length === 0 ? NaN : s.length % 2 === 1 ? s[k]! : (s[k - 1]! + s[k]!) / 2;
+};
+
+export function plannedMetrics(model: Settlement): PlannedMetrics | null {
+  const Ls = model.layers.filter((x) => x.strategy.id === "planned.extension");
+  if (Ls.length === 0) return null;
+  const ids = new Set(Ls.map((L) => L.id));
+  const ro = model as unknown as ReadonlyModel;
+  const live = <T extends { demolishedBy?: string }>(o: Record<string, T>): T[] => Object.values(o).filter((e) => e.demolishedBy === undefined);
+  const L = Ls[0]!;
+  const year = L.era?.to ?? L.era?.from ?? 1850;
+  const lm = new Set<string>();
+  for (const x of live(model.landmarks)) if (x.lot !== null && x.lot !== undefined) lm.add(x.lot);
+  const lotsOf = new Map<string, (typeof model.lots)[string][]>();
+  for (const l of live(model.lots)) { const a = lotsOf.get(l.block); if (a === undefined) lotsOf.set(l.block, [l]); else a.push(l); }
+  const edges = live(model.streetEdges);
+  const thinM = 2 * PLANNED_LOT_D_MIN + 8;
+  const shorts: number[] = [], aspects: number[] = [], covers: number[] = [];
+  const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, plannedLots: 0 };
+  let areaSum = 0;
+  for (const b of live(model.blocks).filter((x) => ids.has(x.layer)).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+    const ls = lotsOf.get(b.id) ?? [];
+    const A = polygonArea(b.area as Polygon);
+    out.blocks++; out.blocksHa += A / 10_000;
+    if (ls.length === 0) { out.lotless++; continue; }
+    for (const l of ls) { if (l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa") out.plannedLots++; if (l.use === "yard") out.yardHa += polygonArea(l.area as Polygon) / 10_000; }
+    const special = ls.some((l) => l.tags?.["park"] === "1" || lm.has(l.id) || l.tags?.["landmark"] !== undefined || l.tags?.["from"] !== undefined);
+    if (special) continue;
+    let built = 0;
+    for (const l of ls) for (const s of deriveBuildings(ro, l.id)) built += polygonArea(s.footprint);
+    out.builtM2 += built; areaSum += A; covers.push(built / A);
+    if (ls.some((l) => l.tags?.["form"] === "villa") || !ls.some((l) => l.tags?.["form"] === "perimeter")) continue;
+    const ring = b.area.outer as Vec[];
+    const bx = ring.reduce((r, p) => [Math.min(r[0]!, p[0]), Math.min(r[1]!, p[1]), Math.max(r[2]!, p[0]), Math.max(r[3]!, p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    const near = edges.filter((e) => e.path.some((p) => p[0] >= bx[0]! - 60 && p[0] <= bx[2]! + 60 && p[1] >= bx[1]! - 60 && p[1] <= bx[3]! + 60));
+    let on = 0, tot = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i]!, q = ring[(i + 1) % ring.length]!, len = Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
+      const mid: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      tot += len;
+      if (near.some((e) => e.path.some((_, k) => k > 0 && distPointSegment(mid, e.path[k - 1] as Vec, e.path[k] as Vec) <= e.widthM / 2 + ON_STREET_M))) on += len;
+    }
+    if (on < STREET_BOUNDED * tot) continue;
+    const o = obb(ring);
+    shorts.push(2 * o.halfWid); aspects.push(o.halfLen / Math.max(o.halfWid, 1e-6));
+  }
+  out.coverAll = areaSum > 0 ? out.builtM2 / areaSum : NaN;
+  out.coverMedian = median(covers);
+  out.shapeBlocks = shorts.length;
+  out.shortMedian = median(shorts);
+  out.aspectMedian = median(aspects);
+  out.thinShare = shorts.length > 0 ? shorts.filter((s) => s < thinM).length / shorts.length : NaN;
+  return out;
+}
+
+/** Violation ids of an invariant over the whole model, restricted to the planned layer's blocks (INV-L3, INV-P6). */
+export function plannedFailures(model: Settlement, inv: Invariant): number {
+  return inv.check(model as unknown as ReadonlyModel, "all").length;
+}

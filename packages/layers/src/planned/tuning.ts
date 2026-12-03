@@ -237,3 +237,11 @@ export const BAROQUE_SIDE_COS = -0.17365;
 export const BAROQUE_FAN_APEX_M = 40;
 /** Baroque (§6.10): width of the short street from the fan apex to the palace front. */
 export const FORECOURT_WIDTH_M = 14;
+
+// --- Step 24a: planned-block checks (§6.4, §6.5, §7.4 INV-P6, §8.2); constants only, no generation use yet ---
+/** Thinnest lot depth (§6.5); a block thinner than 2 × this + 8 m cannot hold two rows of lots. [VERIFY] */
+export const PLANNED_LOT_D_MIN = 16;
+/** INV-P6: yard share of a planned block; year >= 1850: 0.25, baroque and villa blocks (and earlier years): 0.5. [VERIFY] */
+export const PLANNED_YARD_MAX_SHARE = { modern: 0.25, other: 0.5 } as const;
+/** §8.2 gross density band of E (median over seeds): year >= 1870 300–800, else 200–500 people/ha. [VERIFY] */
+export const PLANNED_DENSITY_BAND = { lateFrom: 1870, late: { min: 300, max: 800 }, early: { min: 200, max: 500 } } as const;
