@@ -237,10 +237,11 @@ an amendment to this doc plus a migration if the field is required.
 ```ts
 interface SettlementRequest {
   seed: string; name?: string; population: number;            // 1..ORGANIC_MAX_POPULATION
-  strategy?: "auto" | "streets" | "wards" | "village";         // default auto
+  strategy?: "auto" | "streets" | "village";                    // default auto [M2 Amendment 19: wards removed]
   villageForm?: "auto" | "hamlet" | "street" | "cluster" | "green" | "scattered";
   water?: WaterSpec;
   walls?: "none" | "wall" | "auto"; citadel?: boolean; citadelInside?: boolean;
+  castleSite?: "auto" | "edge" | "central";                   // default auto [M2 Amendment 19]
   plaza?: boolean; temple?: boolean; shanty?: boolean; port?: boolean; farms?: boolean;
   approaches?: number;                                          // 1..6; ignored when roads is given
   roads?: { dir: number /* CityParams units: 0 E, 0.5 N, 1 W, 1.5 S */;
@@ -258,7 +259,7 @@ function planFromCityParams(p: CityParamsV1): SettlementRequest;    // pure, tot
 - `auto`: population < `VILLAGE_MAX_POPULATION` (800 [VERIFY]) → village, otherwise streets.
 - Frame side = clamp(round100(2.5 × builtDiameter + 400), 600, 24 000).
 - `notes` lists every flag that was ignored or recorded only (e.g. `farms`).
-- Refusals: population out of range, `wards` with population < 800, a port without water, an unknown
+- Refusals: population out of range, `strategy: "wards"` (removed, M2 Amendment 19), a port without water, an unknown
   culture.
 - `culture`, `capital` and `mint` go to the town (or village) layer params; the planner resolves
   `mint = mint ?? capital`. [Amendment 4]
@@ -344,7 +345,7 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 - **Internal bridges** (`straddle`/`district`, no approach road) also need a kept lot within
   `BRIDGE_LOT_REACH` (120 m, i.e. the bridgehead stub plus one lot depth) of each end, after lot
   selection. If not, the bridge is removed, its demand falls back, and the street pruning runs again.
-- Both town strategies use these rules. `organic.wards` drops its own crosser-ranked bridges.
+- The town strategy uses these rules. [M2 Amendment 19]
   Villages use them too: a village of ≥ 300 people may now bridge a small river.
 - **Geometry.** A ford or ferry edge runs straight across the water. Ford `widthM` equals the road
   width (≥ 2), and both ends are `landing` nodes on the bank. Bridge ends may be `bridgeHead`.
@@ -359,23 +360,35 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
 re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
-is removed (and its streets per the served rule). [Amendment 12] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
+is removed (and its streets per the served rule) only when it lies outside the town outline;
+inside the outline it becomes `yard` lots tagged `garden=1`, cut per its frontages like any
+remainder. [M2 Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
 open margin. [M2 Amendment 15] A block too deep for
   its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
   unchanged. [Amendments 4, 6]
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
-  ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth, roughly convex
-  ring around the **core** (convex hull of core lots, offset outward 15 m, simplified to 8–20
-  vertices, inward noise ≤ 5% of the radius so it is not a perfect polygon). It never follows suburb
-  arms. [Amendment 1] It is open at
+  ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth ring
+  tight around the **core**: the town outline of the core lots (closing of their union by
+  `OUTLINE_CLOSE_M`), offset outward 15 m, simplified to 8–40 vertices, no interior angle under
+  100°, inward noise ≤ 5% of the radius so it is not a perfect polygon. It may be concave; it is not
+  the convex hull. It never follows suburb arms. [M2 Amendments 1, 19] Land inside the wall that no lot
+  holds after lot selection (between the outermost lots and the wall, or a face with no lot) becomes
+  `yard` lots tagged `garden=1` (orchards and kitchen gardens), so INV-T1 holds inside the wall. It is open at
   water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
   crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
 - FR-38 [REQUIRED] — Districts for every settlement: polygons that hug the built-up area (the union of
   their lots, closed by +8 m / −4 m offsets), never road corridors or empty land, with `use`
   from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
   `religious`. Each connected component of a union is its own district.
+- **Town outline** [M2 Amendment 19, §8.1]: for a walled town, the area inside the town wall (closed along
+  the bank where the wall is open at water); for an unwalled town, the morphological closing of the
+  union of core lots (offset +`OUTLINE_CLOSE_M`, then −`OUTLINE_CLOSE_M`, `OUTLINE_CLOSE_M` = 60 m
+  [VERIFY]). Suburb, shanty and farm lots are outside it. Both are minus water.
+- INV-T1 [M2 Amendment 19]: inside the town outline there is no empty disk of radius > `HOLE_MAX_R_M` (25 m [VERIFY]). Empty = not covered by a non-demolished lot (any use, gardens and yards included), a street carriageway, the plaza, a water body plus its 3 m bank clearance, land steeper than 12%, a landmark footprint, or a wall or citadel-wall corridor (wall width + 2 m). Measured on a grid of step ≤ 5 m by the distance to the nearest covered point. Town layers only; villages are exempt.
+- INV-T2 [M2 Amendment 19]: along at least half of a `castle` footprint's perimeter that is not on water or the town wall, a core lot or a street carriageway lies within 20 m.
+- FR-34 (castle site) [M2 Amendment 19]: `castleSite: auto | edge | central`; `auto` picks per seed; an edge castle is reached by the town (INV-T2); a central castle has the main market at its gate (plaza within 30 m of the footprint).
 - FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
   `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
   `SettlementRequest.era`.
@@ -394,8 +407,6 @@ open margin. [M2 Amendment 15] A block too deep for
 | `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
 | `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
 | `city` | base (river + coast), town (P 40 000, walls wall, citadel, shanty) | 8 000 m | |
-| `ward-town` | base, town (`organic.wards`, P 6 000) | 3 000 m | after CP-M2a |
-| `ward-city` | base (river), town (`organic.wards`, P 40 000) | 8 000 m | after CP-M2a |
 
 The village/town layer's `population` param must fit inside the frame. If it doesn't, the
 strategy refuses and suggests `planSettlement`. The `empty` and `test-hamlet` presets from M1 remain.
