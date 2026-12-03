@@ -2095,7 +2095,7 @@ Out of scope: Step 25c's calibration items.
 **Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b3 [Amendment 5] · 2026-12-03
 Goal: the CP-M3a3 calibration rules of §6.2, §6.4, §6.5 and §6.9 hold in code and sweep tests.
 Read: §6.2 step 3, §6.4 (Patchwork, Block shape invariant), §6.5 (Fill invariants), §6.9 (Villa quarter), §7.4 (INV-P6)
-Files: packages/layers/src/planned/{tuning,lots,townscape}.ts (villa merge: wherever the villa quarter is tagged), packages/layers/test/{planned-metrics,m3a-sweep,planned-area,planned-lots}.ts, DECISIONS.md
+Files: packages/layers/src/planned/{tuning,lots,townscape}.ts (villa merge: wherever the villa quarter is tagged), packages/layers/test/{planned-metrics,m3a-sweep,planned-area,planned-lots,planned-network}.ts, DECISIONS.md
 Do:
 - `PLANNED_COVER_BAND` gets a baroque band 40–60%; the sweep picks it by style.
 - Villa lots merge in pairs per §6.9 (frontage order, ties by id; odd last lot single; share counted before merging). Before: villa cover 0.27–0.30 (ring-city, haussmann-city).
@@ -2103,6 +2103,7 @@ Do:
 - planned-area "E outside O": tolerance 0.05 m × the length of `O`'s boundary within 0.2 m of `E`'s boundary (§6.2); before: 1.0–1.7 m² failing a fixed 1 m².
 - Orientation: folded mod 90°, circular 10° bins, ≥ 2 peaks ≥ 15° apart each ≥ 10% (§6.4); replace `PATCHWORK_ORIENTATION`. Add a unit check that a single synthetic grid fails and two grids 30° apart pass.
 - planned-lots.test: "open-town-1900: perimeter 600, yard 0 lots exercised" (CI 3-seed sweep at d8382a5). §6.5 makes a yard only where lots can't reach the centre; open-town-1900's shallow blocks legitimately have none. Assert yard lots exercised over the whole file (all presets pooled), not per preset.
+- planned-network.test: "radial s0: 19 planned street edges (< 20)" (CI at 0ed063c; open-town-1900 radial, `E` a few blocks deep after Steps 25b–25b3). The 20-edge floor is an exercised check, not a § rule: require ≥ 10 edges per seed and ≥ 20 pooled over the seeds.
 Done-check: detlint rc 0; `npm run typecheck` rc 0; probe on the six presets × s0–s2: 0 violations, cover medians within the §6.5 band per preset, villa blocks reported; Bun `BURGWRIGHT_SWEEP_SEEDS=3` planned-area and the m3a-sweep shards of baroque-residenz and ring-city pass (one blocking call per pair, timeout 1500 s; hand back any call moved to the background). Other sweeps: orchestrator.
 Out of scope: network generation (Step 25b).
 
