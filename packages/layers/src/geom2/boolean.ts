@@ -507,9 +507,37 @@ export function difference(a: Geom, ...bs: Geom[]): Polygon[] {
 
 /** Area of the intersection of two geometries (raw, before quantization), for overlap invariants. */
 export function intersectionArea(a: Geom, b: Geom): number {
+  let pa = toPc(a);
+  let pb = toPc(b);
+  if (pa.length === 0 || pb.length === 0) return 0;
+  const ba = pcBBox(pa);
+  const bb = pcBBox(pb);
+  if (ba[0] > bb[2] || bb[0] > ba[2] || ba[1] > bb[3] || bb[1] > ba[3]) {
+    if (PROBE !== null) PROBE.count("bool.iaSkipped", 1);
+    return 0;
+  }
+  const na = pcVertices(pa);
+  const nb = pcVertices(pb);
+  if (na > WINDOW_VERTICES || nb > WINDOW_VERTICES) {
+    // Clip the big operand to the small one's bbox (+1 m): the same point set inside the window.
+    if (na >= nb) pa = pcWindow(pa, bb); else pb = pcWindow(pb, ba);
+    if (PROBE !== null) PROBE.count("bool.iaWindowed", 1);
+    if (pa.length === 0 || pb.length === 0) return 0;
+  }
+  return intersectionAreaPc(pa, pb);
+}
+
+/** Legacy path (no bbox exit, no window); kept for the equality test. */
+export function intersectionAreaFull(a: Geom, b: Geom): number {
   const pa = toPc(a);
   const pb = toPc(b);
   if (pa.length === 0 || pb.length === 0) return 0;
+  return intersectionAreaPc(pa, pb);
+}
+
+const WINDOW_VERTICES = 200;
+
+function intersectionAreaPc(pa: PcMulti, pb: PcMulti): number {
   let s = 0;
   for (const poly of robust((ms) => pc.intersection(ms[0]!, ms[1]!), [pa, pb], "intersection")) {
     const [o, ...hs] = poly;
@@ -518,6 +546,53 @@ export function intersectionArea(a: Geom, b: Geom): number {
     for (const h of hs) s -= Math.abs(ringSignedArea(h as unknown as Vec[]));
   }
   return s;
+}
+
+function pcBBox(m: PcMulti): [number, number, number, number] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const poly of m) {
+    const o = poly[0]!;
+    for (const v of o) { if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; }
+  }
+  return [x0, y0, x1, y1];
+}
+
+function pcVertices(m: PcMulti): number {
+  let n = 0;
+  for (const poly of m) for (const r of poly) n += r.length;
+  return n;
+}
+
+/** Sutherland–Hodgman against the axis-aligned box grown by 1 m; rings that vanish are dropped. */
+function pcWindow(m: PcMulti, box: [number, number, number, number]): PcMulti {
+  const x0 = box[0] - 1, y0 = box[1] - 1, x1 = box[2] + 1, y1 = box[3] + 1;
+  const out: PcMulti = [];
+  for (const poly of m) {
+    const rings = poly.map((r) => clipRingToBox(r as unknown as Vec[], x0, y0, x1, y1)).map((r, i) => (i === 0 || r.length >= 3 ? r : []));
+    if (rings[0]!.length < 3) continue;
+    out.push(rings.filter((r) => r.length >= 3) as unknown as PcMulti[number]);
+  }
+  return out;
+}
+
+function clipRingToBox(ring: Vec[], x0: number, y0: number, x1: number, y1: number): Vec[] {
+  let pts = ring;
+  const edges: [number, number, number][] = [[0, 1, x0], [0, -1, -x1], [1, 1, y0], [1, -1, -y1]]; // axis, sign, offset: inside iff sign*v[axis] >= offset
+  for (const [ax, sg, off] of edges) {
+    if (pts.length === 0) break;
+    const res: Vec[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const c = pts[i]!, p = pts[(i + pts.length - 1) % pts.length]!;
+      const dc = sg * c[ax]! - off, dp = sg * p[ax]! - off;
+      if ((dc >= 0) !== (dp >= 0)) {
+        const t = dp / (dp - dc);
+        res.push([p[0] + (c[0] - p[0]) * t, p[1] + (c[1] - p[1]) * t]);
+      }
+      if (dc >= 0) res.push(c);
+    }
+    pts = res;
+  }
+  return pts;
 }
 
 export const totalArea = (ps: readonly Polygon[]): number => ps.reduce((s, p) => s + polygonArea(p), 0);

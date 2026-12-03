@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { distPointSegment, isCCW, isQuantized, isSimplePolygon, pointInPolygon, polygonArea, ringSignedArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "../../core/test/testrng.ts";
-import { despike, difference, differencePieces, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
+import { despike, difference, intersectionArea, intersectionAreaFull, differencePieces, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
 import { bufferPolyline } from "../src/geom2/buffer.ts";
 import { chaikin, chaikinRing } from "../src/geom2/chaikin.ts";
 import { delaunay, lloyd, voronoiCells } from "../src/geom2/delaunay.ts";
@@ -368,4 +368,21 @@ test("differencePieces splits a hole that touches the outer ring at a vertex (to
   const a = ps.reduce((s, p) => s + polygonArea(p), 0);
   assert.ok(ps.length >= 1 && ps.every((p) => isSimplePolygon(p) && p.holes === undefined), "simple pieces without holes");
   assert.ok(Math.abs(a - (polygonArea(block) - polygonArea(lot))) < 2, `remainder area ${a.toFixed(1)}`);
+});
+
+test("intersectionArea (bbox exit + window) equals the full clipper path on lot/E pairs", () => {
+  const rnd = lcg(77);
+  const big: Polygon = { outer: star(rnd, [0, 0], 400, 400).outer, holes: [star(rnd, [100, 50], 60, 30).outer] };
+  let windowed = 0, disjoint = 0, positive = 0;
+  for (let i = 0; i < 150; i++) {
+    const c: Vec[] = [[(rnd() - 0.5) * 1200, (rnd() - 0.5) * 1200], [0, 0]];
+    const lot = star(rnd, c[0]!, 8 + rnd() * 30, 5 + Math.floor(rnd() * 5));
+    for (const [a, b] of [[lot, big], [big, lot]] as [Polygon, Polygon][]) {
+      const w = intersectionArea(a, b), f = intersectionAreaFull(a, b);
+      assert.ok(Math.abs(w - f) <= 1e-6, `pair ${i}: ${w} vs ${f}`);
+    }
+    const f = intersectionAreaFull(lot, big);
+    if (f === 0) disjoint++; else { windowed++; if (f > 1) positive++; }
+  }
+  assert.ok(windowed > 20 && positive > 20 && disjoint > 5, `exercised ${windowed}/${positive}/${disjoint}`);
 });
