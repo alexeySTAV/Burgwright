@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -361,7 +361,7 @@ covered (INV-L3): any step that removes lots from a kept block (pruning, served-
 re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
 is removed (and its streets per the served rule) only when it lies outside the town outline;
-inside the outline it becomes `yard` lots tagged `garden=1`, cut per its frontages like any
+inside the outline it becomes `yard` lots tagged `garden=1, orchard=1`, cut per its frontages like any
 remainder. [M2 Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
 open margin. [M2 Amendment 15] A block too deep for
@@ -375,7 +375,8 @@ open margin. [M2 Amendment 15] A block too deep for
   100°, inward noise ≤ 5% of the radius so it is not a perfect polygon. It may be concave; it is not
   the convex hull. It never follows suburb arms. [M2 Amendments 1, 19] Land inside the wall that no lot
   holds after lot selection (between the outermost lots and the wall, or a face with no lot) becomes
-  `yard` lots tagged `garden=1` (orchards and kitchen gardens), so INV-T1 holds inside the wall. It is open at
+  `yard` lots tagged `garden=1, orchard=1` (orchards and kitchen gardens; `orchard=1` marks intra-mural
+  land a later planned layer may build over), so INV-T1 holds inside the wall. It is open at
   water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
   crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
 - FR-38 [REQUIRED] — Districts for every settlement: polygons that hug the built-up area (the union of
@@ -693,18 +694,27 @@ Domain: procedural geometry library (plugin layer).
 2. **Ring line** (§6.3) and **target area** `A_t` = planned residential lot target × mean planned lot
    area / `PLANNED_NET_SHARE` (0.38 settled at CP-M3a for the old blocks; re-measured after
    Amendment 3's larger blocks, whose street share is smaller [VERIFY]).
-3. **Growth.** Grow outward from the ring line: candidate cells (grid `cellM` = 20 m) scored by
+3. **Growth.** [Amendment 8] **Inside first:** every dry, gentle (≤ 10%) cell inside the old wall
+   (or, with no wall, inside the ring line or the town outline) that is not `O`, a landmark lot (+5 m)
+   or a kept non-`orchard` lower lot is taken first, whatever `A_t` (intra-mural `orchard=1` lots are
+   demolished with reason `planned-infill` and their land joins `E`). Only then grow outward from the
+   ring line (or `O`'s edge, or the old wall line when there is no ring): candidate cells (grid `cellM` = 20 m) scored by
    `dRing × (1 + AREA_AVENUE_WEIGHT × min(dAve, AREA_AVENUE_REACH_M) / AREA_AVENUE_REACH_M)` plus slope
    cost (weight 2, reach 600 m; `dAve` counts only avenue cells outside the ring and `O`; no avenue →
    factor 1) [Step 19a], slope (> 10% excluded),
    water (excluded, plus 3 m bank clearance), frame margin 100 m (excluded). Take cells in score
    order (ties by cell index) until the area reaches `A_t`; then smooth (one closing of 40 m) and
-   drop components under 2 ha. Both banks of a river are allowed. The result is `E`, the extension
+   drop components under 2 ha. [Amendment 8] **Compact.** `E` touches `O`: land between `O` and `E`
+   (or the ring corridor) closer than `OUTLINE_CLOSE_M` to both is added to `E`. `E` has no thin rims:
+   an opening of `E` by a disk of radius `BLOCK_SHORT_M` min / 2 (50 m) keeps ≥ `E_OPEN_KEEP`
+   (0.9 [VERIFY]) of `E`'s area, except along water and the frame; cells are re-scored toward depth
+   (distance from `O`'s edge counts less than staying within one sector) until it does, at most 3
+   re-grows. A rim that can hold only one street with lots on one side is not an extension. Both banks of a river are allowed. The result is `E`, the extension
    area, a set of polygons. `E` must not be a uniform belt: growth is pulled along the approach
    avenues (the avenue-distance weight is a tuning constant) so that, on ring-style presets, the
    deepest of 8 sectors around the market reaches ≥ 2× the depth of the shallowest non-water sector
-   [VERIFY at CP-M3a2]. `E` has no enclosed hole ≥ 2 ha that is dry, gentle (≤ 10%), not `O`, not a
-   kept lower block or landmark; such a hole is added to `E`. A hole is land enclosed by `E`, `O`, the
+   [VERIFY at CP-M3a2]. `E` has no enclosed hole of any size that is dry, gentle (≤ 10%), not `O`, not a
+   kept lower block or landmark; such a hole is added to `E` [Amendment 8: was ≥ 2 ha]. A hole is land enclosed by `E`, `O`, the
    ring line and water (+3 m), and land inside the ring counts as enclosed. [Amendment 1, Step 19a]
    Polygon differences in this layer keep pieces whose rings only touch (holes pulled in by 0.2 m);
    no piece of `E`, `O`, the lot region or a yard is dropped silently. [Step 19a] An `E` piece whose
@@ -728,16 +738,24 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
    the planned blocks of §6.5 like any other part of `E`. [Amendment 2]
 
 ### 6.3 Ring boulevard and avenues
-- **Walled town** (a lower wall tagged `role=town`), ring style: demolish that wall and its gates
+- **Burst share** [Amendment 8]: the area of non-demolished lower lots inside the town outline
+  (C4, M2 §8.1) that are not `yard` lots, ÷ the outline's area minus water, landmark lots and the
+  plaza. The town is **bursting** when the share ≥ `RING_BURST_SHARE` (0.85 [VERIFY]).
+- **Walled town, not bursting** [Amendment 8]: no ring. The town wall and its gates are demolished
+  (reason `planned-extension`) wherever `E` reaches them (within 20 m), and nowhere else; citadel
+  walls stay. Each demolished gate's street continues straight into `E` as a planned street; the
+  avenues start at the old gate points. INV-P2/P3 don't apply (no `ring` demolition).
+- **Walled town, bursting** (a lower wall tagged `role=town`), ring style: demolish that wall and its gates
   (reason `ring`). Citadel walls (`role=citadel`) stay. The ring centreline is the wall path offset
   **outward** by `RING_WIDTH_M / 2` (`RING_WIDTH_M` = 40, class `boulevard`), simplified (RDP 2 m),
   smoothed (2 Chaikin passes), and stopped 3 m short of water where the wall is open at the bank.
   Edges carry tag `role=ring`. A town wall that the ring, measured on the final `role=ring` edges by
   INV-P2's own measure, covers < 80% stays standing with its gates (logged WARN). [Amendment 1]
 - **Unwalled town:** a ring (a "Gürtel") is laid only if the planned population ≥
-  `RING_OPEN_MIN_POPULATION` (20 000): the convex hull of `O` offset by 25 m, inward noise ≤ 4% of
-  its mean radius, same width and tag. Otherwise there is no ring and the extension starts at `O`'s
-  edge.
+  `RING_OPEN_MIN_POPULATION` (20 000) and the town is bursting: the town outline of `O` (C4: closing
+  by `OUTLINE_CLOSE_M`, not the convex hull) offset by 25 m, inward noise ≤ 4% of its mean radius,
+  same width and tag. Otherwise there is no ring and the extension starts at `O`'s edge.
+  [Amendment 8]
 - **Gate junctions.** For each demolished gate, a ring node within 20 m of the gate point; the old
   street through the gate is cut at the ring: the inner part is re-emitted ending at that node, the
   outer part follows §6.2 step 4. Where the inner street is kept (lots front it), the gate is joined
@@ -772,10 +790,10 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
   radial field; no blending across parcel borders. Streamlines are traced per parcel and stop at
   its border. Every parcel border not on an existing street becomes a planned street (class
   `street` 14 m, `role=seam`); streamline ends within 40 m of a seam or bounding road join it.
-  **Invariant** (sweep test, `E` ≥ 50 ha): planned street length binned by orientation folded mod 90°
+  **Reported, not asserted** [Amendment 8; Alexey judges it in the gallery] (sweep test, `E` ≥ 50 ha): planned street length binned by orientation folded mod 90°
   (so one grid's two families count as one direction; 10° bins, circular) has ≥ 2 peaks (local
   maxima) at least 15° apart, each peak bin holding ≥ 10% of the length [VERIFY]. A single grid
-  fails; a patchwork passes. [Amendment 5]
+  fails, a patchwork passes; the sweep prints the peaks per seed. [Amendments 5, 8]
 - **Streamlines** (ideas from MapGenerator, written fresh): integrate major and minor eigenvector
   directions by RK4, step 5 m. Seeds are taken first from the ring and avenue nodes, then from a
   Poisson-disc set over `E` (stream `[…, "field", "seeds"]`), sorted by distance to the main market.
@@ -826,9 +844,11 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
   street would cross one is left a dead end, and a lane still crossing one is cut back
   `LANE_WALL_CLEAR_M` short of it. [Amendment 6] Planned blocks keep the 0.3 m corridor clearance
   from every street at least `PERCEE_WIDTH_M` (24 m) wide, percées included. [Amendment 6] A planned block gets lots on every street side; a block that cannot hold one lot is merged
-  with its neighbour across the shortest street, or dropped with that street (served rule).
-  [Amendment 3]
-- **Fill invariants:** INV-L3 (C5) and INV-P6. Built cover (footprints ÷ block area, perimeter
+  with its neighbour across the shortest street, or, only when it lies on `E`'s outer edge, dropped
+  with that street (served rule) [Amendments 3, 8]. Inside the settlement outline a planned block
+  whose lots derive no building after the INV-P6 refit becomes one `open` lot tagged `park=1`
+  (a square or public garden) — it is never dropped [Amendment 8; replaces the Step 25b3 drop rule].
+- **Fill invariants:** INV-L3 (C5), INV-P6 and INV-P8 [Amendment 8]. Built cover (footprints ÷ block area, perimeter
   blocks): year ≥ 1850: 45–70%; before 1850 (not baroque): 25–45%; baroque: 40–60% [Amendment 5];
   villa blocks: 10–25% [VERIFY:
   Berlin/Vienna tenement blocks, Cerdà blocks, Mannheim/Erlangen Neustadt plans]; checked by the
@@ -841,8 +861,11 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
   [Amendment 2]
 - **Served streets** (always, after lots and landmarks): every planned street edge of class `street`
   or `lane` that no non-open lot with a building and no landmark lot fronts is removed, dead ends
-  first, unless INV-07 needs it (then it stays and is logged). Ring, avenue, percée, gate-link and
-  planned-link edges are exempt; kept lower edges in `E` follow §6.2 step 4. [Amendment 1]
+  first, unless INV-07 needs it to keep a served edge, landmark, gate or avenue connected (then it
+  stays and is logged); an unserved part that would only cut off unserved edges is removed whole.
+  Ring, avenue and percée edges are exempt; gate-link and planned-link edges are exempt only while
+  both of their ends reach a served edge or a landmark [Amendments 1, 8]; kept lower edges in `E`
+  follow §6.2 step 4.
 
 ### 6.6 Building derivation (core `derive/`)
 Two new cases, dispatched on the lot tag `form` before the C6 cases; lots without `form` follow C6
@@ -1038,8 +1061,9 @@ With `patchwork: auto` [Amendment 3]: `ring-city`, `grid-port` and `open-town-19
 | INV-P2 | If a higher layer demolished a wall tagged `role=town` and lays a ring, some edges tagged `role=ring` lie within `RING_WIDTH_M/2 + 25` m of that wall's path along ≥ 80% of its length (parts within 30 m of water excluded). |
 | INV-P3 | Every gate demolished with reason `ring` has a street node within 20 m that is an end of a `role=ring` edge. |
 | INV-P4 | No non-demolished lot overlaps the corridor (path ± width/2) of a non-demolished `avenue` or `boulevard` edge by more than 1 m². |
-| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than a gate link (`role=gate-link`, or `role=ring` with `link=gate`), `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] |
+| INV-P5 | Every non-demolished planned street edge of class `street` or `lane`, other than a gate link (`role=gate-link`, or `role=ring` with `link=gate`), `planned-link` or `approach` and other than an edge with a `crossing`, has a non-open lot with a building, a landmark lot (any use), or a `park=1` lot, whose boundary lies within `widthM/2 + FRONTAGE_TOLERANCE_M` of its path, or is needed for INV-07 (removing it would disconnect a component). [Amendment 1] Gate-link and planned-link edges are exempt only while both ends reach a served edge or a landmark. [Amendment 8] |
 | INV-P6 | In every non-demolished planned block that holds no `park=1` and no landmark lot, `yard` lots cover ≤ `PLANNED_YARD_MAX_SHARE` of the block area (year ≥ 1850: 0.25; baroque and villa blocks: 0.5) [VERIFY], and at least one lot is a non-open lot with a building. [Amendment 3] |
+| INV-P8 | No holes in the settlement [Amendment 8]: M2 INV-T1's measure (C4: empty disk radius ≤ `HOLE_MAX_R_M`, same "empty" definition, `park=1` lots count as covered) over the **settlement outline**: the closing by `OUTLINE_CLOSE_M` of the union of all non-demolished formal lots of every layer (informal, suburb-ribbon and farm lots excluded). Registered by the planned layer; checked after it. |
 | INV-P7 | A planned layer with style `baroque` places every planned lot without `from` within ±100° of its gate-road direction seen from the main market; if `capital`, it has exactly one `palace` landmark and 3 or 5 `avenue` edges tagged `role=fan` with an end within 40 m of the palace lot's forecourt square. [Amendment 3] |
 
 Scoped mode per C1.
@@ -2149,6 +2173,49 @@ Do:
 Done-check: detlint rc 0; typecheck rc 0; open-town-1900 s10–s19 probe: thin share pooled ≤ 10% (list thin blocks); probe on the six presets × s0–s2: 0 violations, L3 0, P6 0, thin share and diagonal count per preset. 20-seed sweeps: orchestrator (on CI).
 Out of scope: the patchwork orientation invariant (CP-M3a3); the lot gap fill (25e).
 
+**Step 27a — Measure: burst share, settlement holes, E rims.**  model: sonnet · parallel-ok: no · depends: M2 Step 26g · Amendment 8
+Goal: a table per M3a preset × s0–s5: burst share, `E` opening keep share, largest empty disk in the settlement outline (where), unbuilt-block drops.
+Read: §6.2, §6.3, §7.4 (INV-P8), Section 0 C4 (Town outline, INV-T1)
+Files: packages/layers/src/planned/outline.ts (new: settlement outline, reuses the M2 outline/hole code), packages/layers/src/invariants/ (INV-P8 check, not registered), scripts/planned-holes.ts
+Do: implement the measures; table includes ring-city s17, planned-city s13, grid-port s6, open-town-1900 s3/s16; confirm RING_BURST_SHARE 0.85 and E_OPEN_KEEP 0.9 separate the cases Alexey named; report, don't tune silently.
+Done-check: typecheck rc 0; detlint rc 0; table in the progress entry.
+Out of scope: generation changes.
+
+**Step 27b — Ring only if bursting; inside first.**  model: opus · parallel-ok: no · depends: Step 27a · Amendment 8
+Goal: §6.3 and §6.2 step 3 as amended: no ring around a half-empty town; intra-mural land is planned before anything outside.
+Read: §6.2, §6.3, §7.4 (INV-P2, INV-P3, INV-07), Section 0 C4
+Files: packages/layers/src/planned/{area,ring,strategy,avenues}.ts, src/planned/tuning.ts, tests (§13 kind assertion per the contradiction check)
+Do:
+- burst share; not bursting → wall/gates demolished (reason `planned-extension`) only where `E` reaches them, gate streets continue into `E`, avenues from the old gate points
+- unwalled Gürtel on the outline when bursting
+- growth takes intra-mural cells and `orchard=1` lots (`planned-infill`) first
+Done-check: typecheck rc 0; detlint rc 0; 27a table re-run: ring-city s17 inside-wall holes gone; 0 violations on the six presets × s0–s2; both ring and no-ring cases occur across ring-style presets (report counts).
+Out of scope: `E` compactness (27c); deletion rules (27d).
+
+**Step 27c — Compact E touching O.**  model: opus · parallel-ok: no · depends: Step 27b · Amendment 8
+Goal: `E` has no gap to `O`, no thin rims, and no enclosed hole of any size.
+Read: §6.2 step 3, §6.4 (block shape), C4 (OUTLINE_CLOSE_M)
+Files: packages/layers/src/planned/{area,strategy}.ts, src/planned/tuning.ts
+Do: gap closing to `O`; opening test with re-scoring toward depth (≤ 3 re-grows); all enclosed holes join `E`; report sector-depth ratio and opening keep share per seed.
+Done-check: typecheck rc 0; detlint rc 0; open-town-1900 s3 s8 s16 s19 and planned-city s13: opening keep ≥ 0.9, largest settlement disk reported; six presets × s0–s2 0 violations; one rendered image of open-town-1900 s16.
+Out of scope: ring (27b), deletion (27d).
+
+**Step 27d — No deleting built land; served stubs and links.**  model: sonnet · parallel-ok: no · depends: Step 27c · Amendment 8
+Goal: §6.5 and §14 item 7 as amended: no planned block is dropped inside the settlement outline; no planned stub or link leads into empty land.
+Read: §6.5 (merge-or-drop, Served streets), §7.4 (INV-P5, INV-P6), §14
+Files: packages/layers/src/planned/{strategy,lots,townscape,served}.ts, DECISIONS.md (mark the 25b3 entry superseded)
+Do: unbuilt block after the refit → `open` `park=1` lot (find and fix the cause first where it's a lot-derivation bug; log counts); merge-or-drop only at `E`'s outer edge; served pruning per the amended text; links exempt only while both ends reach served parts.
+Done-check: typecheck rc 0; detlint rc 0; grid-port s6, planned-city s13, ring-city s17 and the six presets × s0–s2: 0 violations, `unbuiltBlocksDropped` = 0, park-from-unbuilt count reported.
+Out of scope: registering INV-P8 (27e).
+
+**Step 27e — Register INV-P8; orientation report-only; sweeps.**  model: sonnet · parallel-ok: no · depends: Step 27d · Amendment 8
+Goal: INV-P8 registered and holding; orientation reported, not asserted; §13 as amended.
+Read: §6.4 (Patchwork), §7.4, §13
+Files: packages/layers/src/planned/index registration, packages/layers/test/m3a-sweep.ts and planned tests
+Do: register INV-P8; turn the orientation assert into a printed report; §13 kind assertion (ring when bursting, else wall demolished with `planned-extension`); hand the 20-seed CI sweep and gallery commands to the orchestrator.
+Done-check: typecheck rc 0; detlint rc 0; m3a-sweep shards at 3 seeds 0 failures.
+Out of scope: generation changes.
+
 **Perf track (Alexey, 2026-12-04).** Investigation of generation time, from a planning brief (hypotheses, not findings). Rules for every perf card: measure before changing code; one fix per commit with its own before/after row; a fix must leave the canonical output hash of every benchmark preset/seed unchanged (`scripts/hash.ts`), otherwise it is a behaviour change and goes back to the orchestrator for an amendment; prefer removing work (algorithm, index, early exit) over doing the same work faster; no new dependency without a DECISIONS entry with measured numbers. Targets: §13 Performance as approved; the brief's "every preset < 10 s on the i3-4370 under Node" is reported against, not enforced.
 
 **Step P1 — Benchmark harness and fast-preset baseline (perf gate G1, no generation changes).**  model: opus · parallel-ok: no · depends: Step 25d · 2026-12-04
@@ -2298,8 +2365,12 @@ step budget, C9) [M2 Amendment 14], through
   recorded by M2 amendment 12's last card. [Amendment 3]
 - `planCity` refuses every out-of-range field and P > 300 000, naming the stub.
 - Planned residential lots within ±10% of target for every sweep run; gross density of `E` within
-  §8.2's band for the preset's year (median over the sweep); block shape, patchwork orientation,
-  built cover and INV-P6/P7 hold. [Amendment 3]
+  §8.2's band for the preset's year (median over the sweep); block shape, INV-P8 (no holes),
+  built cover and INV-P6/P7 hold. [Amendments 3, 8] Patchwork orientation is reported per seed
+  (Amendment 8). Ring-style presets: a ring when the old town is bursting, else none and the wall
+  demolished with reason `planned-extension`; both cases are counted over the sweep and each must
+  occur ≥ 1 time across the ring-style presets, or the sweep reports which never occurred.
+  [Amendment 8]
 
 **Performance** (median of 3, dev machine i3-4370, Node 26) [OVERRIDE IF NEEDED]
 - `planCity` P 300 000, year 1900, capital: generate ≤ 120 s, peak RSS < 2.5 GB.
@@ -2328,6 +2399,11 @@ When this document does not address a situation, the building agent must:
    §7 signature here would have to change, a new runtime dependency is needed, or a requested
    feature cannot be guaranteed by the §6 approach.
 6. For robustness decisions apply the more defensive choice and flag it [OVERRIDE IF NEEDED].
+7. [Amendment 8] Never make an invariant pass by deleting built land inside the settlement outline
+   (blocks, lots, or the streets that serve them): fix the cause, re-lot, merge into a neighbour, or
+   make it a garden or park lot. Removal is allowed only at `E`'s outer edge (pruning to the target),
+   for unplottable slivers (C4 FR-32), for unserved street parts (§6.5 Served streets) and for graph
+   pieces before lots exist (§6.4 Graph). If none of these fits, stop and report.
 
 ---
 

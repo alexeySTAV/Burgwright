@@ -368,7 +368,7 @@ its frontage, or, failing that, makes it a `yard` lot tagged `garden=1` (tagged 
 boundary it shares, > 1 m each, with lots; its single neighbour decides only when it shares none
 [Amendment 18]); a block left with no lot
 is removed (and its streets per the served rule) only when it lies outside the town outline (§8.1);
-inside the outline it becomes `yard` lots tagged `garden=1`, cut per its frontages like any
+inside the outline it becomes `yard` lots tagged `garden=1, orchard=1`, cut per its frontages like any
 remainder. [Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
 open margin. [Amendment 15] A block too deep for
@@ -382,7 +382,8 @@ open margin. [Amendment 15] A block too deep for
   100°, inward noise ≤ 5% of the radius so it is not a perfect polygon. It may be concave; it is not
   the convex hull. It never follows suburb arms. [Amendments 1, 19] Land inside the wall that no lot
   holds after lot selection (between the outermost lots and the wall, or a face with no lot) becomes
-  `yard` lots tagged `garden=1` (orchards and kitchen gardens), so INV-T1 holds inside the wall. It is open at
+  `yard` lots tagged `garden=1, orchard=1` (orchards and kitchen gardens; `orchard=1` marks intra-mural
+  land a later planned layer may build over; doc fix from M3a Amendment 8), so INV-T1 holds inside the wall. It is open at
   water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
   crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
 - FR-34 [REQUIRED] — Citadel (optional): a `castle` landmark with a footprint and its own closed
@@ -1995,7 +1996,7 @@ Read: FR-32 (block-with-no-lot rule), FR-33, §8.1 (Town outline), §7.4 (INV-C1
 Files: packages/layers/src/shared/{walls,town,lots}.ts, src/tuning.ts, tests of walls/gates
 Do:
 - wall from the outline of the core lots (closing by OUTLINE_CLOSE_M), offset 15 m, simplified to 8–40 vertices, interior angles ≥ 100°, inward noise ≤ 5%
-- faces inside the wall with no lot → garden yard lots; land between outermost lots and the wall → garden lots on the faces that hold it
+- faces inside the wall with no lot → garden yard lots; land between outermost lots and the wall → garden lots on the faces that hold it; tag those lots `garden=1, orchard=1` (M3a Amendment 8)
 - gates and INV-C1 unchanged in rule
 Done-check: typecheck rc 0; detlint rc 0; holes table (26b script) for walled-town, port-town, city × s0–s5: INV-T1 inside the wall passes or the remaining disks are listed with cause; 0 violations on those seeds; one rendered image of city s2 before/after.
 Out of scope: growth order (26d); castle (26e).
