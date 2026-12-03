@@ -127,6 +127,29 @@ export function distPolylineRing(pl: readonly Vec[], ring: readonly Vec[]): numb
   return best;
 }
 
+/** True iff distPolylineRing(pl, ring) < d. Skips a ring whose bbox is >= d from every segment of pl. */
+function withinPolylineRing(pl: readonly Vec[], ring: readonly Vec[], d: number): boolean {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of ring) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+  const corners: Vec[] = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]];
+  const live: number[] = [];
+  for (let i = 0; i + 1 < pl.length; i++) {
+    const a = pl[i]!, b = pl[i + 1]!;
+    if (Math.max(Math.min(a[0], b[0]) - maxX, minX - Math.max(a[0], b[0]), 0) >= d) continue;
+    if (Math.max(Math.min(a[1], b[1]) - maxY, minY - Math.max(a[1], b[1]), 0) >= d) continue;
+    if (a[0] < minX || a[0] > maxX || a[1] < minY || a[1] > maxY || b[0] < minX || b[0] > maxX || b[1] < minY || b[1] > maxY) {
+      let bd = Infinity;
+      for (let k = 0; k < 4; k++) { const e = segSegDist(a, b, corners[k]!, corners[(k + 1) % 4]!); if (e < bd) bd = e; }
+      if (bd >= d && !(a[0] >= minX && a[0] <= maxX && a[1] >= minY && a[1] <= maxY)) continue;
+    }
+    live.push(i);
+  }
+  for (const i of live) for (let j = 0; j < ring.length; j++) {
+    if (segSegDist(pl[i]!, pl[i + 1]!, ring[j]!, ring[(j + 1) % ring.length]!) < d) return true;
+  }
+  return false;
+}
+
 function bboxOf(pts: readonly Vec[], pad: number): { minX: number; minY: number; maxX: number; maxY: number } {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const [x, y] of pts) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
@@ -205,7 +228,7 @@ export function cutPercees(I: PerceeInput): PerceeResult {
     let lots = 0;
     for (const l of I.lotIndex.near(bboxOf(C, HALF))) {
       if (I.skipLots.has(l.id)) continue;
-      if (distPolylineRing(C, l.area.outer) < HALF - 1) lots++;
+      if (withinPolylineRing(C, l.area.outer, HALF - 1)) lots++;
     }
     return { lots, len };
   };
