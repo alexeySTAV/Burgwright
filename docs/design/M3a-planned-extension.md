@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -772,7 +772,8 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
   comes within `dtest` of another streamline of the same family, or runs within `CORRIDOR_SEP_M`
   of a ring, avenue, fan or kept lower street edge at < 30° to it (corridor separation: the two
   half-widths + 40 m, so the strip between holds two lot depths, 2 × `PLANNED_LOT_D_MIN` + 8 m
-  [VERIFY]; tested only after the first `CORRIDOR_SEP_M` of travel from the streamline's seed); a
+  [VERIFY]; for a streamline seeded on a ring, avenue or fan node, tested only after its first
+  `CORRIDOR_SEP_M` of travel; every other streamline from its seed on [Amendment 7]); a
   streamline that crosses such an edge is not affected. [Amendment 5] Separation [Amendment 3]: major `dsep` = `BLOCK_LONG_M` U[150, 250] m (class `avenue` if it
   reaches the ring at both ends, else `street` 18 m wide), minor `dsep` = `BLOCK_SHORT_M`
   U[100, 140] m (class `street` 14 m wide), drawn once per layer (per parcel with `patchwork`);
@@ -2072,7 +2073,16 @@ Do:
 Done-check: detlint rc 0; `npm run typecheck` rc 0; probe (`node scripts/planned-probe.ts`) on the six §7.3 presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, lots/target within ±10%; thin share per preset pooled ≤ 10% where the pool has ≥ 10 blocks (report every preset's number, residual count/area, diagonals per preset). Long runs your environment moves to the background: hand the exact command back. 3- and 20-seed sweeps: orchestrator.
 Out of scope: cover bands, villa lots, test-metric changes (Step 25c).
 
-**Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b [Amendment 5] · 2026-12-03
+**Step 25b2 — Corridor exemption only for corridor-seeded streamlines.**  model: opus · parallel-ok: no · depends: Step 25b [Amendment 7] · fix card 2026-12-03
+Goal: ring-city and planned-city thin share ≤ 10% pooled over s0–s2, with no other preset regressing.
+Read: §6.4 (Streamlines, Block shape invariant), §6.5
+Files: packages/layers/src/planned/{streamlines,network}.ts, DECISIONS.md
+Do:
+- Step 25b (a588f08) leaves ring-city 12.5% (5/40) and planned-city 19.4% (6/31) thin: `E` is about one block deep outside the ring, and short streamlines seeded inside the corridor strip run parallel to the ring under the travel exemption; joined to the ring they cut ~33 m blocks (planned-city s1 b1w, 33 × 44 m). Per §6.4 (Amendment 7), only streamlines seeded on a ring, avenue or fan node keep the first-`CORRIDOR_SEP_M` exemption.
+Done-check: detlint rc 0; typecheck rc 0; probe on the six §7.3 presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, lots/target within ±10%, thin share pooled per preset ≤ 10% where the pool has ≥ 10 blocks (report all six, plus residual count/area). Sweeps: orchestrator (on CI).
+Out of scope: cover bands, villa lots, test metrics (Step 25c); diagonals frequency.
+
+**Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b2 [Amendment 5] · 2026-12-03
 Goal: the CP-M3a3 calibration rules of §6.2, §6.4, §6.5 and §6.9 hold in code and sweep tests.
 Read: §6.2 step 3, §6.4 (Patchwork, Block shape invariant), §6.5 (Fill invariants), §6.9 (Villa quarter), §7.4 (INV-P6)
 Files: packages/layers/src/planned/{tuning,lots,townscape}.ts (villa merge: wherever the villa quarter is tagged), packages/layers/test/{planned-metrics,m3a-sweep,planned-area}.ts, DECISIONS.md
