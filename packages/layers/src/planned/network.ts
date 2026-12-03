@@ -552,7 +552,8 @@ function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: read
   const regionIdx = inp.regions.map((r) => polyIndex(r));
   const inE = (p: Vec): boolean => inp.regions.some((r, i) => (regionIdx[i] !== null ? regionIdx[i]!.inPolygon(p) : pointInPolygon(p, r)));
   const old = inp.old ?? [];
-  const inOld = (p: Vec): boolean => old.some((o) => pointInPolygon(p, o));
+  const oldIdx = old.map((o) => polyIndex(o));
+  const inOld = (p: Vec): boolean => old.some((o, i) => (oldIdx[i] !== null ? oldIdx[i]!.inPolygon(p) : pointInPolygon(p, o)));
   const fieldOf = (p: Vec): DirectionField | null => {
     for (const f of fieldAt) if (f.poly === null || pointInPolygon(p, f.poly)) return f.field;
     return null;
@@ -572,6 +573,10 @@ function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: read
     if (taken.length >= quota) break;
     const A = pts[c.a]!.at, B = pts[c.b]!.at;
     const d: Vec = [(B[0] - A[0]) / c.len, (B[1] - A[1]) / c.len];
+    // Cheap first test: the grid angle at the midpoint.
+    const mid: Vec = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    const mm = fieldOf(mid)?.major(mid) ?? null;
+    if (mm !== null) { const cm = Math.abs(mm[0] * d[0] + mm[1] * d[1]); if (cm > cMax || cm < cMin) continue; }
     // Not along or close to a diagonal already taken.
     if (taken.some(([P, Q]) => { const l = dist(P, Q); const cc = Math.abs(((Q[0] - P[0]) * d[0] + (Q[1] - P[1]) * d[1]) / l); return cc > cMax && segDist(A, B, P, Q) < DIAG_CLEAR_M; })) continue;
     // Samples: inside share, O, the grid angle, and runs along an existing ring or avenue.
