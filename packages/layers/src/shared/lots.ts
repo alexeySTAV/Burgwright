@@ -415,7 +415,7 @@ function insertNear(ring: readonly Vec[], pts: readonly Vec[], box: Rect): Vec[]
 
 /**
  * a minus each of bs, one at a time. polygon-clipping can loop forever on a many-operand difference
- * whose operands run 0.2 m apart (ward towns, M2 step 12); one operand at a time does not.
+ * whose operands run 0.2 m apart; one operand at a time does not.
  */
 function differenceEach(a: Polygon[], bs: readonly Polygon[]): Polygon[] {
   let acc = a;
@@ -855,11 +855,11 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
     }
   }
   // Final INV-L1 guard: the passes above re-quantize and despike merged lots and gardens after their
-  // clash check, which can tilt a long shared edge into a neighbour (ward-city s2: a garden 0.08 m into
+  // clash check, which can tilt a long shared edge into a neighbour (a garden 0.08 m into
   // a lot over 31 m). A garden that still overlaps a lot is trimmed, else dropped; a merged lot that does
   // is put back to its input polygon (its land is then left uncovered rather than overlapped).
   // Clashes are measured on the 0.1 m grid the model stores (gardens and merged lots are on it already,
-  // cut lots are not): quantizing a lot's long back edge can push it ~1 m² into a garden (ward-city s2).
+  // cut lots are not): quantizing a lot's long back edge can push it ~1 m² into a garden.
   const qp = polys.map((p) => qPolygon(p));
   const qboxes = qp.map((p) => bboxOfPolygon(p)!);
   const clashAll = (p0: Polygon, self: number): number[] => {

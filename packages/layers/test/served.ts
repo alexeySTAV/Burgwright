@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// Helper for the served-streets assertions inside the town, city and wards sweeps (M2 §13, amendment 7).
+// Helper for the served-streets assertions inside the town and city sweeps (M2 §13, amendment 7).
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { distPolylineRing } from "@burgwright/core/geom";

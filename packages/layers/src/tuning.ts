@@ -122,7 +122,7 @@ export const MARKET_WATER_REACH = 150;
 export const MARKET_AREA: readonly [number, number] = [600, 1500];
 
 // --- Served streets and bridges (§6.4, §6.5.1 step 9; amendment 7) ---------------------------------
-/** A town bridge keeps only if each bridgehead has a kept lot this close (m): a bridgehead street stub (~70 m, ward-city s13) plus a lot depth. Raised from 60 by amendment 7 step 18b2. [VERIFY] */
+/** A town bridge keeps only if each bridgehead has a kept lot this close (m): a bridgehead street stub (~70 m) plus a lot depth. Raised from 60 by amendment 7 step 18b2. [VERIFY] */
 export const BRIDGE_LOT_REACH = 120;
 /** A house-less connector street is removed with the lot-bearing stub it alone links when that stub has at most this many edges. [VERIFY] */
 export const STUB_EDGES = 2;

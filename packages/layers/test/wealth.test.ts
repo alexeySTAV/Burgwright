@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M2 Step 17c: wealth (§6.5.5, FR-41) over 20 seeds of town, city and ward-town: every town lot is tagged,
+// M2 Step 17c: wealth (§6.5.5, FR-41) over 20 seeds of town and city: every town lot is tagged,
 // wealth falls from the market outwards, frontage and storeys follow it, districts carry the mean.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ function lotsOf(m: Settlement) {
   return out;
 }
 
-for (const preset of ["town", "city", "ward-town"]) {
+for (const preset of ["town", "city"]) {
   test(`${preset} × ${SEEDS.length}: wealth tags, gradient, frontage, storeys, districts`, () => {
     let seen = { top: 0, deep: 0, rich3: 0 };
     for (const seed of SEEDS) {

@@ -10,7 +10,6 @@ import { baseWater } from "./water/base-water.ts";
 import { villageForms } from "./strategies/village.ts";
 import { organicStreets } from "./strategies/organic-streets.ts";
 import { plannedExtension } from "./planned/strategy.ts";
-import { organicWards } from "./strategies/organic-wards.ts";
 import { WATER_INVARIANTS } from "./water/invariants.ts";
 import { LOT_INVARIANTS } from "./shared/invariants.ts";
 import { PLANNED_INVARIANTS } from "./planned/invariants.ts";
@@ -34,7 +33,6 @@ export function registerLayers(reg: Registries = defaultRegistries): void {
   registerStrategy(baseWater, reg);
   registerStrategy(villageForms, reg);
   registerStrategy(organicStreets, reg);
-  registerStrategy(organicWards, reg);
   registerStrategy(plannedExtension, reg);
   for (const p of M2_PRESETS) registerPreset(p, reg);
   registerPreset(PRESET_PLANNED_CITY, reg);

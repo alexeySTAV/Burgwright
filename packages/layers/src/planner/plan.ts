@@ -17,7 +17,7 @@ export interface SettlementRequest {
   seed: string;
   name?: string;
   population: number;
-  strategy?: "auto" | "streets" | "wards" | "village";
+  strategy?: "auto" | "streets" | "village";
   villageForm?: "auto" | "hamlet" | "street" | "cluster" | "green" | "scattered";
   water?: WaterSpec;
   walls?: "none" | "wall" | "auto";
@@ -61,7 +61,7 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     bad("population", `population must be an integer in 1..${ORGANIC_MAX_POPULATION} (larger, industrial-era cities are the M3 presets)`);
   }
   const strategy = r["strategy"] ?? "auto";
-  if (!["auto", "streets", "wards", "village"].includes(strategy as string)) bad("strategy", 'must be "auto", "streets", "wards" or "village"');
+  if (!["auto", "streets", "village"].includes(strategy as string)) bad("strategy", 'must be "auto", "streets" or "village" ("wards" was removed)');
   const form = r["villageForm"] ?? "auto";
   if (!["auto", "hamlet", "street", "cluster", "green", "scattered"].includes(form as string)) bad("villageForm", "must be auto | hamlet | street | cluster | green | scattered");
   const walls = r["walls"] ?? "none";
@@ -91,7 +91,6 @@ export function planSettlement(req: SettlementRequest): PlanResult {
   const wSpec = (r["water"] ?? {}) as WaterSpec;
   const hasWater = (wSpec.coast !== undefined) || (wSpec.rivers?.length ?? 0) > 0 || (wSpec.lakes?.length ?? 0) > 0;
   if (r["port"] === true && !hasWater) bad("port", "a port needs water (a coast, river or lake)");
-  if (strategy === "wards" && pop < VILLAGE_MAX_POPULATION) bad("strategy", `"wards" needs population ≥ ${VILLAGE_MAX_POPULATION}`);
   if (refusals.length > 0) return { ok: false, refusals };
 
   const notes: string[] = [];
@@ -132,7 +131,7 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     if (r["plaza"] !== undefined) notes.push("plaza: villages have no market plaza, ignored");
     if (r["temple"] !== undefined) notes.push("temple: a village church follows population, ignored");
   } else {
-    preset = strategy === "wards" ? "ward-town" : "town";
+    preset = "town";
     layerId = "town";
     layer["walls"] = walls as string;
     for (const k of ["citadel", "citadelInside", "plaza", "temple", "shanty", "port"] as const) if (r[k] !== undefined) layer[k] = r[k] as boolean;

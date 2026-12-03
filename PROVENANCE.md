@@ -22,7 +22,7 @@ Pinned commits are the single source of truth in `tools/upstream.json`; this tab
 
 | Name | URL | Pinned commit | License | Policy |
 |------|-----|---------------|---------|--------|
-| TownGeneratorOS | https://github.com/watabou/TownGeneratorOS | `7fbc87a9398cc508af24de93f79cf2ad027f352b` | GPL-3.0 | ideas-only |
+| TownGeneratorOS | https://github.com/watabou/TownGeneratorOS | `7fbc87a9398cc508af24de93f79cf2ad027f352b` | GPL-3.0 | ideas-only; no longer used (organic.wards removed, M2 Step 26a) |
 | MapGenerator | https://github.com/ProbableTrain/MapGenerator | `f487e4cee321d105d5b0e14258363fa8b4d004ef` | LGPL-3.0-only | ideas-only |
 | mapwright | https://github.com/sligara7/mapwright | `07d2476349681ecd693b276951944eb000b004bf` | MIT | ideas-only |
 | maphub | https://github.com/voluminor/maphub | `57ed4dabde259f4ad3f85b77f142c655ca74b601` | MPL-2.0 (claimed) | excluded |
@@ -39,8 +39,8 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | watabou-posts | Watabou, FAQ (https://watabou.github.io/faq.html) and public posts on the Medieval Fantasy City Generator | organic layer ideas (M2) |
 | fmg-assistant | Azgaar's Fantasy Map Generator 1.157.0 workbench assistant layer (Alexey's FMG artifact project): typed operations, draft → diff → apply, refusals with reasons, flagged side effects, redraw table | operation registry (`packages/core/src/ops/`) |
 | parish2001 | Y. I. H. Parish, P. Müller, "Procedural Modeling of Cities", ACM SIGGRAPH 2001 | streets-first growth with snapping (`organic.streets`, M2) |
-| bowyer-watson | A. Bowyer, "Computing Dirichlet tessellations" (1981); D. F. Watson, "Computing the n-dimensional Delaunay tessellation" (1981) | Delaunay triangulation / Voronoi cells (M2 `geom2/`) |
-| lloyd | S. P. Lloyd, "Least squares quantization in PCM" (1982) | Voronoi relaxation (M2 `geom2/`) |
+| bowyer-watson | A. Bowyer, "Computing Dirichlet tessellations" (1981); D. F. Watson, "Computing the n-dimensional Delaunay tessellation" (1981) | Delaunay triangulation / Voronoi cells (M2 `geom2/`) (no longer used) |
+| lloyd | S. P. Lloyd, "Least squares quantization in PCM" (1982) | Voronoi relaxation (M2 `geom2/`) (no longer used) |
 | rdp | U. Ramer (1972); D. Douglas, T. Peucker (1973), polyline simplification | path simplification (M2 `geom2/`) |
 | chaikin | G. Chaikin, "An algorithm for high-speed curve generation" (1974), corner cutting | path smoothing (M2 `geom2/`) |
 | value-noise | Lattice value noise with fractional Brownian motion octaves (standard procedural-texturing technique, e.g. Ebert et al., "Texturing & Modeling: A Procedural Approach") | terrain relief and meanders (M2 `geom2/`) |
@@ -57,7 +57,6 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/geom2/chaikin.ts` | ref:chaikin | Corner cutting for polylines and rings, written fresh. |
 | `packages/layers/src/geom2/noise.ts` | ref:value-noise | Lattice value noise + fBm over an integer hash, written fresh. |
 | `packages/layers/src/geom2/astar.ts` | ref:astar | Grid A* with a binary heap and index tie-breaking, written fresh. |
-| `packages/layers/src/geom2/delaunay.ts` | ref:bowyer-watson, ref:lloyd | Bowyer–Watson insertion; Voronoi cells as bisector half-plane intersections; Lloyd relaxation. Written fresh. |
 | `packages/layers/src/water/base-water.ts` | ref:midpoint-displacement, ref:value-noise | Coastline by recursive midpoint displacement of offsets; meanders and relief from value noise. Written fresh. |
 | `packages/layers/src/size/` | mapwright | Population → lot counts → built area, as in mapwright's size presets; constants and rules are M2's own (§8.2). Written fresh. |
 | `packages/layers/src/shared/approach.ts` | ref:astar | A* approach roads over the terrain grid; written fresh. |
@@ -66,7 +65,6 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/strategies/village.ts` | mapwright | Village/hamlet presets as an idea (size-driven farmsteads); the five forms are M2's own (§6.5.3). Written fresh. |
 | `packages/layers/src/strategies/organic-streets.ts` | ref:parish2001, ref:watabou-posts | Streets-first medieval town: market where approaches converge, plaza, ring growth; written fresh. |
 | `packages/layers/src/shared/envelope.ts` | ref:value-noise | Noisy compact town envelope (periodic value noise on a stretched ellipse); written fresh. |
-| `packages/layers/src/strategies/organic-wards.ts` | TownGeneratorOS, ref:bowyer-watson, ref:lloyd | Ward town: spiral patches, Voronoi wards, city outline wall, gate-to-plaza main streets, recursive ward cuts — ideas from Model.hx/Cutter.hx, written fresh (no Haxe translated). |
 | `packages/layers/src/planned/field.ts` | MapGenerator, ref:chen2008 | Tensor field as a weighted sum of grid and radial basis fields with Gaussian decay; eigenvectors in closed form. Ideas only (LGPL-3.0-only upstream), written fresh. |
 | `packages/layers/src/planned/streamlines.ts` | MapGenerator, ref:chen2008 | RK4 streamlines along major/minor eigenvectors with dsep/dtest separation, offset-seed flooding, loop closing and dangling-end joining. Ideas only, written fresh. |
 

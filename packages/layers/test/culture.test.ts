@@ -12,21 +12,21 @@ import { M2_PRESETS } from "../src/presets.ts";
 import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 
 // river-town re-pinned in 17b, again in 18a (river islands removed).
-// walled-town, city, ward-city re-pinned in 17b2 (main-street spines).
+// walled-town, city re-pinned in 17b2 (main-street spines).
 // all organic town/city presets re-pinned in 17c3 (wealth re-plots lots after selection).
-// confluence-town, city, ward-city re-pinned in 17e (secondary markets).
-// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in 17f (civic buildings), again in 17f attempt 2 (rich-lot ordering),
+// confluence-town, city re-pinned in 17e (secondary markets).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in 17f (civic buildings), again in 17f attempt 2 (rich-lot ordering),
 // all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull),
 // all organic town/city presets re-pinned in 19b2 (stub budget). Again in 18b2 (served streets and bridges; approach tags on town edges), river presets and city in 19a (demand-driven crossings). walled-town, port-town, city in 19b3 (infill lots).
-// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
-// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
 // all but m2-smoke re-pinned in Step 23e1 (freed block land goes to neighbours or gardens; blocks cut to their lots; Amendment 12).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23i (yards drop hair-thin arms).
-// town, walled-town, river-town, confluence-town, port-town, city, ward-town, ward-city re-pinned in Step 23j
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23j
 // (re-plot keeps base lots over slivers; pinched strips keep their street part; unionValid leaves gaps between pieces open).
 // city re-pinned in Step 23n (radials grown through the streets they meet; unpinch ignores keyhole loops).
-// walled-town, port-town, city, ward-city re-pinned in Step 23p (a touch at an inner vertex counts as a crossing in grow(); insertSplitting starts/ends at a hit within 1 m of a bare end).
+// walled-town, port-town, city re-pinned in Step 23p (a touch at an inner vertex counts as a crossing in grow(); insertSplitting starts/ends at a hit within 1 m of a bare end).
 // All presets but m2-smoke re-pinned in Step 23s (a free piece or merged lot drops a hair-thin wedge over 1 m² when despiked).
 // walled-town, river-town, confluence-town, city re-pinned in Step 23v (duplicate `perimeter` in lots.ts had disabled Step 23i under Bun since 23s).
 const BEFORE: Record<string, string> = {
@@ -40,8 +40,6 @@ const BEFORE: Record<string, string> = {
   "confluence-town": "6862f72218c6b725",
   "port-town": "a864d1097bc36153",
   "city": "bf5ef309245aecb6",
-  "ward-town": "7455187f3a3484b7",
-  "ward-city": "49e406e1ec0e06d7",
 };
 
 const hash = (preset: string, params?: object): string => {
@@ -75,7 +73,7 @@ test("registry: sorted ids, lookup, unknown refused with the known ids", () => {
   assert.deepEqual(cultureIds(), [...cultureIds()].sort());
   assert.equal(cultureProfile("western-european")?.worship.village.type, "church");
   assert.equal(cultureProfile("nope"), undefined);
-  for (const [preset, layer] of [["village", "village"], ["town", "town"], ["ward-town", "town"]] as const) {
+  for (const [preset, layer] of [["village", "village"], ["town", "town"]] as const) {
     const r = generate({ preset, seed: "s1", params: { [layer]: { population: preset === "village" ? 300 : 4000, culture: "nope" } } }, { registries: fullRegistries() });
     assert.equal(r.ok, false, preset);
     assert.match(JSON.stringify(!r.ok && r.refusals), /invalid-params.*nope.*western-european/, preset);

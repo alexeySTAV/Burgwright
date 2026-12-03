@@ -88,7 +88,7 @@ export function addSpines(g: StreetGraph, o: SpineOptions): SpineResult {
     (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push(e);
   }
   const onRoute = (n: number): boolean => (adj.get(n) ?? []).some(isRoute);
-  // The main market: its node, or (wards, where that node is a bare point) any node of the plaza ring.
+  // The main market: its node, or any node of the plaza ring.
   const atMarket = (n: number): boolean => n === o.marketNode || (adj.get(n) ?? []).some((e) => e.role === "plaza");
   const none = new Set<number>();
   const upgrade = (edges: readonly GEdge[], name: string | undefined): void => {

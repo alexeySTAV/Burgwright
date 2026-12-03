@@ -9,7 +9,6 @@ import { lcg } from "../../core/test/testrng.ts";
 import { despike, difference, intersectionArea, intersectionAreaFull, differencePieces, intersectConvex, intersection, union } from "../src/geom2/boolean.ts";
 import { bufferPolyline } from "../src/geom2/buffer.ts";
 import { chaikin, chaikinRing } from "../src/geom2/chaikin.ts";
-import { delaunay, lloyd, voronoiCells } from "../src/geom2/delaunay.ts";
 import { planarFaces } from "../src/geom2/faces.ts";
 import { fbm2, valueNoise1, valueNoise2 } from "../src/geom2/noise.ts";
 import { rdp } from "../src/geom2/simplify.ts";
@@ -114,37 +113,6 @@ test("RDP stays within tolerance and keeps ends; Chaikin keeps ends and smooths"
   assert.deepEqual(c[c.length - 1], [10, 10]);
   assert.ok(c.length > 3);
   assert.equal(chaikinRing([[0, 0], [10, 0], [10, 10], [0, 10]], 1).length, 8);
-});
-
-test("Delaunay: empty circumcircles (brute force); Voronoi cells hold their sites; Lloyd keeps count", () => {
-  const rnd = lcg(11);
-  const pts: Vec[] = Array.from({ length: 120 }, () => [Math.round(rnd() * 1000), Math.round(rnd() * 1000)] as Vec);
-  const t = delaunay(pts);
-  assert.ok(t.triangles.length > 150);
-  for (const [a, b, c] of t.triangles) {
-    const A = pts[a]!, B = pts[b]!, C = pts[c]!;
-    assert.ok(ringSignedArea([A, B, C]) > 0);
-    for (let i = 0; i < pts.length; i++) {
-      if (i === a || i === b || i === c) continue;
-      const P = pts[i]!;
-      const m = [
-        [A[0] - P[0], A[1] - P[1], (A[0] - P[0]) ** 2 + (A[1] - P[1]) ** 2],
-        [B[0] - P[0], B[1] - P[1], (B[0] - P[0]) ** 2 + (B[1] - P[1]) ** 2],
-        [C[0] - P[0], C[1] - P[1], (C[0] - P[0]) ** 2 + (C[1] - P[1]) ** 2],
-      ];
-      const det = m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
-      assert.ok(det <= 1e-3 * Math.abs(m[0]![2]! * m[1]![2]!), "no point strictly inside a circumcircle");
-    }
-  }
-  const bounds = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
-  const cells = voronoiCells(pts, bounds);
-  let area = 0;
-  cells.forEach((c, i) => {
-    assert.ok(pointInPolygon(pts[i]!, { outer: c }));
-    area += ringSignedArea(c);
-  });
-  assert.ok(Math.abs(area - 1e6) < 1, "cells tile the bounds");
-  assert.equal(lloyd(pts, bounds, 3).length, pts.length);
 });
 
 test("planar faces of a 3×3 grid graph are its 4 unit squares; hull is convex", () => {

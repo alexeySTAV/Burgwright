@@ -123,7 +123,7 @@ function sideOfLine(cl: readonly Vec[], p: Vec): string {
 
 /** FR-84 shape thresholds actually enforced (see DECISIONS: the §13 core value 0.80 is not met by every seed). */
 export const CORE_MIN = 0.65, OVERALL_MIN = 0.55;
-/** Median thresholds over a sweep (wards). */
+/** Median thresholds over a sweep. */
 export const CORE_MEDIAN_MIN = 0.75, OVERALL_MEDIAN_MIN = 0.65;
 /** organic.streets towns: the §13 values as sweep medians (a few seeds sit at 0.75–0.80 per bank). */
 export const TOWN_CORE_MEDIAN_MIN = 0.80, TOWN_OVERALL_MEDIAN_MIN = 0.60;

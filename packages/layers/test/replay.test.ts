@@ -19,7 +19,7 @@ function town(preset: string, seed: string): Settlement {
   return r.model;
 }
 
-for (const [preset, layer] of [["town", "town"], ["village", "village"], ["ward-town", "town"]] as const) {
+for (const [preset, layer] of [["town", "town"], ["village", "village"]] as const) {
   test(`${preset}: edits replay on a same-seed regenerate and rebind or are named lost on a reseed`, () => {
     const m = town(preset, "s1");
     const church = Object.values(m.landmarks).find((l) => l.type === "church" || l.type === "cathedral")!;

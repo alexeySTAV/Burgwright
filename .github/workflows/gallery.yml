@@ -34,7 +34,7 @@ jobs:
         run: |
           if [ -n "$PRESETS" ]; then list="$PRESETS"
           elif [ "$SET" = m3a ]; then list="planned-city,ring-city,grid-port,open-town-1900,haussmann-city,baroque-residenz"
-          else list="hamlet,village,river-village,town,walled-town,river-town,confluence-town,port-town,city,ward-town,ward-city"; fi
+          else list="hamlet,village,river-village,town,walled-town,river-town,confluence-town,port-town,city"; fi
           echo "presets=$(echo "$list" | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
 
   render:

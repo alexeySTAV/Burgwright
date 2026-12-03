@@ -40,8 +40,6 @@ Frames are centred on the origin, in metres. Layer ids are `base`, `village` and
 | `confluence-town` | base (two rivers, one joining the other), town (P 12 000) | 4 000 m | |
 | `port-town` | base (coast, harbour), town (P 10 000, port, walls wall) | 4 000 m | |
 | `city` | base (river and coast), town (P 40 000, walls wall, citadel, shanty) | 8 000 m | |
-| `ward-town` | base, town (`organic.wards`, P 6 000) | 3 000 m | |
-| `ward-city` | base (river), town (`organic.wards`, P 40 000) | 8 000 m | |
 
 The M1 presets `empty` and `test-hamlet` remain in core. `m2-smoke` is a flat, water-free base for
 smoke tests. The village or town layer's `population` must fit inside the frame; if it does not, the
@@ -57,11 +55,11 @@ Population limits: `VILLAGE_MAX_POPULATION` = 800 (the `auto` village/town split
 `{ ok: true, input, notes }` or `{ ok: false, refusals }`. `notes` lists every flag that was ignored or
 only recorded (for example `farms`, whose fields are a later milestone).
 
-- `strategy`: `auto` (default), `streets`, `wards` or `village`. `auto` picks a village for
-  population < 800 and streets otherwise. `wards` below 800 people is refused.
+- `strategy`: `auto` (default), `streets` or `village`. `auto` picks a village for
+  population < 800 and streets otherwise.
 - `villageForm`: `auto`, `hamlet`, `street`, `cluster`, `green` or `scattered`.
 - Frame side = clamp(round100(2.5 × built diameter + 400), 600, 24 000) metres.
-- Refusals: population outside 1..`ORGANIC_MAX_POPULATION`, `wards` below 800, a port without water.
+- Refusals: population outside 1..`ORGANIC_MAX_POPULATION`, `strategy: "wards"` (removed), a port without water.
 - `approaches` (1..6) is ignored when `roads` is given.
 - `culture` (default `western-european`) picks a culture profile (see below). An unknown id is refused.
 - `capital` (default `false`) marks a capital. `mint` (default: equal to `capital`) overrides whether the
@@ -139,7 +137,7 @@ generated output, so re-pin the affected tests.
 
 ## Town features
 
-These apply to the town strategies (`organic.streets`, `organic.wards`), not to villages.
+These apply to the town strategies (`organic.streets`), not to villages.
 
 ### Secondary markets
 
@@ -225,7 +223,7 @@ The constants are in `BRIDGE_PARAMS` in `src/tuning.ts`, all `[VERIFY]`.
   more than 300 m off its route's natural line.
 - **Internal bridges** (`straddle`, `district`) also need a kept lot within `BRIDGE_LOT_REACH` (120 m) of
   each end after lot selection; otherwise the bridge is removed and its demand falls back.
-- Villages and `organic.wards` use the same rules and demands; the old fill-to-cap bridge loop is gone.
+- Villages use the same rules and demands; the old fill-to-cap bridge loop is gone.
 
 ### Streets and bridges serve houses
 
@@ -238,7 +236,7 @@ min(`STUB_LOT_SHARE` (3%) of lots, lots above `STUB_FLOOR` (0.93) · the size ta
 each bridgehead has a kept lot within `BRIDGE_LOT_REACH` (120 m, in `tuning.ts`); a bridge whose
 removal would cut off a district goes with it, unless that district holds an approach route, a
 special site or another bridge. Approach routes, fords and ferries are exempt. The served checks run
-inside the town, city and wards sweeps.
+inside the town and city sweeps.
 
 ## Debug rendering (dev only, not public API)
 
@@ -250,7 +248,7 @@ npm run gallery -w @burgwright/layers                       # all 11 presets × 
 npm run gallery -w @burgwright/layers -- --presets town --seeds 3
 ```
 
-The ward presets (`ward-town`, `ward-city`) are included by default. The SVG files are git-ignored;
+The SVG files are git-ignored;
 `index.html` is kept and has one section per preset. Each map carries a legend of the symbols it uses,
 a scale bar, and its preset and seed.
 `scripts/timings.ts` prints generation times for the city presets.

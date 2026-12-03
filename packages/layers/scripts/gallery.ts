@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// Seed gallery (M2 FR-82, dev only): every M2 preset (including ward-*, and excluding the smoke
+// Seed gallery (M2 FR-82, dev only): every M2 preset (excluding the smoke
 // preset) × 6 seeds → spikes/M2/gallery (or, with --set m3a, the six M3a presets into spikes/M3a/gallery)/<preset>-<seed>.svg plus index.html. Files are written
 // atomically; SIGINT stops after the current file and exits 130 (M1 §9e).
 // Usage: npm run gallery -w @burgwright/layers [-- --set m3a --presets a,b --seeds 6 | --seed-list s0,s7 --no-index | --index-only]
@@ -38,7 +38,7 @@ for (const [k, v] of defaultRegistries.strategies) reg.strategies.set(k, v);
 for (const [k, v] of defaultRegistries.invariants) reg.invariants.set(k, v);
 for (const [k, v] of defaultRegistries.operations) reg.operations.set(k, v);
 registerLayers(reg);
-const all = ["hamlet", "village", "river-village", "town", "walled-town", "river-town", "confluence-town", "port-town", "city", "ward-town", "ward-city"];
+const all = ["hamlet", "village", "river-village", "town", "walled-town", "river-town", "confluence-town", "port-town", "city"];
 const M3A = ["planned-city", "ring-city", "grid-port", "open-town-1900", "haussmann-city", "baroque-residenz"];
 const presets = (opt("presets")?.split(",") ?? (set === "m3a" ? M3A : all)).filter((p) => reg.presets.has(p));
 mkdirSync(OUT, { recursive: true });

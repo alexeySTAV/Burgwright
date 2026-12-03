@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// Per-seed bridge checks for the town, city, wards and village sweeps (M2 §13 "Bridges", amendment 8).
+// Per-seed bridge checks for the town, city and village sweeps (M2 §13 "Bridges", amendment 8).
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
 import { BRIDGE_PARAMS } from "../src/tuning.ts";

@@ -31,7 +31,7 @@ function check(preset: string, seed: string, m: Settlement, P: number, port: boo
   for (const t of types) assert.ok(count(m, t) <= 1, `${preset} ${seed}: ${count(m, t)} ${t}`);
 }
 
-for (const [preset, P, port] of [["city", 40000, false], ["ward-city", 40000, false], ["port-town", 10000, true], ["town", 4000, false]] as const) {
+for (const [preset, P, port] of [["city", 40000, false], ["port-town", 10000, true], ["town", 4000, false]] as const) {
   test(`${preset} × ${SEEDS.length}: civic set by population and precondition`, () => {
     const got = new Map<string, number>();
     for (const seed of SEEDS) check(preset, seed, gen(preset, seed), P, port, false, got);

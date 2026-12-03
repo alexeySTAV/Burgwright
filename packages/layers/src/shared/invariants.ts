@@ -95,7 +95,7 @@ export const L3_MIN_M2 = 5;
 export const L3_SHARE = 0.01;
 /** Strategies whose layers' blocks INV-L3 checks: the M2 organic and village strategies and, since M3a Step 24b
  *  (amendment 3), the planned extension. */
-export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "organic.wards", "village.forms", "planned.extension"]);
+export const L3_STRATEGIES: ReadonlySet<string> = new Set(["organic.streets", "village.forms", "planned.extension"]);
 
 /**
  * INV-L3 (§7.4): each non-demolished block is covered by its lots that are non-demolished or were

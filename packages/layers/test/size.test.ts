@@ -51,7 +51,7 @@ test("planSettlement: auto picks village/streets, sizes the frame, routes params
   assert.ok(!big.ok && /M3/.test(big.refusals[0]!.message));
   const port = planSettlement({ seed: "a", population: 4000, port: true });
   assert.ok(!port.ok && port.refusals[0]!.param === "port");
-  const wards = planSettlement({ seed: "a", population: 500, strategy: "wards" });
+  const wards = planSettlement({ seed: "a", population: 5000, strategy: "wards" as never });
   assert.ok(!wards.ok && wards.refusals[0]!.param === "strategy");
   const ws = planSettlement({ seed: "a", population: 500, water: { rivers: [{ id: "r1", enter: 0, exit: { joins: "x" } }] } });
   assert.ok(!ws.ok && ws.refusals[0]!.param === "water.rivers[0].exit.joins");

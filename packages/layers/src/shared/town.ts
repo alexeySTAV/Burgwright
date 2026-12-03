@@ -68,11 +68,11 @@ export interface TownPlan {
   rng(...path: (string | number)[]): Rng;
   /** Growth clearance from water (m), for extra bridges. */
   clearance: number;
-  /** The wall ring to use instead of the convex ring round the kept lots (wards: the city outline). */
+  /** The wall ring to use instead of the convex ring round the kept lots. */
   wallRing?: Vec[];
-  /** District use for a block from its strategy (wards), or null for the default rules. */
+  /** District use for a block, or null for the default rules. */
   blockUse?(centroid: Vec): string | null;
-  /** Inside the town for the spines' far-bank continuation (wards: the city patches); default the core envelope. */
+  /** Inside the town for the spines' far-bank continuation; default the core envelope. */
   inTown?(p: Vec): boolean;
 }
 
@@ -97,7 +97,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     phase(ctx, "demand bridges", { ...d, navigation: nav });
   }
   phase(ctx, "bridges+quays", {});
-  // Spines (§6.5.7) once the extra bridges are in; wards also ran them before the ward cuts, so this pass only adds what the later bridges made reachable.
+  // Spines (§6.5.7) once the extra bridges are in.
   let castleNode: number | null = null;
   {
     const sp = addSpines(g, { market: plan.market, marketNode: plan.marketNode, culture: plan.culture, inTown: plan.inTown ?? ((p) => plan.envelope.rho(p) <= 1), citadel: plan.citadel?.poly ?? null, debug: (m, f) => ctx.log.debug(m, { layer: ctx.layer.id, ...f }) });
@@ -292,7 +292,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     extraBlocks.push(plan.citadel.poly);
     special.push({ kind: "castle", block: blocks.length + extraBlocks.length - 1, edge: null });
   }
-  // Streets beyond the kept town that carry no lots (e.g. outer ward edges) go, then dead ends.
+  // Streets beyond the kept town that carry no lots go, then dead ends.
   const rhoMax = Math.max(...allLots.map((l) => env.rho(areaCentroid(l.poly))));
   const before = new Set(g.live().map((e) => e.id));
   for (const e of g.live()) {

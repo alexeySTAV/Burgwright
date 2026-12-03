@@ -65,7 +65,7 @@ export function planCity(req: CityRequest): PlanResult {
     }
   }
   const st = r["strategy"];
-  if (st !== undefined && !["auto", "streets", "wards"].includes(st as string)) bad("strategy", 'strategy must be "auto", "streets" or "wards" (no villages in a city; use planSettlement)');
+  if (st !== undefined && !["auto", "streets"].includes(st as string)) bad("strategy", 'strategy must be "auto" or "streets" (no villages in a city; use planSettlement)');
   if (r["planned"] === "none" && typeof P === "number" && P > ORGANIC_MAX_POPULATION && P <= CITY_MAX_POPULATION) {
     bad("planned", `planned: "none" needs population ≤ ${ORGANIC_MAX_POPULATION} (the core cannot hold more)`);
   }
@@ -103,7 +103,6 @@ export function planCity(req: CityRequest): PlanResult {
     input.era = { base: { ...eraBase }, [lid]: { ...eraBase } };
     return { ok: true, input, notes };
   }
-  if (r["strategy"] === "wards") notes.push('strategy: "wards" ignored, the planned-city preset has an organic.streets core');
   let style: string;
   if (split.baroque) {
     style = "baroque";

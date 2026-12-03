@@ -61,14 +61,6 @@ export const PRESET_CITY: Preset = {
   layers: [base({ coast: { dir: 0 }, rivers: [{ id: "r1", enter: 1, widthM: 80 }] }), town({ population: 40000, walls: "wall", citadel: true, shanty: true })],
 };
 
-export const PRESET_WARD_TOWN: Preset = {
-  id: "ward-town", summary: "Ward town (3 000 m), Watabou-style Voronoi wards, P 6 000", frame: square(3000),
-  layers: [base(), town({ population: 6000 }, "organic.wards")],
-};
-export const PRESET_WARD_CITY: Preset = {
-  id: "ward-city", summary: "Ward city (8 000 m): river, Voronoi wards, P 40 000", frame: square(8000),
-  layers: [base({ rivers: [{ id: "r1", enter: 1, widthM: 60 }] }), town({ population: 40000 }, "organic.wards")],
-};
 
 // Reserved layer kind "fields" (M2 FR-61, §11): farmland becomes its own layer between base and
 // village/town, e.g. { id: "fields", kind: "fields", strategy: "fields.<name>", params: {} }.
@@ -135,4 +127,4 @@ export const PRESET_GRID_PORT: Preset = {
 };
 export const M3A_PRESETS: readonly Preset[] = [PRESET_RING_CITY, PRESET_GRID_PORT, PRESET_OPEN_TOWN_1900, PRESET_HAUSSMANN_CITY, PRESET_BAROQUE_RESIDENZ];
 
-export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY, PRESET_WARD_TOWN, PRESET_WARD_CITY];
+export const M2_PRESETS: readonly Preset[] = [PRESET_M2_SMOKE, PRESET_HAMLET, PRESET_VILLAGE, PRESET_RIVER_VILLAGE, PRESET_TOWN, PRESET_WALLED_TOWN, PRESET_RIVER_TOWN, PRESET_CONFLUENCE_TOWN, PRESET_PORT_TOWN, PRESET_CITY];

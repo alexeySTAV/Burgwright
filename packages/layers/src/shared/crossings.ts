@@ -203,7 +203,7 @@ export interface DemandOptions {
   radius: number;
   /** Growth clearance from water (m): bridge candidates are nodes at most 1.5 w + 2 clearance apart. */
   clearance: number;
-  /** Extra candidate node pairs across a river (wards: the ends of patch edges that ran across water). */
+  /** Extra candidate node pairs across a river. */
   pairs?: { a: number; b: number; river: string }[];
   debug?: (msg: string, fields: Record<string, unknown>) => void;
 }
