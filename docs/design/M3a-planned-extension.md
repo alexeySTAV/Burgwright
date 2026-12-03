@@ -2117,6 +2117,30 @@ Do:
 Done-check: detlint rc 0; typecheck rc 0; `node scripts/hash.ts` on each failing preset/seed above 0 violations; probe on the six presets × s0–s2 unchanged in kind (0 violations; report thin share and cover). 20-seed sweeps: orchestrator (on CI).
 Out of scope: the patchwork orientation invariant (8 seeds fail it with one folded peak; for Alexey at CP-M3a3).
 
+**Perf track (Alexey, 2026-12-04).** Investigation of generation time, from a planning brief (hypotheses, not findings). Rules for every perf card: measure before changing code; one fix per commit with its own before/after row; a fix must leave the canonical output hash of every benchmark preset/seed unchanged (`scripts/hash.ts`), otherwise it is a behaviour change and goes back to the orchestrator for an amendment; prefer removing work (algorithm, index, early exit) over doing the same work faster; no new dependency without a DECISIONS entry with measured numbers. Targets: §13 Performance as approved; the brief's "every preset < 10 s on the i3-4370 under Node" is reported against, not enforced.
+
+**Step P1 — Benchmark harness and fast-preset baseline (perf gate G1, no generation changes).**  model: opus · parallel-ok: no · depends: Step 25d · 2026-12-04
+Goal: one command times a fixed benchmark set per phase, with counters, memory and output hashes, under Node and Bun; the fast presets are measured and the slow runs are handed to the orchestrator as exact commands.
+Read: §6.1–§6.10 (phase names only, to label spans), §9 (logging), §13 (Performance)
+Files: bench/ (new: bench.ts, README.md), package.json (`bench` script), packages/layers/src/** only for span/counter hooks that never reach the model (like `setLayersClock` in robust.ts: duration and counters in logs/stats only), DECISIONS.md
+Do:
+- Benchmark set (record it in bench/README.md): hamlet s0 (small), town s0 s1 (medium), city s0 s1, ring-city s0 s1, grid-port s0, baroque-residenz s0, haussmann-city s0 s1 (slowest), planned-city s0. `bench/bench.ts --preset P --seed S [--json out]` runs one generate and prints: per phase (each layer, and inside the layers: water, town streets, blocks/lots, served pruning, bridges, planned area, network/streamlines, planarize, percées, lots, townscape, invariant checks, serialisation) ms and share of total; counters per phase (entities: segments, nodes, polygons, lots; inner iterations of suspected hot loops: segment-intersection tests, polygon boolean calls and their vertex counts, A*/Dijkstra pops, model clones/diffs, invariant-suite calls); peak heap (`process.memoryUsage`) and GC time (`PerformanceObserver` on `gc`); the canonical output hash (same as `scripts/hash.ts`). Hooks must not change any output hash: check `scripts/hash.ts` on town s0, city s0, ring-city s0 before and after.
+- Run the fast entries (each under 150 s) under Node 22 (~/.cache/burgwright-node22/…/node) and Bun 1.4.4 (~/.cache/burgwright-bun/bun-v1.4.4/bun), and a `--cpu-prof` run of city s0 under Node; write JSON results to ~/.cache/burgwright-runs/bench-<HEAD>/.
+- Hand back, as one shell script `bench/run-slow.sh`, the slow runs you can't fit (haussmann-city, ring-city, grid-port, planned-city under Node and Bun; `node --cpu-prof --cpu-prof-dir=… ` for haussmann-city s0), writing into the same directory. The orchestrator runs it on a quiet machine.
+Done-check: detlint rc 0; typecheck rc 0; hash.ts unchanged on town s0, city s0, ring-city s0; bench JSON for hamlet, town, city, baroque-residenz under both runtimes; run-slow.sh present. No PERF-REPORT yet (Step P2).
+Out of scope: any optimisation.
+
+**Step P2 — Profile analysis and hypothesis verdicts (PERF-REPORT, before half).**  model: opus · parallel-ok: no · depends: Step P1 and the orchestrator's run-slow.sh results · 2026-12-04
+Goal: `PERF-REPORT.md` states, with evidence, where the time goes and which hypotheses hold.
+Read: §13 (Performance), the Perf track paragraph above
+Files: PERF-REPORT.md (new), bench/ (analysis script only)
+Do:
+- From ~/.cache/burgwright-runs/bench-<sha>/ (JSON + .cpuprofile): machine (i3-4370, 2C/4T) and runtime versions; the before table (per preset × phase, Node and Bun); top 15 functions by self time and by total time of haussmann-city s0 and city s0 (summarise the .cpuprofile with a script, never read it whole); Node vs Bun hash equality per preset/seed.
+- Verdict per hypothesis, confirmed / ruled out / partial, each with its profile and counter evidence: H1 all-pairs segment intersection (time vs segment count across small/medium/large); H2 generation through the operation pipeline (clone/diff calls ≈ operation count); H3 invariant checks run too often (suite calls ≫ layer count); H4 proximity queries without a spatial index (inner iterations ≈ n²); H5 A*/Dijkstra without a binary heap; H6 allocation churn (GC share, small-object allocation); H7 polygon booleans on whole-city polygons (call sites, vertex counts); H8 quadratic data-structure use (`includes`/`indexOf`/`find` membership, spread copies in loops). For each phase, fit time against its dominant entity count (show the exponent).
+- Rank the confirmed ones by expected saving and write one proposed fix card per confirmed hypothesis (Goal, Files, Do, Done-check including hash identity and a before/after bench row) in the report, for the orchestrator to put into this §10. If H1–H8 don't explain most of the time, list the real top functions and stop.
+Done-check: PERF-REPORT.md with every section above; numbers traceable to the JSON files.
+Out of scope: code changes outside bench/.
+
 **CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
 full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
 cover numbers and the §13 numbers to Alexey.
