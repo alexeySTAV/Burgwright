@@ -310,3 +310,14 @@ export const CORRIDOR_GAP_M = 2 * PLANNED_LOT_D_MIN + 8;
 export const CORRIDOR_MAX_DEG = 30;
 /** Styles that get diagonals and star squares (§6.4, Amendment 5): not radial (its percées are its diagonals), not baroque. */
 export const DIAG_STYLES: readonly string[] = ["grid", "mixed"];
+
+// ---- §6.4 diagonal wedge rule (Step 25f, DECISIONS) ----
+/** A diagonal candidate is skipped when a corner wedge it would cut off a grid block (triangle between the diagonal and
+ *  two crossing streets that meet near by), inset by the street half-widths, is thinner than this and has at least
+ *  half its boundary on planned streamline streets (seams and diagonals included): 2 × PLANNED_LOT_D_MIN + 8 m, the
+ *  §6.4 thin bound. */
+export const DIAG_WEDGE_MIN_M = 2 * PLANNED_LOT_D_MIN + 8;
+/** Two crossing streets "meet near by" when both pass within this of their tangent intersection (m). */
+export const DIAG_WEDGE_MEET_M = 15;
+/** Wedges whose corner lies farther than this from the diagonal crossing are not tested (m). */
+export const DIAG_WEDGE_REACH_M = 400;

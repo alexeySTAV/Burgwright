@@ -24,6 +24,7 @@ import { BAROQUE_BLOCK_LONG_M, BAROQUE_BLOCK_SHORT_M, BLOCK_LONG_M, BLOCK_SHORT_
   NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
   PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT, SEAM_WIDTH_M, DIAG_WIDTH_M,
   DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M, DIAG_STYLES, CORRIDOR_GAP_M, CORRIDOR_MAX_DEG, PLANNED_LOT_D_MIN,
+  DIAG_WEDGE_MEET_M, DIAG_WEDGE_MIN_M, DIAG_WEDGE_REACH_M,
 } from "./tuning.ts";
 
 export type PlannedStyle = "grid" | "radial" | "mixed" | "baroque";
@@ -376,7 +377,7 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   // --- diagonals and star squares (§6.4, Amendments 3, 5): straight streets between anchors, laid over the grid;
   // styles grid and mixed only.
   if (DIAG_STYLES.includes(inp.style)) {
-    const diags = chooseDiagonals(inp, real, seamAnchors, fieldAt, blockers, anchorGrid, nReal);
+    const diags = chooseDiagonals(inp, real, seamAnchors, fieldAt, blockers, anchorGrid, nReal, diagonalWedges(lines, anchors, nReal, inp.keptStreets ?? []));
     diags.forEach((d, k) => lines.push({ pts: d, anchor: null, family: "major", sl: -1 - k, role: "diagonal" }));
     stats.diagonals = diags.length;
   }
@@ -597,7 +598,7 @@ const cosDeg = (deg: number): number => cos((deg * Math.PI) / 180);
  * are placed after the network (townscape), so they are not anchors here (DECISIONS, Step 25).
  */
 function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: readonly AnchorX[], fieldAt: readonly { poly: Polygon | null; field: DirectionField }[],
-  blockers: SegmentIndex, anchorGrid: SegGrid, nReal: number): Vec[][] {
+  blockers: SegmentIndex, anchorGrid: SegGrid, nReal: number, wedges: Wedges): Vec[][] {
   const eHa = inp.regions.reduce((s, r) => s + polygonArea(r), 0) / 10_000;
   const quota = Math.floor(eHa / DIAG_HA);
   const corrR = Math.max(0, ...real.map((a) => a.widthM / 2)) + DIAG_WIDTH_M / 2 + CORRIDOR_GAP_M;
@@ -675,9 +676,77 @@ function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: read
     const a1: Vec = [A[0] + d[0], A[1] + d[1]], b1: Vec = [B[0] - d[0], B[1] - d[1]];
     if (blockers.firstCrossing(a1, b1) !== null) continue;
     if (inp.obstacles.some((o) => pointInPolygon(a1, o) || pointInPolygon(b1, o))) continue;
+    // Step 25f (DECISIONS): no thin corner wedge cut off a grid block; the next candidate by length is tried instead.
+    if (wedges.thin(A, B, inE)) continue;
     taken.push([A, B]);
+    wedges.add(A, B);
   }
   return taken.map(([A, B]) => [A, B]);
+}
+
+interface Wedges {
+  /** Would the diagonal A→B cut a thin measured corner wedge off a grid block? */
+  thin(A: Vec, B: Vec, inE: (p: Vec) => boolean): boolean;
+  /** A diagonal taken: later candidates see it as a street. */
+  add(A: Vec, B: Vec): void;
+}
+
+/**
+ * §6.4 Diagonals, Step 25f (DECISIONS): blocks do not exist yet when diagonals are chosen, so the wedge a candidate
+ * cuts is estimated from the streets it crosses (streamlines, ring, avenues, seams, kept lower streets, diagonals taken).
+ * For two consecutive crossings P (street L1) and Q (street L2) of non-parallel streets, the tangents at P and Q meet at
+ * C; when both streets pass within DIAG_WEDGE_MEET_M of C (the block corner), the face between them is the triangle
+ * PQC. Inset by the street half-widths (uniform inset d scales a triangle by (r − d)/r, r its inradius), its smallest
+ * altitude is the block's short side. A wedge that still holds a lot (≥ PLANNED_LOT_D_MIN; smaller ones are merged or
+ * dropped by the served rule) but is thinner than DIAG_WEDGE_MIN_M, with C in E and at least half its boundary on
+ * planned streamline streets (the measured blocks of the §6.4 shape invariant), makes the candidate thin.
+ */
+function diagonalWedges(lines: readonly Line[], anchors: readonly AnchorX[], nReal: number, kept: readonly { path: readonly Vec[]; widthM: number }[]): Wedges {
+  const grid = new SegGrid(50);
+  const halfW: number[] = [], measured: boolean[] = [];
+  lines.forEach((l, i) => {
+    grid.add(i, l.pts);
+    if (l.anchor !== null) { halfW.push(anchors[l.anchor]!.widthM / 2); measured.push(l.anchor >= nReal); }
+    else { halfW.push((l.family === "minor" ? PLANNED_MINOR_STREET_M : PLANNED_MAJOR_STREET_M) / 2); measured.push(true); }
+  });
+  for (const k of kept) { grid.add(halfW.length, k.path); halfW.push(k.widthM / 2); measured.push(false); }
+  const unit = (a: Vec, b: Vec): Vec => { const l = dist(a, b); return l > 1e-9 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0]; };
+  const crossZ = (u: Vec, v: Vec): number => u[0] * v[1] - u[1] * v[0];
+  const sinPar = Math.sqrt(1 - cosDeg(DIAG_MIN_DEG / 2) ** 2);
+  return {
+    thin(A, B, inE) {
+      const len = dist(A, B);
+      const xs: { t: number; line: number; pt: Vec; dir: Vec }[] = [];
+      for (const si of grid.near(boxOf([A, B]))) {
+        const s = grid.segs[si]!;
+        const h = segIntersect(A, B, s.a, s.b);
+        if (h !== null) xs.push({ t: h.t * len, line: s.line, pt: h.pt, dir: unit(s.a, s.b) });
+      }
+      xs.sort((p, q) => p.t - q.t || p.line - q.line);
+      const X = xs.filter((x, i) => !xs.slice(0, i).some((y) => y.line === x.line && Math.abs(y.t - x.t) < 1));
+      for (let i = 0; i + 1 < X.length; i++) {
+        const p = X[i]!, q = X[i + 1]!;
+        if (p.line === q.line) continue;
+        const den = crossZ(p.dir, q.dir);
+        if (Math.abs(den) < sinPar) continue;
+        const a = crossZ([q.pt[0] - p.pt[0], q.pt[1] - p.pt[1]], q.dir) / den;
+        const C: Vec = [p.pt[0] + a * p.dir[0], p.pt[1] + a * p.dir[1]];
+        const s1 = dist(p.pt, q.pt), s2 = dist(p.pt, C), s3 = dist(q.pt, C);
+        if (s2 > DIAG_WEDGE_REACH_M || s3 > DIAG_WEDGE_REACH_M || s2 < 1 || s3 < 1) continue;
+        if (grid.closest(C, DIAG_WEDGE_MEET_M, (l) => l === p.line) === null || grid.closest(C, DIAG_WEDGE_MEET_M, (l) => l === q.line) === null) continue;
+        const per = s1 + s2 + s3;
+        if ((s1 + (measured[p.line]! ? s2 : 0) + (measured[q.line]! ? s3 : 0)) < 0.5 * per) continue;
+        const area = Math.abs(crossZ([q.pt[0] - p.pt[0], q.pt[1] - p.pt[1]], [C[0] - p.pt[0], C[1] - p.pt[1]])) / 2;
+        const r = (2 * area) / per;
+        const d = (s1 * DIAG_WIDTH_M / 2 + s2 * halfW[p.line]! + s3 * halfW[q.line]!) / per;
+        if (r <= d) continue;
+        const short = ((2 * area) / Math.max(s1, s2, s3)) * ((r - d) / r);
+        if (short >= PLANNED_LOT_D_MIN && short < DIAG_WEDGE_MIN_M && inE(C)) return true;
+      }
+      return false;
+    },
+    add(A, B) { grid.add(halfW.length, [A, B]); halfW.push(DIAG_WIDTH_M / 2); measured.push(true); },
+  };
 }
 
 function segDist(a: Vec, b: Vec, c: Vec, d: Vec): number {
