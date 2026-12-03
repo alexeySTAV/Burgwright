@@ -26,6 +26,8 @@ export interface DeriveInput {
   frontage: readonly Vec[];
   /** Lot tag `form` (M3a §6.6): "perimeter" or "villa" select the planned-extension cases. */
   form?: string;
+  /** Calendar year of the lot's layer (perimeter lots, §6.6): ≥ 1850 builds wings and rear ranges. */
+  year?: number;
   /** For a corner lot: the polyline of the second street running along one of its side edges. */
   sideFrontage?: readonly Vec[];
   /** The lot's block lies in a district of use "core" (§6.6: terraces, rear wings, Hinterhäuser). */
@@ -46,6 +48,9 @@ export const NARROW_LOT_M = 14;
 /** Mirror of WEALTH_MERCHANT in packages/layers/src/tuning.ts (core must not import layers); keep in sync. */
 export const WEALTH_MERCHANT = 0.7;
 /** Merchant houses need a lot at least this wide (m); courtyard houses also this much area (m², §6.6). */
+export const WEALTH_GARDEN_COURT = 0.7;
+/** Courts between perimeter ranges are at least this wide in both directions (m, §6.6). */
+export const COURT_MIN_M = 5.3;
 export const MERCHANT_MIN_W = 12;
 export const COURTYARD_MIN_AREA = 600;
 /** The court is at least this share of the enclosed area (§6.6). */
@@ -219,6 +224,83 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   };
   const W = f.width;
   const D = f.depth;
+  /** Perimeter block lot (§6.6): front range on the full width, then wings, rear range or outbuilding by year and wealth. */
+  const perimeter = (pst: number): Footprint[] => {
+    const wealth = lot.wealth ?? 0.5, year = lot.year ?? 1900;
+    const d = Math.min(0.8 * D, rng.float(12, 16));
+    const ring = clipPart(lot.area, f, [{ ax: "t", v: d }]);
+    if (!accept(ring, pst, lot.use)) tryRect(0.3, W - 0.6, 0.3, d - 0.3, pst, lot.use);
+    if (out.length === 0) return out;
+    const wst = Math.max(1, pst - 1);
+    /** The lot's extent along s between t0 and t1. */
+    const span = (t0: number, t1: number): [number, number] | null => {
+      const pts = clipRing(lot.area.outer, f, [{ ax: "t", v: t0, ge: true }, { ax: "t", v: t1 }]);
+      if (pts.length < 3) return null;
+      const ss = pts.map((p) => coord(f, p, "s"));
+      return [Math.min(...ss), Math.max(...ss)];
+    };
+    /** A range over t0..t1 and the s window [s0, s1] (null = open), clipped to the lot; falls back to an inset rectangle. */
+    const range = (t0: number, t1: number, s0: number | null, s1: number | null, st: number, use: string): boolean => {
+      const halves: Half[] = [{ ax: "t", v: t0, ge: true }, { ax: "t", v: t1 }];
+      if (s0 !== null) halves.push({ ax: "s", v: s0, ge: true });
+      if (s1 !== null) halves.push({ ax: "s", v: s1 });
+      if (accept(clipPart(lot.area, f, halves), st, use)) return true;
+      const sp = span(t0, t1);
+      if (sp === null) return false;
+      const a = (s0 ?? sp[0]) + 0.3, b = (s1 ?? sp[1]) - 0.3;
+      return b - a > 3 && tryRect(a, b - a, t0 + 0.1, t1 - t0 - 0.2, st, use, false);
+    };
+    // Corner: a range along the side street (an L with the front range); the rear rules use the rest.
+    let cornerSide: 0 | 1 | null = null;
+    if (lot.sideFrontage !== undefined && lot.sideFrontage.length >= 2) {
+      const r = lot.area.outer;
+      for (let i = 0; i < r.length && cornerSide === null; i++) {
+        const a = r[i]!, b = r[(i + 1) % r.length]!;
+        if (dist(a, b) < 4) continue;
+        const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        let dm = Infinity;
+        for (let k = 1; k < lot.sideFrontage.length; k++) dm = Math.min(dm, distPointSegment(m, lot.sideFrontage[k - 1]!, lot.sideFrontage[k]!));
+        const sm = (m[0] - f.o[0]) * f.u[0] + (m[1] - f.o[1]) * f.u[1];
+        const tm = (m[0] - f.o[0]) * f.n[0] + (m[1] - f.o[1]) * f.n[1];
+        if (dm <= 0.5 && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
+      }
+    }
+    const body = span(d, D) ?? span(d, D - 0.5);
+    if (body === null) return out;
+    let [lo, hi] = body;
+    if (cornerSide !== null) {
+      const sd = Math.min(rng.float(12, 16), 0.6 * (hi - lo));
+      if (cornerSide === 0) { range(d, D, null, lo + sd, pst, lot.use); lo += sd; } else { range(d, D, hi - sd, null, pst, lot.use); hi -= sd; }
+    }
+    const free = hi - lo, rest = D - d;
+    if (year >= 1850 && wealth < WEALTH_GARDEN_COURT) {
+      let tEnd = D;
+      if (D > 35 && free >= 2 * COURT_MIN_M) {
+        const rd = rng.float(8, 12);
+        if (rest - rd >= COURT_MIN_M && range(D - rd, D, cornerSide === 0 ? lo : null, cornerSide === 1 ? hi : null, wst, lot.use)) tEnd = D - rd;
+      }
+      const ww = Math.min(rng.float(6, 8), free - COURT_MIN_M);
+      if (ww >= 4 && tEnd - d >= 4) {
+        const left = cornerSide === null ? rng.chance(0.5) : cornerSide === 1;
+        if (left) range(d, tEnd, null, lo + ww, wst, lot.use); else range(d, tEnd, hi - ww, null, wst, lot.use);
+      }
+    } else if (year >= 1850) {
+      const ww = Math.min(rng.float(6, 8), free - COURT_MIN_M);
+      if (ww >= 4) {
+        const left = cornerSide === null ? rng.chance(0.5) : cornerSide === 1;
+        const t1 = d + 0.7 * rest;
+        if (t1 - d >= 4) { if (left) range(d, t1, null, lo + ww, wst, lot.use); else range(d, t1, hi - ww, null, wst, lot.use); }
+      }
+    } else if (rng.chance(0.5)) {
+      const bd = rng.float(6, 10), share = rng.float(0.5, 1);
+      const t0 = Math.max(D - bd, d + COURT_MIN_M);
+      if (D - t0 >= 4 && free > 4) {
+        const w = free * share, a = (lo + hi - w) / 2;
+        range(t0, D, cornerSide === null && share >= 0.99 ? null : a, cornerSide === null && share >= 0.99 ? null : a + w, 1, "outbuilding");
+      }
+    }
+    return out;
+  };
   if (lot.form === "perimeter" || lot.form === "villa") {
     const st = lot.storeys;
     if (lot.form === "villa") {
@@ -237,33 +319,7 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
       }
       return out;
     }
-    const pst = st ?? 4;
-    const d = Math.min(0.6 * D, rng.float(12, 16));
-    const ring = clipPart(lot.area, f, [{ ax: "t", v: d }]);
-    if (!accept(ring, pst, lot.use)) tryRect(0.3, W - 0.6, 0.3, d - 0.3, pst, lot.use);
-    // Corner: a second range along the side street (L); else a rear wing on the party-wall side if wide.
-    let cornerSide: 0 | 1 | null = null;
-    if (lot.sideFrontage !== undefined && lot.sideFrontage.length >= 2) {
-      const r = lot.area.outer;
-      for (let i = 0; i < r.length && cornerSide === null; i++) {
-        const a = r[i]!, b = r[(i + 1) % r.length]!;
-        if (dist(a, b) < 4) continue;
-        const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        let dm = Infinity;
-        for (let k = 1; k < lot.sideFrontage.length; k++) dm = Math.min(dm, distPointSegment(m, lot.sideFrontage[k - 1]!, lot.sideFrontage[k]!));
-        const sm = (m[0] - f.o[0]) * f.u[0] + (m[1] - f.o[1]) * f.u[1];
-        const tm = (m[0] - f.o[0]) * f.n[0] + (m[1] - f.o[1]) * f.n[1];
-        if (dm <= 0.5 && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
-      }
-    }
-    if (cornerSide !== null) {
-      const sw = rng.float(10, 14), sd = Math.min(D - d - 1, rng.float(0.5, 0.8) * (D - d));
-      if (sd > 3) tryRect(cornerSide === 0 ? 0.3 : W - sw - 0.3, sw, d + 0.2, sd, pst, lot.use, false);
-    } else if (W >= 16) {
-      const ww = rng.float(6, 8), wd = 0.7 * (D - d) - 0.2;
-      if (wd > 3) tryRect(rng.chance(0.5) ? 0.3 : W - ww - 0.3, ww, d + 0.2, wd, Math.max(1, pst - 1), lot.use, false);
-    }
-    return out;
+    return perimeter(st ?? 4);
   }
   if (farm) {
     // Farmstead: house at the frontage, barn by layout, 0–2 sheds.

@@ -1260,7 +1260,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       for (const [x, y] of e.path) { if (x < xs) xs = x; if (y < ys) ys = y; if (x > xe) xe = x; if (y > ye) ye = y; }
       if (e.path.length > 0) edgeGrid.insert(id, { minX: xs, minY: ys, maxX: xe, maxY: ye });
     }
-    const stub = { seed: ctx.below.seed, lots: {} as Record<string, Lot>, streetEdges: {} as Record<string, { path: Vec[] }>, landmarks: {}, buildings: {} };
+    const stub = { seed: ctx.below.seed, layers: [ctx.layer], lots: {} as Record<string, Lot>, streetEdges: {} as Record<string, { path: Vec[] }>, landmarks: {}, buildings: {} };
     const derives = (l: Lot): boolean => {
       if (lmLots.has(l.id) || l.tags?.["park"] === "1") return true;
       stub.lots = { [l.id]: l };

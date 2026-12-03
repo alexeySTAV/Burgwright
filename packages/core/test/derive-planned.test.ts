@@ -28,20 +28,38 @@ function check(input: DeriveInput, id: string) {
   return fs;
 }
 
-test("perimeter: narrow lot is one full-width range, wide lot gets a wing, storeys from the lot", () => {
-  let wings = 0, narrowOne = 0;
+test("perimeter: front range on the full width; wing, rear range and garden court by year and wealth (§6.6)", () => {
+  const span = (f: { footprint: Polygon }, k: 0 | 1): [number, number] => { const v = f.footprint.outer.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; };
+  let wings = 0, rears = 0, gardens = 0, pre1850Out = 0, pre1850None = 0;
   for (let i = 0; i < 200; i++) {
     const rnd = lcg(i + 1);
-    const wn = 12 + rnd() * 3.9, ww = 16 + rnd() * 6, d = 16 + rnd() * 10;
-    const n = check({ area: lotOf(wn, d), use: "residential", density: 0.8, frontage: front(wn), form: "perimeter", storeys: 5 }, `n${i}`);
-    if (n.length === 1) narrowOne++;
-    assert.ok(n.every((f) => f.storeys >= 1));
-    assert.equal(n[0]!.storeys, 5);
-    const w = check({ area: lotOf(ww, d), use: "residential", density: 0.8, frontage: front(ww), form: "perimeter", storeys: 5 }, `w${i}`);
-    if (w.length === 2) wings++;
+    const w = 14 + rnd() * 8, d = 20 + rnd() * 8, dd = 36 + rnd() * 8;
+    const base = { use: "residential", density: 0.8, frontage: front(w), form: "perimeter", storeys: 5 } as const;
+    // year >= 1850, wealth < 0.7: front range + side wing; deep lots also a rear range.
+    const a = check({ ...base, area: lotOf(w, d), year: 1900, wealth: 0.4 }, `a${i}`);
+    assert.equal(a[0]!.storeys, 5);
+    assert.ok(span(a[0]!, 0)[1] - span(a[0]!, 0)[0] >= w - 0.7, "front range spans the lot width");
+    assert.ok(span(a[0]!, 1)[1] - span(a[0]!, 1)[0] >= 11.5 && span(a[0]!, 1)[1] <= 16.1, "front depth 12–16");
+    if (a.length === 2) wings++;
+    const deep = check({ ...base, area: lotOf(w, dd), year: 1900, wealth: 0.4 }, `r${i}`);
+    if (deep.length === 3) {
+      rears++;
+      const gap = Math.max(...deep.map((x) => span(x, 1)[0])) - span(deep[0]!, 1)[1];
+      assert.ok(gap >= 5.3 - 1e-6, `court depth ${gap}`);
+    }
+    // wealth >= 0.7: one wing to 70% of the rest, no rear range.
+    const g = check({ ...base, area: lotOf(w, dd), year: 1900, wealth: 0.85 }, `g${i}`);
+    assert.ok(g.length <= 2);
+    if (g.length === 2) gardens++;
+    // before 1850: no wing; rear outbuilding in about half.
+    const p = check({ ...base, area: lotOf(w, d), year: 1750, wealth: 0.4 }, `p${i}`);
+    assert.ok(p.length <= 2);
+    if (p.length === 2) { pre1850Out++; assert.equal(p[1]!.use, "outbuilding"); } else pre1850None++;
   }
-  assert.ok(narrowOne === 200, `narrow: ${narrowOne}`);
   assert.ok(wings > 150, `wings: ${wings}`);
+  assert.ok(rears > 100, `rear ranges: ${rears}`);
+  assert.ok(gardens > 150, `garden-court wings: ${gardens}`);
+  assert.ok(pre1850Out > 60 && pre1850None > 60, `pre-1850 outbuildings ${pre1850Out}/${pre1850None}`);
 });
 
 test("perimeter: corner lot gets an L along both frontages", () => {

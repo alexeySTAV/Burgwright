@@ -52,6 +52,8 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
   const form = lot.tags?.["form"];
   if (form === "perimeter" || form === "villa") {
     Object.assign(input, { form });
+    const ly = model.layers?.find((l) => l.id === lot.layer);
+    if (ly?.era !== undefined) Object.assign(input, { year: ly.era.from });
     const side = sideStreet(model, lot.area as Polygon, lot.frontage);
     if (side !== null) Object.assign(input, { sideFrontage: side });
   }
