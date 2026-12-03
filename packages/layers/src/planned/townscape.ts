@@ -7,6 +7,7 @@
 import type { Block, District, Id, IdAllocator, Landmark, Lot, Rng } from "@burgwright/core";
 import { areaCentroid, pointInPolygon } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
+import { intersectionArea, union } from "../geom2/boolean.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { closestOnPolyline } from "../geom2/util.ts";
 import { districtsFromLots } from "../shared/districts.ts";
@@ -334,6 +335,35 @@ export function placeTownscape(inp: TownscapeInput): TownscapeOut {
     if (l.tags["margin"] === "percee") l.storeys = Math.min(6, Math.max(5, l.storeys)); // §6.8: margins are 5–6
   }
   stats["villas"] = villas.size;
+  // Adjacent villa lots on the same frontage edge merge in pairs, in frontage order (ties by lot id); an odd last
+  // lot stays single. The share above was counted before merging (§6.9, Amendment 5).
+  {
+    const groups = new Map<string, Lot[]>();
+    for (const l of lots) if (villas.has(l.id)) { const k = `${l.block}|${l.frontage}`; (groups.get(k) ?? groups.set(k, []).get(k)!).push(l); }
+    const gone = new Set<Id>();
+    let merged = 0;
+    for (const k of [...groups.keys()].sort()) {
+      const g = groups.get(k)!;
+      const path = edgeById.get(g[0]!.frontage)?.path;
+      if (path === undefined || g.length < 2) continue;
+      const arc = new Map<Id, number>(g.map((l) => [l.id, closestOnPolyline(cOf(l), path as Vec[]).s]));
+      g.sort((a, b) => arc.get(a.id)! - arc.get(b.id)! || (a.id < b.id ? -1 : 1));
+      for (let i = 0; i + 1 < g.length; i++) {
+        const a = g[i]!, b = g[i + 1]!;
+        const u = union(a.area, b.area);
+        if (u.length !== 1 || (u[0]!.holes?.length ?? 0) > 0) continue;
+        const m2 = u[0]!;
+        const blk = inp.blocks.find((x) => x.id === a.block);
+        // Two lots each just inside the 0.5 m² INV-L2 tolerance can sum past it (rounding along the block edge): no merge then.
+        if (blk !== undefined && area(m2) - intersectionArea(m2, blk.area) > 0.25) continue;
+        a.area = m2;
+        gone.add(b.id); merged++;
+        i++;
+      }
+    }
+    if (gone.size > 0) { lots = lots.filter((l) => !gone.has(l.id)); cen.clear(); }
+    stats["villaMerged"] = merged;
+  }
 
   // --- districts (FR-38 over planned lots)
   const mine = lots.filter((l) => l.tags?.["replaces"] === undefined);

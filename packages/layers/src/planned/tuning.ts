@@ -268,7 +268,7 @@ export const YARD_MIN_M2 = 150;
 // --- Step 24d: sweep checks (§6.4 block shape, §6.5 built cover; checks, not rules) ---
 /** §6.5 built cover (footprints ÷ block area), median per preset: year ≥ 1850 45–70%, before 1850 (baroque included)
  *  25–45%, villa blocks 10–25%. [VERIFY] */
-export const PLANNED_COVER_BAND = { modernFrom: 1850, modern: { min: 0.45, max: 0.7 }, early: { min: 0.25, max: 0.45 }, villa: { min: 0.1, max: 0.25 } } as const;
+export const PLANNED_COVER_BAND = { modernFrom: 1850, modern: { min: 0.45, max: 0.7 }, early: { min: 0.25, max: 0.45 }, baroque: { min: 0.4, max: 0.6 }, villa: { min: 0.1, max: 0.25 } } as const;
 /** §6.4 block shape over a preset's street-bounded planned perimeter blocks: median short side (baroque), median
  *  aspect, share thinner than 2 × PLANNED_LOT_D_MIN + 8 m. [VERIFY] */
 export const PLANNED_BLOCK_SHAPE = { shortMin: 70, baroqueShortMin: 55, aspectMax: 2.5, thinMax: 0.1 } as const;
@@ -298,8 +298,8 @@ export const DIAG_INSIDE_SHARE = 0.9;
 export const DIAG_MIN_DEG = 25;
 /** Diagonal candidates shorter than this are not taken (m). */
 export const DIAG_MIN_M = 300;
-/** §6.4 orientation invariant: with E >= minHa, >= bins of the 10° orientation bins each hold >= share of the planned street length. */
-export const PATCHWORK_ORIENTATION = { minHa: 50, binDeg: 10, bins: 4, share: 0.08 } as const;
+/** §6.4 orientation invariant [Amendment 5]: with E >= minHa, the planned street length binned by orientation folded mod 90° (circular 10° bins) has >= `peaks` local maxima >= `peakSepDeg` apart, each holding >= `share` of the length. */
+export const PATCHWORK_ORIENTATION = { minHa: 50, binDeg: 10, peaks: 2, peakSepDeg: 15, share: 0.1 } as const;
 
 // ---- §6.4 corridor separation [Amendment 5] (Step 25b) ----
 /** A streamline stops when it runs within the two half-widths + this of a ring, avenue, fan or kept lower street edge

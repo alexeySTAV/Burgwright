@@ -39,7 +39,7 @@ export interface PlannedMetrics {
   perimeterCovers: number[];
   villaCovers: number[];
   /** §6.4 Patchwork orientation (Step 25): share of the planned layer's street length (role planned, seam, diagonal)
-   *  per 10° orientation bin, mod 180°; and the edge counts by role. */
+   *  per 10° orientation bin, folded mod 90° (9 circular bins); and the edge counts by role. */
   orientShares: number[];
   roles: Record<string, number>;
 }
@@ -53,6 +53,19 @@ const ON_STREET_M = 2;
 const STREET_BOUNDED = 0.9;
 /** Share of a block's boundary on planned streamline streets below which it is a residual piece (§6.4, Amendment 4). */
 const STREAMLINE_MIN = 0.5;
+
+/**
+ * §6.4 orientation invariant [Amendment 5]: bins of `binDeg` over a 90° circle; a peak is a local maximum (>= the left
+ * neighbour, > the right, circular) holding >= `share`; the invariant holds when two peaks are >= `sepDeg` apart (circular).
+ * Returns the qualifying peaks as bin indices.
+ */
+export function orientationPeaks(shares: readonly number[], share: number, sepDeg: number, binDeg = 10): { peaks: number[]; ok: boolean } {
+  const n = shares.length, peaks: number[] = [];
+  for (let i = 0; i < n; i++) if (shares[i]! >= share && shares[i]! >= shares[(i + n - 1) % n]! && shares[i]! > shares[(i + 1) % n]!) peaks.push(i);
+  const sep = (a: number, b: number): number => { const d = Math.abs(a - b) * binDeg; return Math.min(d, n * binDeg - d); };
+  const ok = peaks.some((a, i) => peaks.some((b, j) => j > i && sep(a, b) >= sepDeg));
+  return { peaks, ok };
+}
 
 export const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -76,7 +89,7 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
   const thinM = 2 * PLANNED_LOT_D_MIN + 8;
   const shorts: number[] = [], aspects: number[] = [], covers: number[] = [];
   const out: PlannedMetrics = { year, baroque: (L.params as { style?: string }).style === "baroque", blocks: 0, blocksHa: 0, lotless: 0, yardHa: 0, builtM2: 0, coverAll: NaN, coverMedian: NaN, shapeBlocks: 0, shortMedian: NaN, aspectMedian: NaN, thinShare: NaN, thinLimitM: thinM, residual: 0, residualHa: 0, plannedLots: 0, shorts: [], aspects: [], perimeterCovers: [], villaCovers: [], orientShares: [], roles: {} };
-  const bins = new Array<number>(18).fill(0);
+  const bins = new Array<number>(9).fill(0);
   let streetLen = 0;
   for (const e of edges) {
     if (!ids.has(e.layer)) continue;
@@ -87,8 +100,8 @@ export function plannedMetrics(model: Settlement): PlannedMetrics | null {
       const dx = e.path[k]![0] - e.path[k - 1]![0], dy = e.path[k]![1] - e.path[k - 1]![1], len = Math.sqrt(dx * dx + dy * dy);
       if (!(len > 0)) continue;
       let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      deg = ((deg % 180) + 180) % 180;
-      bins[Math.min(17, Math.floor(deg / 10))]! += len;
+      deg = ((deg % 90) + 90) % 90; // folded mod 90°: one grid's two families are one direction (§6.4, Amendment 5)
+      bins[Math.min(8, Math.floor(deg / 10))]! += len;
       streetLen += len;
     }
   }

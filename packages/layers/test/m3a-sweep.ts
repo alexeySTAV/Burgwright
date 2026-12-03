@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";
 import { SEEDS } from "./sweep.ts";
-import { median } from "./planned-metrics.ts";
+import { median, orientationPeaks } from "./planned-metrics.ts";
 import { LOT_TARGET_BAND, PATCHWORK_ORIENTATION, PLANNED_BLOCK_SHAPE, PLANNED_COVER_BAND, PLANNED_DENSITY_BAND } from "../src/planned/tuning.ts";
 
 /** Typical solo seconds per seed; the limit is 3 x this. Over budget is reported, not a failure. */
@@ -97,13 +97,13 @@ export function sweepPreset(preset: string, shard?: 0 | 1): void {
       console.log(`${preset} ${seed}: planned lots ${p.lotsActual}/${p.lotsTarget} (${(100 * err).toFixed(1)}%), E ${(p.areaM2 / 1e4).toFixed(1)}/A_t ${(p.targetM2 / 1e4).toFixed(1)} ha, ${(p.population / (p.areaM2 / 1e4)).toFixed(0)} people/ha`);
       // §6.4 Patchwork (Step 25): a patchwork layer has parcels; with E >= 50 ha its planned streets (role planned, seam,
       // diagonal) fill >= 4 orientation bins of 10° with >= 8% of the length each.
-      const strong = p.orientShares.filter((x) => x >= PATCHWORK_ORIENTATION.share).length;
-      console.log(`${preset} ${seed}: patchwork ${p.patchwork} parcels ${p.parcels} seams ${p.seams} diagonals ${p.diagonals}; orientation ${strong} bins >= ${100 * PATCHWORK_ORIENTATION.share}% [${p.orientShares.map((x) => Math.round(100 * x)).join(",")}]`);
+      const orient = orientationPeaks(p.orientShares, PATCHWORK_ORIENTATION.share, PATCHWORK_ORIENTATION.peakSepDeg, PATCHWORK_ORIENTATION.binDeg);
+      console.log(`${preset} ${seed}: patchwork ${p.patchwork} parcels ${p.parcels} seams ${p.seams} diagonals ${p.diagonals}; orientation peaks [${orient.peaks.map((b) => b * PATCHWORK_ORIENTATION.binDeg).join(",")}]° of bins [${p.orientShares.map((x) => Math.round(100 * x)).join(",")}]`);
       // §6.4 [Amendment 5]: diagonals only for styles grid and mixed (radial's percées are its diagonals; not baroque).
       if (p.style !== "grid" && p.style !== "mixed") assert.equal(p.diagonals, 0, `${preset} ${seed}: style ${p.style} has ${p.diagonals} diagonals`);
       if (p.patchwork) {
         assert.ok(p.parcels >= 2, `${preset} ${seed}: patchwork layer with ${p.parcels} parcels`);
-        if (p.areaM2 >= PATCHWORK_ORIENTATION.minHa * 1e4) assert.ok(strong >= PATCHWORK_ORIENTATION.bins, `${preset} ${seed}: ${strong} orientation bins hold >= ${100 * PATCHWORK_ORIENTATION.share}% of the planned street length (< ${PATCHWORK_ORIENTATION.bins})`);
+        if (p.areaM2 >= PATCHWORK_ORIENTATION.minHa * 1e4) assert.ok(orient.ok, `${preset} ${seed}: orientation peaks [${orient.peaks.map((b) => b * PATCHWORK_ORIENTATION.binDeg).join(",")}]° do not include two >= ${PATCHWORK_ORIENTATION.peakSepDeg}° apart holding >= ${100 * PATCHWORK_ORIENTATION.share}% each (mod 90°)`);
       }
       assert.ok(p.lotsTarget > 0 && Math.abs(err) <= LOT_TARGET_BAND, `${preset} ${seed}: ${p.lotsActual} planned lots vs target ${p.lotsTarget} (±${100 * LOT_TARGET_BAND}%)`);
     });
@@ -117,14 +117,17 @@ export function sweepPreset(preset: string, shard?: 0 | 1): void {
     const thin = shorts.filter((x) => x < thinM).length / shorts.length;
     const shortMin = baroque ? PLANNED_BLOCK_SHAPE.baroqueShortMin : PLANNED_BLOCK_SHAPE.shortMin;
     const per = pooled.flatMap((p) => p.perimeterCovers), vil = pooled.flatMap((p) => p.villaCovers);
-    const band = year >= PLANNED_COVER_BAND.modernFrom ? PLANNED_COVER_BAND.modern : PLANNED_COVER_BAND.early;
+    const band = baroque ? PLANNED_COVER_BAND.baroque : year >= PLANNED_COVER_BAND.modernFrom ? PLANNED_COVER_BAND.modern : PLANNED_COVER_BAND.early;
     const dens = median(pooled.map((p) => p.population / (p.areaM2 / 1e4)));
     const dBand = year >= PLANNED_DENSITY_BAND.lateFrom ? PLANNED_DENSITY_BAND.late : PLANNED_DENSITY_BAND.early;
     console.log(`${preset} pooled over ${pooled.length} seeds: shape n${shorts.length} short ${median(shorts).toFixed(0)} m asp ${median(aspects).toFixed(2)} thin ${(100 * thin).toFixed(0)}%, residual ${pooled.reduce((a, p) => a + p.residual, 0)} pieces/${pooled.reduce((a, p) => a + p.residualHa, 0).toFixed(1)} ha; cover perimeter n${per.length} ${median(per).toFixed(2)}, villa n${vil.length} ${vil.length > 0 ? median(vil).toFixed(2) : "-"}; density ${dens.toFixed(0)} people/ha`);
-    assert.ok(shorts.length > 0, `${preset}: no street-bounded perimeter block checked for shape`);
+    // §6.4 [Amendment 5]: a pool of fewer than 10 measured blocks is reported, not judged.
+    if (shorts.length < 10) console.log(`${preset}: shape pool ${shorts.length} blocks (< 10), reported not judged`);
+    else {
     assert.ok(median(shorts) >= shortMin, `${preset}: median short side ${median(shorts).toFixed(1)} m < ${shortMin} m`);
     assert.ok(median(aspects) <= PLANNED_BLOCK_SHAPE.aspectMax, `${preset}: median aspect ${median(aspects).toFixed(2)} > ${PLANNED_BLOCK_SHAPE.aspectMax}`);
     assert.ok(thin <= PLANNED_BLOCK_SHAPE.thinMax, `${preset}: ${(100 * thin).toFixed(1)}% of ${shorts.length} blocks thinner than ${thinM} m`);
+    }
     assert.ok(per.length > 0, `${preset}: no perimeter block checked for built cover`);
     assert.ok(median(per) >= band.min && median(per) <= band.max, `${preset}: perimeter built cover median ${median(per).toFixed(3)} outside ${band.min}–${band.max} (year ${year})`);
     if (vil.length > 0) assert.ok(median(vil) >= PLANNED_COVER_BAND.villa.min && median(vil) <= PLANNED_COVER_BAND.villa.max, `${preset}: villa built cover median ${median(vil).toFixed(3)} outside ${PLANNED_COVER_BAND.villa.min}–${PLANNED_COVER_BAND.villa.max} over ${vil.length} blocks`);

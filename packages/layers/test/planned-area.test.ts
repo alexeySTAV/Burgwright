@@ -13,6 +13,7 @@ import { growExtension, oldBuiltArea, provisionalRing } from "../src/planned/are
 import { householdsPerLot, plannedSize } from "../src/planned/size.ts";
 import { difference, intersectionArea } from "../src/geom2/boolean.ts";
 import { slopeAt } from "../src/water/terrain.ts";
+import { distPointSegment } from "@burgwright/core/geom";
 import { AREA_SLOPE_MAX, PLANNED_DENSITY_BAND, VILLA_MAX_SHARE } from "../src/planned/tuning.ts";
 
 const ERA = { from: 1100, to: 1800 };
@@ -108,7 +109,21 @@ for (const l of LOWER) {
       // joins E, and O (lots closed by +8/-4 m) may cover part of it.
       const infillPieces = infillAll;
       const grown = infillPieces.length > 0 ? difference(E, infillPieces) : E;
-      for (const p of old) assert.ok(intersectionArea(grown, p) < 1, "E outside O");
+      // Tolerance (§6.2, Amendment 5): 0.05 m (half the 0.1 m grid) x the length of O's boundary within 0.2 m of E's boundary.
+      const eEdges = grown.flatMap((g) => [g.outer, ...(g.holes ?? [])]).flatMap((r) => r.map((a, i) => [a, r[(i + 1) % r.length]!] as const));
+      for (const p of old) {
+        const ov = intersectionArea(grown, p);
+        if (ov === 0) continue;
+        let near = 0;
+        for (const r of [p.outer, ...(p.holes ?? [])]) for (let i = 0; i < r.length; i++) {
+          const a = r[i]!, b = r[(i + 1) % r.length]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.5));
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n, pt: [number, number] = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+            if (eEdges.some(([u, v]) => distPointSegment(pt, u, v) <= 0.2)) near += len / n;
+          }
+        }
+        assert.ok(ov <= 0.05 * near, `E outside O: overlap ${ov.toFixed(2)} m² > 0.05 m x ${near.toFixed(1)} m of shared boundary`);
+      }
       const ha = (n: number) => (n * 400) / 10_000;
       if (rv !== undefined && ha(pos) >= 3 && ha(neg) >= 3) bothBanks = true;
     }
