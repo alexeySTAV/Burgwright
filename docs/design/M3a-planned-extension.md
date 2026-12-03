@@ -2117,6 +2117,16 @@ Do:
 Done-check: detlint rc 0; typecheck rc 0; `node scripts/hash.ts` on each failing preset/seed above 0 violations; probe on the six presets × s0–s2 unchanged in kind (0 violations; report thin share and cover). 20-seed sweeps: orchestrator (on CI).
 Out of scope: the patchwork orientation invariant (8 seeds fail it with one folded peak; for Alexey at CP-M3a3).
 
+**Step 25e — 20-seed sweep failures at d24c10e: INV-L3 (baroque s19, haussmann s11); open-town-1900 thin share.**  model: opus · parallel-ok: no · depends: Step 25d · fix card 2026-12-04
+Goal: every §7.3 preset has 0 violations over s0–s19, and open-town-1900's pooled block shape holds §6.4.
+Read: §6.4 (Graph, block shape), §6.5, §6.9, §7.4 (INV-L3)
+Files: packages/layers/src/planned/{lots,network,streamlines,strategy,townscape}.ts, DECISIONS.md
+Do:
+- The orchestrator's 20-seed CI sweep at d24c10e fails on: baroque-residenz s19 "INV-L3: block planned.0.bg is not covered by its lots (29.7 of 1439 m² uncovered)" (also fails baroque.test); haussmann-city s11 "INV-L3: block planned.0.b7b … (893.9 of 24069 m² uncovered)" (also fails percees-b). Both seeds passed at 3eccfe4, so Step 25d (gap fill clipped into the block in lots.ts, villa merge refused unless it derives, unlinkable detached pieces removed) is the first suspect; check that before anything else. Find each cause and fix it there; don't loosen INV-L3, and keep 25d's fixed seeds (baroque-residenz s5 s10 s11 s12, grid-port s7, haussmann-city s7) at 0 violations.
+- m3a-sweep open-town-1900 shard b (s10–s19): "open-town-1900: 23.5% of 17 blocks thinner than 40 m" (§6.4 ≤ 10%; shard a pooled 9 blocks, 0%). Find which blocks are thin (seed, block id, where: ring wedges, corridor strips, waterfront) and fix the cause in the network; don't change the bound or the pool rule.
+Done-check: detlint rc 0; typecheck rc 0; `node scripts/hash.ts` 0 violations on baroque-residenz s19, haussmann-city s11 and each 25d seed above; open-town-1900 s10–s19 probe: thin share pooled ≤ 10%; probe on the six presets × s0–s2 unchanged in kind (0 violations; report thin share and cover). 20-seed sweeps: orchestrator (on CI).
+Out of scope: the patchwork orientation invariant (still fails on the same 8 seeds: grid-port s6, open-town-1900 s3 s8 s16 s19, planned-city s13, ring-city s15 s17; for Alexey at CP-M3a3).
+
 **Perf track (Alexey, 2026-12-04).** Investigation of generation time, from a planning brief (hypotheses, not findings). Rules for every perf card: measure before changing code; one fix per commit with its own before/after row; a fix must leave the canonical output hash of every benchmark preset/seed unchanged (`scripts/hash.ts`), otherwise it is a behaviour change and goes back to the orchestrator for an amendment; prefer removing work (algorithm, index, early exit) over doing the same work faster; no new dependency without a DECISIONS entry with measured numbers. Targets: §13 Performance as approved; the brief's "every preset < 10 s on the i3-4370 under Node" is reported against, not enforced.
 
 **Step P1 — Benchmark harness and fast-preset baseline (perf gate G1, no generation changes).**  model: opus · parallel-ok: no · depends: Step 25d · 2026-12-04
