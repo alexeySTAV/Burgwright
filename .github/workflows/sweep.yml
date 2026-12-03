@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Seed sweeps of packages/layers, one job per test file (manual trigger only).
+#   gh workflow run sweep.yml --ref <branch> -f seeds=20 -f filter='m3a-sweep|planned-'
+# Each job uploads its log; the "summary" job writes summary.txt in the local sweep format
+# ("<name> rc=<rc> <secs>s dl=<deadline>s <n> pass <n> fail") and fails if any file failed.
+name: sweep
+
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: BURGWRIGHT_SWEEP_SEEDS
+        default: "20"
+      filter:
+        description: extended regex over test file names (empty = all)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.ls.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - id: ls
+        env:
+          FILTER: ${{ inputs.filter }}
+        run: |
+          cd packages/layers/test
+          files=$(ls *.test.ts | sed 's/\.test\.ts$//' | { if [ -n "$FILTER" ]; then grep -E "$FILTER"; else cat; fi; } | jq -R . | jq -sc .)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          echo "$files"
+
+  sweep:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        file: ${{ fromJson(needs.plan.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci   # workspace links for @burgwright/* imports
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: run ${{ matrix.file }}
+        env:
+          N: ${{ matrix.file }}
+          BURGWRIGHT_SWEEP_SEEDS: ${{ inputs.seeds }}
+        run: |
+          # Deadlines as in the local sweep script; a hit deadline (rc 124) is a finding.
+          dl=1800
+          case $N in *haussmann*) dl=2400;; percees) dl=5400;; percees-*) dl=3600;;
+            planned-lots|planned-network|planned-ring|planned-townscape) dl=3600;;
+            *grid-port*|*ring-city*|*planned-city*) dl=2000;; esac
+          mkdir -p out; cd packages/layers
+          t=$(date +%s); set +e
+          timeout $dl bun test --timeout 3000000 ./test/$N.test.ts > ../../out/$N.log 2>&1; rc=$?
+          set -e
+          echo "$N rc=$rc $(( $(date +%s)-t ))s dl=${dl}s $(grep -E '^ *[0-9]+ (pass|fail)$' ../../out/$N.log | tr -s ' \n' ' ')" > ../../out/$N.line
+          cat ../../out/$N.line; tail -40 ../../out/$N.log
+          exit $rc
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweep-${{ matrix.file }}
+          path: out/
+          retention-days: 14
+
+  summary:
+    needs: sweep
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sweep-*
+          merge-multiple: true
+          path: out
+      - run: |
+          { echo "${GITHUB_SHA::7} seeds=${{ inputs.seeds }}"; cat out/*.line | sort; } > summary.txt
+          cat summary.txt; cat summary.txt >> "$GITHUB_STEP_SUMMARY"
+          ! grep -v ' rc=0 ' summary.txt | tail -n +2 | grep -q .
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: summary.txt
+          retention-days: 30

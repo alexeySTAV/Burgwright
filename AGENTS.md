@@ -118,5 +118,6 @@ These are roadmap decisions. Changing one is a design-doc amendment, not a local
   `` `[YYYY-MM-DD] [Mx] DECISION: … ALTERNATIVE: … REASON: …` ``
 - `STUBS.md` — one row per named unknown: stub, where, the unknown, who resolves it, how it fails
   (loudly, naming itself — never silently).
-- Commits: small, imperative subject, prefixed with the milestone (`M1: add seeded PRNG`). Never push;
-  never rewrite published history. The human sets up remotes.
+- Commits: small, imperative subject, prefixed with the milestone (`M1: add seeded PRNG`). Step agents
+  never push. Only the orchestrator pushes, to `origin` (set up by Alexey), to run CI sweeps
+  (`.github/workflows/sweep.yml`); never rewrite published history.

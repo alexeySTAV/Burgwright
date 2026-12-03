@@ -31,6 +31,9 @@ jobs:
       - run: npm ci
       # typecheck + tests (incl. determinism suite) + detlint + provenance
       - run: npm run check
+        env:
+          # Seed sweeps default to 20 seeds (hours); push CI runs 1. Full sweeps: sweep.yml (manual).
+          BURGWRIGHT_SWEEP_SEEDS: "1"
       - name: determinism (two processes, same hash)
         run: |
           a=$(node packages/cli/src/main.ts generate --preset test-hamlet --seed s1 --log-level error | sha256sum)
