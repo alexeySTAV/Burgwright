@@ -589,6 +589,8 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     const water = Object.values(m.water).sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((w) => w.area);
     // Kept lower streets: parcel cut lines (§6.4 patchwork) and corridors the streamlines keep clear of [Amendment 5].
     const keptStreets = liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id) && e.crossing === undefined && e.class !== "path" && e.class !== "quay");
+    // §6.4 "kept lower street edge": kept paths are corridors too (Step 25b3), but no parcel cut lines.
+    const keptPaths = liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id) && e.crossing === undefined && e.class === "path");
     const net = buildPlannedNetwork({
       regions: ext.extension,
       obstacles: [...water, ...landmarkPolys, ...(fan !== null ? grow([fan.palace], FORECOURT_M + 6) : [])],
@@ -603,7 +605,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       seedsRng: ctx.rng("field", "seeds"),
       dsep: blockSeparation(baroque, ctx.rng("blocks", "sep")),
       old,
-      keptStreets: keptStreets.map((e) => ({ path: e.path as Vec[], widthM: e.widthM })),
+      keptStreets: [...keptStreets, ...keptPaths].map((e) => ({ path: e.path as Vec[], widthM: e.widthM })),
       ...((P as { patchwork?: boolean }).patchwork === true && !baroque ? { patchwork: {
         // §6.4: parcels split first along the ring, avenues and kept lower streets that run through E.
         cutLines: [...anchorList.map((a) => a.path), ...keptStreets.map((e) => e.path as Vec[])],
@@ -1305,13 +1307,31 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
           l.tags = { ...(l.tags ?? {}), form: "perimeter", wealth: donor.tags!["wealth"]! };
           refit++;
         }
-        if (!ls.some((l) => l.tags?.["form"] === "villa")) continue;
+        // Step 25b3: a jagged remnant block with perimeter lots only (grid-port s1, 869 m² beside O, fronting a street
+        // by one corner) gets the same last step: its lots are laid as plain lots.
+        const hasVilla = ls.some((l) => l.tags?.["form"] === "villa");
+        if (!hasVilla && !ls.some((l) => l.tags?.["form"] === "perimeter")) continue;
         if (ls.some((l) => builds(l) && derives(l))) continue;
-        for (const l of ls) if (l.tags?.["form"] === "villa") { l.tags["form"] = "perimeter"; l.density = 0.8; }
-        if (!ls.some((l) => builds(l) && derives(l))) for (const l of ls) if (l.tags?.["form"] === "perimeter") delete l.tags["form"];
+        if (hasVilla) for (const l of ls) if (l.tags?.["form"] === "villa") { l.tags["form"] = "perimeter"; l.density = 0.8; }
+        if (!hasVilla || !ls.some((l) => builds(l) && derives(l))) for (const l of ls) if (l.tags?.["form"] === "perimeter") delete l.tags["form"];
         refit++;
       }
       if (refit > 0) netStats["villaBlocksRefit"] = refit;
+      // §6.5 "a block that cannot hold one lot is ... dropped" (Step 25b3): a block whose plain lots still derive no
+      // building (grid-port s1: a jagged remnant beside O touching its street at one corner) is dropped with its lots;
+      // the served rule then removes a street only it fronted.
+      const dropB = new Set<Id>();
+      for (const [bid, ls] of [...byBlock].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        if (ls.some((l) => l.tags?.["from"] !== undefined || l.tags?.["park"] === "1" || lmLots.has(l.id))) continue;
+        if (!ls.some((l) => builds(l) && derives(l))) dropB.add(bid);
+      }
+      if (dropB.size > 0) {
+        ts.lots = ts.lots.filter((l) => !dropB.has(l.block));
+        const keepB = outBlocks.filter((b) => !dropB.has(b.id));
+        outBlocks.length = 0;
+        outBlocks.push(...keepB);
+        netStats["unbuiltBlocksDropped"] = dropB.size;
+      }
     }
     for (const l of ts.lots) if (builds(l) && derives(l)) addLot(l.area);
     // A kept lower lot serves only if it derives a building too (INV-P5; a jagged remnant lot may derive none). Tested
