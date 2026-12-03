@@ -11,6 +11,8 @@ includes the release work its packages need.
 | M3a | `M3a-planned-extension.md` | 8, OQ-7, post-1800 bridges | CP-M3a | M1, M2 | `CityRequest`/`planCity`; growth model (population split); planned-layer conventions; post-1800 crossing rules; preset catalogue (M3a part); INV-P1…P5 | implementing (amendments 1–6 folded; cards 21–25c, then CP-M3a3) |
 | M3b | `M3b-rail-industry.md` | 10 (+W1), 11 | CP2 | M1, M2, M3a | rail layer interface `{entries, stationHint?, constraints}`; preset catalogue (M3b part) | planned |
 | M4 | `M4-render-app-io.md` | 12, 13, 14 | CP3 | M1 (M2/M3 for content) | SVG renderer API & styles; save-file format; CityParams v1 *consumer* side | planned |
+| X1 | `spikes/X1/` (experiment, no design doc) | as-is skill bundle | — | M4 | none (findings feed M5) | planned (after CP3) |
+| X2 | branch `exp/go-wasm` (experiment) | Go+wasm heavy kernels | — | M4, perf track G3 | none until merged | planned (after CP3) |
 | M5 | `M5-claude-integration.md` | 15, 16 | CP4 | M1, M4 | artifact command protocol (Burgwright docs); `settlement-map` skill | planned |
 
 ## External contracts

@@ -58,6 +58,8 @@ A hamlet is one layer. A rail town is a village plus a railway layer. A port cit
 | 13 | STEP | Web app (viewer + editor) | Pan/zoom, selection, inspector, edit tools (move/rename/add/remove landmark, regenerate layer with locks), undo | MEDIUM |
 | 14 | STEP | I/O | Save/load JSON, SVG/PNG export, CityParams v1 import (FMG "Open city" fragment) | HIGH |
 | CP3 | CHECKPOINT | Standalone web app | Deployed on GitHub Pages; a user who never heard of Claude can generate, edit, save and export | MEDIUM |
+| X1 | EXPERIMENT | As-is skill bundle (after CP3, before M5) | Bundle the current core + layers + renderer as they are (esbuild, one file) and drive them from a claude.ai cloud session as a skill: generate, edit, render, timings. Feeds M5's artifact/skill design with measured limits (bundle size, generate time, memory in the sandbox). Spike under `spikes/X1/`; nothing merges into packages | MEDIUM |
+| X2 | EXPERIMENT | Go+wasm heavy kernels (branch `exp/go-wasm`, after CP3) | Rewrite the hottest kernels named by the perf track's PERF-REPORT (perf gate G3) in Go, compiled to WebAssembly, behind the unchanged TS API; wasm verified to run in claude.ai artifacts and on GitHub Pages (Alexey, 2026-12-04). Measure speedup, bundle cost, boundary traffic, and determinism (Go's pure-Go math vs JS Math across engines). Lives on its branch until Alexey decides to merge; merging changes the stack rule "TypeScript wherever code runs in a browser" (AGENTS.md), so it comes with that amendment | MEDIUM |
 | 15 | STEP | Artifact build | Single-file ≤16 MB, CSP-safe; command bridge (FMG protocol: commands/, settlements/current, heartbeat) | HIGH |
 | 16 | STEP | Claude skill + FMG link | `settlement-map` skill (twin of fmg-map); Node headless driver; `meta/cityPreview` in FMG artifacts points here | MEDIUM |
 | CP4 | CHECKPOINT | Claude round trip | FMG "Open city" → city artifact generates that burg's city → Claude edits it live and headlessly | MEDIUM |
@@ -76,6 +78,10 @@ Status: Confirmed (accepted at hand-off)
 **CP3, Standalone web app** (after Step 14)
 The community product. It must not depend on claude.ai, Claude or FMG.
 Status: Confirmed (accepted at hand-off)
+
+**X1 / X2, experiments** (after CP3; added 2026-12-04 at Alexey's request)
+X1 tests the existing build as a cloud-session skill before M5 is designed. X2 is a branch, not a milestone step: it starts from the perf track's measured kernels, and its result is a merge proposal for Alexey, never an automatic merge.
+Status: Planned (not yet scheduled in the index's dependency order beyond "after CP3")
 
 **CP4, Claude round trip** (after Step 16)
 Alexey's personal product, built on the FMG patterns that have already been debugged.
