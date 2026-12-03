@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: part-${{ matrix.preset }}
-          path: spikes/*/gallery/
+          path: spikes/${{ inputs.set == 'm3a' && 'M3a' || 'M2' }}/gallery/
           retention-days: 14
 
   index:
@@ -88,5 +88,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gallery-${{ inputs.set }}
-          path: spikes/*/gallery/
+          path: spikes/${{ inputs.set == 'm3a' && 'M3a' || 'M2' }}/gallery/
           retention-days: 30
