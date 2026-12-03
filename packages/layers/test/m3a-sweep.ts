@@ -28,7 +28,7 @@ interface PlannedResult {
   population: number; lotsTarget: number; lotsActual: number; areaM2: number; targetM2: number;
   year: number; baroque: boolean; shorts: number[]; aspects: number[]; thinLimitM: number;
   residual: number; residualHa: number; perimeterCovers: number[]; villaCovers: number[];
-  patchwork: boolean; parcels: number; seams: number; diagonals: number; orientShares: number[];
+  style: string; patchwork: boolean; parcels: number; seams: number; diagonals: number; orientShares: number[];
 }
 
 interface SeedResult {
@@ -99,6 +99,8 @@ export function sweepPreset(preset: string, shard?: 0 | 1): void {
       // diagonal) fill >= 4 orientation bins of 10° with >= 8% of the length each.
       const strong = p.orientShares.filter((x) => x >= PATCHWORK_ORIENTATION.share).length;
       console.log(`${preset} ${seed}: patchwork ${p.patchwork} parcels ${p.parcels} seams ${p.seams} diagonals ${p.diagonals}; orientation ${strong} bins >= ${100 * PATCHWORK_ORIENTATION.share}% [${p.orientShares.map((x) => Math.round(100 * x)).join(",")}]`);
+      // §6.4 [Amendment 5]: diagonals only for styles grid and mixed (radial's percées are its diagonals; not baroque).
+      if (p.style !== "grid" && p.style !== "mixed") assert.equal(p.diagonals, 0, `${preset} ${seed}: style ${p.style} has ${p.diagonals} diagonals`);
       if (p.patchwork) {
         assert.ok(p.parcels >= 2, `${preset} ${seed}: patchwork layer with ${p.parcels} parcels`);
         if (p.areaM2 >= PATCHWORK_ORIENTATION.minHa * 1e4) assert.ok(strong >= PATCHWORK_ORIENTATION.bins, `${preset} ${seed}: ${strong} orientation bins hold >= ${100 * PATCHWORK_ORIENTATION.share}% of the planned street length (< ${PATCHWORK_ORIENTATION.bins})`);

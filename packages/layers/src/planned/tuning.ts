@@ -300,3 +300,13 @@ export const DIAG_MIN_DEG = 25;
 export const DIAG_MIN_M = 300;
 /** §6.4 orientation invariant: with E >= minHa, >= bins of the 10° orientation bins each hold >= share of the planned street length. */
 export const PATCHWORK_ORIENTATION = { minHa: 50, binDeg: 10, bins: 4, share: 0.08 } as const;
+
+// ---- §6.4 corridor separation [Amendment 5] (Step 25b) ----
+/** A streamline stops when it runs within the two half-widths + this of a ring, avenue, fan or kept lower street edge
+ *  at < CORRIDOR_MAX_DEG to it (after the first CORRIDOR_SEP_M of travel from its seed): 2 × PLANNED_LOT_D_MIN + 8 m,
+ *  so the strip between holds two lot depths. [VERIFY] */
+export const CORRIDOR_GAP_M = 2 * PLANNED_LOT_D_MIN + 8;
+/** Corridor separation applies only to runs at less than this angle to the corridor (degrees). */
+export const CORRIDOR_MAX_DEG = 30;
+/** Styles that get diagonals and star squares (§6.4, Amendment 5): not radial (its percées are its diagonals), not baroque. */
+export const DIAG_STYLES: readonly string[] = ["grid", "mixed"];

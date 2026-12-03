@@ -499,6 +499,8 @@ function despike(r: Vec[]): Vec[] {
 const GUARD_OUT_M2 = 0.4;
 /** A lot standing out of its block by up to this (m²) grows the block instead of being clipped. */
 const GROW_OUT_M2 = 3;
+/** An uncovered piece of a block larger than this (m²) joins the lot it touches most (INV-L3; Step 25b). */
+const GAP_FILL_M2 = 2;
 /** Yards (courts) laid in a block stay within this share of its area (INV-P6 allows 0.25, baroque and villa 0.5). */
 const YARD_SHARE_CAP = 0.2;
 
@@ -633,6 +635,23 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
           else lots.splice(k--, 1);
         }
         if (!pulled) break;
+      }
+      // Gaps the strips left at an odd corner (baroque-residenz s2 after the §6.4 corridor separation, Step 25b): a
+      // piece of the block no lot covers, over GAP_FILL_M2, joins the lot it touches most (INV-L3).
+      if (lots.length > 0) {
+        let gaps: Polygon[] = [];
+        try { gaps = difference(leaf.poly, ...lots.map((l) => l.poly)).filter((g) => polygonArea(g) > GAP_FILL_M2); } catch { gaps = []; }
+        for (const g of gaps) {
+          let best = -1, bestA = 0;
+          try {
+            const gg = grow([g], 0.5);
+            lots.forEach((l, k) => { const a = intersectionArea(gg, l.poly); if (a > bestA + 1e-9) { bestA = a; best = k; } });
+            if (best < 0) continue;
+            const u = union(lots[best]!.poly, g);
+            const c = u.length === 1 ? cleanPoly(u[0]!) : null;
+            if (c !== null && outside(c, leaf.poly) <= GUARD_OUT_M2 && !lots.some((o, k) => k !== best && polygonsOverlap(c, o.poly) && intersectionArea(c, o.poly) > GUARD_OUT_M2)) lots[best] = { ...lots[best]!, poly: c };
+          } catch { /* keep the lots as they are */ }
+        }
       }
       if (!lots.some((l) => l.kind === "perimeter")) continue;
       leafIds.push(id);

@@ -587,6 +587,8 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     const oldPts = old.flatMap((o) => o.outer);
     const centre: Vec = market !== undefined ? (market.at as Vec) : [oldPts.reduce((s, p) => s + p[0], 0) / oldPts.length, oldPts.reduce((s, p) => s + p[1], 0) / oldPts.length];
     const water = Object.values(m.water).sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((w) => w.area);
+    // Kept lower streets: parcel cut lines (§6.4 patchwork) and corridors the streamlines keep clear of [Amendment 5].
+    const keptStreets = liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id) && e.crossing === undefined && e.class !== "path" && e.class !== "quay");
     const net = buildPlannedNetwork({
       regions: ext.extension,
       obstacles: [...water, ...landmarkPolys, ...(fan !== null ? grow([fan.palace], FORECOURT_M + 6) : [])],
@@ -601,9 +603,10 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       seedsRng: ctx.rng("field", "seeds"),
       dsep: blockSeparation(baroque, ctx.rng("blocks", "sep")),
       old,
+      keptStreets: keptStreets.map((e) => ({ path: e.path as Vec[], widthM: e.widthM })),
       ...((P as { patchwork?: boolean }).patchwork === true && !baroque ? { patchwork: {
         // §6.4: parcels split first along the ring, avenues and kept lower streets that run through E.
-        cutLines: [...anchorList.map((a) => a.path), ...liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id) && e.crossing === undefined && e.class !== "path" && e.class !== "quay").map((e) => e.path as Vec[])],
+        cutLines: [...anchorList.map((a) => a.path), ...keptStreets.map((e) => e.path as Vec[])],
         rng: (k: string | number) => ctx.rng("parcel", k),
       } } : {}),
       ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),

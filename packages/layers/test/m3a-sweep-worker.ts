@@ -28,7 +28,7 @@ if (!r.ok) {
     year: m.year, baroque: m.baroque, shorts: m.shorts, aspects: m.aspects, thinLimitM: m.thinLimitM,
     residual: m.residual, residualHa: m.residualHa, perimeterCovers: m.perimeterCovers, villaCovers: m.villaCovers,
     // Step 25 (§6.4 Patchwork, diagonals): the patchwork flag, parcel/seam/diagonal counts and the orientation shares.
-    patchwork: (L.params as { patchwork?: boolean }).patchwork === true, parcels: got["parcels"] ?? 0, seams: m.roles["seam"] ?? 0, diagonals: m.roles["diagonal"] ?? 0, orientShares: m.orientShares,
+    style: (L.params as { style?: string }).style ?? "", patchwork: (L.params as { patchwork?: boolean }).patchwork === true, parcels: got["parcels"] ?? 0, seams: m.roles["seam"] ?? 0, diagonals: m.roles["diagonal"] ?? 0, orientShares: m.orientShares,
   };
   parentPort!.postMessage({
     ok: true,

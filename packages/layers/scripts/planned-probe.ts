@@ -24,10 +24,13 @@ for (const seed of seeds) {
   if (!r.ok) { console.log(preset, seed, "refused"); continue; }
   const m = plannedMetrics(r.model as never);
   if (m === null) { console.log(preset, seed, "no planned layer", `${s}s`); continue; }
+  // Final perimeter + villa lots without `from`, as the sweep counts them (the laid log's count is before townscape).
+  const L = r.model.layers.find((x) => x.strategy.id === "planned.extension")!;
+  const finalLots = Object.values(r.model.lots).filter((l) => l.layer === L.id && l.demolishedBy === undefined && l.tags?.["from"] === undefined && (l.tags?.["form"] === "perimeter" || l.tags?.["form"] === "villa")).length;
   const l3 = plannedFailures(r.model as never, INVL3_PLANNED), p6 = plannedFailures(r.model as never, INVP6);
   console.log([`${preset} s${seed}`, `blocks ${m.blocks}/${f(m.blocksHa, 1)}ha`, `lotless ${m.lotless}`, `yard ${f(m.yardHa, 1)}ha`, `cover ${f(m.coverAll)}/med ${f(m.coverMedian)}`,
     `shape n${m.shapeBlocks} short ${f(m.shortMedian, 0)}m asp ${f(m.aspectMedian)} thin<${m.thinLimitM}m ${f(m.thinShare * 100, 0)}%`, `residual ${m.residual}/${f(m.residualHa, 1)}ha`, `L3 ${l3}`, `P6 ${p6}`,
-    `lots ${laid["lotsActual"] ?? "-"}/${laid["lotsTarget"] ?? "-"}`, `E ${f((laid["areaM2"] ?? NaN) / 1e4, 1)}ha/A_t ${f((laid["targetM2"] ?? NaN) / 1e4, 1)}ha`, `viol ${r.violations.length}`, `${s}s`,
+    `lots ${laid["lotsActual"] ?? "-"}/${laid["lotsTarget"] ?? "-"} final ${finalLots} (${f(100 * (finalLots / (laid["lotsTarget"] ?? NaN) - 1), 1)}%)`, `E ${f((laid["areaM2"] ?? NaN) / 1e4, 1)}ha/A_t ${f((laid["targetM2"] ?? NaN) / 1e4, 1)}ha`, `viol ${r.violations.length}`, `${s}s`,
     `orient ${m.orientShares.filter((x) => x >= 0.08).length}bins[${m.orientShares.map((x) => Math.round(100 * x)).join(",")}]`, `roles ${JSON.stringify(m.roles)}`, `net ${JSON.stringify(Object.fromEntries(Object.entries(laid).filter(([k]) => ["parcels", "seams", "diagonals", "planned"].includes(k))))}`].join(" | "));
   for (const v of r.violations.slice(0, 5)) console.log("  ", v.invariant, v.message.slice(0, 200));
 }

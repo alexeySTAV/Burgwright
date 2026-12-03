@@ -72,4 +72,7 @@ test("open-town-1900: planned network, zero violations; radial bearings differ f
   const a = bearings(grid), b = bearings(radial);
   const l1 = a.reduce((s, x, i) => s + Math.abs(x - b[i]!), 0);
   assert.ok(l1 >= 0.3, `radial vs grid bearing histograms differ (L1 ${l1.toFixed(3)})`);
+  // §6.4 [Amendment 5]: diagonals for styles grid and mixed only; radial gets none.
+  const diag = (m: Settlement): number => plannedStreets(m).filter((e) => e.tags?.["role"] === "diagonal").length;
+  assert.equal(diag(radial), 0, `radial style has ${diag(radial)} diagonals`);
 });

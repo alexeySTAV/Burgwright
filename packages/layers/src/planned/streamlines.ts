@@ -12,13 +12,15 @@
 import { SpatialGrid, pointInPolygon } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import type { Rng } from "@burgwright/core";
+import { cos } from "@burgwright/core/math";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { dirOf } from "../geom2/util.ts";
 
 export type Family = "major" | "minor";
 
-/** Why a streamline end stopped. "loop": closed ring (both ends at the seed). */
-export type EndKind = "boundary" | "obstacle" | "degenerate" | "length" | "near" | "self" | "joined" | "loop";
+/** Why a streamline end stopped. "loop": closed ring (both ends at the seed). "corridor": ran along a corridor within
+ *  its separation (§6.4 corridor separation, Amendment 5). */
+export type EndKind = "boundary" | "obstacle" | "degenerate" | "length" | "near" | "self" | "joined" | "loop" | "corridor";
 
 export interface Streamline {
   /** Sequential in acceptance order. */
@@ -50,6 +52,10 @@ export interface StreamlineInput {
   centre: Vec;
   /** Stream for the Poisson-disc seed set ([seed, "planned", "field", "seeds"]). */
   rng: Rng;
+  /** §6.4 corridor separation [Amendment 5]: ring, avenue, fan and kept lower street centrelines with their half-widths.
+   *  A streamline stops when it runs within halfWidth + its own half-width + corridorGap of one at < corridorMaxDeg to
+   *  it, once it has travelled that separation from its seed. Absent: no corridor separation. */
+  corridors?: readonly { path: readonly Vec[]; halfWidth: number }[];
 }
 
 /** §6.4 starting values, all [VERIFY] at CP-M3a. dtest = dtestFactor · dsep. */
@@ -69,6 +75,12 @@ export interface StreamlineParams {
   minLength: number;
   /** A step turning tighter than this radius (m) counts as a degenerate point (spirals at singularities). */
   minRadius: number;
+  /** Corridor separation: clear strip between the two street edges (m) and the largest angle it applies at (degrees). */
+  corridorGap: number;
+  corridorMaxDeg: number;
+  /** Street half-widths of major and minor streamlines, for the corridor separation (m). */
+  halfWidthMajor: number;
+  halfWidthMinor: number;
 }
 
 export const STREAMLINE_DEFAULTS: Readonly<StreamlineParams> = Object.freeze({
@@ -81,6 +93,10 @@ export const STREAMLINE_DEFAULTS: Readonly<StreamlineParams> = Object.freeze({
   seedSpacing: 75,
   minLength: 20,
   minRadius: 15,
+  corridorGap: 40,
+  corridorMaxDeg: 30,
+  halfWidthMajor: 9,
+  halfWidthMinor: 7,
 });
 
 export interface StreamlineResult {
@@ -223,6 +239,52 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
     return best;
   };
 
+  // §6.4 corridor separation: corridor segments in a bucket grid.
+  const corr: { a: Vec; b: Vec; u: Vec; hw: number }[] = [];
+  const corrCell = 100;
+  const corrBuckets = new Map<string, number[]>();
+  let corrMaxHw = 0;
+  for (const c of input.corridors ?? []) {
+    for (let i = 1; i < c.path.length; i++) {
+      const a = c.path[i - 1]!, b = c.path[i]!;
+      const l = dist(a, b);
+      if (l < 1e-9) continue;
+      const id = corr.length;
+      corr.push({ a, b, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], hw: c.halfWidth });
+      if (c.halfWidth > corrMaxHw) corrMaxHw = c.halfWidth;
+      for (let x = Math.floor(Math.min(a[0], b[0]) / corrCell); x <= Math.floor(Math.max(a[0], b[0]) / corrCell); x++)
+        for (let y = Math.floor(Math.min(a[1], b[1]) / corrCell); y <= Math.floor(Math.max(a[1], b[1]) / corrCell); y++) {
+          const k = `${x},${y}`;
+          let lst = corrBuckets.get(k);
+          if (lst === undefined) corrBuckets.set(k, (lst = []));
+          lst.push(id);
+        }
+    }
+  }
+  const corrCos = cos((P.corridorMaxDeg * Math.PI) / 180);
+  /** True when p (reached after s of travel, heading d) runs along a corridor within its separation. */
+  const alongCorridor = (f: Family, p: Vec, d: Vec, s: number): boolean => {
+    if (corr.length === 0) return false;
+    const hwS = f === "major" ? P.halfWidthMajor : P.halfWidthMinor;
+    const R = corrMaxHw + hwS + P.corridorGap;
+    if (s < hwS + P.corridorGap) return false;
+    const seen = new Set<number>();
+    for (let x = Math.floor((p[0] - R) / corrCell); x <= Math.floor((p[0] + R) / corrCell); x++)
+      for (let y = Math.floor((p[1] - R) / corrCell); y <= Math.floor((p[1] + R) / corrCell); y++)
+        for (const id of corrBuckets.get(`${x},${y}`) ?? []) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const c = corr[id]!;
+          const sep = c.hw + hwS + P.corridorGap;
+          if (s < sep) continue;
+          if (Math.abs(d[0] * c.u[0] + d[1] * c.u[1]) < corrCos) continue;
+          const dx = c.b[0] - c.a[0], dy = c.b[1] - c.a[1];
+          const t = Math.max(0, Math.min(1, ((p[0] - c.a[0]) * dx + (p[1] - c.a[1]) * dy) / (dx * dx + dy * dy)));
+          if (dist(p, [c.a[0] + dx * t, c.a[1] + dy * t]) < sep) return true;
+        }
+    return false;
+  };
+
   const dsep = (f: Family): number => (f === "major" ? P.dsepMajor : P.dsepMinor);
   const dtest = (f: Family): number => P.dtestFactor * dsep(f);
   const index: Record<Family, SampleIndex> = { major: new SampleIndex(P.dsepMajor), minor: new SampleIndex(P.dsepMinor) };
@@ -295,6 +357,7 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
         }
         lastSeedDist = ds;
       }
+      if (alongCorridor(f, next, d, sNext)) return { pts, end: "corridor", length: s };
       if (!closing) {
         const near = idx.nearest(next, dt, (sm) => sm.line !== id || Math.abs(sm.s - sgn * sNext) > selfGap);
         if (near !== null) return { pts, end: near.line === id ? "self" : "near", length: s };
@@ -329,7 +392,10 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
       line = { id, family: f, points: [...bwd.pts.slice(1).reverse(), ...fwd.pts], closed: false, ends: [bwd.end, fwd.end] };
       length = fwd.length + bwd.length;
     }
-    if (length < P.minLength || line.points.length < 2) {
+    // A line stopped by the corridor separation at both ends within the exempt travel never left the corridor strip
+    // (seeded in it, running along it): dropped, or its two joins would cut a strip block (DECISIONS, Step 25b).
+    const strip = line.ends[0] === "corridor" && line.ends[1] === "corridor" && length <= 2 * (corrMaxHw + (f === "major" ? P.halfWidthMajor : P.halfWidthMinor) + P.corridorGap) + 2 * h;
+    if (strip || length < P.minLength || line.points.length < 2) {
       for (const k of keys) index[f].remove(k);
       return null;
     }

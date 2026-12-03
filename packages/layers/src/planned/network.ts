@@ -23,7 +23,7 @@ import type { DirectionField, EndKind, Family, Streamline, StreamlineParams } fr
 import { BAROQUE_BLOCK_LONG_M, BAROQUE_BLOCK_SHORT_M, BLOCK_LONG_M, BLOCK_SHORT_M,
   NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
   PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT, SEAM_WIDTH_M, DIAG_WIDTH_M,
-  DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M,
+  DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M, DIAG_STYLES, CORRIDOR_GAP_M, CORRIDOR_MAX_DEG,
 } from "./tuning.ts";
 
 export type PlannedStyle = "grid" | "radial" | "mixed" | "baroque";
@@ -62,8 +62,11 @@ export interface NetworkInput {
   /** §6.4 Patchwork [Amendment 3]: split E into parcels along `cutLines` (anchors and kept lower streets) and straight
    *  cuts; `rng(key)` is [seed, "planned", "parcel", key]. */
   patchwork?: { cutLines: readonly (readonly Vec[])[]; rng: (key: string | number) => Rng };
-  /** The old town O: diagonals never enter it (§6.4). Diagonals are laid for every style but baroque. */
+  /** The old town O: diagonals never enter it (§6.4). Diagonals are laid for styles grid and mixed only (Amendment 5). */
   old?: readonly Polygon[];
+  /** §6.4 corridor separation [Amendment 5]: kept lower street centrelines and widths; with the anchors (ring, avenues,
+   *  fan) they are the corridors streamlines keep clear of. */
+  keptStreets?: readonly { path: readonly Vec[]; widthM: number }[];
   signal?: AbortSignal;
 }
 
@@ -210,6 +213,11 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
   const seen = new Set<string>();
   for (const a of real) for (const p of [a.path[0]!, a.path[a.path.length - 1]!]) { const k = `${p[0]},${p[1]}`; if (!seen.has(k)) { seen.add(k); prio.push(p); } }
 
+  // §6.4 corridor separation [Amendment 5]: ring, avenues, fan and kept lower streets.
+  const corridorsAll = [...real.map((a) => ({ path: a.path, halfWidth: a.widthM / 2 })), ...(inp.keptStreets ?? []).map((k) => ({ path: k.path, halfWidth: k.widthM / 2 }))];
+  const corridorBoxes = corridorsAll.map((c) => boxOf(c.path));
+  const corridorParams = { corridorGap: CORRIDOR_GAP_M, corridorMaxDeg: CORRIDOR_MAX_DEG, halfWidthMajor: PLANNED_MAJOR_STREET_M / 2, halfWidthMinor: PLANNED_MINOR_STREET_M / 2 };
+  const corridorReach = Math.max(0, ...corridorsAll.map((c) => c.halfWidth)) + CORRIDOR_GAP_M + PLANNED_MAJOR_STREET_M / 2;
   const sepParams = inp.dsep === undefined ? {} : { dsepMajor: inp.dsep.major, dsepMinor: inp.dsep.minor };
   // --- trace per component (patchwork: per parcel, each with its own field and separation)
   const traced: { sl: Streamline; key: number; sep: { major: number; minor: number } }[] = [];
@@ -219,7 +227,8 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     const rb = boxOf(region.outer);
     const obstacles = inp.obstacles.filter((_, i) => boxesMeet(obsBoxes[i]!, rb, 1));
     const barriers = inp.barriers.filter((b) => boxesMeet(boxOf(b), rb, 1));
-    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng }, params);
+    const corridors = corridorsAll.filter((_, i) => boxesMeet(corridorBoxes[i]!, rb, corridorReach));
+    const res = traceStreamlines({ field, region, obstacles, barriers, prioritySeeds: prio.filter((p) => p[0] >= rb.minX && p[0] <= rb.maxX && p[1] >= rb.minY && p[1] <= rb.maxY), centre: inp.market, rng: inp.seedsRng, corridors }, { ...corridorParams, ...params });
     for (const l of [...res.major, ...res.minor]) traced.push({ sl: l, key: keyBase + l.id + (l.family === "minor" ? 1e6 : 0), sep });
   };
   const seamAnchors: AnchorX[] = [];
@@ -286,14 +295,16 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     }
     // Pieces of kept points; cut ends (and dangling streamline ends) join the nearest anchor.
     const cutR = maxThr + 2 * STREAMLINE_DEFAULTS.step;
+    // An end stopped by the corridor separation lies up to that separation from the corridor: join it from there.
+    const endR = (k: EndKind): number => (k === "corridor" ? Math.max(NET_JOIN_M, corridorReach + 2 * STREAMLINE_DEFAULTS.step) : NET_JOIN_M);
     let cur: Vec[] = [];
     let startCut = false;
     const flush = (endCut: boolean): void => {
       if (cur.length >= 2) {
         const piece = [...cur];
-        const j0 = startCut ? joinTo(piece[0]!, cutR) : piece[0] === pts[0] && dangling(sl.ends[0]) ? joinTo(piece[0]!, NET_JOIN_M) : null;
+        const j0 = startCut ? joinTo(piece[0]!, cutR) : piece[0] === pts[0] && dangling(sl.ends[0]) ? joinTo(piece[0]!, endR(sl.ends[0])) : null;
         const last = piece[piece.length - 1]!;
-        const j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, NET_JOIN_M) : null;
+        const j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, endR(sl.ends[1])) : null;
         if (j0 !== null) piece.unshift(j0);
         if (j1 !== null) piece.push(j1);
         if (plen(piece) > 1) lines.push({ pts: rdp(piece, NET_RDP_M), anchor: null, family: f, sl: key });
@@ -309,8 +320,9 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     if (cur.length > 0) flush(false);
   }
 
-  // --- diagonals and star squares (§6.4, Amendment 3): straight streets between anchors, laid over the grid.
-  if (inp.style !== "baroque") {
+  // --- diagonals and star squares (§6.4, Amendments 3, 5): straight streets between anchors, laid over the grid;
+  // styles grid and mixed only.
+  if (DIAG_STYLES.includes(inp.style)) {
     const diags = chooseDiagonals(inp, real, seamAnchors, fieldAt, blockers, anchorGrid, nReal);
     diags.forEach((d, k) => lines.push({ pts: d, anchor: null, family: "major", sl: -1 - k, role: "diagonal" }));
     stats.diagonals = diags.length;
@@ -535,6 +547,8 @@ function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: read
   blockers: SegmentIndex, anchorGrid: SegGrid, nReal: number): Vec[][] {
   const eHa = inp.regions.reduce((s, r) => s + polygonArea(r), 0) / 10_000;
   const quota = Math.floor(eHa / DIAG_HA);
+  const corrR = Math.max(0, ...real.map((a) => a.widthM / 2)) + DIAG_WIDTH_M / 2 + CORRIDOR_GAP_M;
+  const corrCos = cos((CORRIDOR_MAX_DEG * Math.PI) / 180);
   if (quota < 1) return [];
   // Anchor points, keyed for tie-breaks.
   const pts: { key: string; at: Vec }[] = [];
@@ -588,6 +602,15 @@ function chooseDiagonals(inp: NetworkInput, real: readonly Anchor[], seams: read
       if (!inE(p)) continue;
       inside++;
       if (anchorGrid.closest(p, DIAG_ALONG_M, (line) => line < nReal) !== null) alongAnchor++;
+      else {
+        // §6.4 corridor separation [Amendment 5] applied to diagonals too (DECISIONS): a sample within the two half-widths
+        // + CORRIDOR_GAP_M of the ring or an avenue running at < CORRIDOR_MAX_DEG to the diagonal counts as along it.
+        const cl = anchorGrid.closest(p, corrR, (line) => line < nReal);
+        if (cl !== null) {
+          const ap = real[cl.line]!.path, a0 = ap[cl.seg]!, a1 = ap[cl.seg + 1]!, al = dist(a0, a1);
+          if (al > 1e-9 && cl.d < real[cl.line]!.widthM / 2 + DIAG_WIDTH_M / 2 + CORRIDOR_GAP_M && Math.abs(((a1[0] - a0[0]) * d[0] + (a1[1] - a0[1]) * d[1]) / al) >= corrCos) alongAnchor++;
+        }
+      }
       if (k % 5 !== 0) continue;
       const m = fieldOf(p)?.major(p) ?? null;
       if (m === null) continue;
