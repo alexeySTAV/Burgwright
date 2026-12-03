@@ -78,6 +78,7 @@ export function pointInPolygon(p: Vec, poly: Polygon): boolean {
 
 /** Point strictly inside the polygon's area: inside and on no boundary. */
 export function pointStrictlyInPolygon(p: Vec, poly: Polygon): boolean {
+  if (poly.outer.length > INDEX_MIN_VERTICES) return pointStrictlyIndexed(p, indexFor(poly));
   if (pointOnRingBoundary(p, poly.outer)) return false;
   for (const h of poly.holes ?? []) if (pointOnRingBoundary(p, h)) return false;
   return pointInPolygon(p, poly);
@@ -208,12 +209,13 @@ export function isSimplePolygon(p: Polygon): boolean {
 
 /** Segment ab passes through the polygon's interior (not merely touching its boundary). */
 export function segmentIntersectsPolygonInterior(a: Vec, b: Vec, poly: Polygon): boolean {
-  return segInterior(a, b, poly, bboxOfPoints(poly.outer));
+  return segInterior(a, b, poly, bboxOfPoints(poly.outer), poly.outer.length > INDEX_MIN_VERTICES ? indexFor(poly) : null);
 }
 
-function segInterior(a: Vec, b: Vec, poly: Polygon, pb: Rect | null): boolean {
+function segInterior(a: Vec, b: Vec, poly: Polygon, pb: Rect | null, idx: EdgeIndex | null = null): boolean {
   const loMX = Math.min(a[0], b[0]), hiMX = Math.max(a[0], b[0]), loMY = Math.min(a[1], b[1]), hiMY = Math.max(a[1], b[1]);
   if (pb === null || !(loMX <= pb.maxX && pb.minX <= hiMX && loMY <= pb.maxY && pb.minY <= hiMY)) return false;
+  if (idx !== null) return segInteriorIndexed(a, b, poly, pb, idx, loMX, hiMX, loMY, hiMY);
   const rings = poly.holes === undefined || poly.holes.length === 0 ? [poly.outer] : [poly.outer, ...poly.holes];
   for (const r of rings) {
     const n = r.length;
@@ -249,6 +251,160 @@ function segInterior(a: Vec, b: Vec, poly: Polygon, pb: Rect | null): boolean {
   return false;
 }
 
+// ---- Edge index for large polygons (river, coast, E): bucket grid of edges, built once per polygon
+// object. Queries only narrow the candidate edge set; every predicate applied to a candidate is the same
+// exact one as the brute-force path, so results are identical (candidates are a superset of what matters).
+let INDEX_MIN_VERTICES = 256;
+/** Test hook: set the vertex count above which the edge index is used (Infinity = brute force); returns the old value. */
+export function setEdgeIndexThreshold(n: number): number {
+  const old = INDEX_MIN_VERTICES;
+  INDEX_MIN_VERTICES = n;
+  return old;
+}
+
+interface EdgeIndex {
+  outer: readonly Vec[];
+  holes: readonly (readonly Vec[])[] | undefined;
+  outerLen: number;
+  nRings: number;
+  ax: Float64Array; ay: Float64Array; bx: Float64Array; by: Float64Array; // edge start, end (ring order)
+  ring: Int32Array;
+  minX: number; minY: number; cw: number; ch: number; nx: number; ny: number;
+  cellStart: Int32Array; cellEdges: Int32Array;
+  stamp: Int32Array; gen: number;
+}
+
+const edgeIndexCache = new WeakMap<object, EdgeIndex>();
+
+function indexFor(poly: Polygon): EdgeIndex {
+  let ix = edgeIndexCache.get(poly);
+  if (ix === undefined || ix.outer !== poly.outer || ix.holes !== poly.holes || ix.outerLen !== poly.outer.length) {
+    ix = buildEdgeIndex(poly);
+    edgeIndexCache.set(poly, ix);
+  }
+  return ix;
+}
+
+function buildEdgeIndex(poly: Polygon): EdgeIndex {
+  const rings: (readonly Vec[])[] = [poly.outer, ...(poly.holes ?? [])];
+  let n = 0;
+  for (const r of rings) n += r.length;
+  const ax = new Float64Array(n), ay = new Float64Array(n), bx = new Float64Array(n), by = new Float64Array(n);
+  const ring = new Int32Array(n);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let k = 0;
+  for (let ri = 0; ri < rings.length; ri++) {
+    const r = rings[ri]!;
+    const m = r.length;
+    for (let i = 0; i < m; i++, k++) {
+      const a = r[i]!, b = r[i + 1 === m ? 0 : i + 1]!;
+      ax[k] = a[0]; ay[k] = a[1]; bx[k] = b[0]; by[k] = b[1]; ring[k] = ri;
+      if (a[0] < minX) minX = a[0];
+      if (a[0] > maxX) maxX = a[0];
+      if (a[1] < minY) minY = a[1];
+      if (a[1] > maxY) maxY = a[1];
+    }
+  }
+  const w = maxX - minX, h = maxY - minY;
+  const s = Math.sqrt(Math.max(w * h, 1e-9) / Math.max(1, n / 2));
+  const nx = Math.min(1024, Math.max(1, Math.ceil(w / s))), ny = Math.min(1024, Math.max(1, Math.ceil(h / s)));
+  const cw = w / nx || 1, ch = h / ny || 1;
+  const ix: EdgeIndex = {
+    outer: poly.outer, holes: poly.holes, outerLen: poly.outer.length, nRings: rings.length,
+    ax, ay, bx, by, ring, minX, minY, cw, ch, nx, ny,
+    cellStart: new Int32Array(nx * ny + 1), cellEdges: new Int32Array(0), stamp: new Int32Array(n), gen: 0,
+  };
+  const range = (e: number): [number, number, number, number] => [
+    cellCol(ix, Math.min(ax[e]!, bx[e]!) - EPS), cellRow(ix, Math.min(ay[e]!, by[e]!) - EPS),
+    cellCol(ix, Math.max(ax[e]!, bx[e]!) + EPS), cellRow(ix, Math.max(ay[e]!, by[e]!) + EPS),
+  ];
+  const counts = ix.cellStart;
+  for (let e = 0; e < n; e++) {
+    const [c0, r0, c1, r1] = range(e);
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) counts[cy * nx + cx + 1]!++;
+  }
+  for (let c = 0; c < nx * ny; c++) counts[c + 1]! += counts[c]!;
+  const fill = counts.slice(0, nx * ny);
+  const cellEdges = new Int32Array(counts[nx * ny]!);
+  for (let e = 0; e < n; e++) {
+    const [c0, r0, c1, r1] = range(e);
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) cellEdges[fill[cy * nx + cx]!++] = e;
+  }
+  ix.cellEdges = cellEdges;
+  return ix;
+}
+
+const cellCol = (ix: EdgeIndex, x: number): number => Math.min(ix.nx - 1, Math.max(0, Math.floor((x - ix.minX) / ix.cw)));
+const cellRow = (ix: EdgeIndex, y: number): number => Math.min(ix.ny - 1, Math.max(0, Math.floor((y - ix.minY) / ix.ch)));
+
+/** Distinct edges registered in any cell of the column/row box (inclusive), each once. */
+function edgesInCells(ix: EdgeIndex, c0: number, r0: number, c1: number, r1: number): number[] {
+  const out: number[] = [];
+  if (++ix.gen >= 0x7ffffff0) { ix.stamp.fill(0); ix.gen = 1; }
+  const g = ix.gen;
+  for (let cy = r0; cy <= r1; cy++)
+    for (let cx = c0; cx <= c1; cx++) {
+      const c = cy * ix.nx + cx;
+      for (let q = ix.cellStart[c]!, qe = ix.cellStart[c + 1]!; q < qe; q++) {
+        const e = ix.cellEdges[q]!;
+        if (ix.stamp[e] !== g) { ix.stamp[e] = g; out.push(e); }
+      }
+    }
+  return out;
+}
+
+function pointStrictlyIndexed(p: Vec, ix: EdgeIndex): boolean {
+  const px = p[0], py = p[1];
+  // Boundary: edges whose EPS-grown bbox holds p.
+  const near = edgesInCells(ix, cellCol(ix, px - EPS), cellRow(ix, py - EPS), cellCol(ix, px + EPS), cellRow(ix, py + EPS));
+  for (const e of near) if (pointOnSegment(p, [ix.ax[e]!, ix.ay[e]!], [ix.bx[e]!, ix.by[e]!])) return false;
+  // Parity per ring (as pointInRing): only edges straddling py with crossing x right of px matter, all
+  // of which are registered in row(py) at columns >= col(px) (small margin for float rounding of x).
+  const row = cellRow(ix, py);
+  const cand = edgesInCells(ix, cellCol(ix, px - 1e-3), row, ix.nx - 1, row);
+  const toggles = new Uint8Array(ix.nRings);
+  for (const e of cand) {
+    const a0 = ix.bx[e]!, a1 = ix.by[e]!, b0 = ix.ax[e]!, b1 = ix.ay[e]!; // pointInRing: a = r[i], b = r[i-1]
+    if (a1 > py !== b1 > py) {
+      const x = a0 + ((py - a1) * (b0 - a0)) / (b1 - a1);
+      if (px < x) toggles[ix.ring[e]!]! ^= 1;
+    }
+  }
+  if (toggles[0] === 0) return false;
+  for (let i = 1; i < ix.nRings; i++) if (toggles[i] === 1) return false;
+  return true;
+}
+
+function segInteriorIndexed(
+  a: Vec, b: Vec, poly: Polygon, pb: Rect, ix: EdgeIndex, loMX: number, hiMX: number, loMY: number, hiMY: number,
+): boolean {
+  const cand = edgesInCells(ix, cellCol(ix, loMX - EPS), cellRow(ix, loMY - EPS), cellCol(ix, hiMX + EPS), cellRow(ix, hiMY + EPS));
+  for (const e of cand) {
+    const cx = ix.ax[e]!, cy = ix.ay[e]!, dx = ix.bx[e]!, dy = ix.by[e]!;
+    if ((cx < loMX && dx < loMX) || (cx > hiMX && dx > hiMX) || (cy < loMY && dy < loMY) || (cy > hiMY && dy > hiMY)) continue;
+    if (segmentsCrossProperly(a, b, [cx, cy], [dx, dy])) return true;
+  }
+  const ts: number[] = [0, 1];
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return pointStrictlyIndexed(a, ix);
+  for (const e of cand) {
+    const c: Vec = [ix.ax[e]!, ix.ay[e]!];
+    if (c[0] < loMX - EPS || c[0] > hiMX + EPS || c[1] < loMY - EPS || c[1] > hiMY + EPS) continue;
+    if (pointOnSegment(c, a, b)) ts.push(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / len2);
+  }
+  ts.sort((x, y) => x - y);
+  for (let i = 1; i < ts.length; i++) {
+    const t = (ts[i - 1]! + ts[i]!) / 2;
+    if (ts[i]! - ts[i - 1]! <= 0) continue;
+    const mx = a[0] + dx * t, my = a[1] + dy * t;
+    if (mx < pb.minX || mx > pb.maxX || my < pb.minY || my > pb.maxY) continue;
+    if (pointStrictlyIndexed([mx, my], ix)) return true;
+  }
+  return false;
+}
+
 export function polylineIntersectsPolygonInterior(pl: readonly Vec[], poly: Polygon): boolean {
   for (let i = 1; i < pl.length; i++) if (segmentIntersectsPolygonInterior(pl[i - 1]!, pl[i]!, poly)) return true;
   return false;
@@ -270,9 +426,10 @@ export function polygonsOverlap(p: Polygon, r: Polygon): boolean {
 /** Some edge of p (outer ring, then holes, in order) passes through r's interior (segInterior). */
 function ringsEnterInterior(p: Polygon, r: Polygon, rb: Rect): boolean {
   const rings = p.holes === undefined || p.holes.length === 0 ? [p.outer] : [p.outer, ...p.holes];
+  const idx = r.outer.length > INDEX_MIN_VERTICES ? indexFor(r) : null;
   for (const ring of rings) {
     const n = ring.length;
-    for (let i = 0; i < n; i++) if (segInterior(ring[i]!, ring[i + 1 === n ? 0 : i + 1]!, r, rb)) return true;
+    for (let i = 0; i < n; i++) if (segInterior(ring[i]!, ring[i + 1 === n ? 0 : i + 1]!, r, rb, idx)) return true;
   }
   return false;
 }

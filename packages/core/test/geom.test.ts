@@ -193,3 +193,42 @@ test("property: SpatialGrid query equals brute force under inserts and removes",
   assert.equal(grid.size, truth.size);
   assert.ok(hits > 100, "queries found entities");
 });
+
+test("property: indexed overlap / segment / point predicates equal brute force on large polygons", async () => {
+  const { setEdgeIndexThreshold, pointStrictlyInPolygon, segmentIntersectsPolygonInterior } = await import("../src/geom/predicates.ts");
+  const rnd = lcg(4242);
+  // Wiggly star-shaped ring of n vertices on the 0.1 m grid (simple: strictly increasing angle).
+  const star = (cx: number, cy: number, r0: number, n: number): Vec[] => {
+    const out: Vec[] = [];
+    for (let i = 0; i < n; i++) {
+      const ang = (2 * Math.PI * i) / n, rr = r0 * (0.6 + 0.4 * rnd());
+      out.push([Math.round((cx + rr * Math.cos(ang)) * 10) / 10, Math.round((cy + rr * Math.sin(ang)) * 10) / 10]);
+    }
+    return out;
+  };
+  let positives = 0, negatives = 0, ptIn = 0, ptOut = 0;
+  for (let t = 0; t < 12; t++) {
+    const big: Polygon = { outer: star(0, 0, 500, 300 + t * 20), ...(t % 2 ? { holes: [star(0, 0, 60, 300).reverse()] } : {}) };
+    const smalls: Polygon[] = [];
+    for (let k = 0; k < 120; k++) smalls.push({ outer: star((rnd() - 0.5) * 1200, (rnd() - 0.5) * 1200, 5 + rnd() * 80, 4 + Math.floor(rnd() * 5)) });
+    smalls.push({ outer: sq(-10, -10, 20) }, { outer: big.outer.map((v) => v) }, { outer: sq(0, 0, 3000) });
+    const pts: Vec[] = [];
+    for (let k = 0; k < 150; k++) pts.push([Math.round((rnd() - 0.5) * 12000) / 10, Math.round((rnd() - 0.5) * 12000) / 10]);
+    for (const v of big.outer.slice(0, 40)) pts.push(v);
+    const brute = setEdgeIndexThreshold(Infinity);
+    const wantO = smalls.map((s) => polygonsOverlap(s, big) && polygonsOverlap(big, s));
+    const wantP = pts.map((p) => pointStrictlyInPolygon(p, big));
+    const wantS = pts.map((p, i) => segmentIntersectsPolygonInterior(p, pts[(i + 7) % pts.length]!, big));
+    setEdgeIndexThreshold(brute);
+    smalls.forEach((s, i) => {
+      assert.equal(polygonsOverlap(s, big) && polygonsOverlap(big, s), wantO[i]);
+      if (wantO[i]) positives++; else negatives++;
+    });
+    pts.forEach((p, i) => {
+      assert.equal(pointStrictlyInPolygon(p, big), wantP[i]);
+      assert.equal(segmentIntersectsPolygonInterior(p, pts[(i + 7) % pts.length]!, big), wantS[i]);
+      if (wantP[i]) ptIn++; else ptOut++;
+    });
+  }
+  assert.ok(positives > 50 && negatives > 50 && ptIn > 50 && ptOut > 50, `${positives} ${negatives} ${ptIn} ${ptOut}`);
+});
