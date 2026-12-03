@@ -2107,6 +2107,16 @@ Do:
 Done-check: detlint rc 0; `npm run typecheck` rc 0; probe on the six presets × s0–s2: 0 violations, cover medians within the §6.5 band per preset, villa blocks reported; Bun `BURGWRIGHT_SWEEP_SEEDS=3` planned-area and the m3a-sweep shards of baroque-residenz and ring-city pass (one blocking call per pair, timeout 1500 s; hand back any call moved to the background). Other sweeps: orchestrator.
 Out of scope: network generation (Step 25b).
 
+**Step 25d — 20-seed sweep failures at 3eccfe4: INV-L3, INV-07; villa share counted before merging.**  model: opus · parallel-ok: no · depends: Step 25c · fix card 2026-12-04
+Goal: every §7.3 preset has 0 violations over s0–s19, and planned-townscape counts the villa share per §6.9.
+Read: §6.4 (Graph), §6.5, §6.9 (Villa quarter), §7.4 (INV-07, INV-L3, INV-P6)
+Files: packages/layers/src/planned/{lots,network,strategy,townscape}.ts, packages/layers/test/planned-townscape.test.ts, DECISIONS.md
+Do:
+- The orchestrator's 20-seed CI sweep at 3eccfe4 fails on: baroque-residenz s5 "INV-L3: block planned.0.bi … 275.8 of 7134 m² uncovered", s11 "planned.0.b9 304.5 of 6914 m²", s12 "planned.0.b2 314.2 of 4675 m²", s10 "INV-07: street graph component of 2 node(s) starting at planned.0.sn7 is disconnected"; grid-port s7 "INV-L3: planned.0.b2x 549.4 of 1720 m²"; haussmann-city s7 "INV-L3: planned.0.b3g 615.6 of 26684 m²" (also fails percees-b). Steps 25b–25c changed streamlines/network (corridor separation, trims), strategy (unbuilt-block drop, paths as corridors) and townscape (villa pairs, refused when the union leaves the block). Find each cause and fix it there; don't loosen INV-L3.
+- planned-townscape.test "s0: villas 8/194 = 0.041" (< 5%): §6.9 counts the 5–10% share before the pair merge. Count it that way (e.g. a tag on merged villa lots recording how many lots they replaced) rather than lowering the bound.
+Done-check: detlint rc 0; typecheck rc 0; `node scripts/hash.ts` on each failing preset/seed above 0 violations; probe on the six presets × s0–s2 unchanged in kind (0 violations; report thin share and cover). 20-seed sweeps: orchestrator (on CI).
+Out of scope: the patchwork orientation invariant (8 seeds fail it with one folded peak; for Alexey at CP-M3a3).
+
 **CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
 full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
 cover numbers and the §13 numbers to Alexey.
