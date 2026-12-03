@@ -607,3 +607,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: Step 23x. Tuning: none. stubs: none. Re-pinned: none (culture.test passes; guard fires on no preset at s1).
 - Not run: 20-seed spines.test and other 20-seed sweeps (served.ts shared by every organic/ward preset and M3a town input; orchestrator).
 - open questions: none.
+
+## 26a — Remove organic.wards and the ward presets — done (slow tests not run) — see git log "Step 26a"
+- done-check: tsc rc 0 (incl. bench); detlint rc 0; 3-seed: town 7/7, city 3/3, inputs 5/5, culture 4/4 (no re-pin needed, only ward pins dropped), size 2/2, replay 2/2, geom2 23/23. NOT run (slower than 120 s foreground): spines, wealth, civic, built-cover.
+- Deleted: strategies/organic-wards.ts, geom2/delaunay.ts (no other importer) and its geom2 test, test/wards.test.ts, PRESET_WARD_*; "wards" refused with invalid-params in planSettlement and planCity (city no longer accepts it). Ward entries removed from spines/wealth/civic/built-cover/replay/culture tests, gallery.ts, gallery.yml (sweep.yml lists test files itself). PROVENANCE: TownGeneratorOS marked unused, delaunay/wards rows removed. DECISIONS entry added.
+- spines.test lost its "Bridge Street" assertion (only ward-city exercised it).
