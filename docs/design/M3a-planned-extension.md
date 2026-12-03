@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -810,7 +810,10 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
   40) [VERIFY]; corners get one corner lot whose frontage is the longer street. Only a centre band
   the lots cannot reach becomes a `yard` lot (the shared court, tag `garden=1` when baroque or
   villa); if it is over 4 000 m², a second ring of lots on an inserted lane (the FR-32 lane rule,
-  C4). A planned block gets lots on every street side; a block that cannot hold one lot is merged
+  C4). Such a lane treats kept lower streets and bridges like standing walls: an end whose snap to its
+  street would cross one is left a dead end, and a lane still crossing one is cut back
+  `LANE_WALL_CLEAR_M` short of it. [Amendment 6] Planned blocks keep the 0.3 m corridor clearance
+  from every street at least `PERCEE_WIDTH_M` (24 m) wide, percées included. [Amendment 6] A planned block gets lots on every street side; a block that cannot hold one lot is merged
   with its neighbour across the shortest street, or dropped with that street (served rule).
   [Amendment 3]
 - **Fill invariants:** INV-L3 (C5) and INV-P6. Built cover (footprints ÷ block area, perimeter
@@ -877,7 +880,9 @@ else in C3 holds.
 - Candidates: straight lines from each ring gate junction to the main market (the plaza edge) or to
   the principal worship landmark. A candidate is rejected if its corridor (`PERCEE_WIDTH_M` = 24) plus
   5 m touches a landmark lot or a citadel wall, crosses water without a bridgeable site, or bends
-  more than 15° (one bend allowed). Score: fewer demolished lots per 100 m, then shorter (ties by
+  more than 15° (one bend allowed). If no candidate for a target is admissible, a wider search runs
+  (more end junctions, more bend positions and offsets, still ≤ 15°), with the same rejection rules
+  and score, and the stats mark it. [Amendment 6] Score: fewer demolished lots per 100 m, then shorter (ties by
   gate id). Take the best `percees` candidates whose corridors are ≥ 200 m apart.
 - A percée is class `avenue`, tag `role=percee`. It demolishes the lower lots and street edges its
   corridor overlaps. Each cut lower street is re-emitted as two parts ending at new junctions on the
