@@ -5,6 +5,7 @@
 import { dist, isCCW, ringSignedArea } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { atan2, cos, sin } from "@burgwright/core/math";
+import { PROBE } from "../probe.ts";
 
 export const add = (a: Vec, b: Vec, k = 1): Vec => [a[0] + b[0] * k, a[1] + b[1] * k];
 export const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1]];
@@ -100,6 +101,7 @@ export function resample(pl: readonly Vec[], step: number): Vec[] {
 
 /** Intersection parameters of segments p→p2 and q→q2 (proper or touching), or null if parallel/none. */
 export function segIntersect(p: Vec, p2: Vec, q: Vec, q2: Vec): { t: number; u: number; pt: Vec } | null {
+  if (PROBE !== null) PROBE.count("segIntersect", 1);
   const r = sub(p2, p);
   const s = sub(q2, q);
   const den = cross(r, s);

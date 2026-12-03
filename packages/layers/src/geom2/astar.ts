@@ -3,6 +3,7 @@
 //
 // A* on a regular grid with 8-neighbour moves (M2 §6.3). Ties in f are broken by cell index, so the
 // path depends only on the costs. Cells are row-major indexes.
+import { PROBE } from "../probe.ts";
 
 export interface GridGraph {
   cols: number;
@@ -74,6 +75,7 @@ export function astar(g: GridGraph, start: number, goal: number, maxExpand = Inf
   let expanded = 0;
   while (heap.size > 0) {
     const cur = heap.pop();
+    if (PROBE !== null) PROBE.count("astar.pops", 1);
     if (closed[cur] === 1) continue;
     if (cur === goal) break;
     closed[cur] = 1;

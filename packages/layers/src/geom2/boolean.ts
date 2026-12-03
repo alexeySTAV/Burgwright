@@ -13,6 +13,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { shrink } from "./buffer.ts";
 import { isSimplePolygonFast, polyIndex } from "./polyindex.ts";
 import type { PolyIndex } from "./polyindex.ts";
+import { PROBE } from "../probe.ts";
 
 /** Pieces and holes smaller than this are dropped (M2 FR-04). */
 export const MIN_AREA_M2 = 1;
@@ -263,6 +264,12 @@ function tryOp(op: (ms: PcMulti[]) => PcMulti, ms: PcMulti[]): PcMulti | null {
   // and the clipper then fails the same way or loops forever without an exception: city s15, step 14c,
   // a 0.2 m wedge between two near-parallel edges from one vertex). Such inputs are instead shifted by a
   // sub-millimetre offset (the result is re-quantized to 0.1 m anyway), then snapped coarsely.
+  if (PROBE !== null) {
+    let v = 0;
+    for (const m of ms) for (const poly of m) for (const ring of poly) v += ring.length;
+    PROBE.count("bool.calls", 1);
+    PROBE.count("bool.vertices", v);
+  }
   const grid = onGrid(ms);
   let welded = false;
   for (const k of SNAPS) {
@@ -521,6 +528,7 @@ export const totalArea = (ps: readonly Polygon[]): number => ps.reduce((s, p) =>
  * subject has holes near the clip — the general polygon-clipping path is used.
  */
 export function intersectConvex(subject: Polygon, convex: Vec[]): Polygon[] {
+  if (PROBE !== null) { PROBE.count("bool.convex", 1); PROBE.count("bool.convexVertices", subject.outer.length + convex.length); }
   const cv = isCCW(convex) ? convex : [...convex].reverse();
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const v of cv) { minX = Math.min(minX, v[0]); minY = Math.min(minY, v[1]); maxX = Math.max(maxX, v[0]); maxY = Math.max(maxY, v[1]); }

@@ -9,6 +9,7 @@ import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { SegmentIndex } from "../geom2/segindex.ts";
 import { WaterIndex } from "../water/read.ts";
+import { PROBE } from "../probe.ts";
 import { frameGrid, gridOf, heightAt, nodePos, slopeAt } from "../water/terrain.ts";
 import type { Grid } from "../water/terrain.ts";
 
@@ -67,4 +68,7 @@ export function makeSite(ctx: LayerContext): Site {
 }
 
 /** A plain deep copy of a read-only view (structuredClone cannot clone the core's proxies). */
-export const plain = <T>(x: unknown): T => JSON.parse(JSON.stringify(x)) as T;
+export const plain = <T>(x: unknown): T => {
+  if (PROBE !== null) PROBE.count("clone.plain", 1);
+  return JSON.parse(JSON.stringify(x)) as T;
+};

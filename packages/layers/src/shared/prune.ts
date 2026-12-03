@@ -7,6 +7,7 @@ import { dist } from "@burgwright/core/geom";
 import type { Vec } from "@burgwright/core/geom";
 import { areaCentroid } from "@burgwright/core/geom";
 import { arcLengths } from "../geom2/util.ts";
+import { PROBE } from "../probe.ts";
 import type { EdgeRole, StreetGraph } from "./graph.ts";
 import type { LotOut } from "./lots.ts";
 
@@ -28,6 +29,7 @@ export function nodeDistances(g: StreetGraph, from: number): Map<number, number>
       if (a < b || (a === b && open[i]! < open[bi]!)) bi = i;
     }
     const u = open.splice(bi, 1)[0]!;
+    if (PROBE !== null) PROBE.count("dijkstra.pops", 1);
     if (done.has(u)) continue;
     done.add(u);
     for (const { to, w } of adj.get(u) ?? []) {

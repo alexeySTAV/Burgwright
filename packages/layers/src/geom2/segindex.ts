@@ -5,6 +5,7 @@
 // queries without scanning every segment.
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { segIntersect } from "./util.ts";
+import { PROBE } from "../probe.ts";
 
 export class SegmentIndex {
   private readonly cell: number;
@@ -45,6 +46,7 @@ export class SegmentIndex {
     const out = new Set<number>();
     for (let x = Math.floor(minX / c); x <= Math.floor(maxX / c); x++)
       for (let y = Math.floor(minY / c); y <= Math.floor(maxY / c); y++) for (const i of this.buckets.get(`${x},${y}`) ?? []) out.add(i);
+    if (PROBE !== null) { PROBE.count("segIndex.queries", 1); PROBE.count("segIndex.candidates", out.size); }
     return [...out].sort((a, b) => a - b);
   }
 

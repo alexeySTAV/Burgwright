@@ -32,6 +32,7 @@ import { cutPercees, distPolylineRing } from "./percees.ts";
 import type { PerceeLot, PerceeStart } from "./percees.ts";
 import type { BlockOut, LaneOut, LotOut, LotStreet } from "./lots.ts";
 import { closestOnPolyline, segIntersect } from "../geom2/util.ts";
+import { probeCount, probeMark } from "../probe.ts";
 import {
   LOT_TARGET_BAND, LOT_ACCEPT, LOT_ACCEPT_OVER, LOT_WARN_SHARE, PRUNE_STOP, REGROW_SHARE, REGROW_AIM, REGROW_MAX,
   AVENUE_MIN_PIECE_M, AVENUE_WIDTH_M, GATE_JUNCTION_MAX_M, FORECOURT_WIDTH_M, PERCEES_MAX, PLANNED_MAJOR_STREET_M, RING_OPEN_MIN_POPULATION, RING_WATER_STOP_M, RING_WIDTH_M, STRICT_M2,
@@ -242,6 +243,7 @@ function regrowScale(seen: readonly { area: number; lots: number; scale: number 
 interface Invariant { loss?: number; old?: Polygon[]; provisional?: RingLine; geo?: ReturnType<typeof buildRing>; keep?: Set<string> }
 
 function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0): Attempt | { refuse: { message: string } } | { keepWalls: true } | { noFan: NoFan } {
+  probeCount("planned.attempts");
   const m = ctx.below as unknown as Settlement;
   const L = ctx.layer.id;
   const P = ctx.layer.params as { population: number; style: string; culture?: string; capital?: boolean; townPopulation?: number };
@@ -261,6 +263,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   if (old.length === 0) return { refuse: { message: "planned.extension: the lower layers have no built area to extend" } };
   ctx.signal?.throwIfAborted();
 
+  probeMark(ctx, "setup/old area");
   // --- lower-layer facts
   const landmarkLots = new Set<string>();
   for (const l of Object.values(m.landmarks)) if (l.lot !== null && m.lots[l.lot] !== undefined) landmarkLots.add(l.lot);
@@ -270,6 +273,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   const liveEdges = Object.values(m.streetEdges).filter((e) => e.demolishedBy === undefined).sort((a, b) => (a.id < b.id ? -1 : 1));
   const townWalls = Object.values(m.walls).filter((w) => w.demolishedBy === undefined && w.tags?.["role"] === "town").sort((a, b) => (a.id < b.id ? -1 : 1));
 
+  probeMark(ctx, "lower facts");
   // --- baroque (§6.10): the gate road the Neustadt hangs on; walls stay, there is no ring
   const baroque = P.style === "baroque";
   const sizeOpts = { year: ctx.layer.era?.to ?? ctx.layer.era?.from ?? 1850, baroque };
@@ -292,6 +296,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   /** §6.10 (Amendment 3): E stays on the gate road's side of the town. */
   const sideOf = (s: BaroqueSite): NonNullable<ExtensionOpts["side"]> => ({ from: barMarket!, dir: s.dir, cosMin: BAROQUE_GROW_COS });
 
+  probeMark(ctx, "baroque sites");
   // --- the ring (§6.3)
   const ringStyle = P.style !== "baroque";
   const ringWanted = ringStyle && (townWalls.length > 0 || P.population >= RING_OPEN_MIN_POPULATION);
@@ -313,6 +318,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   }
   ctx.signal?.throwIfAborted();
 
+  probeMark(ctx, "ring");
   // --- approach routes (lower edges tagged role=approach) feed the area's avenue preference
   const approach = liveEdges.filter((e) => e.tags?.["role"] === "approach" && e.crossing === undefined);
   let ext = growExtension(m, { targetAreaM2: plannedSize(P.population, sizeOpts).targetAreaM2 * scale, ring: ringLine, avenues: baroque ? [] : approach.map((e) => e.path as Polyline), old, ...(baroque ? { side: sideOf(site!) } : {}), ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}) });
@@ -332,6 +338,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   const inner = new PolySet(ringWanted ? ringLine.enclosed : []);
   const zoneOf = (p: Vec): Zone => (inner.has(p) ? 2 : E.has(p) ? 1 : 0);
 
+  probeMark(ctx, "planned area");
   // --- output builders
   const posOf = new Map<Id, Vec>();
   for (const n of Object.values(m.streetNodes)) posOf.set(n.id, qVec(n.at));
@@ -392,6 +399,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
   }
 
+  probeMark(ctx, "gates");
   // --- lots index and lots to demolish
   const lotIndex = new LotIndex(liveLots.map((l) => ({ id: l.id, area: l.area })));
   const lotWhy = new Map<string, string>();
@@ -452,6 +460,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     for (const ne of out) addEdge(ne);
   }
 
+  probeMark(ctx, "approaches");
   // --- ring edges (one per stretch between junctions)
   const ringEdges: NewEdge[] = [];
   runs.forEach((r, k) => {
@@ -476,6 +485,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   });
   for (const re of ringEdges) addEdge(re);
 
+  probeMark(ctx, "ring edges");
   // --- percées through the old core (§6.8)
   const perceeLots: PerceeLot[] = [];
   const keepBlocks = new Set<string>();
@@ -499,6 +509,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     for (const [k, v] of Object.entries(pr.stats)) perceeStats[`percee_${k}`] = v;
   }
 
+  probeMark(ctx, "percees");
   // --- baroque palace and fan (§6.10): a capital gets a palace at the far end and 3 or 5 avenues from its forecourt
   let fan: Fan | null = null;
   let fanApex: Id | null = null, gateEntry: Id | null = null;
@@ -565,6 +576,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
   }
 
+  probeMark(ctx, "baroque fan");
   // --- the planned street network (§6.4)
   if (ext.extension.length > 0) {
     ctx.signal?.throwIfAborted();
@@ -679,6 +691,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     Object.assign(netStats, { majors: net.stats.major, minors: net.stats.minor, planned, plannedAvenues, ...(net.stats.parcels !== undefined ? { parcels: net.stats.parcels, seams: net.stats.seams ?? 0 } : {}), ...(net.stats.diagonals !== undefined ? { diagonals: net.stats.diagonals } : {}) });
   }
 
+  probeMark(ctx, "network/streamlines");
   // --- demolition of lots
   // A lot clear of E's boundary is wholly inside or outside E: one point test decides; others are clipped.
   const eLots = new PolySet(ext.extension);
@@ -718,6 +731,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     for (const l of perceeLots) keepBlocks.add(l.src.block);
   }
 
+  probeMark(ctx, "lot demolition");
   // --- street edges inside E that serve nothing
   const served = new Set<string>(servedByLandmark);
   for (const l of liveLots) if (!lotWhy.has(l.id)) served.add(l.frontage);
@@ -831,6 +845,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   }
   const lowerKept = (): StreetEdge[] => liveEdges.filter((e) => !reemitted.has(e.id) && !gone.has(e.id));
 
+  probeMark(ctx, "unserving edges");
   // --- planarize (§6.5): a kept lower street that a new edge crosses is re-emitted split at a new junction.
   // A re-emitted piece of a lower street is a planned edge too: where it crosses another kept lower street (a crossing
   // the lower layer left, ring-city s10: a town approach street looping across its neighbour 1.3 m short of its end,
@@ -940,6 +955,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     for (const l of perceeLots) keepBlocks.add(l.src.block);
   };
 
+  probeMark(ctx, "planarize");
   // --- post-1800 crossings (§6.7): grid demands and upgrades of old fords and ferries
   {
     const cs = applyPlannedCrossings({
@@ -957,6 +973,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     dropPerceeLotsIn(bridgeCorr);
   }
 
+  probeMark(ctx, "crossings");
   // --- final connectivity (INV-07): planarizing drops planned edges that cross a landmark's street, which can cut
   // a piece of the new network off after the link step above. Each piece left without the main graph or the frame
   // gets one straight link, node to node, that crosses no street, wall, water or landmark.
@@ -993,6 +1010,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
     }
   }
 
+  probeMark(ctx, "final connectivity");
   // --- blocks and lots (§6.5)
   for (const e of edges) {
     e.id ??= ctx.ids.next("streetEdges");
@@ -1249,6 +1267,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   nameStreets(edges, profile);
   const oldPts = old.flatMap((o) => o.outer);
   const laneBlockIdx = new Set(blocks.filter((b) => b.lane).map((b) => b.id));
+  probeMark(ctx, "blocks/lots");
   const ts = placeTownscape({
     layer: L, lots: outLots, blocks: outBlocks,
     laneBlocks: new Set(blocks.filter((b) => laneBlockIdx.has(b.id)).map((b) => outBlocks[blocks.indexOf(b)]!.id)),
@@ -1288,6 +1307,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   }
   if (infillBlocks.size > 0) netStats["infillCopies"] = infillCopied;
 
+  probeMark(ctx, "townscape");
   // --- served streets (§6.5, INV-P5): a planned street or lane that no lot with a building and no landmark lot
   // fronts is removed, dead ends first, unless that would cut a piece with edges of its own off its component.
   {
@@ -1435,6 +1455,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   for (const [id, why] of [...lotWhy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) dem("lots", id, why);
   for (const l of liveLots) if (infillBlocks.has(l.block) && !lotWhy.has(l.id) && !landmarkLots.has(l.id)) dem("lots", l.id, "planned-infill");
 
+  probeMark(ctx, "served streets");
   // --- emit
   const outEdges: StreetEdge[] = edges.map((e) => {
     const path = e.path.map((p) => qVec(p));
@@ -1444,6 +1465,7 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
   });
   const outNodes = nodes.filter((n) => used.has(n.id));
   ctx.log.info("planned.extension: ring, avenues, streets and lots laid", { ringRuns: runs.length, ringEdges: ringEdges.length, avenues: avenueEdges.length, gates: demolishedGates.length, demolishedLots: lotWhy.size, blocks: blocks.length, lanes: lanes.length, lotsTarget: Math.round(targetLots), lotsActual: planned, lotsBeforePrune: lotsBefore, ...perceeStats, regionM2: Math.round(regionM2), blocksM2: Math.round(blocks.reduce((a, b) => a + b.areaM2, 0)), lotsM2: Math.round(blocks.reduce((a, b) => a + b.lots.filter((l) => l.kind === "perimeter").reduce((c, l) => c + polygonArea(l.poly), 0), 0)), ...netStats, targetM2: Math.round(ext.targetAreaM2), areaM2: Math.round(ext.areaM2) });
+  probeMark(ctx, "emit");
   return {
     out: { entities: { streetNodes: outNodes, streetEdges: outEdges, blocks: outBlocks, lots: ts.lots, landmarks: ts.landmarks, districts: ts.districts }, demolish },
     // after the served-street removal (a removed street takes its lots): the count the re-grow must see (Step 21d)

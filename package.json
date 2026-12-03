@@ -10,12 +10,13 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p bench/tsconfig.json",
     "test": "node --test --test-reporter=dot \"packages/*/test/**/*.test.ts\"",
     "test:compiled": "node scripts/test-compiled.mjs",
     "bwtool": "go -C tools build -o bin/bwtool ./cmd/bwtool",
     "detlint": "npm run -s bwtool && tools/bin/bwtool detlint",
     "provenance": "npm run -s bwtool && tools/bin/bwtool provenance",
+    "bench": "node bench/bench.ts",
     "check": "npm run typecheck && npm test && npm run detlint && npm run provenance"
   },
   "devDependencies": {

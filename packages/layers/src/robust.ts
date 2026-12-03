@@ -6,6 +6,7 @@
 // setLayersClock for duration_ms in logs only — durations never reach the model.
 import type { LayerContext, LayerOutput, Logger, StrategyRefusal } from "@burgwright/core";
 import { MAX_ATTEMPTS } from "./tuning.ts";
+import { probeMark } from "./probe.ts";
 
 /** Thrown inside a strategy when ctx.signal is aborted; runStrategy turns it into an empty output. */
 export class Aborted extends Error {
@@ -109,4 +110,5 @@ export function runStrategy(ctx: LayerContext, strategyId: string, body: (run: R
 /** DEBUG line for the result of a phase (§9a). */
 export function phase(ctx: { log: Logger; layer: { id: string } }, name: string, data: Record<string, unknown> = {}): void {
   ctx.log.debug("phase done", { layer: ctx.layer.id, phase: name, ...data });
+  probeMark(ctx, name);
 }
