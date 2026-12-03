@@ -11,7 +11,7 @@ open-questions-count: 1
 reissue-count: 1
 downstream-docs-count: 0
 ready-to-apply: true
-status: folded (provisional — applied by the orchestrator under Alexey's overnight delegation of 2026-12-03 "minor things: assume the most reasonable option"; confirm or revert at CP-M3a3)
+status: folded (confirmed by Alexey at CP-M3a3, 2026-12-03; see amendment 5)
 ---
 
 # M3a amendment 4: residual pieces leave the block-shape metric; Step 24b fix card

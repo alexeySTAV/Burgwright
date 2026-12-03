@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — provisional, confirm at CP-M3a3; fix card 24b2; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -698,7 +698,9 @@ Domain: procedural geometry library (plugin layer).
    Polygon differences in this layer keep pieces whose rings only touch (holes pulled in by 0.2 m);
    no piece of `E`, `O`, the lot region or a yard is dropped silently. [Step 19a] An `E` piece whose
 overlap with another piece cannot be cut away is dropped only if the overlap left is ≤ 0.2 m², with
-a WARN naming both pieces and the area (Step 19h). [Amendment 3]
+a WARN naming both pieces and the area (Step 19h). [Amendment 3] Outside infill pieces, `E` overlaps
+`O` by at most the re-quantization error: 0.05 m (half the 0.1 m grid, C9) × the length of `O`'s
+boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
 4. **Demolition.** Every non-demolished lower lot that is not a landmark lot and overlaps `E`, a
    ring or avenue corridor, or a percée corridor by > 1 m² is demolished (with reason
    `planned-extension`, `ring`, or `percee`). Lower street edges inside `E` that, after lot
@@ -759,13 +761,19 @@ a WARN naming both pieces and the area (Step 19h). [Amendment 3]
   radial field; no blending across parcel borders. Streamlines are traced per parcel and stop at
   its border. Every parcel border not on an existing street becomes a planned street (class
   `street` 14 m, `role=seam`); streamline ends within 40 m of a seam or bounding road join it.
-  **Invariant** (sweep test, `E` ≥ 50 ha): planned street length binned by orientation (10° bins,
-  mod 180°) has ≥ 4 bins each holding ≥ 8% of the length [VERIFY].
+  **Invariant** (sweep test, `E` ≥ 50 ha): planned street length binned by orientation folded mod 90°
+  (so one grid's two families count as one direction; 10° bins, circular) has ≥ 2 peaks (local
+  maxima) at least 15° apart, each peak bin holding ≥ 10% of the length [VERIFY]. A single grid
+  fails; a patchwork passes. [Amendment 5]
 - **Streamlines** (ideas from MapGenerator, written fresh): integrate major and minor eigenvector
   directions by RK4, step 5 m. Seeds are taken first from the ring and avenue nodes, then from a
   Poisson-disc set over `E` (stream `[…, "field", "seeds"]`), sorted by distance to the main market.
   A streamline stops at an obstacle, at `E`'s boundary, at a degenerate point, after 4 km, or when it
-  comes within `dtest` of another streamline of the same family. Separation [Amendment 3]: major `dsep` = `BLOCK_LONG_M` U[150, 250] m (class `avenue` if it
+  comes within `dtest` of another streamline of the same family, or runs within `CORRIDOR_SEP_M`
+  of a ring, avenue, fan or kept lower street edge at < 30° to it (corridor separation: the two
+  half-widths + 40 m, so the strip between holds two lot depths, 2 × `PLANNED_LOT_D_MIN` + 8 m
+  [VERIFY]; tested only after the first `CORRIDOR_SEP_M` of travel from the streamline's seed); a
+  streamline that crosses such an edge is not affected. [Amendment 5] Separation [Amendment 3]: major `dsep` = `BLOCK_LONG_M` U[150, 250] m (class `avenue` if it
   reaches the ring at both ends, else `street` 18 m wide), minor `dsep` = `BLOCK_SHORT_M`
   U[100, 140] m (class `street` 14 m wide), drawn once per layer (per parcel with `patchwork`);
   baroque: major U[90, 130], minor U[70, 95] [VERIFY: Cerdà 113 m, Hobrecht 150–400 m, Vienna
@@ -773,8 +781,10 @@ a WARN naming both pieces and the area (Step 19h). [Amendment 3]
   over a preset's planned perimeter blocks (parks, landmarks, pieces cut by `E`'s edge, and
   residual pieces — blocks with less than half their boundary length on planned streamline
   streets, i.e. not on the ring, avenues, fan, links or kept lower edges — excluded; the sweep
-  reports the residual count and area) [Amendment 4, provisional until CP-M3a3], the median short side ≥ 70 m (baroque 55 m), median aspect ≤ 2.5, and ≤ 10% of blocks
-  are thinner than 2 × `PLANNED_LOT_D_MIN` + 8 m [VERIFY]. Lookahead joining: a dangling end within 40 m
+  reports the residual count and area) [Amendment 4, confirmed at CP-M3a3], pooled over the sweep's
+  seeds per preset, the median short side ≥ 70 m (baroque 55 m), median aspect ≤ 2.5, and ≤ 10% of blocks
+  are thinner than 2 × `PLANNED_LOT_D_MIN` + 8 m [VERIFY]. A pool of fewer than 10 measured blocks is
+  reported, not judged. [Amendment 5] Lookahead joining: a dangling end within 40 m
   of another streamline is extended to it.
 - **Graph.** Simplify (RDP 1 m), planarize all planned streamlines with the ring and avenues, snap
   nodes within 6 m, drop edges < 20 m that leave a dangling end, and remove components not connected
@@ -782,7 +792,7 @@ a WARN naming both pieces and the area (Step 19h). [Amendment 3]
   every street component cut off from the main graph and not touching the frame gets one straight
   link (class `street`, `role=planned-link`, ≤ 400 m) to the nearest kept street node that crosses no
   street, wall or landmark lot; a link over water is a grid demand (§6.7). [Amendment 1]
-- **Diagonals and star squares** (styles grid, mixed, radial; not baroque) [Amendment 3]: after the
+- **Diagonals and star squares** (styles grid and mixed; not radial, whose percées are its diagonals, nor baroque) [Amendment 3, 5]: after the
   streamlines, add straight diagonal streets (class `street` 18 m, `role=diagonal`) between
   anchors (ring×avenue junctions, gate junctions, squares, park and church sites, parcel corners on
   avenues): a candidate lies ≥ 90% inside `E`, crosses no water, landmark or `O`, and meets both
@@ -804,7 +814,8 @@ a WARN naming both pieces and the area (Step 19h). [Amendment 3]
   with its neighbour across the shortest street, or dropped with that street (served rule).
   [Amendment 3]
 - **Fill invariants:** INV-L3 (C5) and INV-P6. Built cover (footprints ÷ block area, perimeter
-  blocks): year ≥ 1850: 45–70%; before 1850 incl. baroque: 25–45%; villa blocks: 10–25% [VERIFY:
+  blocks): year ≥ 1850: 45–70%; before 1850 (not baroque): 25–45%; baroque: 40–60% [Amendment 5];
+  villa blocks: 10–25% [VERIFY:
   Berlin/Vienna tenement blocks, Cerdà blocks, Mannheim/Erlangen Neustadt plans]; checked by the
   sweep test on the medians per preset.
 - Lots carry tags `form=perimeter` (or `form=villa`, §6.9), `wealth`, and `storeys` (§8.2).
@@ -887,7 +898,9 @@ else in C3 holds.
   water. Every residential lot in it is `form=villa`; there are no villas elsewhere; its lots are
   5–10% of planned residential lots [VERIFY]. Its district `use` is `villas`. If the outer part
   cannot reach 5%, the d/D cut relaxes to 0.3, then 0 (logged). A villa lot under 150 m² (no
-  building derives) becomes `yard`. [Amendment 1, Step 18]
+  building derives) becomes `yard`. [Amendment 1, Step 18] After the quarter is chosen, adjacent villa
+  lots on the same frontage edge merge in pairs, in frontage order (ties by lot id); an odd last lot
+  stays single. The 5–10% share is counted before merging. [Amendment 5]
 - **Landmarks** (each on its own lot with a footprint, like C7's civic rules; names from
   `plannedProfile(culture)`, §7.5; a rule with no free site is skipped and logged at INFO):
 
@@ -2042,6 +2055,30 @@ Do:
 - The orchestrator's 3-seed sweep at 606d2f5 fails, besides assertions awaiting Alexey (cover bands, thin share, orientation rule, "E outside O"): ring-city s2 "INV-L1: lot planned.0.l2hg overlaps lot planned.0.l2hn" (0.65 m², block b7u; the lot folds back on itself after the last untangle pass in lots.ts; Step 25 tried one lots.ts fix that did not help) — it also fails planned-{lots,network,ring,townscape} through that seed; planned-network "open-town-1900: radial vs grid bearing histograms differ (L1 0.000)" — new since Step 25 (patchwork parcels, seams). Find each cause and fix it there.
 Done-check: detlint rc 0; `npm run typecheck` rc 0; `node scripts/hash.ts ring-city s2` 0 violations; Bun `BURGWRIGHT_SWEEP_SEEDS=3` planned-network and planned-lots pass except assertions awaiting Alexey (name each remaining failure). Long runs that your environment moves to the background: hand the exact command back instead of waiting. Other sweeps: orchestrator.
 Out of scope: the cover bands, thin-share, orientation and "E outside O" rules (Alexey's decisions at CP-M3a3).
+
+**Step 25b — Corridor separation; diagonals for grid and mixed styles only.**  model: opus · parallel-ok: no · depends: Step 25a [Amendment 5] · 2026-12-03
+Goal: streamlines no longer run parallel to the ring, avenues, fan or kept lower streets within `CORRIDOR_SEP_M`, so the thin-block share falls to ≤ 10% per preset (pooled); radial styles get no diagonals.
+Read: §6.4 (Streamlines, Block shape invariant, Patchwork, Diagonals and star squares), §6.5, §6.8
+Files: packages/layers/src/planned/{streamlines,network,parcels,strategy,tuning}.ts, packages/layers/test/{planned-network,m3a-sweep}.ts (diagonal expectations only), DECISIONS.md
+Do:
+- Corridor separation in streamline tracing per §6.4 (`CORRIDOR_SEP_M` = the two half-widths + 40 m, at < 30° to the corridor; not within the first `CORRIDOR_SEP_M` from the seed; crossing streamlines unaffected), per parcel under patchwork too. Thin share before this card (probe, pooled s0–s2): ring-city 8–27%, grid-port 11–15%, planned-city up to 15%.
+- Diagonals only for styles grid and mixed; tests expect 0 diagonals on radial presets.
+- Check lots/target stays within ±10% and E/A_t as before; report any move in `PLANNED_NET_SHARE`'s fit (don't retune it unless lots/target leaves the band).
+Done-check: detlint rc 0; `npm run typecheck` rc 0; probe (`node scripts/planned-probe.ts`) on the six §7.3 presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, lots/target within ±10%; thin share per preset pooled ≤ 10% where the pool has ≥ 10 blocks (report every preset's number, residual count/area, diagonals per preset). Long runs your environment moves to the background: hand the exact command back. 3- and 20-seed sweeps: orchestrator.
+Out of scope: cover bands, villa lots, test-metric changes (Step 25c).
+
+**Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b [Amendment 5] · 2026-12-03
+Goal: the CP-M3a3 calibration rules of §6.2, §6.4, §6.5 and §6.9 hold in code and sweep tests.
+Read: §6.2 step 3, §6.4 (Patchwork, Block shape invariant), §6.5 (Fill invariants), §6.9 (Villa quarter), §7.4 (INV-P6)
+Files: packages/layers/src/planned/{tuning,lots,townscape}.ts (villa merge: wherever the villa quarter is tagged), packages/layers/test/{planned-metrics,m3a-sweep,planned-area}.ts, DECISIONS.md
+Do:
+- `PLANNED_COVER_BAND` gets a baroque band 40–60%; the sweep picks it by style.
+- Villa lots merge in pairs per §6.9 (frontage order, ties by id; odd last lot single; share counted before merging). Before: villa cover 0.27–0.30 (ring-city, haussmann-city).
+- Block shape: a preset pool of < 10 measured blocks is reported, not judged.
+- planned-area "E outside O": tolerance 0.05 m × the length of `O`'s boundary within 0.2 m of `E`'s boundary (§6.2); before: 1.0–1.7 m² failing a fixed 1 m².
+- Orientation: folded mod 90°, circular 10° bins, ≥ 2 peaks ≥ 15° apart each ≥ 10% (§6.4); replace `PATCHWORK_ORIENTATION`. Add a unit check that a single synthetic grid fails and two grids 30° apart pass.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; probe on the six presets × s0–s2: 0 violations, cover medians within the §6.5 band per preset, villa blocks reported; Bun `BURGWRIGHT_SWEEP_SEEDS=3` planned-area and the m3a-sweep shards of baroque-residenz and ring-city pass (one blocking call per pair, timeout 1500 s; hand back any call moved to the background). Other sweeps: orchestrator.
+Out of scope: network generation (Step 25b).
 
 **CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
 full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
