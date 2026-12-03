@@ -341,6 +341,8 @@ class BlockBuilder {
       } catch { /* keep */ }
     }
     rest.sort((a, b) => polygonArea(b) - polygonArea(a) || a.outer[0]![0] - b.outer[0]![0] || a.outer[0]![1] - b.outer[0]![1]);
+    const blockM2 = polygonArea(block);
+    let yardM2 = 0;
     for (const piece of rest) {
       const A = polygonArea(piece);
       if (A < 1) continue;
@@ -359,8 +361,10 @@ class BlockBuilder {
       // the block (FR-32: the block is its lots' reach; DECISIONS.md, Step 24b).
       if (A >= YARD_MIN_M2 && edge >= 4) { cut.push(piece); continue; }
       // The centre band: off every street, or touching one only along a short stretch for its size (a corner gap).
-      if (A >= YARD_MIN_M2 && thick >= 3 && front < Math.max(4, 0.15 * Math.sqrt(A))) { yards.push(piece); continue; }
-      if (!this.giveTo(piece, lots)) (A >= YARD_MIN_M2 && thick >= 3 ? yards : cut).push(piece);
+      // INV-P6: yards stay within YARD_SHARE_CAP of the block; a court that would pass it joins a lot first.
+      const fits = yardM2 + A <= YARD_SHARE_CAP * blockM2;
+      if (fits && A >= YARD_MIN_M2 && thick >= 3 && front < Math.max(4, 0.15 * Math.sqrt(A))) { yards.push(piece); yardM2 += A; continue; }
+      if (!this.giveTo(piece, lots)) { if (A >= YARD_MIN_M2 && thick >= 3) { yards.push(piece); yardM2 += A; } else cut.push(piece); }
     }
     const big = largest(yards.filter((y) => polygonArea(y) > YARD_MAX_M2));
     if (big !== null && depth < 2) {
@@ -382,9 +386,6 @@ class BlockBuilder {
       lots.push(yl.lot);
     }
     const cutM2 = cut.reduce((s, c) => s + polygonArea(c), 0);
-    if (process.env["D24B"] === String(this.blockId)) console.error("DUMP", JSON.stringify({ block, lots: lots.map((l) => l.poly), rest, runs: [block.outer, ...(block.holes ?? [])].flatMap((r) => runsOf(r, this.look).map((x) => ({ s: x.street.id, w: x.street.widthM, len: x.len, a: x.pts[0], b: x.pts[x.pts.length - 1] }))) }));
-    if (process.env["D24B"]) { let ov = 0; for (let i = 0; i < lots.length; i++) for (let j = i + 1; j < lots.length; j++) ov += intersectionArea(lots[i]!.poly, [lots[j]!.poly]); const inb = lots.reduce((t, l) => t + intersectionArea(l.poly, [block]), 0); console.error("OV", this.blockId, ov.toFixed(1), "inblock", inb.toFixed(0), "cutparts?", cut.length); }
-    if (process.env["D24B"]) console.error("RUN", this.blockId, depth, "placed", placed.length, "rest", rest.length, rest.reduce((t, x) => t + polygonArea(x), 0).toFixed(0), "yards", yards.map((y) => polygonArea(y).toFixed(0)).join("/"), "cut", cutM2.toFixed(0), "lots", lots.length, "blk", polygonArea(block).toFixed(0), "lotsum", lots.reduce((t, l) => t + polygonArea(l.poly), 0).toFixed(0));
     if (cutM2 <= 2) return [{ poly: block, lots, lane: false }];
     let parts: Polygon[];
     try { parts = differenceKeepingHoles(block, cut).map(cleanPoly).filter((p): p is Polygon => p !== null); } catch { return [{ poly: block, lots, lane: false }]; }
@@ -478,6 +479,8 @@ function cleanPoly(p: Polygon): Polygon | null {
 const GUARD_OUT_M2 = 0.4;
 /** A lot standing out of its block by up to this (m²) grows the block instead of being clipped. */
 const GROW_OUT_M2 = 3;
+/** Yards (courts) laid in a block stay within this share of its area (INV-P6 allows 0.25, baroque and villa 0.5). */
+const YARD_SHARE_CAP = 0.2;
 
 /** Rounding of the boolean results can leave neighbours overlapping by up to ~1 m² (INV-L1 allows 0.5): the later
  *  lot gives way. */
@@ -585,9 +588,7 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
         // Clipping to the block rounds back out: clip to the block pulled in by 0.12 m instead.
         if (q !== null && out(q)) { try { const c = largest(intersection(q, shrink(leaf.poly, 0.12))); q = c === null ? null : cleanPoly(c); } catch { q = null; } }
         if (q !== null && !out(q) && polygonArea(q) >= 0.8 * polygonArea(l.poly)) lots.push({ ...l, poly: q, block: id });
-        else if (process.env["D24B"]) console.error("DROP", id, l.kind, polygonArea(l.poly).toFixed(0), q === null ? "null" : polygonArea(q).toFixed(1), outside(l.poly, leaf.poly).toFixed(2));
       }
-      if (process.env["D24B"]) for (let j = 0; j < lots.length; j++) for (let i = 0; i < j; i++) { const o = intersectionArea(lots[j]!.poly, [lots[i]!.poly]); if (o > 0.5) console.error("OVL", id, i, j, o.toFixed(2), polygonsOverlap(lots[j]!.poly, lots[i]!.poly), JSON.stringify(lots[i]!.poly.outer[0])); }
       // The clipping above re-rounds: separate neighbours once more, then pull any lot that now stands out inside.
       untangle(lots);
       for (let k = 0; k < lots.length; k++) {
@@ -599,7 +600,6 @@ export function fillBlocks(input: FillInput): { blocks: BlockOut[]; lanes: LaneO
       }
       if (!lots.some((l) => l.kind === "perimeter")) continue;
       leafIds.push(id);
-      if (process.env["D24B"]) { const g = polygonArea(leaf.poly) - lots.reduce((t, l) => t + intersectionArea(l.poly, [leaf.poly]), 0); if (g > Math.max(5, 0.01 * polygonArea(leaf.poly))) console.error("GAP", id, g.toFixed(0), polygonArea(leaf.poly).toFixed(0), lots.length, JSON.stringify(leaf.poly.outer[0])); }
       blocks.push({ id, poly: leaf.poly, lots, centroid: areaCentroid(leaf.poly), areaM2: polygonArea(leaf.poly), lane: leaf.lane });
     }
     if (leafIds.length === 0) lanes.length = lanes0;

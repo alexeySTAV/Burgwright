@@ -1281,7 +1281,21 @@ function attempt(ctx: LayerContext, scale: number, inv: Invariant, siteFrom = 0)
       for (const l of ts.lots) { const a = byBlock.get(l.block); if (a === undefined) byBlock.set(l.block, [l]); else a.push(l); }
       let refit = 0;
       for (const [, ls] of [...byBlock].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-        if (ls.some((l) => l.tags?.["from"] !== undefined || l.tags?.["park"] === "1" || lmLots.has(l.id)) || !ls.some((l) => l.tags?.["form"] === "villa")) continue;
+        if (ls.some((l) => l.tags?.["from"] !== undefined || l.tags?.["park"] === "1" || lmLots.has(l.id))) continue;
+        // Villa slivers turned yard (townscape) can put a small block over INV-P6's yard share: they become perimeter
+        // lots again, with a neighbour's wealth.
+        const bA = ls.reduce((s2, l) => s2 + polygonArea(l.area), 0);
+        let yA = ls.filter((l) => l.use === "yard").reduce((s2, l) => s2 + polygonArea(l.area), 0);
+        const donor = ls.find((l) => l.use !== "yard" && l.tags?.["wealth"] !== undefined);
+        for (const l of ls) {
+          if (yA <= 0.2 * bA || donor === undefined) break;
+          if (l.use !== "yard") continue;
+          yA -= polygonArea(l.area);
+          l.use = "residential"; l.density = 0.8; l.storeys = donor.storeys ?? 3;
+          l.tags = { ...(l.tags ?? {}), form: "perimeter", wealth: donor.tags!["wealth"]! };
+          refit++;
+        }
+        if (!ls.some((l) => l.tags?.["form"] === "villa")) continue;
         if (ls.some((l) => builds(l) && derives(l))) continue;
         for (const l of ls) if (l.tags?.["form"] === "villa") { l.tags["form"] = "perimeter"; l.density = 0.8; }
         if (!ls.some((l) => builds(l) && derives(l))) for (const l of ls) if (l.tags?.["form"] === "perimeter") delete l.tags["form"];
