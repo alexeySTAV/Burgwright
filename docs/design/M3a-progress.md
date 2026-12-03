@@ -309,7 +309,7 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - 20-seed command (orchestrator): `BURGWRIGHT_SWEEP_SEEDS=20 node --test packages/layers/test/baroque.test.ts` plus the baroque-residenz sweep shards (m3a-sweep-baroque-residenz-a/b). area.ts/strategy.ts changes only act when style=baroque (side undefined otherwise), so other presets' hashes should be unchanged; not run.
 - notes: s3 still has ~30% yard by lot area (Step 24). Next-side retry not observed in s0–s5 logs (not captured).
 
-## Step 22 — Prefilter sideStreet by bounding box — done — (see commit)
+## Step 22 — Prefilter sideStreet by bounding box — done — cb70bc8
 - done-check: detlint rc 0; core tests 75 pass; hashes unchanged (ring-city s2 5026e94f81ae5b69, open-town-1900 s0 ca9bb53146442fa3, s1 fe33c4e13b9e7d0a)
 - times (approx, loaded machine): ring-city s2 130s → 121s; open-town-1900 s0+s1 ~34s s1 → 42s noisy (s0 45s after; before not captured). Gain small: sideStreet was not the dominant cost.
 - sideStreet now exported; bbox test in packages/core/test/side-street.test.ts compares with an unfiltered scan on synthetic edges (60 trials, hits and misses asserted), not a generated model (core cannot generate presets).
@@ -329,7 +329,7 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - notes: open-town-1900 lot error over 20 seeds is -10.0% to +0.2% (14 of 20 below -5%): it sits at the band's lower edge (regrow stops when E cannot grow); Step 24 or a tuning card may want REGROW_AIM higher. m3a sweep does not assert the ±10% band.
 - not run: 20-seed m3a sweeps of the other planned presets (strategy.ts shared; s0 hashes unchanged for 5 of 6, but only seeds that fell short after townscape can differ): orchestrator.
 
-## Step 21c — open-town-1900 s1: villa quarter split in two — done — (see commit)
+## Step 21c — open-town-1900 s1: villa quarter split in two — done — cb70bc8
 - done-check: detlint rc 0; `BURGWRIGHT_SWEEP_SEEDS=20 node --test planned-townscape.test.ts` pass 2/0. s0 hashes before→after: open-town-1900 fff938fc683fc318 → 4ca46546dac4b882; grid-port 72224467387fd76c → e0711b33d34e46cc; planned-city d2f66e13432019c0 → 02f75afdb5468938 (all villa presets, 0v); ring-city, haussmann-city, baroque-residenz unchanged.
 - cause: townscape.ts grew the group by block adjacency (blocks <= 30 m apart), but villa lots sit inside blocks beside yards; s1 had a chain of 8 blocks with villa-lot gaps of 43-53 m. Not bisected (cause read from lot gaps). Fix: `linked()` requires villa-eligible lots (>= 150 m²) of the two blocks within 38 m. DECISIONS entry.
 - not run: 20-seed m3a sweeps of grid-port / planned-city / ring-city (villa selection is shared): orchestrator.
@@ -432,3 +432,16 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - fix: streetMargin threshold >= PERCEE_WIDTH_M (24). Shared by every preset with percées (planned-city capitals / P >= 150 000, haussmann-city). DECISIONS entry.
 - 20-seed sweeps (orchestrator): haussmann-city a/b, percees-a/b, and the m3a-sweep shards of presets with percées (planned-city), planned-lots.
 - no stubs, no open questions. Diagnostics in spikes/M3a/step21p-diag/ (not committed).
+
+## Step 24a — Planned-block metrics probe; INV-L3 planned scope and INV-P6 as checks — done — cb70bc8
+- done-check: detlint rc 0; typecheck rc 0; `hash.ts` ring-city s0 3bf8bcc3f4584e40 and haussmann-city s2 c0ae11c82d069a82, 0v, identical before/after.
+- new: `test/planned-metrics.ts` (plannedMetrics, plannedFailures, median), `scripts/planned-probe.ts` (`node scripts/planned-probe.ts <preset> <seed>...`), `INVL3_PLANNED` (shared/invariants.ts, INV-L3 factory over a strategy set), `INVP6` (planned/invariants.ts, not in PLANNED_INVARIANTS), constants PLANNED_LOT_D_MIN 16, PLANNED_YARD_MAX_SHARE, PLANNED_DENSITY_BAND in planned/tuning.ts (unused by generation).
+- baseline s0 (Step 24b's start; shape = street-bounded perimeter blocks, thin < 40 m; lots = actual/target; L3/P6 = violation counts):
+  - baroque-residenz: blocks 20/15.1 ha, lotless 2, yard 3.3 ha, cover 0.41 (med 0.42), shape n5 short 61 m asp 2.04 thin 0%, L3 19, P6 3, lots 223/230, E 21.5/A_t 21.6 ha, 0v, 29 s
+  - grid-port: 185/114.5 ha, lotless 4, yard 17.4, cover 0.42/0.43, n111 short 63 asp 1.81 thin 6%, L3 181, P6 48, lots 2188/2155, E 201.9/202.4, 0v, 70 s
+  - haussmann-city: 401/262.5 ha, lotless 8, yard 32.9, cover 0.43/0.43, n234 short 61 asp 1.92 thin 8%, L3 394, P6 91, lots 5232/5130, E 485.3/481.9, 0v, 125 s
+  - open-town-1900: 73/30.8 ha, lotless 5, yard 5.7, cover 0.37/0.39, n11 short 64 asp 1.90 thin 9%, L3 72, P6 42, lots 516/481, E 44.5/45.2, 0v, 18 s
+  - planned-city: 158/87.5 ha, lotless 3, yard 20.8, cover 0.38/0.38, n42 short 61 asp 1.50 thin 17%, L3 156, P6 66, lots 1558/1539, E 146.6/144.6, 0v, 68 s
+  - ring-city: 215/106.6 ha, lotless 32, yard 16.3, cover 0.39/0.40, n68 short 62 asp 1.70 thin 10%, L3 213, P6 92, lots 1739/1667, E 159.8/156.6, 0v, 68 s
+- notes: INV-L3 fails on almost every planned block (blocks ≈ L3 count), yards are ~15–20% of block area, short side median 61–64 m (< 70; baroque 61 ≥ 55 ok), thin share over 10% on ring-city and planned-city, cover 0.37–0.43 (< 0.45 for year ≥ 1850; `cover` is over blocks with no park/landmark/from lot). Probe takes E, A_t and lot target from the "lots laid" info log. Reuse of the stopped attempt's metrics code; its generation changes were not taken.
+- stubs added: none. No open questions. Diagnostics in spikes/M3a/step24a-diag/ (not committed).
