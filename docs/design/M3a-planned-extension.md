@@ -2191,6 +2191,7 @@ Saving: `intersectionArea` 24.6 s on haussmann s0 (lot demolition 9.3 s, assembl
 planned outside 3.0 s, infill 2.6 s) → expect 10–15 s there, 3–6 s on ring/grid/planned-city.
 
 **Step P5 — percées: lot count without scanning every lot (H4).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+**Attempt 1 (b8b232a), reverted:** hash-identical; percées 9.14 → 7.38 s under Bun, generate within noise. Measured on the wrong runtime: percées is 26.9 s under Node, 9.1 s under Bun. Re-issued as Step P45.
 Goal: `evaluate` counts lots within `HALF − 1` of a candidate line without exact distances to far lots.
 Files: packages/layers/src/planned/percees.ts, its test.
 Do: add `withinPolylineRing(pl, ring, d)` (true as soon as one segment pair is closer than d; a lot
@@ -2200,6 +2201,18 @@ per lot, so the same count.
 Done-check: hash unchanged on haussmann-city s0 s1 (the only percée preset) and on a 3-seed
 haussmann probe; bench row `layer:planned percees` before/after on haussmann-city s0 s1.
 Saving: 15.3 of 26.9 s percées on haussmann s0 (20.3 s on s1) → expect 10–14 s per haussmann seed.
+
+**Step P45 — Re-apply P4 and P5, measured under Node.**  model: sonnet · parallel-ok: no · depends: Step P5 · orchestrator re-issue 2026-12-04
+Goal: the hash-identical P5 (percées lot count) and P4 (local `intersectionArea`) changes land, each as its own commit, with Node before/after rows.
+Read: Steps P4 and P5 above (Do and attempt notes), the Perf track paragraph
+Files: packages/layers/src/planned/percees.ts, packages/layers/src/geom2/boolean.ts, their tests
+Do:
+- Runtime: §13 targets are Node, and Node and Bun profiles differ a lot (haussmann-city s0 percées 26.9 s Node vs 9.1 s Bun). Measure before/after under Node 22 only; "before" rows are bench-3f2a18d/*-node.json and bench-e7f68aa/*-node.json.
+- Gate per change (replaces the earlier 3%-of-generate gate, which run-to-run noise of ~4% swamps): hash identical on every run you make, and the phase rows it targets drop ≥ 10% under Node. Keep both if both pass.
+- P5 first: the attempt-1 prototype is spikes/M3a/perf/percees-p5.ts (the whole percees.ts with the change; diff it against the source, re-check it). Then P4 per its Do (bbox early exit + rectangle window when the other operand > 200 vertices).
+- Measure P5 on haussmann-city s0 (Node ~160 s: run it in the foreground with `timeout 300`); P4 on city s0 and ring-city s0 (Node) and haussmann-city s0 once both are in.
+Done-check: detlint rc 0; typecheck rc 0; P4's area-equality unit test; hash identical on city s0, ring-city s0, haussmann-city s0 under Node; a before/after table per phase row (percées; lot demolition, town assembled, planned blocks/lots) and generate total. haussmann-city s1, grid-port, planned-city: hand back the commands. 20-seed sweeps: orchestrator (CI).
+Out of scope: P6, P7.
 
 **Step P6 — indexed `polygonsOverlap` against large polygons (H4).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
 Goal: an overlap test of a small polygon against a large one (river, coast, E) visits only the
