@@ -1958,7 +1958,7 @@ Do: remove `holesBySpike` and its call sites; DECISIONS entry superseding Step 1
 Done-check: detlint rc 0; planned-city s7 (cached town, `scripts/x19h-cache.ts`) 0 violations; `BURGWRIGHT_SWEEP_SEEDS=3` sweeps of planned-city and haussmann-city 0 violations.
 Out of scope: anything else in strategy.ts.
 
-**Step 24 — European perimeter blocks, filled.**  model: opus · parallel-ok: no · depends: M2 Steps 23–23b, Steps 21, 23 [Amendment 3]
+**Step 24 — European perimeter blocks, filled.**  model: opus · parallel-ok: no · depends: M2 Steps 23–23b, Steps 21, 23 [Amendment 3] · split 2026-12-03 into 24a–24d (one agent ran out of turns on the whole; its uncommitted WIP is spikes/M3a/step24-wip1.patch)
 Goal: planned blocks are large near-square perimeter blocks whose lots reach the centre and whose courts are built per era; INV-L3 and INV-P6 hold; the size model matches.
 Read: §6.4 (Separation, block shape invariant), §6.5, §6.6, §6.10 (dimensions), §7.4, §8.2, §6.2 step 2, §13
 Files: packages/layers/src/planned/{streets,lots,size,tuning,strategy}.ts, packages/core/src/derive/ (perimeter case), packages/layers/src/invariants/ (INV-P6), packages/layers/test/*.ts, DECISIONS.md
@@ -1971,7 +1971,50 @@ Do:
 Done-check: detlint rc 0; 3-seed sweeps of all six §7.3 presets 0 violations, the new assertions pass; `node scripts/gallery.ts --set m3a --presets ring-city,baroque-residenz --seeds 1 --no-index` + one `rsvg-convert -w 1200` look. Full 20-seed sweeps: orchestrator.
 Out of scope: diagonals and patchwork (Step 25); old-town lots (M2).
 
-**Step 25 — Patchwork parcels and diagonals.**  model: opus · parallel-ok: no · depends: Step 24 [Amendment 3]
+**Step 24a — Planned-block metrics probe; INV-L3 on planned blocks and INV-P6 as checks.**  model: sonnet · parallel-ok: no · depends: Step 23 [Amendment 3] · split from Step 24, 2026-12-03
+Goal: one probe reports, per preset and seed, the numbers Steps 24b–24d must move; INV-L3's planned-block scope and INV-P6 exist as checks the probe runs, not yet enforced by generation.
+Read: §6.4 (Block shape invariant), §6.5, §7.4 (INV-P6), §8.2, §13
+Files: packages/layers/test/planned-metrics.ts (new; helper used by the probe and later by the sweep tests), packages/layers/scripts/ (one probe script calling it), packages/layers/src/planned/invariants.ts, packages/layers/src/shared/invariants.ts
+Do:
+- INV-L3 checks only M2-strategy blocks since M2 Step 23e2 (DECISIONS.md); give it a planned-block scope and add INV-P6, both callable by the probe; do not register them in the generation invariant suite yet (Step 24b does, once they hold).
+- Probe output per preset × seed: planned blocks (count, ha), lot-less blocks, yard ha, built cover (overall and median per block), §6.4 block-shape numbers (median short side, median aspect, share thinner than 2 × `PLANNED_LOT_D_MIN` + 8 m), INV-L3 and INV-P6 failures, planned lot count vs §8.2 target, `E` area vs `A_t`, violations, seconds.
+- A stopped attempt at Step 24 left spikes/M3a/step24-wip1.patch (includes a test/planned-metrics.ts and invariants.ts changes) and spikes/M3a/step24-diag/planned-metrics.ts.wip; reuse what fits. Its generation changes are not this card's.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; generation unchanged (`node scripts/hash.ts ring-city s0` and `haussmann-city s2` hashes identical to HEAD before the card); probe table for the six §7.3 presets at s0 in the progress entry (these are Step 24b's baseline).
+Out of scope: any generation change.
+
+**Step 24b — Separations, lots to the medial line, centre yards, lot-less blocks.**  model: opus · parallel-ok: no · depends: Step 24a [Amendment 3] · split from Step 24, 2026-12-03
+Goal: planned blocks meet the §6.4 block shape invariant and the §6.5 lot rule; INV-L3 (planned blocks) and INV-P6 hold and are enforced by generation.
+Read: §6.4 (Separation, Block shape invariant), §6.5, §6.10 (dimensions), §7.4 (INV-L1, L3, P4, P5, P6), §6.2 step 2
+Files: packages/layers/src/planned/{network,streets,lots,tuning,strategy,invariants}.ts, packages/layers/test/*.ts (only where an existing assertion encodes the old block size), DECISIONS.md
+Do:
+- New separations per §6.4; lots from the frontage to the block's medial line, clamped per §6.5; corner lots; only the unreachable centre band becomes a `yard`; a second lot ring on an inserted lane when the yard is over 4 000 m²; a block that cannot hold one lot is merged across its shortest street or dropped with it.
+- Register planned INV-L3 and INV-P6 in the generation invariant suite.
+- Measure with Step 24a's probe before and after. The stopped attempt (spikes/M3a/step24-wip1.patch, mostly planned/lots.ts) reached ring-city s0 L3 9 → 20, P6 0 → 19 between two variants and left INV-L1 lot overlaps; read it for ideas, do not assume it is right.
+- Lot-count and density assertions may move off their bands here; report the numbers (Step 24d recalibrates), but do not leave violations.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; probe on the six §7.3 presets × s0–s2: 0 violations, block-shape numbers within §6.4, 0 INV-L3/INV-P6; 3-seed sweeps of all six presets 0 violations (report any lot-count/density assertion failures with numbers). Full 20-seed sweeps: orchestrator.
+Out of scope: building derivation (24c); households and `PLANNED_NET_SHARE` (24d); diagonals and patchwork (Step 25); old-town lots (M2).
+
+**Step 24c — Perimeter derivation per §6.6.**  model: sonnet · parallel-ok: no · depends: Step 24b [Amendment 3] · split from Step 24, 2026-12-03
+Goal: lots tagged `form=perimeter` get §6.6 buildings whose built cover lands in the §6.5 bands; other lots are byte-identical.
+Read: §6.6 (`perimeter`), §6.5 (Fill invariants: built cover), §8.2 (storeys)
+Files: packages/core/src/derive/ (perimeter case), packages/core/test/*.ts
+Do:
+- Implement the `perimeter` case per §6.6 (front range on the full lot width, its depth and storeys, courts per era). The stopped attempt changed core derive/buildings.ts and rules.ts (spikes/M3a/step24-wip1.patch); reuse what fits.
+- Report built-cover medians per preset from Step 24a's probe.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; core tests pass; M2 presets unchanged: `node scripts/hash.ts` on town, city, ward-city s0 match docs/design/M2-hash-baseline.txt; probe on the six §7.3 presets s0 with built-cover medians in the progress entry.
+Out of scope: lot geometry (24b); calibration (24d).
+
+**Step 24d — Households per lot, `PLANNED_NET_SHARE`, sweep assertions.**  model: opus · parallel-ok: no · depends: Step 24c [Amendment 3] · split from Step 24, 2026-12-03
+Goal: the §8.2 size model matches the new blocks (lot count ±10%, `E`'s area hits `A_t`) and the sweep tests assert block shape, built cover and density band.
+Read: §8.2, §6.5 (Fill invariants), §6.4 (Block shape invariant), §13, §6.2 step 2
+Files: packages/layers/src/planned/{size,tuning,lots}.ts, packages/layers/test/{m3a-sweep,m3a-sweep-worker,planned-lots,planned-area}.ts and Step 24a's helper, DECISIONS.md
+Do:
+- §8.2 households per lot; re-measure `PLANNED_NET_SHARE` so `E`'s area hits `A_t`; planned lot count within ±10% of target.
+- Sweep tests: block shape (§6.4), built cover medians (§6.5), density band; each counts the blocks it checked and fails on 0.
+Done-check: detlint rc 0; `npm run typecheck` rc 0; 3-seed sweeps of all six §7.3 presets 0 violations, the new assertions pass; `node scripts/gallery.ts --set m3a --presets ring-city,baroque-residenz --seeds 1 --no-index` + one `rsvg-convert -w 1200` look. Full 20-seed sweeps: orchestrator.
+Out of scope: diagonals and patchwork (Step 25); old-town lots (M2).
+
+**Step 25 — Patchwork parcels and diagonals.**  model: opus · parallel-ok: no · depends: Step 24d [Amendment 3]
 Goal: non-capital post-1850 extensions are a patchwork of differently oriented small grids joined by seams; non-baroque styles get diagonals and star squares.
 Read: §6.4 (Patchwork, Diagonals and star squares), §7.1, §7.3, §7.5, §8.1
 Files: packages/layers/src/planned/{field,streets,strategy,tuning}.ts, packages/layers/src/planner/ (city.ts or wherever planCity lives), packages/layers/src/presets.ts, packages/layers/test/*.ts
