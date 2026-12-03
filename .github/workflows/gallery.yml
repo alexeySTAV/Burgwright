@@ -79,7 +79,7 @@ jobs:
         with:
           pattern: part-*
           merge-multiple: true
-          path: spikes
+          path: spikes/${{ inputs.set == 'm3a' && 'M3a' || 'M2' }}/gallery
       - env:
           SET: ${{ inputs.set }}
           SEEDS: ${{ inputs.seeds }}
