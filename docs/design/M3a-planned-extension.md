@@ -2082,7 +2082,17 @@ Do:
 Done-check: detlint rc 0; typecheck rc 0; probe on the six §7.3 presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, lots/target within ±10%, thin share pooled per preset ≤ 10% where the pool has ≥ 10 blocks (report all six, plus residual count/area). Sweeps: orchestrator (on CI).
 Out of scope: cover bands, villa lots, test metrics (Step 25c); diagonals frequency.
 
-**Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b2 [Amendment 5] · 2026-12-03
+**Step 25b3 — Step 25b2 leftovers: grid-port s1 INV-P6; kept paths as corridors.**  model: opus · parallel-ok: no · depends: Step 25b2 · fix card 2026-12-03
+Goal: all six §7.3 presets have 0 violations over s0–s2 and thin share pooled ≤ 10% where judged.
+Read: §6.4 (Streamlines, Block shape invariant), §6.5, §7.4 (INV-P6)
+Files: packages/layers/src/planned/{network,strategy,streamlines}.ts, DECISIONS.md
+Do:
+- Step 25b2 (bb22de5) added `trimCorridorEnd` in network.ts (a connector that would run within 56 m of another streamline at < 30° is cut back to its last crossing and not laid). Since then grid-port s1 fails "INV-P6: planned block planned.0.b2p has no lot with a building". Find the cause and fix it there. Keep the trim from leaving a block with no built lot, or limit the trim to corridor ends if cut ends cause it.
+- Kept lower edges of class `path` are corridors too (§6.4 "kept lower street edge"; strategy.ts leaves them out of `keptStreets`). Planned-city is 4/36 (11.1%) thin; two of its s1 thin blocks ran along kept paths (10 × 63 m, 38 × 80 m).
+Done-check: detlint rc 0; typecheck rc 0; `node scripts/hash.ts grid-port s1` 0 violations; probe on the six presets × s0–s2: 0 violations, INV-L3 0, INV-P6 0, lots/target within ±10%, thin share pooled ≤ 10% where judged (report all six). Sweeps: orchestrator (on CI).
+Out of scope: Step 25c's calibration items.
+
+**Step 25c — Calibration: baroque band, villa lots in pairs, shape pool, E/O tolerance, orientation metric.**  model: sonnet · parallel-ok: no · depends: Step 25b3 [Amendment 5] · 2026-12-03
 Goal: the CP-M3a3 calibration rules of §6.2, §6.4, §6.5 and §6.9 hold in code and sweep tests.
 Read: §6.2 step 3, §6.4 (Patchwork, Block shape invariant), §6.5 (Fill invariants), §6.9 (Villa quarter), §7.4 (INV-P6)
 Files: packages/layers/src/planned/{tuning,lots,townscape}.ts (villa merge: wherever the villa quarter is tagged), packages/layers/test/{planned-metrics,m3a-sweep,planned-area,planned-lots}.ts, DECISIONS.md
