@@ -549,3 +549,13 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - DECISIONS: 1 entry (skip rule; merge-by-edge-removal alternative not needed). Stubs: none. planned-network.test unchanged (no diagonal count assertion except radial = 0).
 - sweeps (orchestrator): network.ts shared by grid/mixed presets: open-town-1900, grid-port, ring-city, planned-city shards; planned-network test.
 - open questions: 1. open-town-1900 s10–s19 pool is 9 (< 10, not judged) after the fix; the CI's 20-seed pool decides. rec accept.
+
+## Step P1 — Benchmark harness and fast-preset baseline — done (slow runs → bench/run-slow.sh) — e7f68aa, 05edad9
+- done-check: detlint rc 0; tsc rc 0 (root + bench/tsconfig.json, now chained in `npm run typecheck`); hash.ts unchanged after hooks: town s0 644db18f592ac6f5, city s0 ab5099abd5194aca, ring-city s0 e74547d90485857b (bench with probe on gives the same). Bench JSON + .txt for hamlet s0, town s0 s1, city s0 s1, baroque-residenz s0 under Node 22.23.5 and Bun 1.4.4, city s0 `--cpu-prof`, ring-city s0 Bun: ~/.cache/burgwright-runs/bench-e7f68aa/ (identical hashes on both runtimes).
+- baseline (generate s, Node / Bun): hamlet 0.31/0.24, town s0 2.8/2.2, s1 2.6/2.1, city s0 23.2/15.7, s1 23.9/16.8, baroque-residenz s0 26.8/21.6, ring-city s0 –/46.3. Peak heap/RSS city s0 249/746 MB, baroque 532/681 MB; Node GC city s0 921× 1.8 s, baroque 1266× 2.2 s.
+- top phases seen (for P2): town lots 33% of city s0 (4.6 M segIntersect, 16 k convex clips with 4.6 M vertices), town assembled 22%; planned "setup/old area" (oldBuiltArea unions) 29.5% of baroque s0 and 24.5% of ring-city s0 (×2 attempts, 11.3 s), planned area 15%, planned blocks/lots 12%.
+- hooks: packages/layers/src/probe.ts (`setLayersProbe`): phase() marks + one probeMark per attempt() section in planned/strategy.ts; counters in util.segIntersect, SegmentIndex, boolean tryOp/intersectConvex, astar, prune Dijkstra, site.plain. Core clones/commit not counted per call (core out of scope); `commit <layer>` span times them.
+- DECISIONS: 1 entry (probe boundaries vs span closures). Stubs: none.
+- notes: Bun never emits `gc` perf entries → reported n/a. run-slow.sh writes to bench-<HEAD at run time> (now 05edad9 dir, not e7f68aa; code identical except the GC label); LIMIT=1800 s per run.
+- sweeps (orchestrator): hooks touch shared geom2/prune/site (one null test each, hashes unchanged on 3 presets); a 20-seed sweep is optional, not run.
+- open questions: none.
