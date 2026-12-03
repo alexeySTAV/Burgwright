@@ -54,7 +54,7 @@ export interface StreamlineInput {
   rng: Rng;
   /** §6.4 corridor separation [Amendment 5]: ring, avenue, fan and kept lower street centrelines with their half-widths.
    *  A streamline stops when it runs within halfWidth + its own half-width + corridorGap of one at < corridorMaxDeg to
-   *  it, once it has travelled that separation from its seed. Absent: no corridor separation. */
+   *  it (lines from priority seeds only once they have travelled that separation, Amendment 7). Absent: no corridor separation. */
   corridors?: readonly { path: readonly Vec[]; halfWidth: number }[];
 }
 
@@ -262,12 +262,14 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
     }
   }
   const corrCos = cos((P.corridorMaxDeg * Math.PI) / 180);
-  /** True when p (reached after s of travel, heading d) runs along a corridor within its separation. */
-  const alongCorridor = (f: Family, p: Vec, d: Vec, s: number): boolean => {
+  /** True when p (reached after s of travel, heading d) runs along a corridor within its separation. `exempt`: the
+   *  line was seeded on a ring, avenue or fan node, so its first separation of travel is not tested (§6.4,
+   *  Amendment 7); every other line is tested from its seed on. */
+  const alongCorridor = (f: Family, p: Vec, d: Vec, s: number, exempt: boolean): boolean => {
     if (corr.length === 0) return false;
     const hwS = f === "major" ? P.halfWidthMajor : P.halfWidthMinor;
     const R = corrMaxHw + hwS + P.corridorGap;
-    if (s < hwS + P.corridorGap) return false;
+    if (exempt && s < hwS + P.corridorGap) return false;
     const seen = new Set<number>();
     for (let x = Math.floor((p[0] - R) / corrCell); x <= Math.floor((p[0] + R) / corrCell); x++)
       for (let y = Math.floor((p[1] - R) / corrCell); y <= Math.floor((p[1] + R) / corrCell); y++)
@@ -276,7 +278,7 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
           seen.add(id);
           const c = corr[id]!;
           const sep = c.hw + hwS + P.corridorGap;
-          if (s < sep) continue;
+          if (exempt && s < sep) continue;
           if (Math.abs(d[0] * c.u[0] + d[1] * c.u[1]) < corrCos) continue;
           const dx = c.b[0] - c.a[0], dy = c.b[1] - c.a[1];
           const t = Math.max(0, Math.min(1, ((p[0] - c.a[0]) * dx + (p[1] - c.a[1]) * dy) / (dx * dx + dy * dy)));
@@ -317,7 +319,7 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
   }
 
   /** Integrates from seed in direction sgn·dir0; samples are indexed with signed arc length. */
-  function half(f: Family, id: number, seed: Vec, dir0: Vec, sgn: 1 | -1, budget: number, keys: string[]): Half {
+  function half(f: Family, id: number, seed: Vec, dir0: Vec, sgn: 1 | -1, budget: number, keys: string[], exempt: boolean): Half {
     const idx = index[f];
     const dt = dtest(f);
     const selfGap = 3 * dt;
@@ -357,7 +359,7 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
         }
         lastSeedDist = ds;
       }
-      if (alongCorridor(f, next, d, sNext)) return { pts, end: "corridor", length: s };
+      if (alongCorridor(f, next, d, sNext, exempt)) return { pts, end: "corridor", length: s };
       if (!closing) {
         const near = idx.nearest(next, dt, (sm) => sm.line !== id || Math.abs(sm.s - sgn * sNext) > selfGap);
         if (near !== null) return { pts, end: near.line === id ? "self" : "near", length: s };
@@ -376,19 +378,20 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
     return index[f].nearest(p, dsep(f) * (1 - 1e-3)) === null;
   }
 
-  function trace(f: Family, seed: Vec): Streamline | null {
+  /** `anchored`: seed is a ring, avenue or fan node (priority seed) — keeps the corridor travel exemption. */
+  function trace(f: Family, seed: Vec, anchored: boolean): Streamline | null {
     if (!seedOk(f, seed)) return null;
     const d0 = dirFn(f, seed)!;
     const id = nextId;
     const keys = [index[f].add(id, 0, seed)];
-    const fwd = half(f, id, seed, d0, 1, P.maxLength, keys);
+    const fwd = half(f, id, seed, d0, 1, P.maxLength, keys, anchored);
     let line: Streamline;
     let length: number;
     if (fwd.end === "loop") {
       line = { id, family: f, points: fwd.pts, closed: true, ends: ["loop", "loop"] };
       length = fwd.length;
     } else {
-      const bwd = half(f, id, seed, d0, -1, P.maxLength - fwd.length, keys);
+      const bwd = half(f, id, seed, d0, -1, P.maxLength - fwd.length, keys, anchored);
       line = { id, family: f, points: [...bwd.pts.slice(1).reverse(), ...fwd.pts], closed: false, ends: [bwd.end, fwd.end] };
       length = fwd.length + bwd.length;
     }
@@ -426,12 +429,12 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
     return out;
   }
 
-  function flood(f: Family, seed: Vec): void {
-    const first = trace(f, seed);
+  function flood(f: Family, seed: Vec, anchored: boolean): void {
+    const first = trace(f, seed, anchored);
     if (first === null) return;
     const queue = offsetSeeds(first);
     for (let qi = 0; qi < queue.length; qi++) {
-      const l = trace(f, queue[qi]!);
+      const l = trace(f, queue[qi]!, false);
       if (l !== null) queue.push(...offsetSeeds(l));
     }
   }
@@ -441,9 +444,12 @@ export function traceStreamlines(input: StreamlineInput, params: Partial<Streaml
   const poisson = poissonDisc(polyBox(region.outer), P.seedSpacing, input.rng)
     .filter((p) => inRegion(p) && !inObstacle(p))
     .sort((a, b) => d2(a, c) - d2(b, c) || a[0] - b[0] || a[1] - b[1]);
-  for (const s of [...(input.prioritySeeds ?? []), ...poisson]) {
-    flood("major", s);
-    flood("minor", s);
+  // §6.4 [Amendment 7]: only lines from priority seeds (ring, avenue, fan nodes) keep the corridor travel exemption.
+  const nPrio = input.prioritySeeds?.length ?? 0;
+  const allSeeds = [...(input.prioritySeeds ?? []), ...poisson];
+  for (let i = 0; i < allSeeds.length; i++) {
+    flood("major", allSeeds[i]!, i < nPrio);
+    flood("minor", allSeeds[i]!, i < nPrio);
   }
 
   // Lookahead joining: dangling ends within joinDist of another streamline are extended to it.

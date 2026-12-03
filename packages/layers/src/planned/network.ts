@@ -23,7 +23,7 @@ import type { DirectionField, EndKind, Family, Streamline, StreamlineParams } fr
 import { BAROQUE_BLOCK_LONG_M, BAROQUE_BLOCK_SHORT_M, BLOCK_LONG_M, BLOCK_SHORT_M,
   NET_ANCHOR_CLEAR_EXTRA_M, NET_CROSS_MAX_FACTOR, NET_DANGLE_MIN_M, NET_JOIN_M, NET_JUNCTION_MIN_DEG, NET_RDP_M, NET_SNAP_M,
   PLANNED_MAJOR_STREET_M, PLANNED_MINOR_STREET_M, AVENUE_WIDTH_M, RADIAL_WEIGHT, SEAM_WIDTH_M, DIAG_WIDTH_M,
-  DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M, DIAG_STYLES, CORRIDOR_GAP_M, CORRIDOR_MAX_DEG,
+  DIAG_HA, DIAG_INSIDE_SHARE, DIAG_MIN_DEG, DIAG_MIN_M, DIAG_STYLES, CORRIDOR_GAP_M, CORRIDOR_MAX_DEG, PLANNED_LOT_D_MIN,
 } from "./tuning.ts";
 
 export type PlannedStyle = "grid" | "radial" | "mixed" | "baroque";
@@ -269,6 +269,50 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     return hit === null ? c.pt : null;
   };
   const dangling = (k: EndKind): boolean => k !== "joined" && k !== "loop";
+  // A connector from a corridor end or a cut end to the anchor runs across the strip along the anchor; when another
+  // streamline runs beside it (< 30°, centrelines closer than two lot depths + 8 m + the two half-widths), it would cut
+  // a wedge block. Such an end is trimmed back to its last crossing with that streamline instead (DECISIONS, Step 25b2).
+  const slGrid = new SegGrid(50);
+  traced.forEach((t, i) => slGrid.add(i, t.sl.points));
+  const slIdx = new Map(traced.map((t, i) => [t.sl, i] as const));
+  const wedgeCl = 2 * PLANNED_LOT_D_MIN + 8 + PLANNED_MAJOR_STREET_M / 2 + PLANNED_MINOR_STREET_M / 2;
+  const wedgeCos = cos((CORRIDOR_MAX_DEG * Math.PI) / 180);
+  /** piece ends (last point) at a corridor end whose connector goes to c: the trimmed piece, or null to keep the connector. */
+  const trimCorridorEnd = (piece: readonly Vec[], c: Vec, self: number): Vec[] | null => {
+    const end = piece[piece.length - 1]!;
+    const cl = dist(end, c);
+    if (cl < 1e-6) return null;
+    const u: Vec = [(c[0] - end[0]) / cl, (c[1] - end[1]) / cl];
+    const mid: Vec = [(end[0] + c[0]) / 2, (end[1] + c[1]) / 2];
+    const r = wedgeCl + cl / 2;
+    const beside = new Set<number>();
+    for (const si of slGrid.near({ minX: mid[0] - r, minY: mid[1] - r, maxX: mid[0] + r, maxY: mid[1] + r })) {
+      const g = slGrid.segs[si]!;
+      if (g.line === self || beside.has(g.line)) continue;
+      const gl = dist(g.a, g.b);
+      if (gl < 1e-9 || Math.abs(((g.b[0] - g.a[0]) * u[0] + (g.b[1] - g.a[1]) * u[1]) / gl) < wedgeCos) continue;
+      const dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1];
+      const t = Math.max(0, Math.min(1, ((mid[0] - g.a[0]) * dx + (mid[1] - g.a[1]) * dy) / (dx * dx + dy * dy)));
+      if (dist(mid, [g.a[0] + dx * t, g.a[1] + dy * t]) < wedgeCl) beside.add(g.line);
+    }
+    if (beside.size === 0) return null;
+    // Walk back from the end at most the corridor reach; the last crossing with a line beside it is the new end.
+    let walked = 0;
+    for (let k = piece.length - 1; k >= 1 && walked <= corridorReach + wedgeCl; k--) {
+      const a = piece[k - 1]!, b = piece[k]!;
+      let best: { t: number; pt: Vec } | null = null;
+      const bb = boxOf([a, b]);
+      for (const si of slGrid.near(bb)) {
+        const g = slGrid.segs[si]!;
+        if (!beside.has(g.line)) continue;
+        const h = segIntersect(a, b, g.a, g.b);
+        if (h !== null && h.t > 1e-6 && (best === null || h.t > best.t)) best = { t: h.t, pt: h.pt };
+      }
+      if (best !== null) return [...piece.slice(0, k), best.pt];
+      walked += dist(a, b);
+    }
+    return null;
+  };
   for (const { sl, key, sep } of traced) {
     const pts = sl.points;
     const f = sl.family;
@@ -302,9 +346,18 @@ export function buildPlannedNetwork(inp: NetworkInput): NetworkResult {
     const flush = (endCut: boolean): void => {
       if (cur.length >= 2) {
         const piece = [...cur];
-        const j0 = startCut ? joinTo(piece[0]!, cutR) : piece[0] === pts[0] && dangling(sl.ends[0]) ? joinTo(piece[0]!, endR(sl.ends[0])) : null;
+        let j0 = startCut ? joinTo(piece[0]!, cutR) : piece[0] === pts[0] && dangling(sl.ends[0]) ? joinTo(piece[0]!, endR(sl.ends[0])) : null;
         const last = piece[piece.length - 1]!;
-        const j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, endR(sl.ends[1])) : null;
+        let j1 = endCut ? joinTo(last, cutR) : last === pts[pts.length - 1] && dangling(sl.ends[1]) ? joinTo(last, endR(sl.ends[1])) : null;
+        const self = slIdx.get(sl)!;
+        if (j1 !== null && (endCut || sl.ends[1] === "corridor")) {
+          const tr = trimCorridorEnd(piece, j1, self);
+          if (tr !== null) { piece.splice(0, piece.length, ...tr); j1 = null; }
+        }
+        if (j0 !== null && (startCut || sl.ends[0] === "corridor")) {
+          const tr = trimCorridorEnd([...piece].reverse(), j0, self);
+          if (tr !== null) { piece.splice(0, piece.length, ...tr.reverse()); j0 = null; }
+        }
         if (j0 !== null) piece.unshift(j0);
         if (j1 !== null) piece.push(j1);
         if (plen(piece) > 1) lines.push({ pts: rdp(piece, NET_RDP_M), anchor: null, family: f, sl: key });
