@@ -2163,6 +2163,7 @@ Done-check: PERF-REPORT.md with every section above; numbers traceable to the JS
 Out of scope: code changes outside bench/.
 
 **Step P3 — O without per-lot clipper unions (H7).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+**Dropped 2026-12-04 (dd532f2):** hash-identical but no gain: only ~25% of old-area lots are convex (ring-city s0 1511/5951), so `dilateEach` stays ~9.8 s. The alternative (one union of all capsules per piece) may change the hash → amendment, for Alexey.
 Goal: `oldBuiltArea` dilates lots without one polygon-clipping union per lot.
 Files: packages/layers/src/planned/area.ts (dilateEach), its test.
 Do: for a convex lot ring (most town lots), the union of the lot and its edge capsules equals the
