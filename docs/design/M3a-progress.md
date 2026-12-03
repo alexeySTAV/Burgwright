@@ -578,3 +578,9 @@ Doc: `docs/design/M3a-planned-extension.md` (approved 2026-11-24). Entry format:
 - bench (Bun, generate): city s0 15.70 → 15.45 s (1.6 %; town assembled 3.56 → 3.23 s); ring-city s0 44.47 → 43.92 s (1.2 %; planned lot demolition 2.68 → 0.97 s but other rows moved by noise, e.g. blocks/lots 5.30 → 5.65 s). Counters city s0: 239 windowed, 477 skipped of the town-assembled calls. Prototype reverted; rows in ~/.cache/burgwright-runs/bench-c74218d/.
 - note: gain is real only for lot demolition (~1.7 s on ring-city); the PERF-REPORT 24.6 s estimate for intersectionArea did not materialise on these presets. haussmann s0 (100 s, Bun) not measured; it may show more but the card's gate is city/ring-city.
 - open question: 1. Drop P4, or re-apply only if the orchestrator wants the ~1.7 s lot-demolition gain (rec drop; or measure on haussmann s0 first).
+
+## Step P5 — percées lot count without scanning every lot (H4) — blocked (gain under 3%; nothing committed in src)
+- prototype: `withinPolylineRing(C, ring, d)` (ring bbox vs each C segment: bbox gap, then exact segment-to-box-edge distance; surviving segments checked against ring edges, early true) used in `evaluate`; same boolean as `distPolylineRing < d`. Hash unchanged: haussmann-city s0 167a663bffc3e998 (Bun).
+- bench (Bun, haussmann-city s0): percées row 9.14 → 7.38 s (-1.8 s, not the 10–14 s expected); generate 108.58 → 112.65 s (run noise swamps it; saving is ~1.6 % at best). Below the 3 % gate, reverted. s1 and the 3-seed probe not run.
+- note: PERF-REPORT's 15.3 s lot-count share came from the Node profile; on Bun the whole percées layer is only 9.1 s (8.4 %), so H4 cannot give 10 s. Rows in ~/.cache/burgwright-runs/bench-250d3c0/.
+- open question: 1. Drop P5 (rec), or re-apply for ~1.8 s if wanted (diff kept outside repo only in agent scratch; ~25 lines, easy to rewrite).
