@@ -2162,6 +2162,74 @@ Do:
 Done-check: PERF-REPORT.md with every section above; numbers traceable to the JSON files.
 Out of scope: code changes outside bench/.
 
+**Step P3 — O without per-lot clipper unions (H7).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+Goal: `oldBuiltArea` dilates lots without one polygon-clipping union per lot.
+Files: packages/layers/src/planned/area.ts (dilateEach), its test.
+Do: for a convex lot ring (most town lots), the union of the lot and its edge capsules equals the
+convex hull of the capsule vertices: build it with `convexHull` (no clipper call); non-convex lots
+and lots with holes keep `union`. Keep `treeUnion` and the erosion as they are. If the hull's
+vertex set differs from the clipper's output and the hash changes, try ordering/rounding the hull
+like the clipper output; if it still changes, stop and report (needs an amendment).
+Done-check: hash unchanged on all 12 benchmark runs; bench row `layer:planned setup/old area`
+before/after for ring-city s0, planned-city s0, haussmann-city s0 s1, baroque-residenz s0.
+Saving: `dilateEach` 10.5 of 16.3 s on haussmann s0; setup/old area sums 96.5 s over the 7 planned
+runs → expect 40–60 s over the set (≈ 10 s on haussmann s0, 8–15 s on ring/planned-city).
+
+**Step P4 — local `intersectionArea` (H7).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+Goal: `intersectionArea(small, big)` stops feeding whole-city polygons to the clipper.
+Files: packages/layers/src/geom2/boolean.ts, its test; call sites unchanged.
+Do: (1) exact early exit: bboxes disjoint → 0 without a clipper call; (2) when the other operand has
+more than ~200 vertices, clip it first to the small operand's bbox grown by 1 m with a rectangle
+clip (Sutherland–Hodgman per ring; same set inside the box), then call the clipper on that window.
+Count calls skipped / windowed with the probe.
+Done-check: unit test equal areas (±1e-6 m²) against the old path on random lot/E pairs; hash
+unchanged on all 12 runs; bench rows lot demolition, town assembled, planned blocks/lots
+before/after on haussmann-city s0, ring-city s0, city s0.
+Saving: `intersectionArea` 24.6 s on haussmann s0 (lot demolition 9.3 s, assemble fitsIn 4.9 s,
+planned outside 3.0 s, infill 2.6 s) → expect 10–15 s there, 3–6 s on ring/grid/planned-city.
+
+**Step P5 — percées: lot count without scanning every lot (H4).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+Goal: `evaluate` counts lots within `HALF − 1` of a candidate line without exact distances to far lots.
+Files: packages/layers/src/planned/percees.ts, its test.
+Do: add `withinPolylineRing(pl, ring, d)` (true as soon as one segment pair is closer than d; a lot
+whose bbox is ≥ d from every segment of C — exact segment-to-box distance — is skipped without
+touching its ring); use it in `evaluate`; keep `distPolylineRing` for other callers. Same boolean
+per lot, so the same count.
+Done-check: hash unchanged on haussmann-city s0 s1 (the only percée preset) and on a 3-seed
+haussmann probe; bench row `layer:planned percees` before/after on haussmann-city s0 s1.
+Saving: 15.3 of 26.9 s percées on haussmann s0 (20.3 s on s1) → expect 10–14 s per haussmann seed.
+
+**Step P6 — indexed `polygonsOverlap` against large polygons (H4).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §7, 2026-12-04
+Goal: an overlap test of a small polygon against a large one (river, coast, E) visits only the
+large polygon's edges near the small one.
+Files: packages/core/src/geom/predicates.ts (core, M1-owned; implementation only, the predicate's contract and results stay the same: allowed under the Perf track, orchestrator 2026-12-04), its test.
+Do: for an operand with more than ~256 vertices, build once per polygon object (WeakMap) a bucket
+grid of its edges; `segInterior` and `pointStrictlyInPolygon` against it use only the edges in the
+query segment's / ray's buckets, same exact predicates. Then measure INV-03's `ringsTouch` and index
+it the same way if it is still > 1 s.
+Done-check: property test: indexed and brute-force results equal on random polygons incl. the
+river of haussmann-city s0; hash and violation counts unchanged on all 12 runs; bench rows INV-05,
+INV-03 and `polygonsOverlap`'s callers (town lots, served) before/after on haussmann-city s0,
+ring-city s0.
+Saving: INV-05 4.4 s + INV-03 2.9 s on haussmann s0, 3.3 s on ring-city s0; layer callers part of
+7.7 s → expect 6–9 s on haussmann s0, ~20 s over the set.
+
+**Step P7 — plain lower-layer geometry in hot loops (H6).**  model: sonnet · parallel-ok: no · depends: Step P5 · from PERF-REPORT §7, 2026-12-04
+Goal: hot geometry loops do not read coordinates through the read-only Proxy.
+Files: packages/layers/src/planned/strategy.ts (where lower lots/edges are indexed for an attempt),
+percees.ts / lots.ts call sites; core view.ts allowed if needed (implementation only, same contract).
+Do: when an attempt builds its lot/edge indexes from `below`, store plain copies of the rings
+(the same clone the strategy already makes for O, once per attempt) instead of view objects.
+Done-check: hash unchanged on all 12 runs; `view.ts get` self time in a haussmann s0 profile
+before/after; bench row planned total before/after.
+Saving: up to 6.2 s on haussmann s0 (re-measure after P5, which removes most of those reads).
+
+**Step P8 — Measure the re-attempts (E1, measurement only).**  model: sonnet · parallel-ok: no · depends: Step P2 · from PERF-REPORT §6 E1, 2026-12-04
+Goal: for every benchmark run, know how many planned `attempt()` and town `withAttempts` runs happen, what each costs, and why each earlier attempt was rejected.
+Files: packages/layers/src/planned/strategy.ts and the town attempt loop (probe marks and a logged rejection reason only; never in the model), bench/bench.ts, bench/README.md
+Do: per attempt, a bench span (`attempt 1`, `attempt 2`) and the rejection reason (lot target miss with numbers, refusal id, invariant) in bench JSON; run the fast set and the slow set (hand the slow commands back); a short table in PERF-REPORT.md §6 E1: preset/seed, attempts, seconds per attempt, reason.
+Done-check: hash unchanged on all 12 runs; the E1 table filled for the fast set, slow-set commands handed back. Any change of retry behaviour is out of scope (amendment, Alexey).
+
 **CP-M3a3 — Third gallery review.** After M2 Steps 21–23 and Steps 21–25: the orchestrator runs the
 full sweeps (M2 and M3a), records the M2 baseline, re-renders both galleries, and puts them, the
 cover numbers and the §13 numbers to Alexey.
