@@ -149,6 +149,8 @@ try {
     }
   });
   obs.observe({ entryTypes: ["gc"] });
+  // Bun accepts the observer but never emits gc entries (seen with 1.4.4): report n/a, not 0.
+  if (runtime.startsWith("bun")) gc.supported = false;
 } catch {
   gc.supported = false;
 }
