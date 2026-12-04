@@ -15,7 +15,7 @@ import { polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
 
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
@@ -76,8 +76,8 @@ export interface LandFirstResult extends LandFirstPass {
 
 /** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about mid(RIBBON_W_M) ÷ mid(suburb width) eq). */
 function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: number) {
-  const big = inp.population >= MAINS_CITY_POPULATION;
-  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(RIBBON_W_M)), rCore: Math.sqrt(aCore / Math.PI), roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
+  const big = inp.population >= MAINS_CITY_POPULATION, rCore = Math.sqrt(aCore / Math.PI);
+  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(RIBBON_W_M)), rCore, roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
 }
 
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
@@ -110,19 +110,13 @@ export function landFirst(inp: LandFirstInput): LandFirstResult {
   const tol = CALIB_TOL * target;
   let a = coreArea(plan);
   const passes: { aCore: number; count: number; inside: number }[] = [];
-  let best: { r: LandFirstPass; ribEq: number; err: number } | null = null;
+  let best: { r: LandFirstPass; err: number } | null = null;
   for (let k = 0; k <= CALIB_PASSES; k++) {
     const r = landFirstPass(inp, a, target);
     passes.push({ aCore: a, count: r.inside + r.ribbon, inside: r.inside });
-    // Ribbons at the nominal share if that is close enough; else flexed within [0, SUBURB_SHARE·N] (DECISIONS 28d),
-    // bounded by what the arms hold.
-    let ribEq = r.ribbon;
-    if (Math.abs(r.inside + r.ribbon - target) > tol) {
-      const cap = ribbonEq(ribbons(ribbonInput(inp, r.fp, a, SUBURB_SHARE * target)));
-      ribEq = Math.max(0, Math.min(cap, target - r.inside));
-    }
-    const err = Math.abs(r.inside + ribEq - target);
-    if (best === null || err < best.err) best = { r, ribEq, err };
+    // The pass whose count is nearest N is kept (DECISIONS 28e3); its residual is closed by the ribbon flex below.
+    const err = Math.abs(r.inside + r.ribbon - target);
+    if (best === null || err < best.err) best = { r, err };
     if (Math.abs(r.inside + r.ribbon - target) <= tol) break;
     // Next A_core: interpolate (log–log) between the passes bracketing the interior goal; failing that, rescale by
     // goal ÷ count, to the power 1/e with e the count's measured elasticity in A_core (1 on the first rescale).
@@ -132,6 +126,19 @@ export function landFirst(inp: LandFirstInput): LandFirstResult {
     if (lo !== undefined && hi !== undefined && lo.inside > 0 && hi.inside > lo.inside) {
       const t = log(goal / lo.inside) / log(hi.inside / lo.inside);
       a = lo.aCore * pow(hi.aCore / lo.aCore, t);
+      // The count is not monotone (one cut can flip on a small footprint change): an area within CALIB_STALL of one
+      // already tried would repeat its count, so the bracket's geometric middle is tried instead (DECISIONS 28e3).
+      if (passes.some((p) => Math.abs(log(a / p.aCore)) < CALIB_STALL)) {
+        // Neighbouring tried areas (in A_core order) whose counts straddle the goal; the widest such gap is halved.
+        const byA = [...passes].sort((x, y) => x.aCore - y.aCore);
+        let gap = 0, mid = -1;
+        for (let q = 0; q + 1 < byA.length; q++) {
+          const p0 = byA[q]!, p1 = byA[q + 1]!, g = log(p1.aCore / p0.aCore);
+          if ((p0.inside - goal) * (p1.inside - goal) <= 0 && g > CALIB_STALL / 8 && g > gap) { gap = g; mid = Math.sqrt(p0.aCore * p1.aCore); }
+        }
+        if (mid < 0) break;
+        a = mid;
+      }
     } else {
       let e = 1;
       if (passes.length >= 2) {
@@ -143,8 +150,13 @@ export function landFirst(inp: LandFirstInput): LandFirstResult {
     }
   }
   const b = best!.r;
-  if (best!.ribEq === b.ribbon) return { ...b, target, passes, ribbonFlex: false };
-  const rib = ribbons(ribbonInput(inp, b.fp, b.aCore, best!.ribEq));
+  if (best!.err <= tol) return { ...b, target, passes, ribbonFlex: false };
+  // Ribbons flexed within their normal range [0, SUBURB_SHARE·N] (DECISIONS 28d, 28e3), bounded by what the arms hold;
+  // the arms keep their nominal length (FR-84: ≤ RIBBON_ARM_RCORE·R_core).
+  const want = target - b.inside;
+  const cap = ribbonEq(ribbons(ribbonInput(inp, b.fp, b.aCore, Math.min(Math.max(want, 0), SUBURB_SHARE * target))));
+  const ribEq = Math.max(0, Math.min(cap, want));
+  const rib = ribbons(ribbonInput(inp, b.fp, b.aCore, ribEq));
   return { ...b, plots: [...b.plots.filter((p) => !p.ribbon), ...rib], ribbon: ribbonEq(rib), ribbonPlots: rib.length, target, passes, ribbonFlex: true };
 }
 

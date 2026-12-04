@@ -13,7 +13,7 @@
 //    limit (greens counted as empty) goes back to a plain yard (capGreenHoles).
 //  - suburb ribbons: plots along the approach routes just outside the footprint, each arm ≤ RIBBON_ARM_RCORE × R_core.
 import { streamFor } from "@burgwright/core";
-import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
+import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { cos } from "@burgwright/core/math";
 import { intersection, intersectConvex, union } from "../../geom2/boolean.ts";
@@ -165,6 +165,9 @@ export function clipConvexExact(subject: Polygon, convex: readonly Vec[]): Polyg
   }
   return pieces.map((r) => ({ outer: r }));
 }
+/** Two frontage sides are on one line when their normals agree within ~0.4° and the other's ends lie within SAME_LINE_M of the line. */
+const SAME_LINE_COS = 0.99998;
+const SAME_LINE_M = 0.15;
 /** Welding / vertex-match tolerance of joinExact (m): float noise of the exact cuts (inputs are not quantized). */
 const JOIN_TOL = 1e-4;
 /** A union narrower than this (m) at a neck would pinch when rounded to the 0.1 m grid: the join is refused. */
@@ -325,9 +328,33 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
       const fr0 = (i: number, p: Vec): number => dot(geo[i]!.nn, sub(p, geo[i]!.a));
       // Side territories (argmin of the weighted distances) partition the plane; each is split at the depth cap into
       // the strips' region and back land. Back land is collected directly (no multi-operand difference).
+      // Two sides on one line (a street edge broken by a notch) tie everywhere under the weighted distance, so both
+      // territories would cover the whole plane and their lots overlap: they are split at the middle of their gap.
+      const line1 = (i: number, j: number): boolean => dot(geo[i]!.nn, geo[j]!.nn) > SAME_LINE_COS && Math.abs(fr0(i, sides[j]!.a)) < SAME_LINE_M && Math.abs(fr0(i, sides[j]!.b)) < SAME_LINE_M;
+      const sameLine = (i: number, j: number): boolean => line1(i, j) && line1(j, i);
+      const along = (i: number, p: Vec): number => dot(geo[i]!.u, sub(p, geo[i]!.a));
+      // A same-line group is one side for the weighted distance (its lowest index's line, the group's largest weight),
+      // so the territories stay a partition; inside the group the tie lines split it.
+      const rep = sides.map((_, i) => i);
+      for (let i = 0; i < sides.length; i++) for (let j = 0; j < i; j++) if (rep[i] === i && sameLine(j, i)) rep[i] = rep[j]!;
+      sides.forEach((_, i) => { const r0 = geo[rep[i]!]!; r0.w = Math.max(r0.w, geo[i]!.w); });
+      /** The tie boundary of a same-line pair, in the frame of the lower index (so both sides clip at one line): <= 0 on i's side. */
+      const tie = (i: number, j: number): ((p: Vec) => number) => {
+        const o = Math.min(i, j), q = Math.max(i, j);
+        const oMax = along(o, sides[o]!.b), qa = along(o, sides[q]!.a), qb = along(o, sides[q]!.b);
+        const qMin = Math.min(qa, qb), qMax = Math.max(qa, qb);
+        // q after o along o's direction: boundary in the gap (oMax, qMin), else in (qMax, 0).
+        const after = qMin >= oMax - 1e-6, m = after ? (oMax + qMin) / 2 : qMax / 2;
+        const sgn = (after ? 1 : -1) * (i === o ? 1 : -1);
+        return (p) => sgn * (along(o, p) - m);
+      };
       const territory = (i: number, ring: readonly Vec[], part: "front" | "back" = "front"): Vec[] => {
         let K = [...ring];
-        for (let j = 0; j < sides.length && K.length >= 3; j++) if (j !== i) K = clipHalf(K, (p) => f(i, p) - f(j, p));
+        for (let j = 0; j < sides.length && K.length >= 3; j++) {
+          if (j === i) continue;
+          if (rep[i] === rep[j]) { K = clipHalf(K, tie(i, j)); continue; }
+          K = clipHalf(K, (p) => f(rep[i]!, p) - f(rep[j]!, p));
+        }
         return K.length >= 3 ? clipHalf(K, part === "front" ? (p) => fr0(i, p) - cap : (p) => cap - fr0(i, p)) : K;
       };
       const backs: Polygon[] = [];
@@ -422,7 +449,18 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
     }
   }
   stats.clipFallback = clipStats.fallback - fb0;
-  return { plots: out, stats };
+  return { plots: out.filter((p) => polygonArea(p.polygon) >= 4 || meanWidth(p.polygon) > SLIVER_MIN_W_M), stats };
+}
+
+/** Plots under 4 m² thinner than this mean width (m) are not land: a hole touching its block's outer ring along an
+ * edge leaves a zero-width corridor whose sliver plots lie outside the block (INV-L2, port-town s1, Step 28e3). */
+const SLIVER_MIN_W_M = 0.3;
+/** Mean width of a ring (2·area / perimeter, exact for thin strips). */
+function meanWidth(p: Polygon): number {
+  let per = 0;
+  const r = p.outer;
+  for (let i = 0; i < r.length; i++) per += dst(r[i]!, r[(i + 1) % r.length]!);
+  return per > 0 ? (2 * polygonArea(p)) / per : 0;
 }
 
 /** The polygon cut into hole-free parts: each hole is split by a line through its centroid across the part's long axis. */
@@ -530,6 +568,12 @@ function pinchLoops(r: readonly Vec[]): Vec[][] {
 }
 /** Distance (m) under which a vertex counts as lying on another ring's edge (float noise of the exact cuts). */
 const QWELD_M = 1e-4;
+/** Largest triangle (m²) a kept ring may cut off by dropping a shared vertex (Step 28e3). */
+const QDROP_M2 = 0.05;
+/** Largest relative area change of a kept (thin) lot repaired by dropping one vertex (Step 28e3). */
+const QKEEP_REL = 0.05;
+/** Largest relative area change of a lot by rounding + resolving its ring (Step 28e3). */
+const QROUND_REL = 0.02;
 /**
  * The lots of every block onto the model's 0.1 m grid without opening gaps or overlaps (Step 28d): each lot ring
  * first gains the vertices of its block's other lots lying on its edges (T-junctions made explicit, so shared
@@ -538,13 +582,14 @@ const QWELD_M = 1e-4;
  * vertex to the nearest grid point. Repeated points and A–B–A spikes are dropped; a ring that is not simple after
  * rounding keeps its exact coordinates (counted in `kept`).
  */
-export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]): { plots: Plot[]; kept: number; pinched: number } {
+export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]): { plots: Plot[]; kept: number; pinched: number; hugged: number } {
   const byBlock = new Map<string, number[]>();
   plots.forEach((p, i) => { if (p.block !== null) { let l = byBlock.get(p.block); if (l === undefined) byBlock.set(p.block, (l = [])); l.push(i); } });
   const res = [...plots], extra: Plot[] = [];
-  let kept = 0, pinched = 0;
+  let kept = 0, pinched = 0, hugged = 0;
   const g = (x: number): number => { const r = Math.round(x * 10) / 10; return r === 0 ? 0 : r; };
   for (const b of blocks) {
+    const ex0 = extra.length, keptK: number[] = [];
     const idx = byBlock.get(b.id) ?? [];
     const br = ccw(b.polygon.outer), bn = br.length;
     const all: Vec[] = idx.flatMap((i) => plots[i]!.polygon.outer as Vec[]);
@@ -597,12 +642,16 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
       // the others (sub-0.1 m necks in the exact cut) become yards of the block.
       let loops = pinchLoops(r).map(foldFree).filter((l) => l.length >= 3 && isSimpleRing(l) && ringSigned(l) > 0);
       let tot = loops.reduce((t, l) => t + ringSigned(l), 0);
-      if (loops.length === 0 || Math.abs(tot - polygonArea(plots[i]!.polygon)) > 0.5) {
+      // The resolved loops must keep the area: the exact ring's within 0.5 m², or the rounded ring's own (rounding a long
+      // ring moves its area by ~1%, and its neighbours share the rounded vertices, so that opens no gap).
+      const A0 = polygonArea(plots[i]!.polygon), Ar = ringSigned(r);
+      const okA = (t: number): boolean => Math.abs(t - A0) <= 0.5 || (Ar > 0 && Math.abs(t - Ar) <= 0.5 && Math.abs(t - A0) <= QROUND_REL * A0);
+      if (loops.length === 0 || !okA(tot)) {
         // Else the clipper resolves the rounded ring (its input is on the grid already, so its vertices stay put).
         loops = r.length >= 3 ? union({ outer: r }).filter((x) => (x.holes ?? []).length === 0).map((x) => ccw(x.outer)) : [];
         tot = loops.reduce((t, l) => t + ringSigned(l), 0);
       }
-      if (loops.length > 0 && Math.abs(tot - polygonArea(plots[i]!.polygon)) <= 0.5) {
+      if (loops.length > 0 && okA(tot)) {
         loops.sort((x, y) => ringSigned(y) - ringSigned(x));
         res[i] = { ...plots[i]!, polygon: { outer: loops[0]! } };
         loops.slice(1).forEach((l, q) => extra.push({ ...plots[i]!, id: `${plots[i]!.id}.k${q}`, polygon: { outer: l }, kind: plots[i]!.kind === "plot" ? "yard" : plots[i]!.kind, frontSi: -1, front: null, widthM: 0, frontM: 0 }));
@@ -610,9 +659,107 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
         return;
       }
       kept++;
+      keptK.push(k);
     });
+    // A kept (exact) ring still takes the rounded position of every vertex it shares with a rounded lot of the block,
+    // so shared vertices stay identical (INV-L1, city s0, Step 28e3).
+    if (keptK.length > 0) {
+      const key = (v: Vec): string => v[0] + "," + v[1];
+      const grid = new Set(idx.filter((_, k) => !keptK.includes(k)).flatMap((i) => res[i]!.polygon.outer.map(key)));
+      for (const k of keptK) {
+        const i = idx[k]!, A0 = polygonArea(plots[i]!.polygon);
+        // First the rounded ring less one vertex no other lot holds (a sharp tip that rounding folds over its own
+        // edge: city s0), if that keeps the area; else the exact ring with its shared vertices rounded.
+        const w = welded[k]!, rr = w.map(round);
+        const shared = (v: Vec): boolean => idx.some((j, kk) => kk !== k && welded[kk]!.some((x) => dst(x, v) <= QWELD_M));
+        let done = false;
+        for (let j = 0; j < w.length && !done; j++) {
+          // A shared vertex may go only if the triangle it cuts off is negligible (the neighbour keeps the vertex).
+          const n = rr.length, pj = rr[j]!, pa = rr[(j + n - 1) % n]!, pb = rr[(j + 1) % n]!;
+          if (shared(w[j]!) && Math.abs((pj[0] - pa[0]) * (pb[1] - pa[1]) - (pj[1] - pa[1]) * (pb[0] - pa[0])) / 2 > QDROP_M2) continue;
+          const r = foldFree(rr.filter((_, q) => q !== j));
+          if (r.length >= 3 && isSimpleRing(r) && ringSigned(r) > 0 && Math.abs(ringSigned(r) - ringSigned(rr)) <= 0.5 && Math.abs(ringSigned(r) - A0) <= QKEEP_REL * A0) { res[i] = { ...plots[i]!, polygon: { outer: r } }; done = true; }
+        }
+        if (done) continue;
+        const r = w.map((v): Vec => { const q = round(v); return grid.has(key(q)) ? q : v; });
+        if (r.length >= 3 && isSimpleRing(r) && polygonArea({ outer: r }) > 0) res[i] = { ...plots[i]!, polygon: { outer: r } };
+      }
+    }
+    // INV-L3 (Step 28e3): inward rounding shaves a sliver along the block's edges (port-town s2: 7 m² on a thin block).
+    // Each lot then takes the strip in front of its own edges on the grid (hugFront); its shared vertices stay put.
+    const lotA = idx.reduce((t, i) => t + polygonArea(res[i]!.polygon), 0) + extra.slice(ex0).reduce((t, p) => t + (p.block === b.id ? polygonArea(p.polygon) : 0), 0);
+    if (polygonArea(b.polygon) - lotA > HUG_UNC_M2) {
+      for (const i of idx) {
+        const r0 = ccw(res[i]!.polygon.outer), r = hugFront(r0, br);
+        if (r.length === r0.length) continue;
+        const poly: Polygon = { outer: r };
+        if (!isSimpleRing(r) || idx.some((j) => j !== i && polygonsOverlap(poly, res[j]!.polygon))) continue;
+        res[i] = { ...res[i]!, polygon: poly };
+        hugged++;
+      }
+    }
   }
-  return { plots: [...res, ...extra], kept, pinched };
+  return { plots: [...res, ...extra], kept, pinched, hugged };
+}
+/** Block area (m²) left without a lot after rounding above which quantizeLots fills the shaved strips (Step 28e3). */
+const HUG_UNC_M2 = 2;
+/** A lot edge whose ends lie within this distance (m) of one block edge is a shaved frontage chord (Step 28e3). */
+const HUG_M = 0.15;
+/**
+ * The lot ring with each chord u→w that runs along a block edge a→c (both ends within HUG_M, same direction) replaced
+ * by u, the grid points of the convex chain between the chord and the edge, w: the 0.1 m grid points strictly in
+ * the shaved strip (right of u→w, inside a→c, between the perpendiculars at u and w), their convex hull's outer chain
+ * (exact integer arithmetic on the 0.1 m grid). The lot only gains land no other lot holds.
+ */
+function hugFront(r: readonly Vec[], br: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  const n = r.length, bn = br.length;
+  for (let k = 0; k < n; k++) {
+    const u = r[k]!, w = r[(k + 1) % n]!;
+    out.push(u);
+    for (let e = 0; e < bn; e++) {
+      const a = br[e]!, c = br[(e + 1) % bn]!;
+      if (distPointSegment(u, a, c) > HUG_M || distPointSegment(w, a, c) > HUG_M) continue;
+      if ((w[0] - u[0]) * (c[0] - a[0]) + (w[1] - u[1]) * (c[1] - a[1]) <= 0) continue;
+      out.push(...hullChain(u, w, a, c).filter((v) => pointInPolygon(v, { outer: br as Vec[] }) || distPointSegment(v, a, c) < 1e-9));
+      break;
+    }
+  }
+  return out;
+}
+function hullChain(u: Vec, w: Vec, a: Vec, c: Vec): Vec[] {
+  const U: Vec = [Math.round(u[0] * 10), Math.round(u[1] * 10)], W: Vec = [Math.round(w[0] * 10), Math.round(w[1] * 10)];
+  const A: Vec = [a[0] * 10, a[1] * 10], C: Vec = [c[0] * 10, c[1] * 10];
+  const dx = W[0] - U[0], dy = W[1] - U[1], L2 = dx * dx + dy * dy;
+  if (L2 === 0) return [];
+  // Iterate the chord's dominant axis; on each column the strip spans at most HUG_M + a quantum on the other axis.
+  const sw = Math.abs(dy) > Math.abs(dx);
+  const X = (p: Vec): number => (sw ? p[1] : p[0]), Y = (p: Vec): number => (sw ? p[0] : p[1]);
+  const mk = (x: number, y: number): Vec => (sw ? [y, x] : [x, y]);
+  const span = Math.ceil(HUG_M * 10) + 2;
+  const x0 = Math.min(X(U), X(W)), x1 = Math.max(X(U), X(W));
+  const pts: { t: number; p: Vec }[] = [];
+  for (let x = x0; x <= x1; x++) {
+    const yc = Y(U) + ((Y(W) - Y(U)) * (x - X(U))) / (X(W) - X(U));
+    for (let y = Math.floor(yc) - span; y <= Math.ceil(yc) + span; y++) {
+      const p = mk(x, y);
+      const t = dx * (p[0] - U[0]) + dy * (p[1] - U[1]);
+      if (t <= 0 || t >= L2) continue;
+      if (dx * (p[1] - U[1]) - dy * (p[0] - U[0]) >= 0) continue; // right of the chord (outside the lot)
+      if ((C[0] - A[0]) * (p[1] - A[1]) - (C[1] - A[1]) * (p[0] - A[0]) < 0) continue; // inside the block edge
+      pts.push({ t, p });
+    }
+  }
+  if (pts.length === 0) return [];
+  pts.sort((p, q) => p.t - q.t || p.p[0] - q.p[0] || p.p[1] - q.p[1]);
+  const ch: Vec[] = [U];
+  const cr = (o: Vec, p: Vec, q: Vec): number => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  for (const p of [...pts.map((x) => x.p), W]) {
+    while (ch.length >= 2 && cr(ch[ch.length - 2]!, ch[ch.length - 1]!, p) <= 0) ch.pop();
+    ch.push(p);
+  }
+  const g = (x: number): number => { const v = x / 10; return v === 0 ? 0 : v; };
+  return ch.slice(1, -1).map((p): Vec => [g(p[0]), g(p[1])]);
 }
 
 /**

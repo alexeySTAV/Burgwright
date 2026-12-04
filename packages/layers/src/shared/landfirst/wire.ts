@@ -397,18 +397,52 @@ export function tidyPolys(polys: readonly Polygon[]): number {
     const i = order[x]!;
     for (let y = x + 1; y < order.length; y++) {
       const j = order[y]!;
-      if (bb[j]!.minX > bb[i]!.maxX) break;
-      if (bb[j]!.minY > bb[i]!.maxY || bb[i]!.minY > bb[j]!.maxY) continue;
+      if (bb[j]!.minX > bb[i]!.maxX + 0.1) break;
+      if (bb[j]!.minY > bb[i]!.maxY + 0.1 || bb[i]!.minY > bb[j]!.maxY + 0.1) continue;
       const A = lots[i]!.poly, B = lots[j]!.poly;
       if (A === B) continue;
-      if (!polygonsOverlap(A, B) || intersectionArea(A, B) <= 0.05) continue;
+      // Tested as assemble will see them, quantized: two vertices a few mm apart (a re-plot cut meeting a neighbour's
+      // corner) can round 0.1 m apart and open a > 0.5 m² sliver overlap (INV-L1, city s1, Step 28e3).
+      // An exact overlap the clipper measures as ~0 (a vertex 0.03 m inside a long neighbour edge: confluence s0) is
+      // still an INV-L1 violation, so it goes to the weld too; only the difference fallback needs a measurable area.
+      const qA = qPolygon(A), qB = qPolygon(B);
+      if (!polygonsOverlap(qA, qB)) continue;
+      const ov = intersectionArea(qA, qB);
       const [small, big] = polygonArea(A) <= polygonArea(B) ? [A, B] : [B, A];
-      const d = best(difference(small, big));
-      if (d !== undefined && polygonArea(d) >= 0.5 * polygonArea(small)) { set(small, d); const k = small === A ? i : j; bb[k] = bboxOfPolygon(small)!; }
+      // First weld: the small lot's vertices within WELD_M of a vertex of the big one take that vertex (shared
+      // vertices identical after quantizing); a clipped difference would round back onto the same grid point.
+      const qs = qPolygon(small), qbv = qPolygon(big).outer;
+      let moved = false;
+      const key = (v: Vec): string => v[0] + "," + v[1];
+      const inS = new Set(qs.outer.map(key)), inB = new Set(qbv.map(key));
+      const wr = qs.outer.map((v): Vec => {
+        if (inB.has(key(v))) return v;
+        let bw: Vec | null = null, bd = WELD_M;
+        for (const w of qbv) { const dd = dist(v, w); if (dd <= bd && !inS.has(key(w))) { bd = dd; bw = w; } }
+        if (bw === null) return v;
+        moved = true;
+        return [bw[0], bw[1]];
+      }).filter((v, k, a) => { const w = a[(k + a.length - 1) % a.length]!; return v[0] !== w[0] || v[1] !== w[1]; });
+      const welded: Polygon = { outer: wr };
+      // A weld or cut must not open an overlap with a third lot (confluence s0: the weld moved a vertex 0.1 m into the
+      // long lot beside both; Step 28e3).
+      const clear = (p: Polygon): boolean => {
+        const pb = bboxOfPolygon(p)!;
+        return lots.every((o, k) => o.poly === small || o.poly === big || bb[k]!.minX > pb.maxX || bb[k]!.maxX < pb.minX || bb[k]!.minY > pb.maxY || bb[k]!.maxY < pb.minY || !polygonsOverlap(p, qPolygon(o.poly)));
+      };
+      if (moved && wr.length >= 3 && isSimplePolygon(welded) && Math.abs(polygonArea(welded) - polygonArea(qs)) <= ov + 1 && intersectionArea(welded, qPolygon(big)) <= 0.05 && clear(welded)) {
+        set(small, welded); const k = small === A ? i : j; bb[k] = bboxOfPolygon(small)!; continue;
+      }
+      if (ov <= 0.05) continue;
+      const d = best(difference(qPolygon(small), qPolygon(big)));
+      if (d !== undefined && polygonArea(d) >= 0.5 * polygonArea(small) && clear(d)) { set(small, d); const k = small === A ? i : j; bb[k] = bboxOfPolygon(small)!; }
     }
   }
   return changed;
 }
+
+/** Vertices of two overlapping lots closer than this (m) are welded by tidyPolys (Step 28e3). */
+const WELD_M = 0.25;
 
 /** Lots under this area (m²) are slivers: joined to a neighbour, never emitted (INV-03). */
 const ORPHAN_M2 = 4;

@@ -219,6 +219,9 @@ export const BLOCK_HALF_W_M: readonly [number, number] = [30, 54];
 export const GRADIENT_RANGE: readonly [number, number] = [0.3, 0.95];
 /** A cell under this area (m²) is never split. */
 export const BLOCK_MIN_SPLIT_M2 = 1_500;
+/** A land-first cell whose mean width 2·A/perimeter is under this (m) holds no plot: unplottable land, not a block
+ *  (FR-32; a 1 m sliver between a main and the outline on river-town s1, Step 28e3). */
+export const BLOCK_MIN_MEAN_W_M = 3;
 /** Per-cell size factor range (stream [seed, layer, "split", cellId]). */
 export const BLOCK_SIZE_FACTOR: readonly [number, number] = [0.7, 1.4];
 /** New cut ends stay this far (m) from other junctions (soft, scored). */
@@ -284,5 +287,7 @@ export const RIBBON_D_M: readonly [number, number] = [24, 34];
 /** Land-first calibration target × this: the model's FR-21 count runs ~5% under the pass measure (town presets s0,
  *  Step 28e). [VERIFY] */
 export const LF_COUNT_BIAS = 1.05;
-export const CALIB_PASSES = 4;
+export const CALIB_PASSES = 6;
 export const CALIB_TOL = 0.02;
+/** Calibration: a next A_core within this log-ratio of a tried one is replaced by the bracket's middle (Step 28e3). */
+export const CALIB_STALL = 0.03;

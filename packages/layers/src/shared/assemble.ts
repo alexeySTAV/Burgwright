@@ -353,13 +353,15 @@ export function assemble(
       }
       const live = g.live();
       const now = [...taken, ...orchards.map((o) => o.poly)];
+      const nOrch = orchards.length;
       for (const w of grownW) {
         const box: Polygon = { outer: [[w.x0, w.y0], [w.x1, w.y0], [w.x1, w.y1], [w.x0, w.y1]] };
         const streets = live.filter((e) => boxesMeet(bboxOf(e.path), w)).flatMap((e) => sausage(e.path, e.width / 2, 0.15));
         const cut = [...faces, ...now].filter((p) => boxesMeet(boxOfP(p), w));
         for (const area of intersection(box, ia)) for (const raw of differencePieces(area, [...cut, ...streets])) {
           const rb = bboxOf(raw.outer);
-          place(raw, cut.filter((p) => boxesMeet(boxOfP(p), rb)));
+          // Orchards this pass placed count too: `fit` may move a shared vertex of an earlier piece (Step 28e3, city s2).
+          place(raw, [...cut, ...orchards.slice(nOrch).map((o) => o.poly)].filter((p) => boxesMeet(boxOfP(p), rb)));
         }
       }
     }

@@ -22,7 +22,7 @@ import { sausage } from "../../geom2/buffer.ts";
 import { fbm2, saltFrom } from "../../geom2/noise.ts";
 import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } from "../../geom2/util.ts";
 import {
-  BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
+  BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
   THROUGH_CUT_SHARE,
 } from "../../tuning.ts";
@@ -94,6 +94,9 @@ const plLen = (pl: readonly Vec[]): number => { let s = 0; for (let i = 1; i < p
 const lerp2 = (ab: readonly [number, number], t: number): number => ab[0] + (ab[1] - ab[0]) * t;
 const smoothstep = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const SNAP_M = 1.5;
+const ringLen = (r: readonly Vec[]): number => { let s = 0; for (let i = 0; i < r.length; i++) s += dst(r[i]!, r[(i + 1) % r.length]!); return s; };
+/** A cell no plot fits in (mean width 2A/P under BLOCK_MIN_MEAN_W_M, Step 28e3) is unplottable land, not a block (FR-32). */
+const plottable = (p: Polygon, minA: number): boolean => { const A = polygonArea(p); return A > minA && (2 * A) / [p.outer, ...(p.holes ?? [])].reduce((t, r) => t + ringLen(r), 0) >= BLOCK_MIN_MEAN_W_M; };
 const MAX_DEGREE = 4;
 
 /** Uniform-grid index of street segments (tracks are never frontage). */
@@ -374,7 +377,10 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     if (pl.length < 2 || plLen(pl) < 4) return false;
     const cutter = trimmed ? union(...sausage(pl, w / 2), ...sausage(full, 0.15)) : sausage(pl, w / 2);
     const pieces = difference(cell.poly, ...cutter).filter((p) => polygonArea(p) > 20);
-    if (pieces.length < 2) return false;
+    // A cell with holes (a reserve or the plaza inside it) is not separated by one cut from its outer ring to a hole;
+    // such a cut is kept when it opens a hole (one piece, fewer holes), and the next cut splits the piece (Step 28e3).
+    const opens = pieces.length === 1 && (pieces[0]!.holes ?? []).length < (cell.poly.holes ?? []).length;
+    if (pieces.length < 2 && !opens) return false;
     if (!pieces.every((p) => hasFront(p, pl, w))) return false;
     // A snapped or bent cut may clip a reserve's corner (the citadel: a street through its wall without a gate, Step 28e).
     const plS: Vec[] = [snapped[0] ?? pl[0]!, ...pl.slice(1, -1), snapped[1] ?? pl[pl.length - 1]!];
@@ -479,7 +485,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   return {
     streets,
     ...graph,
-    blocks: blocks.map((b) => ({ id: b.cell.id, polygon: b.cell.poly, g: b.g, maxAreaM2: b.maxA, depth: b.cell.depth })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    blocks: blocks.filter((b) => plottable(b.cell.poly, 0)).map((b) => ({ id: b.cell.id, polygon: b.cell.poly, g: b.g, maxAreaM2: b.maxA, depth: b.cell.depth })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     stats,
   };
 }
