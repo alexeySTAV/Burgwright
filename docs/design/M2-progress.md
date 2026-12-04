@@ -720,3 +720,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Ad-hoc 28d–28e3 fixes removed: none (no budget to bisect them against the gate).
 - culture.test re-pinned: walled-town 9b0eb9ed→92adfb15, river-town 0885841a→8417d5d6, confluence-town d8310e53→95d92a5e, port-town 1450fe29→2e99e1e6, city a5360de5→d90f76c9; town unchanged.
 - open: 1. landfirst-plots city s2 checks landFirst's own plots, which the post-assembly pass does not touch. Tried a lot-only repair at the end of quantizeLots: city landfirst-plots then ran > 175 s, reverted. Recommend: either the test checks the assembled model's lots for INV-L1/L2/L3 (as landfirst-repair does) or a fix card for that stage. 2. 20-seed sweeps of M3a presets that use land-first towns not run (shared code: town.ts, plots.ts) — orchestrator/CI.
+
+## 28e3d — landfirst-plots checks lots after repair — done — 2d090f7
+- done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test 5/5 at 3 seeds (~96 s warm cache; a cold cache exceeds 175 s, city landFirst ~27 s per seed)
+- INV-L1/L2/L3 now come from validate() on the cached assembled model; ribbon checks stay on standalone output.
+- deviations: none. stubs added: none. test/landfirst-input.ts unchanged.
