@@ -169,3 +169,44 @@ export const COVER_MERGE_FRONT_M = 6;
 /** Freed land without frontage and larger than this (m²) is shared among the lots around it along their
  *  frontage bands, each lot reaching at most half-way across; smaller pieces go whole to the longest neighbour. [VERIFY] */
 export const COVER_SPLIT_M2 = 25;
+
+// --- Land-first footprint and main streets (§6.5.1 steps 3–4, Amendment 20, Step 28b) ------------------
+/** Raster cell of the footprint growth and of main-street routing (m). */
+export const FOOTPRINT_CELL_M = 8;
+/** Growth cost multiplier of a water cell: growth may continue past water onto another bank, water is never footprint. [VERIFY] */
+export const WATER_COST = 2.5;
+/** Land steeper than this (rise/run) is never footprint (citadel cells excepted). */
+export const FOOTPRINT_MAX_SLOPE = 0.12;
+/** Growth may pass steep land at this cost multiplier (it is not added). [VERIFY] */
+export const FOOTPRINT_STEEP_COST = 7;
+/** Growth cost noise: 1 + amp·n², n = fBm of the cell centre / scaleM (octaves), from stream [seed, layer, "footprint"]. [VERIFY] */
+export const FOOTPRINT_NOISE = { scaleM: 300, amp: 2.2, octaves: 3 } as const;
+/** Cells within routeM of an approach route cost × factor, so growth leans along the roads. [VERIFY] */
+export const FOOTPRINT_ROUTE = { routeM: 40, factor: 0.45 } as const;
+/** Morphological closing radius (m) that rounds the grown raster before holes are filled. [VERIFY-free, geometry] */
+export const FOOTPRINT_CLOSE_M = 16;
+/** Pieces (per bank, other than the largest, or under this share of A_core) are dropped and their area regrown. */
+export const MIN_PIECE_SHARE = 0.05;
+/** Outline: RDP tolerance (m) of the traced raster boundary, then Chaikin rounds. */
+export const FOOTPRINT_RDP_M = 6;
+export const FOOTPRINT_CHAIKIN = 2;
+/** The footprint polygon area hits A_core within this relative error (the cell count is iterated). */
+export const FOOTPRINT_AREA_TOL = 0.005;
+/** Main streets: total mains (approach + bridge + field) for P < MAINS_CITY_POPULATION, and above. [VERIFY] */
+export const MAINS_TOWN = 4;
+export const MAINS_CITY = 7;
+export const MAINS_CITY_POPULATION = 20_000;
+/** At most this many mains end on the plaza; the others end on a main at least MARKET_ROW_M from it. [VERIFY] */
+export const MARKET_MAINS_MAX = 5;
+/** Market-row plot depth (m): the plaza's back lane distance and the nearest a capped main may join another. */
+export const MARKET_ROW_M = 30;
+/** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
+export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
+/** A main joins an existing one when it comes within this many cells of it (≥ MARKET_ROW_M from the plaza). */
+export const MAIN_JOIN_CELLS = 2;
+/** A piece is reached by a main that runs at least min(share·√area, maxM) metres inside it. */
+export const MAIN_REACH = { share: 0.5, maxM: 80 } as const;
+/** Field-main tracks (class path) outside the outline: length (m), most turn from outward (rad), wiggle (m). [VERIFY] */
+export const TRACK_LEN_M: readonly [number, number] = [100, 200];
+export const TRACK_MAX_TURN = Math.PI / 3;
+export const TRACK_WIGGLE_M = 6;

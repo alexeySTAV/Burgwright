@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M2 Step 28b (Amendment 20): the land-first footprint (§6.5.1 step 3) and main streets (step 4) as modules, on
+// the sites of town, river-town, port-town and city (s0–s2). The site, market, plaza, citadel and approach routes
+// are read from a generated model (the modules are not yet wired into organic.streets).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { gen } from "./sweep.ts";
+import { intersection } from "../src/geom2/boolean.ts";
+import { run } from "./landfirst-input.ts";
+import { MARKET_MAINS_MAX } from "../src/tuning.ts";
+
+const PRESETS = ["town", "river-town", "port-town", "city"];
+const SEEDS = ["s0", "s1", "s2"];
+const seen = { multiBank: 0, bridgeMains: 0, citadels: 0, tracks: 0, tracksCut: 0, crossings: 0 };
+
+const insideFp = (polys: readonly Polygon[], p: Vec): boolean => polys.some((q) => pointInPolygon(p, q));
+function samples(pl: readonly Vec[], step: number): Vec[] {
+  const out: Vec[] = [pl[0]!];
+  for (let i = 1; i < pl.length; i++) {
+    const a = pl[i - 1]!, b = pl[i]!, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let t = 1; t <= n; t++) out.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
+  }
+  return out;
+}
+const distToRing = (p: Vec, r: readonly Vec[]): number => { let d = Infinity; for (let i = 0; i < r.length; i++) d = Math.min(d, distPointSegment(p, r[i]!, r[(i + 1) % r.length]!)); return d; };
+const distToPl = (p: Vec, pl: readonly Vec[]): number => { let d = Infinity; for (let i = 1; i < pl.length; i++) d = Math.min(d, distPointSegment(p, pl[i - 1]!, pl[i]!)); return d; };
+
+for (const preset of PRESETS) {
+  test(`landfirst: footprint and mains on ${preset} s0–s2`, () => {
+    for (const seed of SEEDS) {
+      const m = gen(preset, seed);
+      const t0 = performance.now();
+      const r = run(m);
+      const ms = performance.now() - t0;
+      const { fp, A, plaza, citadel } = r;
+      const tag = `${preset} ${seed}`;
+      // Area within ±1% of A_core (measured on the polygon itself).
+      const area = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
+      assert.ok(Math.abs(area / A - 1) <= 0.01, `${tag}: footprint ${area.toFixed(0)} m² vs A_core ${A.toFixed(0)} m²`);
+      assert.ok(fp.pieces.length >= 1 && insideFp(fp.polygon, areaCentroid(plaza)), `${tag}: plaza inside the footprint`);
+      // Citadel inside.
+      if (citadel !== null) {
+        seen.citadels++;
+        const inter = intersection(citadel, fp.polygon).reduce((t, p) => t + polygonArea(p), 0);
+        assert.ok(insideFp(fp.polygon, areaCentroid(citadel)) && inter >= 0.95 * polygonArea(citadel), `${tag}: citadel inside (${(100 * inter / polygonArea(citadel)).toFixed(1)}%)`);
+      }
+      // Every piece reached by a main (some main sample inside the piece).
+      const pts = r.ms.mains.map((mn) => samples(mn.path, 4));
+      for (const pc of fp.pieces) assert.ok(pts.some((ps) => ps.some((p) => insideFp(pc.polygon, p))), `${tag}: piece ${pc.id} (${pc.areaM2.toFixed(0)} m², bank ${pc.bank}) reached by no main`);
+      // At most MARKET_MAINS_MAX mains end on the plaza; the others end on a main ≥ 30 m from it.
+      const onPlaza = r.ms.mains.filter((mn) => distToRing(mn.path[mn.path.length - 1]!, plaza.outer) <= 1);
+      assert.ok(onPlaza.length <= MARKET_MAINS_MAX, `${tag}: ${onPlaza.length} mains end on the plaza`);
+      for (const mn of r.ms.mains) if (mn.end === "main") assert.ok(distToPl(mn.path[mn.path.length - 1]!, r.ms.mains[mn.joins!]!.path) <= 1, `${tag}: main ${mn.id} ends on main ${mn.joins}`);
+      assert.ok(r.ms.mains.length >= Math.min(4, r.routes.length), `${tag}: ${r.ms.mains.length} mains`);
+      // No track ends on nothing.
+      for (const mn of r.ms.mains) {
+        if (mn.track === undefined || mn.track === null) continue;
+        seen.tracks++;
+        const e = mn.track.path[mn.track.path.length - 1]!;
+        const f = m.frame;
+        const onFrame = Math.min(Math.abs(e[0] - f.minX), Math.abs(e[0] - f.maxX), Math.abs(e[1] - f.minY), Math.abs(e[1] - f.maxY)) <= 1;
+        const onRoute = r.routes.some((rt) => distToPl(e, rt) <= 1);
+        assert.ok(onFrame || onRoute, `${tag}: track of main ${mn.id} ends on nothing`);
+      }
+      seen.tracksCut += r.ms.tracksCut;
+      if (new Set(fp.pieces.map((p) => p.bank)).size >= 2) seen.multiBank++;
+      seen.bridgeMains += r.ms.mains.filter((mn) => mn.kind === "bridge").length;
+      seen.crossings += r.ms.mains.filter((mn) => mn.crossesWater).length;
+      // A split footprint without approach routes: every other-bank piece gets its own bridge main.
+      const banks = new Set(fp.pieces.map((p) => p.bank)).size;
+      if (banks >= 2) {
+        const nr = run(m, true);
+        const npts = nr.ms.mains.map((mn) => samples(mn.path, 4));
+        for (const pc of nr.fp.pieces) assert.ok(npts.some((ps) => ps.some((p) => insideFp(pc.polygon, p))), `${tag} (no routes): piece ${pc.id} reached by no main`);
+        const b = nr.ms.mains.filter((mn) => mn.kind === "bridge");
+        if (new Set(nr.fp.pieces.map((p) => p.bank)).size >= 2) assert.ok(b.length > 0 && b.every((mn) => mn.crossesWater), `${tag} (no routes): bridge mains cross water`);
+        seen.bridgeMains += b.length;
+      }
+      // Two runs byte-identical.
+      const again = run(m);
+      const key = (x: ReturnType<typeof run>): string => JSON.stringify({ fp: x.fp.polygon, pieces: x.fp.pieces, mains: x.ms });
+      assert.equal(key(again), key(r), `${tag}: two runs differ`);
+      console.log(`${tag}: A_core ${(A / 1e6).toFixed(3)} km² fp ${(area / 1e6).toFixed(3)} (${fp.passes} passes), pieces ${fp.pieces.map((p) => `${p.bank}:${(p.areaM2 / 1e3).toFixed(0)}k`).join(" ")}, mains ${r.ms.mains.map((mn) => mn.kind[0] + (mn.end === "plaza" ? "P" : "M") + (mn.crossesWater ? "~" : "")).join(" ")}, routes ${r.routes.length}, tracks cut ${r.ms.tracksCut}, ${ms.toFixed(0)} ms`);
+    }
+  });
+}
+
+test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel", () => {
+  console.log(`exercised: ${JSON.stringify(seen)}`);
+  assert.ok(seen.multiBank > 0, "a multi-bank footprint");
+  assert.ok(seen.bridgeMains > 0, "a bridge main");
+  assert.ok(seen.citadels > 0, "a citadel");
+});
