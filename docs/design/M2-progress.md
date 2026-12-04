@@ -674,3 +674,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - pins changed (not re-pinned): culture.test hashes town, walled-town, river-town, confluence-town, port-town, city. spines.test FAILS on town s6 (out of this card's test scope; not investigated).
 - notes for the next step: untracked dev scripts packages/layers/scripts/_28e.ts (violations), _28f_pl.ts, _28f_lot.ts (lot dump) — never commit.
 - open questions: 1. spines.test town s6 failure — recommend a fix card (28e2 or 28f) to check spines over land-first mains; blocks nothing in 28e.
+
+## 28e2 — Remove the streets-first code; re-pin; 3-seed sweeps — blocked (behavioural test failures) — e999665
+- done-check: typecheck rc 0; detlint rc 0. 3-seed (Node 22): PASS town 7/7, city 3/3, inputs 5/5, culture 4/4, holes, village 8/8. FAIL: spines (river-town s0 bridge town.0.se1 unreachable), wealth (town s0 frontage deciles 9.1 vs 15.3; city s0 10.3 vs 14.1; city "courtyard 0"), civic (port-town customhouse in 2/3 seeds), built-cover (walled-town core cover median 0.498 outside [0.5,0.7]), landfirst (city s1 block c4.1.0.0.1.1 33549 m² > 1.4×max 13123), landfirst-plots (river-town s1 INV-L3 5.2 m²; city s0 INV-L2 1.20 m²; "exercised" test 5). No "served" test file exists (test/served.ts is a helper).
+- Deleted: no whole file (growth/prune/envelope/infill/replot/outline/lots/blocks still imported by village.ts or finishTown). Removed: buildTown + growThrough + angleBetween + void refs (organic-streets.ts), frontageWithin and insertLanes, RADIAL_HOPS, unused imports (town.ts, blocks.ts, organic-streets.ts); frontageInside made private.
+- culture.test re-pinned: town f1e25e00→dc2ff772, walled-town 70b1f1c2→72f36760, river-town efc688a1→ba95ef96, confluence-town 6862f722→a691021d, port-town 1cb4586e→825cdd67, city 4a2d2386→5948e8d3.
+- sweep.yml: no edit needed, it discovers test/*.test.ts (landfirst-plots included).
+- notes: deletions were behaviour-neutral (hashes equal 28e's actual); the failures above are from 28e/28d behaviour, not fixed here.
+- open questions: 1. Fix cards needed for the failing tests (wealth frontage/courtyard, civic customhouse, built-cover walled-town, landfirst INV-L2/L3 and block size, spines river-town s0); recommend one fix card per test group. Blocks the 28e2 done-check.
