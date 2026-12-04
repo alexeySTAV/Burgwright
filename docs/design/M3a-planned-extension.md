@@ -370,8 +370,7 @@ open margin. [M2 Amendment 15] A block too deep for
   unchanged. [Amendments 4, 6]
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth ring
-  tight around the **core**: the town outline of the core lots (closing of their union by
-  `OUTLINE_CLOSE_M`), offset outward 15 m, simplified to 8–40 vertices, no interior angle under
+  tight around the **core**: the footprint polygon of the organic town (M2 §6.5.1 step 3) [M2 Amendment 20], offset outward 15 m, simplified to 8–40 vertices, no interior angle under
   100°, inward noise ≤ 5% of the radius so it is not a perfect polygon. It may be concave; it is not
   the convex hull. It never follows suburb arms. [M2 Amendments 1, 19] Land inside the wall that no lot
   holds after lot selection (between the outermost lots and the wall, or a face with no lot) becomes
@@ -384,9 +383,7 @@ open margin. [M2 Amendment 15] A block too deep for
   from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
   `religious`. Each connected component of a union is its own district.
 - **Town outline** [M2 Amendment 19, §8.1]: for a walled town, the area inside the town wall (closed along
-  the bank where the wall is open at water); for an unwalled town, the morphological closing of the
-  union of core lots (offset +`OUTLINE_CLOSE_M`, then −`OUTLINE_CLOSE_M`, `OUTLINE_CLOSE_M` = 60 m
-  [VERIFY]). Suburb, shanty and farm lots are outside it. Both are minus water.
+  the bank where the wall is open at water); for an unwalled town, the footprint polygon of the organic town (M2 §6.5.1 step 3) [M2 Amendment 20]. Suburb, shanty and farm lots are outside it. Both are minus water.
 - INV-T1 [M2 Amendment 19]: inside the town outline there is no empty disk of radius > `HOLE_MAX_R_M` (25 m [VERIFY]). Empty = not covered by a non-demolished lot (any use, gardens and yards included), a street carriageway, the plaza, a water body plus its 3 m bank clearance, land steeper than 12%, a landmark footprint, or a wall or citadel-wall corridor (wall width + 2 m). Measured on a grid of step ≤ 5 m by the distance to the nearest covered point. Town layers only; villages are exempt.
 - INV-T2 [M2 Amendment 19]: along at least half of a `castle` footprint's perimeter that is not on water or the town wall, a core lot or a street carriageway lies within 20 m.
 - FR-34 (castle site) [M2 Amendment 19]: `castleSite: auto | edge | central`; `auto` picks per seed; an edge castle is reached by the town (INV-T2); a central castle has the main market at its gate (plaza within 30 m of the footprint).

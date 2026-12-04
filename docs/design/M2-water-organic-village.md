@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in);
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in);
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -371,14 +371,12 @@ is removed (and its streets per the served rule) only when it lies outside the t
 inside the outline it becomes `yard` lots tagged `garden=1, orchard=1`, cut per its frontages like any
 remainder. [Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
-open margin. [Amendment 15] A block too deep for
-  its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
+open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step 6, so no block exceeds its maximum depth [Amendment 20]. Lots are cut at the base width; their
   final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
-  unchanged. [Amendments 4, 6]
+  unchanged. [Amendments 4, 6] In organic towns every block is fully partitioned into lots (§6.5.1 step 8); the garden, orchard and freed-land rules above remain as safety rules for the later passes [Amendment 20].
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth ring
-  tight around the **core**: the town outline of the core lots (§8.1: closing of their union by
-  `OUTLINE_CLOSE_M`), offset outward 15 m, simplified to 8–40 vertices, no interior angle under
+  tight around the **core**: the footprint polygon (§6.5.1 step 3) [Amendment 20], offset outward 15 m, simplified to 8–40 vertices, no interior angle under
   100°, inward noise ≤ 5% of the radius so it is not a perfect polygon. It may be concave; it is not
   the convex hull. It never follows suburb arms. [Amendments 1, 19] Land inside the wall that no lot
   holds after lot selection (between the outermost lots and the wall, or a face with no lot) becomes
@@ -390,7 +388,7 @@ open margin. [Amendment 15] A block too deep for
   `Wall` tagged `role=citadel`. [Amendment 19] Its site follows layer param `castleSite`
   (`auto | edge | central`, default `auto`; `auto` draws `central` with probability
   `CASTLE_CENTRAL_SHARE` (0.5 [VERIFY]) from stream `[seed, layer, "castle"]`, else `edge`):
-  - `edge`: on high ground near the edge of the core envelope, or inside the walls if
+  - `edge`: on high ground near the edge of the footprint, which is forced to include it (§6.5.1 step 3) [Amendment 20], or inside the walls if
     `citadelInside`, on the side the core grows toward. The town reaches it (INV-T2).
   - `central` (castle-town): the citadel is reserved first, at the best high ground within
     0.25 × R_core of the approach-route minimum (§6.5.1 step 2); the main market is then sited at its
@@ -439,7 +437,7 @@ open margin. [Amendment 15] A block too deep for
   large enough (§6.6). Lots without a `wealth` tag behave as before. [Amendment 4]
 
 ### Town strategies (Step 6)
-- FR-50 [REQUIRED] — `organic.streets` (kind `organic`) implements §6.5.1. It has its own seed-gallery review checkpoint (CP-M2a).
+- FR-50 [REQUIRED] — `organic.streets` (kind `organic`) implements §6.5.1 (land-first since Amendment 20). It has its own seed-gallery review checkpoint (CP-M2a).
 - FR-51 — removed by Amendment 19 (`organic.wards` and its presets are deleted; CP-M3a3 found its
   output unacceptable).
 
@@ -647,7 +645,7 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 
 ### 6.5 Strategies
 
-#### 6.5.1 `organic.streets` — streets-first growth
+#### 6.5.1 `organic.streets` — land-first [Amendment 20]
 1. **Plan.** The size model gives the target lot count N and the growth radius R (from the built-area
    estimate).
 2. **Market site.** [Amendment 19] With `castleSite` resolved to `central`, the citadel is reserved
@@ -657,45 +655,101 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    step ≤ 50 m; the first pass is unchanged, so every output that found a market before is identical.
    [Amendment 11] Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
    citadel footprint.
-3. **Main streets.** The approach routes inside R, joined at the plaza. Spines (§6.5.7) are added
-   after step 7. [Amendment 5]
-4. **Envelope** [Amendment 1]. The core fills a compact, irregular blob around the market: polar
-   radius r(θ) = R_core · (1 + 0.18 · fbm(θ)) (2–3 octaves of periodic value noise), stretched
-   1.0–1.4× along the main approach axis, minus water and slopes > 12%. R_core comes from the
-   built-area estimate of the core's share of lots (1 − suburb share − shanty share).
-5. **Growth** (Parish & Müller-style branching, with ideas only), **inside the envelope**:
-   - From each street, spawn side streets at intervals of 60–120 m, alternating sides, roughly
-     perpendicular (±15°), 80–200 m long.
-   - A spawned street snaps to a node or edge within 15 m, which forms loops.
-   - It stops at water, at slope > 12%, at the wall line, at the frame, or at radius R.
-   - New streets become parents, up to depth 3.
-   - Classes: `street` for depth 1, `lane` for depth 2, `path` for depth 3.
-   - Growth fills the envelope until its frontage covers the core's lot target × 1.15. Extra radial
-     main streets are allowed only inside the envelope.
-   - [Amendment 2] Once the ring is at its limit, growth keeps re-seeding (at most 30 passes) while
-     a pass still adds streets, so the core has no holes.
-   - [Amendment 19] **Fill before reach.** Growth is compact: a pass first seeds side streets into
-     the largest empty region of the current town outline (§8.1 "Town outline") — any empty disk of
-     radius > `HOLE_MAX_R_M` — and only then extends outward. A main street or depth-1 street may
-     not lengthen the outline's reach while such a disk exists inside it. The town does not grow as
-     arms with empty wedges between them.
-6. **Suburbs** [Amendment 1]. Outside the envelope, lots grow only along approach roads, at most
-   `SUBURB_SHARE` (0.12 [VERIFY]) of lots in total, each arm at most 0.5 × R_core long.
-   [Amendment 2] A suburb lot lies within 0.5 × R_core of an already selected core lot. Lot
-   selection is smoothed: a kept lot with fewer than `SPARSE_NEIGHBOURS` (10) kept lots within 50 m
-   is dropped and the selection re-run (at most 6 times).
-7. **Walls, gates, citadel, quays, crossings** (FR-31…36); the wall ring per FR-33. Then the
-   main-street spines (§6.5.7). [Amendment 5]
-8. **Blocks and lots** (FR-32). Lot depth is 25–60 m in the core, shallower in suburbs. Lots are cut
-   at the base width (`LOT_DIMS`), as before amendment 4; wealth re-plots them after step 9
-   (§6.5.5). [Amendment 6]
-9. **Prune** [Amendment 1]. Remove core lots from the outside in by **normalized Euclidean distance**
-   d / r(θ) from the market (plus noise ≤ 0.05), never by graph distance, until the count is within
-   ±10% of N. The land of a removed lot follows FR-32 (neighbour or garden; a block left empty is removed
-   only if it lies outside the town outline). [Amendment 19] A lot whose removal would leave an empty
-   disk of radius > `HOLE_MAX_R_M` inside the town outline is skipped (the next candidate is taken);
-   pruning trims the outline's edge, never its inside.
-[Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
+3. **Footprint** [Amendment 20].
+   - **Target area.** A_core is the built-area estimate (§8.2) of the core's share of lots: 1 minus
+     the suburb share minus the shanty share.
+   - **Growth.** Grow the footprint from the plaza on a `FOOTPRINT_CELL_M` (8 m) raster by cheapest
+     path. Cell cost is 1 + value noise from stream `[seed, layer, "footprint"]`, lowered within
+     40 m of an approach route, so growth leans along the roads.
+     - Land steeper than 12% is excluded.
+     - Water cells cost `WATER_COST` (2.5) and are never part of the footprint. Growth may continue
+       past them onto another bank.
+     - Stop when the footprint area reaches A_core (±1%).
+   - **Castle.** A citadel footprint (FR-34) is forced in; its cells are seeds of the growth.
+   - **Clean-up.** Fill holes in the result. Its largest connected piece per bank is kept, and
+     pieces under `MIN_PIECE_SHARE` (5%) of A_core are dropped and their area regrown.
+   - **Outline.** Trace the boundary and smooth it with Chaikin, 2 rounds. The **footprint
+     polygon** is the town outline of §8.1.
+   - **Renamed terms.** The footprint replaces the old envelope. Everywhere else in this doc,
+     "envelope" means the footprint, and `R_core = √(A_core/π)`.
+
+4. **Main streets** [Amendment 20].
+   - **Approach mains.** Each approach route is routed from the point where it enters the
+     footprint to the plaza, by A* on the raster with slope and water costs. A main that crosses
+     water becomes a crossing demand (§6.4).
+   - **Bridge mains.** Every footprint piece on another bank that no main reaches gets its own
+     bridge main, so it is never streetless.
+   - **Field mains.** Field roads are added from the outline to the plaza until there are
+     `MAINS_TOWN` (4) mains for P < 20 000, or `MAINS_CITY` (7) above. Each leaves the outline in
+     the largest angular gap between existing mains.
+   - **Plaza cap.** At most `MARKET_MAINS_MAX` (5) mains end on the plaza. The others end on a main
+     at least one market-row depth (30 m) from it.
+   - **Tracks.** A field main continues outside the outline as a track (class `path`) of 100–200 m.
+     A track must end on an approach route, on the frame, or at a village or farm lot. Otherwise it
+     is cut back to the outline, so no path leads into nowhere.
+   - **Spines.** Main-street spines (§6.5.7) are added after step 6.
+
+5. **Walls, gates, citadel, quays, crossings** (FR-31…36). The wall ring follows FR-33, drawn from
+   the footprint.
+
+6. **Blocks: recursive split** [Amendment 20].
+   - **What gets split.** The footprint minus streets, water, plaza and reserves (step 7) forms
+     cells. Each cell larger than its maximum block area, or longer than its maximum block length,
+     is split by a new street.
+   - **Density gradient.** Let g = smoothstep of d / R_core over the range 0.3 → 0.95, with d the
+     distance to the plaza. Max block area runs `BLOCK_AREA_CORE` (5 500 m²) → `BLOCK_AREA_EDGE`
+     (26 000 m²). Max block length runs 120 → 250 m, and half-width 30 → 54 m. Each cell gets a size
+     factor of 0.7–1.4 from stream `[seed, layer, "split", cellId]`.
+   - **Direction.** A cut follows an orientation field, then its perpendicular. The field is smooth
+     noise blended with the direction to the plaza and the tangent of the nearest main.
+   - **Choosing a cut.** Candidates are scored on:
+     - ending on a street at both ends, in T-junctions;
+     - staying at least `JUNCTION_SPACING_M` (20 m) from other junctions;
+     - angles near 90°: a junction under 60° is heavily penalised;
+     - leaving every piece with street frontage. A cut that leaves a piece with none is rejected,
+       and the next of the best four is tried.
+   - **Through cuts.** `THROUGH_CUT_SHARE` (0.08) of cuts continue across the street they land on,
+     giving 4-way crosses. No junction has degree ≥ 5.
+   - **Bends.** Lanes bend by up to ±16% of their length plus a wiggle; streets by up to ±6%. The
+     bend profile keeps the ends straight.
+   - **Classes.** A cut of ≥ 90 m at split depth ≤ 4 is a `street`; otherwise it is a `lane`. There
+     are no paths inside the outline.
+   - **Edge lanes.** A lane that would reach the outline stops one plot depth (22 m) inside it. The
+     rest of its line becomes a plot boundary.
+
+7. **Reserves** [Amendment 20]. Reserves are placed before plots and count toward A_core.
+   - **Market plaza.** An irregular polygon of clamp(1 300 + 0.14·P, 1 500, 6 000) m². A back lane
+     runs one market-row depth (30 m) out, and the plots between plaza and lane front the plaza.
+   - **Churchyards.** Each churchyard is one piece: either a whole small block, or an octagon cut
+     from a block on its street side. It never lies across the outline.
+   - **Parks.** 1–6 parks, each a whole small block of 1 200–5 500 m², at least 250 m apart.
+   - **Garden belts.** In edge blocks only (g ≥ 0.6): the back of each deep plot, at most
+     `GARDEN_BELT_M` (25 m), becomes one contiguous `yard` lot tagged `garden=1` per block side.
+     Gardens and parks together take `GREEN_SHARE` (3–8%) of the footprint.
+   - **Holes rule.** Every green is labelled, and its empty-disk radius is at most `HOLE_MAX_R_M`.
+
+8. **Plots: full partition** [Amendment 20].
+   - **Strips.** Every block is cut completely into frontage strips. Cuts run perpendicular to the
+     frontage, and frontage sides are split at a bend over 13°.
+   - **Dimensions.** Plot depth is capped at 34 → 62 m along g. Base width comes from `LOT_DIMS` of
+     the zone, with relative area 0.7 → 1.45 along g.
+   - **Leftovers.** A sliver or corner wedge (rectangularity < 0.62, or area < 0.35 of a lot) merges
+     into the neighbour that gives the most rectangular union. Back land joins the plot it touches.
+     No land of a block is left without a lot.
+   - **Re-plot.** Wealth re-plotting (§6.5.5) runs on the partition.
+
+9. **Calibration, ribbons, served pass** [Amendment 20].
+   - **Calibration.** The lot count is set by the footprint area, never by removing lots. Run steps
+     3–8 once, then rescale A_core by target ÷ count. At most 2 passes; the result must be within
+     ±5% of N, inside FR-21's ±10% band.
+   - **Suburb ribbons.** Suburbs are short ribbons of plots along approach routes just outside the
+     outline. They take `RIBBON_SHARE` (0.05, ≤ `SUBURB_SHARE`) of the lot budget, and each arm is
+     at most 0.5 × R_core long.
+   - **Served pass.** The served-street rules below run unchanged, as a safety pass; they are
+     expected to find almost nothing. A lot is never removed to fix an invariant (the no-delete
+     rule of Amendment 19). The rules, kept verbatim from the streets-first text:
+
+     [Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
    served if at least one kept lot that carries derived buildings touches its carriageway, or a
    landmark / special site stands on it (open, yard and market lots don't count unless a landmark
    stands on them). The castle stands on the citadel spine's edges at the spine's anchor node
@@ -717,8 +771,8 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    would take the lot count above the ±10% band of N, stays a logged connectivity exception. Main streets
    and spines get no exemption beyond this (the citadel-spine guard is part of the guard, so its
    edges still get infill); approach routes are kept. Town bridges are then
-   checked per §6.4. [Amendments 5, 7] Then wealth re-plotting (§6.5.5) runs on the kept
-   lots. [Amendment 6]
+   checked per §6.4. [Amendments 5, 7]
+   - **Bridges.** Town bridges are then checked per §6.4.
 10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
     FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
 
@@ -775,7 +829,7 @@ The village church's `type` and name come from the culture profile's `village` w
   main market, plus bonuses: +0.20 facing a market, +0.15 on an approach/main street, +0.10 on the
   waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
   [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
-- **Re-plotting** [Amendment 6]. Lots are cut and selected at the base width. After pruning, each
+- **Re-plotting** [Amendment 6]. Lots are cut at the base width. After the partition (§6.5.1 step 8) [Amendment 20], each
   **frontage run** is re-cut. A run is a maximal sequence of adjacent kept lots in one block along
   one frontage chord (no turn over `MAX_TURN`) and in the same zone; lot uses (non-residential, open,
   market, civic, religious) are assigned after re-plotting, with the non-residential quotas scaled
@@ -1063,9 +1117,7 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
   `agricultural`, `religious`, `civic`, `open`, `yard`.
 - **Town outline** [Amendment 19]: for a walled town, the area inside the town wall (closed along
-  the bank where the wall is open at water); for an unwalled town, the morphological closing of the
-  union of core lots (offset +`OUTLINE_CLOSE_M`, then −`OUTLINE_CLOSE_M`, `OUTLINE_CLOSE_M` = 60 m
-  [VERIFY]). Suburb, shanty and farm lots are outside it. Both are minus water.
+  the bank where the wall is open at water); for an unwalled town, the footprint polygon of §6.5.1 step 3 [Amendment 20]. Suburb, shanty and farm lots are outside it. Both are minus water.
 
 ### 8.2 Size model (`layers/src/size/`)
 Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
@@ -2001,6 +2053,7 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; holes table (26b script) for walled-town, port-town, city × s0–s5: INV-T1 inside the wall passes or the remaining disks are listed with cause; 0 violations on those seeds; one rendered image of city s2 before/after.
 Out of scope: growth order (26d); castle (26e).
 
+_Superseded by Amendment 20 (see Steps 28b–28h); not dispatched._
 **Step 26d — Fill before reach; pruning never opens holes.**  model: opus · parallel-ok: no · depends: Step 26c · Amendment 19
 Goal: unwalled and walled towns grow compactly; INV-T1 holds on every town preset × s0–s5 without deleting built land.
 Read: §6.5.1 steps 5 and 9, FR-32, §7.4 (INV-T1), §8.1, §14 item 7, §13 (lot band)
@@ -2012,6 +2065,7 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; holes table for every town preset × s0–s5: INV-T1 passes; town/city 3-seed sweeps 0 violations, lot band held; Shape medians reported; one image each of city s2 and town s0.
 Out of scope: castle (26e); registering the invariant (26g).
 
+_Superseded by Amendment 20 (see Steps 28b–28h); not dispatched._
 **Step 26e — Castle sites: edge reached by the town, castle-town.**  model: sonnet · parallel-ok: no · depends: Step 26d · Amendment 19
 Goal: `castleSite` works per FR-34; both sites appear across seeds; INV-T2 holds.
 Read: FR-34, §6.5.1 steps 2 and 4, §6.5.7, §7.1, §7.4 (INV-T2)
@@ -2023,6 +2077,7 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; walled-town and city × s0–s5: both sites appear, INV-T1 and INV-T2 pass, 0 violations; spines.test 3 seeds pass.
 Out of scope: wall shape, growth.
 
+_Superseded by Amendment 20 (see Steps 28b–28h); not dispatched._
 **Step 26f — Unserved parts leading into empty land are removed.**  model: sonnet · parallel-ok: no · depends: Step 26e · Amendment 19
 Goal: no lane or street chunk leads into empty land (§6.5.1 step 9 guard as amended).
 Read: §6.5.1 step 9, §13 (Served streets)
@@ -2031,6 +2086,7 @@ Do: guard keeps an unserved edge only if removing it cuts off a node touching a 
 Done-check: typecheck rc 0; detlint rc 0; town/city/river-town × s0–s5 0 violations with the new assertion; exceptions count reported.
 Out of scope: M3a planned streets (its own amendment).
 
+_Superseded by Amendment 20 (see Steps 28b–28h); not dispatched._
 **Step 26g — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 26f · Amendment 19
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
@@ -2039,7 +2095,162 @@ Do: register both; holes.test asserts per §13; re-pin culture; hand the 20-seed
 Done-check: typecheck rc 0; detlint rc 0; 3-seed sweeps of every M2 preset 0 violations.
 Out of scope: M3a layers (their INV-T1 scope comes from the M3a amendment).
 
+**Step 28a — Map-inspection tool.**  model: sonnet · parallel-ok: no · depends: Step 26c · Amendment 20
+Goal: one command gives an agent a cropped render and a diagnostics table of a generated settlement, so no card rebuilds its own debug script.
+Read: §11 (inspect.ts), §7.4 (INV-T1), §13 (Holes, street-net criterion)
+Files: packages/layers/scripts/inspect.ts (new), CONTRIBUTING.md (one paragraph)
+Do:
+- Usage: `node scripts/inspect.ts <preset> <seed> [--model file.burg.json] [--at x,y] [--r metres] [--out file.png]`. It writes a model cache file next to the PNG, so a second call on the same seed does not regenerate.
+- PNG: the debug-svg rendering, cropped to the window, with overlays:
+  - the 5 largest empty disks (the INV-T1 measure);
+  - junctions of degree ≥ 5 and junctions with an angle under 60°;
+  - dead-end chains;
+  - unserved street edges;
+  - paths/tracks outside the town outline that end on nothing.
+
+  Use the same SVG → PNG path as scripts/gallery.ts.
+- Table on stdout:
+  - lots vs target (FR-21 counting);
+  - the 5 largest holes, with centre and radius;
+  - junction degree histogram;
+  - share of junctions under 60°;
+  - km of street by class;
+  - green share of the outline;
+  - mains ending on the plaza;
+  - violations by invariant id.
+- `--json` prints the same table as JSON.
+Done-check: typecheck rc 0; detlint rc 0; `node scripts/inspect.ts city s2 --at <market> --r 400` writes a PNG and the table in < 60 s with a cold cache and < 5 s warm; one PNG checked by eye.
+Out of scope: generation changes.
+
+**Step 28b — Land-first: footprint and main streets.**  model: opus · parallel-ok: no · depends: Step 28a · Amendment 20
+Goal: the footprint (§6.5.1 step 3) and the main streets (step 4) exist as tested modules, not yet wired into the strategy.
+Read: §6.5.1 steps 2–4, §6.4 (demand), §8.1 (town outline), FR-34
+Files: packages/layers/src/shared/landfirst/{footprint,mains}.ts (new), src/tuning.ts, test/landfirst.test.ts (new), PROVENANCE.md
+Do:
+- Promote the footprint and mains logic of spikes/M2/land-first/landfirst2.ts. It is original code written in this repo, and promotion is allowed. Rewrite it to repo conventions: det.ts transcendentals, streams keyed `[seed, layer, …]`, constants in tuning.ts.
+- footprint(site, plaza, citadel?, A_core, rng) → pieces + polygon:
+  - water crossable at WATER_COST;
+  - slope > 12% excluded;
+  - citadel forced in;
+  - fill holes, drop small pieces;
+  - Chaikin smoothing.
+- mains(...) → main edges:
+  - approach mains from the outline entry to the plaza;
+  - bridge mains, one per unreached piece;
+  - field mains up to MAINS_TOWN / MAINS_CITY;
+  - MARKET_MAINS_MAX on the plaza;
+  - tracks per step 4 (end on a route, the frame or a farm lot, else cut back).
+Done-check: typecheck rc 0; detlint rc 0; landfirst.test over town, river-town, port-town and city × s0–s2 passes and asserts:
+- footprint area within ±1% of A_core;
+- citadel inside;
+- every piece reached by a main;
+- ≤ 5 mains end on the plaza;
+- no track ends on nothing;
+- two runs byte-identical;
+- the test asserts it exercised a multi-bank footprint and a bridge main.
+
+Out of scope: blocks, lots, wiring into organic.streets.
+
+**Step 28c — Land-first: recursive block split.**  model: opus · parallel-ok: no · depends: Step 28b · Amendment 20
+Goal: the footprint is split into blocks by T-ended streets and lanes per §6.5.1 step 6.
+Read: §6.5.1 steps 6–7 (reserves are holes in the cell set), §13 (street-net criterion)
+Files: packages/layers/src/shared/landfirst/split.ts (new), src/tuning.ts, test/landfirst.test.ts
+Do:
+- Promote the split logic of spikes/M2/land-first/landfirst2.ts:
+  - orientation field;
+  - candidate scoring (T ends, JUNCTION_SPACING_M, angle penalty, frontage for every piece);
+  - THROUGH_CUT_SHARE;
+  - bends;
+  - density gradient g;
+  - classes;
+  - edge lanes stop 22 m inside the outline.
+- Output: street edges (class, role) plus block polygons.
+Done-check: typecheck rc 0; detlint rc 0; landfirst.test on the same cases asserts:
+- no junction of degree ≥ 5;
+- 4-way share > 0 over the cases;
+- every block has frontage;
+- no block above its max area × 1.4;
+- share of junctions under 60° reported (≤ 10% median is the target, reported, not asserted here);
+- no path inside the outline;
+- deterministic.
+
+Out of scope: plots, reserves' contents.
+
+**Step 28d — Land-first: reserves, plot partition, calibration.**  model: opus · parallel-ok: no · depends: Step 28c · Amendment 20
+Goal: every block is fully partitioned into lots, reserves are placed, and the lot count is set by the footprint area (§6.5.1 steps 7–9 first half).
+Read: §6.5.1 steps 7–9, FR-21, FR-32, §6.5.5 (re-plot input), §7.4 (INV-L1/L2/L3, INV-T1)
+Files: packages/layers/src/shared/landfirst/{reserves,plots,calibrate}.ts (new), src/tuning.ts, test/landfirst.test.ts
+Do:
+- Reserves: plaza with market rows and back lane; churchyards in one piece, never across the outline; parks; garden belts ≤ GARDEN_BELT_M in edge blocks only; GREEN_SHARE.
+- Partition: strips perpendicular to the frontage; 13° frontage split; depth and width along g; sliver/wedge merge; back land joins its plot.
+- Calibration: ≤ 2 passes rescaling A_core; result within ±5% of N.
+- Suburb ribbons at RIBBON_SHARE.
+Done-check: typecheck rc 0; detlint rc 0; landfirst.test on the same cases asserts:
+- INV-L1/L2/L3 hold on the standalone output;
+- lot count within ±5% of N;
+- largest empty disk inside the outline ≤ HOLE_MAX_R_M, with greens counted as empty;
+- green share in 3–8%;
+- every churchyard one piece;
+- deterministic.
+
+Out of scope: wiring into organic.streets, wealth, civic.
+
+**Step 28e — Switch organic.streets to land-first.**  model: opus · parallel-ok: no · depends: Step 28d · Amendment 20
+Goal: `organic.streets` runs §6.5.1 as amended; the town presets generate land-first with 0 violations.
+Read: §6.5.1 (all), FR-32, FR-33, FR-34, §8.1, §7.4
+Files: packages/layers/src/strategies/organic-streets.ts, src/shared/{town,walls,outline}.ts, src/shared/landfirst/*, test/town.test.ts, test/city.test.ts
+Do:
+- Steps 3–9 of organic.streets call the landfirst modules. Steps 1, 2 and 10 and the served pass (step 9) are unchanged.
+- Wall ring (FR-33) from the footprint polygon; the town outline (outline.ts) is the footprint for unwalled towns.
+- Crossings: approach and bridge mains are handed to §6.4 as demands.
+- Leave the old growth/envelope/prune code unreferenced, not deleted yet (28e2 deletes it).
+Done-check: typecheck rc 0; detlint rc 0; town.test and city.test at BURGWRIGHT_SWEEP_SEEDS=3 pass (lot band, walls/gates, INV-T1 checked via holes.ts); inspect.ts PNG of city s2, town s0, river-town s0 checked by eye; city s2 solo time under Node 22 reported (target < 25 s). Hand back pins that change, without re-pinning.
+Out of scope: deleting old code, other test files, castle sites (28f).
+
+**Step 28e2 — Remove the streets-first code; re-pin; 3-seed sweeps.**  model: sonnet · parallel-ok: no · depends: Step 28e · Amendment 20
+Goal: no dead streets-first code remains, and every M2 test passes at 3 seeds.
+Read: §6.5.1, §13
+Files: packages/layers/src/shared/{envelope,growth,prune,infill,lots,outline}.ts (delete what has no importer), src/tuning.ts (delete obsolete constants incl. LOT_SELECT_BIAS, OUTLINE_CLOSE_M if unused), tests (culture pins), PROVENANCE.md, DECISIONS.md
+Do:
+- Delete modules and constants with no importer after 28e. Keep anything M3a imports. Check with grep across packages before deleting.
+- Re-pin culture.test; list every changed pin.
+- Run 3-seed sweeps of every M2 test file, each run under its own `timeout`.
+Done-check: typecheck rc 0; detlint rc 0; 3-seed sweeps of town, city, inputs, culture, spines, served, wealth, civic, built-cover, holes, landfirst, village pass; the list of deleted files is in the progress entry.
+Out of scope: behaviour changes.
+
+**Step 28f — Castle sites: edge reached by the town, castle-town.**  model: sonnet · parallel-ok: no · depends: Step 28e2 · Amendment 20 (was 26e)
+Goal: `castleSite` works per FR-34; both sites appear across seeds; INV-T2 holds.
+Read: FR-34, §6.5.1 steps 2–3, §6.5.7, §7.1, §7.4 (INV-T2)
+Files: packages/layers/src/shared/{town,citadel,spines}.ts, src/strategies/organic-streets.ts, src/planner/plan.ts, src/tuning.ts, tests
+Do:
+- The param and its planner field; `auto` draws from stream `[seed, layer, "castle"]`.
+- central: reserve the citadel first, plaza within 30 m at its gate on the side facing most approaches. If there is no valid plaza site, fall back to edge and log at INFO.
+- edge: on high ground near the footprint edge, forced into the footprint.
+Done-check: typecheck rc 0; detlint rc 0; walled-town and city × s0–s5: both sites appear, INV-T1 and INV-T2 pass, 0 violations; spines.test 3 seeds pass.
+Out of scope: wall shape, footprint growth.
+
+**Step 28g — Tracks and stubs into nowhere; street-net test.**  model: sonnet · parallel-ok: no · depends: Step 28f · Amendment 20 (was 26f)
+Goal: no path or street leads into empty land, and §13's street-net criterion is tested.
+Read: §6.5.1 steps 4 and 9, §13 (Served streets, street-net criterion)
+Files: packages/layers/src/shared/{served,town}.ts, src/shared/landfirst/mains.ts, test/served.test.ts, test/streetnet.test.ts (new)
+Do:
+- Served assertion: no unserved dead-end chain longer than STUB_EDGES ends in a node with no lot within 30 m.
+- Every track outside the outline ends on an approach route, the frame or a farm lot.
+- streetnet.test asserts the §13 criterion: degree ≤ 4; median share under 60° ≤ 10%; ≤ 5 mains on the plaza; no track into nowhere. It asserts it exercised tracks and 4-way junctions.
+Done-check: typecheck rc 0; detlint rc 0; town, city, river-town, port-town × s0–s5 0 violations with the new assertions; streetnet.test at 3 seeds passes.
+Out of scope: M3a planned streets.
+
+**Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
+Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
+Read: §7.4, §13
+Files: packages/layers/src/index.ts (registration), test/holes.test.ts (assert), culture pins
+Do: register both; holes.test asserts per §13; re-pin culture; hand the 20-seed CI sweep and gallery commands to the orchestrator.
+Done-check: typecheck rc 0; detlint rc 0; 3-seed sweeps of every M2 preset 0 violations.
+Out of scope: M3a layers.
+
 ## Section 11 — Extensibility Notes
+
+- `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
   The shared machinery (routing, crossings, lots, walls) is written for reuse. M3's ring boulevards
@@ -2136,6 +2347,8 @@ the orchestrator.
 - An edit made on an M2 town survives a no-new-seed regenerate as `replayed`, and a reseed gives
   rebinding that looks sensible: renamed landmarks stay with the nearest comparable landmark.
 - No test passes vacuously. Every sweep asserts the entity kinds it exercises.
+
+**Street net** [Amendment 20] (town presets and city, sweep): no junction of degree ≥ 5; the sweep median of the share of junctions with an angle under 60° ≤ 10% (soft goal, tested); at most 5 main streets end on the main plaza; no path or track outside the town outline ends on nothing (it ends on an approach route, the frame or a farm lot). Alexey accepts the land-first gallery (city s2 v2 of the spike was "perfect").
 
 ---
 
