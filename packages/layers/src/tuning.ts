@@ -291,3 +291,20 @@ export const CALIB_PASSES = 6;
 export const CALIB_TOL = 0.02;
 /** Calibration: a next A_core within this log-ratio of a tried one is replaced by the bracket's middle (Step 28e3). */
 export const CALIB_STALL = 0.03;
+// --- Land-first repair pass (§6.5.1, INV-L1/L2/L3, Step 28e3c) ----------------------------------------------
+/** Overlap (m²) between blocks, between lots, or of a lot outside its block, that the repair pass removes. */
+export const REPAIR_OVERLAP_M2 = 0.02;
+/** Uncovered block land (m², block minus its lots) above which free pieces are looked for. */
+export const REPAIR_GAP_M2 = 0.2;
+/** Smallest free piece (m²) handed to a lot. */
+export const REPAIR_PIECE_M2 = 0.01;
+/** Repair rounds (clip, overlaps, free land): rounding can reopen hair overlaps or gaps that the next round removes. */
+export const REPAIR_ROUNDS = 4;
+/** Overlap land goes to the lot whose frontage is nearer by more than this (m); else to the larger lot. */
+export const REPAIR_FRONT_TIE_M = 0.5;
+/** A free piece's edge lies along a lot's edge within this distance (m). */
+export const REPAIR_SHARED_M = 0.06;
+/** Free land thinner than this (mean width 2A/perimeter, m; FR-32's COVER_THIN_M) is cut out of its block, not given to a lot. */
+export const REPAIR_THIN_M = 0.75;
+/** A block is cut to its lots' land when free land no lot can take exceeds this share of INV-L3's tolerance. */
+export const REPAIR_CUT_SHARE = 0.5;

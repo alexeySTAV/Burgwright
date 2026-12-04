@@ -1,0 +1,393 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M2 Step 28e3c (§6.5.1 steps 6–10, §7.4 INV-L1/L2/L3, FR-32, Amendment 19 no-delete rule): the final lot/block
+// repair pass of a land-first town. It runs on the assembled blocks and lots (after every pass that creates or edits
+// them) and makes INV-L1/L2/L3 hold by construction, whatever slivers the earlier passes left:
+//   1. blocks, in a fixed ownership order (kept blocks first, then larger, then id), lose the land an earlier block
+//      holds; a block cut in two keeps its largest piece and the other pieces holding lots become blocks;
+//   2. every lot is clipped to its block;
+//   3. land two lots claim goes to the one whose frontage it lies behind (nearer frontage), else to the larger;
+//   4. a lot that is not one simple hole-free ring keeps its largest simple piece (the rest is free land);
+//   5. free block land (block minus its lots, found at ×10 scale so sub-m² slivers count) joins the lot sharing the
+//      most edge with it; a piece along several lots is cut so each takes the part in front of its own edge.
+// Every result goes through the clipper's 0.1 m quantization (one rounding rule, so shared vertices are identical);
+// rounding can open hair overlaps or gaps again, so 2–5 repeat until a validator-equivalent check is clean.
+import type { Block, Lot, StreetEdge } from "@burgwright/core";
+import { SpatialGrid, areaCentroid, bboxOfPolygon, distPointSegment, isSimplePolygon, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
+import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
+import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../../geom2/boolean.ts";
+import { L3_MIN_M2, L3_SHARE, L_TOLERANCE_M2 } from "../invariants.ts";
+import { REPAIR_CUT_SHARE, REPAIR_FRONT_TIE_M, REPAIR_THIN_M, REPAIR_GAP_M2, REPAIR_OVERLAP_M2, REPAIR_PIECE_M2, REPAIR_ROUNDS, REPAIR_SHARED_M } from "../../tuning.ts";
+
+export interface RepairInput {
+  blocks: Block[];
+  lots: Lot[];
+  edges: readonly StreetEdge[];
+  /** Blocks that win every overlap (plaza, churchyard). */
+  keep: ReadonlySet<string>;
+  newBlockId: () => string;
+}
+
+export interface RepairStats {
+  /** Blocks clipped by an earlier block (repair 1). */
+  blockOverlaps: number;
+  /** Blocks added for the extra pieces of a cut block. */
+  blockSplits: number;
+  /** Blocks cut to their lots' land (free land no lot could take, FR-32). */
+  blocksCut: number;
+  /** Lots clipped to their block (repair 2). */
+  lotsClipped: number;
+  /** Lot pairs whose shared land went to one of them (repair 3). */
+  lotOverlaps: number;
+  /** Non-simple lots cut to their largest simple piece (repair 4). */
+  lotsSimplified: number;
+  /** Free block pieces given to lots (repair 5). */
+  uncovered: number;
+  /** Free pieces cut between several lots. */
+  uncoveredSplit: number;
+  /** Lots and blocks left empty (their land is held by another lot / block). */
+  lotsDropped: number;
+  blocksDropped: number;
+  rounds: number;
+  /** INV-L1/L2/L3 issues left after the last round (at the invariants' tolerances). */
+  residual: string[];
+}
+
+/** Totals over every repair run in this process (tests read them to check each repair was exercised). */
+export const repairTotals = { runs: 0, blockOverlaps: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, uncovered: 0, lotsSimplified: 0, residual: 0 };
+
+type Ent = { poly: Polygon; box: Rect };
+const hyp = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+const boxOf = (p: Polygon): Rect => bboxOfPolygon(p)!;
+const boxesMeet = (a: Rect, b: Rect): boolean => rectsIntersect(a, b);
+const area = (ps: readonly Polygon[]): number => ps.reduce((s, p) => s + polygonArea(p), 0);
+const scale = (p: Polygon, k: number): Polygon => {
+  const r = (ring: readonly Vec[]): Vec[] => ring.map((v): Vec => [v[0] * k, v[1] * k]);
+  return p.holes !== undefined && p.holes.length > 0 ? { outer: r(p.outer), holes: p.holes.map(r) } : { outer: r(p.outer) };
+};
+const simple = (p: Polygon): boolean => (p.holes === undefined || p.holes.length === 0) && isSimplePolygon(p);
+const byAreaDesc = (ps: Polygon[]): Polygon[] => ps.map((p) => ({ p, a: polygonArea(p) })).sort((x, y) => y.a - x.a).map((x) => x.p);
+/** Hole-free simple pieces of a polygon, largest first. */
+function pieces(p: Polygon): Polygon[] {
+  if (simple(p)) return [p];
+  return byAreaDesc(differencePieces(p, []).filter(simple));
+}
+/** Overlap area of two polygons (0 when they only touch). */
+function overlap(a: Polygon, b: Polygon): number {
+  if (!boxesMeet(boxOf(a), boxOf(b)) || !polygonsOverlap(a, b)) return 0;
+  return intersectionArea(a, b);
+}
+/** Area of p outside c. */
+function outside(p: Polygon, c: Polygon): number {
+  if (contained(p, c)) return 0;
+  return Math.max(0, polygonArea(p) - intersectionArea(p, c));
+}
+/** Distance of a point to a street edge's centreline. */
+function distPath(p: Vec, path: readonly Vec[]): number {
+  let d = Infinity;
+  for (let i = 0; i + 1 < path.length; i++) d = Math.min(d, distPointSegment(p, path[i]!, path[i + 1]!));
+  return d;
+}
+
+/**
+ * Boundary of ring `r` (a free piece) that lies along polygon `q` (a lot): the parts of r's edges within
+ * REPAIR_SHARED_M of a parallel edge of q, as segments of r.
+ */
+function sharedSegments(r: readonly Vec[], q: Polygon): [Vec, Vec][] {
+  const out: [Vec, Vec][] = [];
+  const qb = boxOf(q), tol = REPAIR_SHARED_M;
+  const qe: [Vec, Vec][] = [];
+  for (const ring of [q.outer, ...(q.holes ?? [])]) for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    qe.push([a, b]);
+  }
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i]!, b = r[(i + 1) % r.length]!;
+    if (Math.max(a[0], b[0]) < qb.minX - tol || Math.min(a[0], b[0]) > qb.maxX + tol || Math.max(a[1], b[1]) < qb.minY - tol || Math.min(a[1], b[1]) > qb.maxY + tol) continue;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy);
+    if (L < 1e-9) continue;
+    const ux = dx / L, uy = dy / L;
+    for (const [c, d] of qe) {
+      // Both ends of the lot edge near the line of r's edge, then the overlap of the projections.
+      const n1 = Math.abs((c[0] - a[0]) * uy - (c[1] - a[1]) * ux), n2 = Math.abs((d[0] - a[0]) * uy - (d[1] - a[1]) * ux);
+      if (n1 > tol || n2 > tol) continue;
+      const t1 = (c[0] - a[0]) * ux + (c[1] - a[1]) * uy, t2 = (d[0] - a[0]) * ux + (d[1] - a[1]) * uy;
+      const s0 = Math.max(0, Math.min(t1, t2)), s1 = Math.min(L, Math.max(t1, t2));
+      if (s1 - s0 > tol) out.push([[a[0] + ux * s0, a[1] + uy * s0], [a[0] + ux * s1, a[1] + uy * s1]]);
+    }
+  }
+  return out;
+}
+const segLen = (ss: readonly [Vec, Vec][]): number => ss.reduce((s, [a, b]) => s + hyp(b[0] - a[0], b[1] - a[1]), 0);
+
+export function repairLandFirst(inp: RepairInput): RepairStats {
+  const st: RepairStats = { blockOverlaps: 0, blockSplits: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, lotsSimplified: 0, uncovered: 0, uncoveredSplit: 0, lotsDropped: 0, blocksDropped: 0, rounds: 0, residual: [] };
+  const edgePath = new Map(inp.edges.map((e) => [e.id, e.path as readonly Vec[]]));
+  const blockById = new Map(inp.blocks.map((b) => [b.id, b]));
+  const dropLots = new Set<Lot>();
+
+  // 1. Blocks: fixed ownership order, each loses what an earlier block holds.
+  {
+    const order = [...inp.blocks].map((b) => ({ b, a: polygonArea(b.area as Polygon) }))
+      .sort((x, y) => (inp.keep.has(x.b.id) ? 0 : 1) - (inp.keep.has(y.b.id) ? 0 : 1) || y.a - x.a || (x.b.id < y.b.id ? -1 : x.b.id > y.b.id ? 1 : 0)).map((x) => x.b);
+    const lotsOf = new Map<string, Lot[]>();
+    for (const l of inp.lots) (lotsOf.get(l.block) ?? lotsOf.set(l.block, []).get(l.block)!).push(l);
+    const grid = new SpatialGrid(100);
+    const done: Block[] = [];
+    const added: Block[] = [];
+    const dropped = new Set<Block>();
+    for (const b of order) {
+      const bp = b.area as Polygon, bb = boxOf(bp);
+      const win: Block[] = [];
+      for (const k of grid.query(bb)) { const w = done[Number(k)]!; if (overlap(bp, w.area as Polygon) > REPAIR_OVERLAP_M2) win.push(w); }
+      if (win.length > 0) {
+        st.blockOverlaps++;
+        const ps = byAreaDesc(differencePieces(bp, win.map((w) => w.area as Polygon)).filter(simple));
+        const mine = lotsOf.get(b.id) ?? [];
+        // Each lot goes to the piece (or winning block) holding most of it.
+        const owners: { area: Polygon; blk: Block | null }[] = [...ps.map((p) => ({ area: p, blk: null as Block | null })), ...win.map((w) => ({ area: w.area as Polygon, blk: w }))];
+        const pieceLots: Lot[][] = ps.map(() => []);
+        for (const l of mine) {
+          let best = -1, bestA = 0;
+          owners.forEach((o, k) => { const a = overlap(l.area as Polygon, o.area); if (a > bestA + 1e-9) { bestA = a; best = k; } });
+          if (best < 0) { if (ps.length > 0) pieceLots[0]!.push(l); else dropLots.add(l); continue; }
+          if (best < ps.length) pieceLots[best]!.push(l);
+          else { const w = owners[best]!.blk!; l.block = w.id; (lotsOf.get(w.id) ?? lotsOf.set(w.id, []).get(w.id)!).push(l); }
+        }
+        // The largest piece holding lots keeps the block's id; the other pieces holding lots become blocks.
+        const main = pieceLots.findIndex((x) => x.length > 0);
+        if (main < 0) { dropped.add(b); continue; }
+        b.area = ps[main]!;
+        for (let k = 0; k < ps.length; k++) {
+          if (k === main || pieceLots[k]!.length === 0) continue;
+          const nb: Block = { id: inp.newBlockId(), layer: b.layer, origin: b.origin, area: ps[k]! };
+          for (const l of pieceLots[k]!) l.block = nb.id;
+          lotsOf.set(nb.id, pieceLots[k]!);
+          added.push(nb);
+          blockById.set(nb.id, nb);
+          grid.insert(String(done.length), boxOf(ps[k]!));
+          done.push(nb);
+          st.blockSplits++;
+        }
+      }
+      grid.insert(String(done.length), boxOf(b.area as Polygon));
+      done.push(b);
+    }
+    for (const b of dropped) { blockById.delete(b.id); st.blocksDropped++; }
+    if (dropped.size > 0) { const keepB = inp.blocks.filter((b) => !dropped.has(b)); inp.blocks.length = 0; inp.blocks.push(...keepB); }
+    inp.blocks.push(...added);
+  }
+  for (const l of inp.lots) if (!blockById.has(l.block)) dropLots.add(l);
+
+  // A piece joins a lot when the union is one simple ring that stays inside the block (rounding may not push it out).
+  const giveTo = (l: Lot, q: Polygon, bp: Polygon): boolean => {
+    const u = union(l.area as Polygon, q);
+    if (u.length !== 1 || !simple(u[0]!) || polygonArea(u[0]!) <= polygonArea(l.area as Polygon) || outside(u[0]!, bp) > REPAIR_OVERLAP_M2) return false;
+    l.area = u[0]!;
+    return true;
+  };
+  // A block whose free land no lot can take becomes its lots' land (FR-32: such land is cut out of the block; the
+  // block is its lots' reach); pieces of it that hold lots apart become blocks of their own.
+  const cutToLots = (b: Block, mine: readonly Lot[]): boolean => {
+    const ps = byAreaDesc(unionValid(mine.map((l) => l.area as Polygon)));
+    if (ps.length === 0) return false;
+    const owner = mine.map((l) => { let best = 0, bestA = -1; ps.forEach((p, k) => { const a = contained(l.area as Polygon, p) ? polygonArea(l.area as Polygon) : overlap(l.area as Polygon, p); if (a > bestA) { bestA = a; best = k; } }); return best; });
+    const main = owner.length > 0 ? Math.min(...owner) : 0;
+    b.area = ps[main]!;
+    for (let k = 0; k < ps.length; k++) {
+      if (k === main || !owner.includes(k)) continue;
+      const nb: Block = { id: inp.newBlockId(), layer: b.layer, origin: b.origin, area: ps[k]! };
+      mine.forEach((l, i) => { if (owner[i] === k) l.block = nb.id; });
+      inp.blocks.push(nb);
+      blockById.set(nb.id, nb);
+      nextDirty.add(nb.id);
+      st.blockSplits++;
+    }
+    st.blocksCut++;
+    return true;
+  };
+
+  // Round 1 looks at every block; later rounds only at blocks the previous round changed (an untouched block met
+  // every repair threshold, which are stricter than the invariants).
+  let dirty: Set<string> | null = null;
+  let nextDirty = new Set<string>();
+  const touched = new Set<string>();
+  for (let round = 0; round < REPAIR_ROUNDS; round++) {
+    st.rounds = round + 1;
+    let changed = 0;
+    nextDirty = new Set<string>();
+    const byBlock = new Map<string, Lot[]>();
+    for (const l of inp.lots) if (!dropLots.has(l)) (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
+    for (const b of [...inp.blocks]) {
+      if (dirty !== null && !dirty.has(b.id)) continue;
+      const changed0 = changed;
+      const bp = b.area as Polygon;
+      const lots = byBlock.get(b.id) ?? [];
+      // 2. Lots clipped to their block; 4. non-simple lots keep their largest simple piece.
+      for (const l of lots) {
+        let p = l.area as Polygon;
+        if (outside(p, bp) > REPAIR_OVERLAP_M2) {
+          const ps = byAreaDesc(intersection(p, bp).flatMap(pieces));
+          if (ps.length === 0) { dropLots.add(l); changed++; continue; }
+          p = ps[0]!;
+          st.lotsClipped++;
+          changed++;
+        }
+        if (!simple(p)) {
+          const ps = pieces(p);
+          if (ps.length === 0) { dropLots.add(l); changed++; continue; }
+          p = ps[0]!;
+          st.lotsSimplified++;
+          changed++;
+        }
+        l.area = p;
+      }
+      // 3. Land two lots claim goes to one of them.
+      const live = lots.filter((l) => !dropLots.has(l));
+      for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+        const A = live[i]!, B = live[j]!;
+        if (dropLots.has(A) || dropLots.has(B)) continue;
+        const pa = A.area as Polygon, pb = B.area as Polygon;
+        if (overlap(pa, pb) <= REPAIR_OVERLAP_M2) continue;
+        const ov = byAreaDesc(intersection(pa, pb));
+        let aWins: boolean;
+        const c = ov.length > 0 ? areaCentroid(ov[0]!) : areaCentroid(pa);
+        const da = distPath(c, edgePath.get(A.frontage) ?? []), db = distPath(c, edgePath.get(B.frontage) ?? []);
+        if (Math.abs(da - db) > REPAIR_FRONT_TIE_M) aWins = da < db;
+        else { const aa = polygonArea(pa), ab = polygonArea(pb); aWins = aa !== ab ? aa > ab : A.id < B.id; }
+        // On the 0.1 m grid a thin overlap is sometimes not representable as a cut of the loser (the rounded cut is
+        // the loser again): then the winner gives it up instead (town s6 l2o/l2p, a 0.1 m wedge along a 55 m edge).
+        let done = false;
+        for (const [W, Lz] of aWins ? [[A, B], [B, A]] : [[B, A], [A, B]]) {
+          const rest = byAreaDesc(differencePieces(Lz!.area as Polygon, [W!.area as Polygon]).filter(simple));
+          if (rest.length === 0) { dropLots.add(Lz!); done = true; break; }
+          if (overlap(rest[0]!, W!.area as Polygon) > REPAIR_OVERLAP_M2) continue;
+          Lz!.area = rest[0]!;
+          done = true;
+          break;
+        }
+        if (!done) continue;
+        st.lotOverlaps++;
+        changed++;
+      }
+      // 5. Free block land joins the lots along it.
+      const mine = live.filter((l) => !dropLots.has(l));
+      if (mine.length === 0) continue;
+      const gap = polygonArea(bp) - area(mine.map((l) => l.area as Polygon));
+      if (gap <= REPAIR_GAP_M2) continue;
+      const free = differencePieces(scale(bp, 10), mine.map((l) => scale(l.area as Polygon, 10))).map((p) => scale(p, 0.1)).filter((p) => polygonArea(p) >= REPAIR_PIECE_M2 && 2 * polygonArea(p) / perimeter(p.outer) >= REPAIR_THIN_M);
+      for (const P of free) {
+        const pb = boxOf(P);
+        const near = mine.filter((l) => !dropLots.has(l) && rectsIntersect(boxOf(l.area as Polygon), { minX: pb.minX - 0.2, minY: pb.minY - 0.2, maxX: pb.maxX + 0.2, maxY: pb.maxY + 0.2 }));
+        const nb = near.map((l) => { const ss = sharedSegments(P.outer, l.area as Polygon); return { l, ss, len: segLen(ss) }; }).filter((x) => x.len > 0)
+          .sort((x, y) => y.len - x.len || (x.l.id < y.l.id ? -1 : 1));
+        if (nb.length === 0) continue;
+        const total = nb.reduce((s, x) => s + x.len, 0);
+        let placed = false;
+        if (nb.length > 1 && nb[0]!.len < 0.9 * total) {
+          // Along several lots: each takes the part in front of its own edge (its shared segments pushed across P).
+          const bbP = boxOf(P), D = hyp(bbP.maxX - bbP.minX, bbP.maxY - bbP.minY) + 1;
+          const ccwP = ringSigned(P.outer) > 0;
+          let left: Polygon[] = [P];
+          const parts: { l: Lot; q: Polygon }[] = [];
+          for (const x of nb) {
+            const quads: Polygon[] = x.ss.map(([a, b]) => {
+              const dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy);
+              // Inward normal of P's edge a→b (left of it when P runs counter-clockwise).
+              const nx = (ccwP ? -dy : dy) / L * D, ny = (ccwP ? dx : -dx) / L * D;
+              return { outer: [a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]] as Vec[] };
+            });
+            const reach = union(...quads.map((q) => (ringSigned(q.outer) > 0 ? q : { outer: [...q.outer].reverse() })));
+            if (reach.length === 0) continue;
+            const got = left.flatMap((p) => intersection(p, reach)).flatMap(pieces);
+            if (got.length === 0) continue;
+            for (const q of got) parts.push({ l: x.l, q });
+            left = left.flatMap((p) => differencePieces(p, got));
+          }
+          for (const q of left) parts.push({ l: nb[0]!.l, q });
+          let ok = 0;
+          for (const { l, q } of parts) if (giveTo(l, q, bp)) ok++;
+          if (ok > 0) { st.uncoveredSplit++; placed = true; }
+        }
+        if (!placed) for (const x of nb) if (giveTo(x.l, P, bp)) { placed = true; break; }
+        if (placed) { st.uncovered++; changed++; }
+      }
+      const A = polygonArea(bp), left = A - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon));
+      if (left > REPAIR_CUT_SHARE * Math.max(L3_MIN_M2, L3_SHARE * A) && cutToLots(b, mine.filter((l) => !dropLots.has(l)))) changed++;
+      if (changed > changed0) nextDirty.add(b.id);
+    }
+    for (const id of nextDirty) touched.add(id);
+    dirty = nextDirty;
+    if (changed === 0) break;
+  }
+
+  // Drop lots left empty and blocks left without lots (FR-32: a face holding no lot is no block).
+  if (dropLots.size > 0) {
+    st.lotsDropped = dropLots.size;
+    const keepL = inp.lots.filter((l) => !dropLots.has(l));
+    inp.lots.length = 0;
+    inp.lots.push(...keepL);
+  }
+  const holding = new Set(inp.lots.map((l) => l.block));
+  const keepB = inp.blocks.filter((b) => holding.has(b.id));
+  st.blocksDropped += inp.blocks.length - keepB.length;
+  inp.blocks.length = 0;
+  inp.blocks.push(...keepB);
+
+  // The pass's own end check, at the invariants' tolerances, on every block a repair touched.
+  st.residual = check(inp.blocks.filter((b) => touched.has(b.id)), inp.lots.filter((l) => touched.has(l.block)));
+  repairTotals.runs++;
+  repairTotals.blockOverlaps += st.blockOverlaps;
+  repairTotals.blocksCut += st.blocksCut;
+  repairTotals.lotsClipped += st.lotsClipped;
+  repairTotals.lotOverlaps += st.lotOverlaps;
+  repairTotals.uncovered += st.uncovered;
+  repairTotals.lotsSimplified += st.lotsSimplified;
+  repairTotals.residual += st.residual.length;
+  return st;
+}
+
+function perimeter(r: readonly Vec[]): number {
+  let s = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i]!, b = r[(i + 1) % r.length]!; s += hyp(b[0] - a[0], b[1] - a[1]); }
+  return s;
+}
+
+function ringSigned(r: readonly Vec[]): number {
+  let s = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i]!, b = r[(i + 1) % r.length]!; s += a[0] * b[1] - b[0] * a[1]; }
+  return s / 2;
+}
+
+/** INV-L1/L2/L3 at the invariants' tolerances, the validator's measures (the pass's own end check). */
+export function check(blocks: readonly Block[], lots: readonly Lot[]): string[] {
+  const out: string[] = [];
+  const ents: (Ent & { id: string })[] = blocks.map((b) => ({ id: b.id, poly: b.area as Polygon, box: boxOf(b.area as Polygon) }));
+  const grid = new SpatialGrid(100);
+  ents.forEach((e, i) => grid.insert(String(i), e.box));
+  ents.forEach((e, i) => {
+    for (const k of grid.query(e.box)) if (Number(k) > i && overlap(e.poly, ents[Number(k)]!.poly) > L_TOLERANCE_M2) out.push(`INV-L2 block ${e.id} overlaps block ${ents[Number(k)]!.id}`);
+  });
+  const byBlock = new Map<string, Lot[]>();
+  for (const l of lots) (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
+  for (const b of blocks) {
+    const bp = b.area as Polygon, mine = byBlock.get(b.id) ?? [];
+    if (mine.length === 0) { out.push(`INV-L3 block ${b.id} has no lot`); continue; }
+    let covered = 0;
+    for (const l of mine) {
+      const p = l.area as Polygon;
+      const o = outside(p, bp);
+      if (o > L_TOLERANCE_M2) out.push(`INV-L2 lot ${l.id} lies ${o.toFixed(2)} m² outside block ${b.id}`);
+      covered += polygonArea(p) - o;
+    }
+    for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) {
+      const o = overlap(mine[i]!.area as Polygon, mine[j]!.area as Polygon);
+      if (o > L_TOLERANCE_M2) out.push(`INV-L1 lot ${mine[i]!.id} overlaps lot ${mine[j]!.id} by ${o.toFixed(2)} m²`);
+    }
+    const A = polygonArea(bp), gap = A - covered;
+    if (gap > Math.max(L3_MIN_M2, L3_SHARE * A)) out.push(`INV-L3 block ${b.id} has ${gap.toFixed(1)} of ${A.toFixed(0)} m² uncovered`);
+  }
+  return out;
+}
+

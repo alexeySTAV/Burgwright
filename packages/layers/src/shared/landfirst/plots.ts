@@ -26,6 +26,7 @@ import {
 import { INF, edt2, fillPolys } from "../outline.ts";
 import type { Grid } from "../outline.ts";
 import type { Site } from "../site.ts";
+import { cellAt } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
 import type { ResBlock } from "./reserves.ts";
 import { SegGrid } from "./split.ts";
@@ -875,7 +876,13 @@ export function ribbons(inp: RibbonInput): Plot[] {
     const s1 = sIn - (inp.startM ?? 0);
     const s0 = Math.max(0, s1 - (inp.armM ?? RIBBON_ARM_RCORE * inp.rCore));
     const pl: Vec[] = [];
-    for (let s = s1; s >= s0; s -= 2) pl.push(pointAt(rt as Vec[], s, cum).pt);
+    // The arm ends where the route reaches water (Step 28e3b, DECISIONS): plots beyond a crossing would stand on
+    // another bank, detached from the land they line (river-town s0: an arm past the bridge on the minor bank).
+    for (let s = s1; s >= s0; s -= 2) {
+      const pt = pointAt(rt as Vec[], s, cum).pt, k = cellAt(fp.grid, pt);
+      if (k >= 0 && fp.wet[k] === 1) break;
+      pl.push(pt);
+    }
     if (pl.length >= 2) arms.push({ ri, pl });
   });
   const o = inp.roadW / 2 + 0.5;

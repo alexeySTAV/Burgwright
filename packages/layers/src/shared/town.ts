@@ -40,6 +40,7 @@ import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
 import { OUTLINE_CLOSE_M } from "./outline.ts";
 import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
+import { repairLandFirst } from "./landfirst/repair.ts";
 import type { WiredLots } from "./landfirst/wire.ts";
 
 export interface TownPlan {
@@ -569,6 +570,17 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const u = lotUse.get(l) ?? "residential";
     return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
+  // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
+  const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));
+  if (LF !== undefined) {
+    // Final lot/block repair (Step 28e3c): INV-L1/L2/L3 by construction, after every pass that edits blocks or lots.
+    const keepIds = new Set([...keep].map((i) => a.blockId.get(i)).filter((x): x is string => x !== undefined));
+    const rep = repairLandFirst({ blocks: a.blocks, lots: a.lots, edges: a.edges, keep: keepIds, newBlockId: () => ctx.ids.next("blocks") });
+    const live = new Set(a.lots.map((l) => l.id));
+    for (const [i, id] of [...a.lotId]) if (!live.has(id)) a.lotId.delete(i);
+    phase(ctx, "land-first repair", { ...rep, residual: rep.residual.length });
+    for (const r of rep.residual) ctx.log.info(`land-first repair left ${r}`, { layer: ctx.layer.id, tag: "repair-residual" });
+  }
   // Names: main streets by route, the rest from the list.
   const nameRng = rng("names");
   const pool = nameRng.shuffle(STREET_NAMES);
@@ -590,7 +602,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const L = ctx.layer.id;
   for (const s of special) {
     const lotIdx = [...specialLot].find(([, k]) => k === s.kind)?.[0];
-    const lotId = lotIdx !== undefined ? a.lotId.get(lotIdx)! : null;
+    const lotId = lotIdx !== undefined ? a.lotId.get(lotIdx) ?? null : null;
     if (s.kind === "plaza") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: plan.culture.names.marketCross, at: qVec(areaCentroid(plan.plaza!)), lot: lotId });
     if (s.kind === "temple") {
       const t = plan.temple!;
@@ -606,19 +618,19 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   allLots.forEach((l, i) => {
     const mk = marketLot.get(l);
     if (mk === undefined) return;
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i)!, tags: { goods: mk.goods } });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i) ?? null, tags: { goods: mk.goods } });
   });
   allLots.forEach((l, i) => {
     const cv = civicLot.get(l);
     if (cv === undefined) return;
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: cv.rule.type, name: cv.name, at: qVec(areaCentroid(cv.footprint)), footprint: cv.footprint, lot: a.lotId.get(i)! });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: cv.rule.type, name: cv.name, at: qVec(areaCentroid(cv.footprint)), footprint: cv.footprint, lot: a.lotId.get(i) ?? null });
   });
   const parishNames = nameRng.shuffle(plan.culture.worship.minor.names);
   let pn = 0;
   allLots.forEach((l, i) => {
     if (lotUse.get(l) !== "religious") return;
     const fp = parishFoot.get(l);
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: plan.culture.worship.minor.type, protected: true, name: parishNames[pn++ % parishNames.length]!, at: qVec(areaCentroid(fp ?? l.poly)), ...(fp !== undefined ? { footprint: fp } : {}), lot: a.lotId.get(i)!, tags: { rank: "parish" } });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: plan.culture.worship.minor.type, protected: true, name: parishNames[pn++ % parishNames.length]!, at: qVec(areaCentroid(fp ?? l.poly)), ...(fp !== undefined ? { footprint: fp } : {}), lot: a.lotId.get(i) ?? null, tags: { rank: "parish" } });
   });
   // Walls and gates.
   const wallEnts: Wall[] = [];
@@ -648,10 +660,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const lotsByUse = new Map<string, { poly: Polygon; block: string }[]>();
   const firstLot = new Map<string, Polygon>();
   const addUse = (use: string, p: Polygon, block: string): void => void (lotsByUse.get(use) ?? lotsByUse.set(use, []).get(use)!).push({ poly: p, block });
-  a.lots.forEach((lot, i) => {
+  a.lots.forEach((lot) => {
     if (!firstLot.has(lot.block)) firstLot.set(lot.block, lot.area);
     if (lot.use === "yard") return;
-    const src = lotsOut[i]!;
+    const src = srcOf.get(lot.id);
+    if (src === undefined) return;
     const c = areaCentroid(lot.area);
     const use = blockKind.get(lot.block) ?? (shantySet.has(src) ? "shanty" : g.edges[src.edge]!.role === "quay" ? "waterfront" : plan.blockUse?.(c) ?? (isCore(c) ? "core" : "suburb"));
     addUse(use, lot.area, lot.block);

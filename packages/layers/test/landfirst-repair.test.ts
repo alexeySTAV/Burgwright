@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// M2 Step 28e3c (§6.5.1, §7.4, FR-32): the final land-first lot/block repair pass leaves no INV-L1/L2/L3 violation
+// on the land-first presets (s0–s19 at BURGWRIGHT_SWEEP_SEEDS=20; city capped at 6 seeds), and the pass exercised
+// each of its repairs (block overlap, lot overlap, uncovered land) on at least one case.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generate, validate } from "@burgwright/core";
+import { fullRegistries } from "./helpers.ts";
+import { SEEDS } from "./sweep.ts";
+import { polygonArea } from "@burgwright/core/geom";
+import type { Polygon } from "@burgwright/core/geom";
+import type { Block, Lot, StreetEdge } from "@burgwright/core";
+import { check, repairLandFirst, repairTotals } from "../src/shared/landfirst/repair.ts";
+
+const PRESETS = ["town", "walled-town", "river-town", "confluence-town", "port-town", "city"];
+const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
+/** BURGWRIGHT_REPAIR_SEEDS="s0,s1,…" runs those seeds only (to split the 20-seed gate into short runs). */
+const ONLY = process.env["BURGWRIGHT_REPAIR_SEEDS"]?.split(",");
+const rect = (x0: number, y0: number, x1: number, y1: number): Polygon => ({ outer: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+
+test("landfirst-repair: block overlap, lot overlap, lot outside its block and free land on a synthetic case", () => {
+  const blk = (id: string, area: Polygon): Block => ({ id, layer: "town", origin: "generated", area });
+  const lot = (id: string, block: string, area: Polygon): Lot => ({ id, layer: "town", origin: "generated", area, block, frontage: "e1", use: "residential", buildings: "derived", density: 0.5 });
+  const blocks = [blk("b1", rect(0, 0, 20, 20)), blk("b2", rect(15, 0, 35, 20))];
+  // l1 and l2 overlap on 9..10; 10..20 × 15..20 is free; l3 reaches into b1 (b2 loses 15..20 to b1).
+  const lots = [lot("l1", "b1", rect(0, 0, 10, 20)), lot("l2", "b1", rect(9, 0, 20, 15)), lot("l3", "b2", rect(15, 0, 35, 20))];
+  const edges = [{ id: "e1", path: [[-5, -3], [40, -3]] } as unknown as StreetEdge];
+  let n = 0;
+  const st = repairLandFirst({ blocks, lots, edges, keep: new Set(), newBlockId: () => `nb${n++}` });
+  const A = (id: string): number => polygonArea(lots.find((l) => l.id === id)!.area as Polygon);
+  assert.equal(polygonArea(blocks.find((b) => b.id === "b2")!.area as Polygon), 300, "b2 loses the overlap to b1 (equal areas → id order)");
+  assert.equal(A("l1"), 200, "l1 (larger, same frontage distance) keeps the overlap");
+  assert.equal(A("l2"), 200, "l2 loses the overlap and takes the free land behind it");
+  assert.equal(A("l3"), 300, "l3 is clipped to its block");
+  assert.ok(st.blockOverlaps === 1 && st.lotOverlaps === 1 && st.lotsClipped === 1 && st.uncovered === 1, JSON.stringify(st));
+  assert.deepEqual(check(blocks, lots), []);
+});
+
+for (const preset of PRESETS) {
+  const seeds = ONLY ?? (preset === "city" ? SEEDS.slice(0, 6) : SEEDS);
+  test(`landfirst-repair: no INV-L1/L2/L3 on ${preset} ${seeds[0]}–${seeds[seeds.length - 1]}`, () => {
+    for (const seed of seeds) {
+      const residual0 = repairTotals.residual, runs0 = repairTotals.runs;
+      const r = generate({ preset, seed }, { registries: fullRegistries() });
+      assert.equal(r.ok, true, `${preset} ${seed}: refused`);
+      if (!r.ok) return;
+      const bad = [...r.violations, ...validate(r.model)].filter((v) => L.has((v as { invariant?: string }).invariant ?? "")).map((v) => v.message);
+      assert.deepEqual(bad, [], `${preset} ${seed}`);
+      assert.ok(repairTotals.runs > runs0, `${preset} ${seed}: the repair pass did not run`);
+      assert.equal(repairTotals.residual, residual0, `${preset} ${seed}: the pass's own check found residual issues`);
+    }
+  });
+}
+
+test("landfirst-repair: every repair exercised", () => {
+  assert.ok(repairTotals.blockOverlaps > 0, `block overlaps repaired ${repairTotals.blockOverlaps}`);
+  assert.ok(repairTotals.lotOverlaps > 0, `lot overlaps repaired ${repairTotals.lotOverlaps}`);
+  assert.ok(repairTotals.uncovered + repairTotals.blocksCut > 0, `uncovered land repaired ${repairTotals.uncovered} + ${repairTotals.blocksCut}`);
+  assert.ok(repairTotals.lotsClipped > 0, `lots clipped ${repairTotals.lotsClipped}`);
+});
