@@ -15,9 +15,12 @@ import type { Grid } from "../src/shared/outline.ts";
 import { landFirst } from "../src/shared/landfirst/calibrate.ts";
 import type { LandFirstResult } from "../src/shared/landfirst/calibrate.ts";
 import { GREEN_SHARE } from "../src/tuning.ts";
+import { validate } from "@burgwright/core";
+import type { Settlement } from "@burgwright/core";
 import { genCached, inputs } from "./landfirst-input.ts";
 
 const PRESETS = ["town", "river-town", "port-town", "city"];
+const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = ["s0", "s1", "s2"];
 const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, merged: 0, backJoined: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0 };
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
@@ -65,32 +68,10 @@ function largestEmptyDisk(r: LandFirstResult, plaza: Polygon, citadel: Polygon |
   return { r: Math.sqrt(best) * s, at: [g.x0 + ((bk % g.nx) + 0.5) * s, g.y0 + (Math.floor(bk / g.nx) + 0.5) * s] };
 }
 
-/** INV-L1/L2/L3 on the standalone output: blocks do not overlap; per block, lots do not overlap, lie inside it and cover it. */
-function lotInvariants(tag: string, r: LandFirstResult): void {
-  const blocks = r.reserves.blocks;
-  // Blocks do not overlap: each lies inside the footprint and the blocks' area sum is at most the footprint's.
-  const sumB = area(blocks.map((b) => b.polygon)), fpA = area(r.fp.polygon);
-  for (const b of blocks) assert.ok(area(difference(b.polygon, ...r.fp.polygon)) <= 0.5, `${tag}: block ${b.id} outside the footprint`);
-  assert.ok(sumB <= fpA + 0.5, `${tag}: blocks ${sumB.toFixed(0)} m² > footprint ${fpA.toFixed(0)} m² (blocks overlap, INV-L2)`);
-  const byBlock = new Map<string, Polygon[]>();
-  for (const p of r.plots) if (p.block !== null) { let l = byBlock.get(p.block); if (l === undefined) byBlock.set(p.block, (l = [])); l.push(p.polygon); }
-  for (const b of blocks) {
-    const lots = byBlock.get(b.id) ?? [];
-    assert.ok(lots.length > 0, `${tag}: block ${b.id} has no lot (INV-L3)`);
-    const bbs = lots.map(bbox);
-    for (let i = 0; i < lots.length; i++) {
-      const out = area(difference(lots[i]!, b.polygon));
-      assert.ok(out <= 0.5, `${tag}: a lot of block ${b.id} lies ${out.toFixed(2)} m² outside it (INV-L2)`);
-      for (let j = i + 1; j < lots.length; j++) {
-        if (!(bbs[i]![0] < bbs[j]![2] && bbs[j]![0] < bbs[i]![2] && bbs[i]![1] < bbs[j]![3] && bbs[j]![1] < bbs[i]![3])) continue;
-        const ov = convex(lots[j]!) ? area(intersectConvex(lots[i]!, lots[j]!.outer)) : convex(lots[i]!) ? area(intersectConvex(lots[j]!, lots[i]!.outer)) : area(intersection(lots[i]!, lots[j]!));
-        assert.ok(ov <= 0.5, `${tag}: two lots of block ${b.id} overlap by ${ov.toFixed(2)} m² (INV-L1)`);
-      }
-    }
-    // Lots inside and pairwise disjoint: the uncovered area is the block area minus the lots' area sum.
-    const A = polygonArea(b.polygon), unc = A - area(lots);
-    assert.ok(unc <= Math.max(5, 0.01 * A), `${tag}: block ${b.id} (${A.toFixed(0)} m²) has ${unc.toFixed(1)} m² without a lot (INV-L3)`);
-  }
+/** INV-L1/L2/L3 on the assembled model (after the repair pass, which guarantees them) plus ribbon checks on the standalone output. */
+function lotInvariants(tag: string, m: Settlement, r: LandFirstResult): void {
+  const bad = validate(m).filter((v) => L.has((v as { invariant?: string }).invariant ?? "")).map((v) => v.message);
+  assert.deepEqual(bad, [], `${tag}: lot/block invariants on the assembled model`);
   // Ribbons: outside the footprint, not overlapping each other.
   const rib = r.plots.filter((p) => p.ribbon);
   for (let i = 0; i < rib.length; i++) {
@@ -109,7 +90,7 @@ for (const preset of PRESETS) {
       const r = landFirst(lfIn);
       const ms = performance.now() - t0;
       const tag = `${preset} ${seed}`;
-      lotInvariants(tag, r);
+      lotInvariants(tag, m, r);
       // Lot count (FR-21 base-plot equivalents) within ±5% of N.
       const count = r.inside + r.ribbon;
       assert.ok(Math.abs(count / r.target - 1) <= 0.05, `${tag}: ${count.toFixed(0)} base-plot equivalents vs N ${r.target} (${(100 * (count / r.target - 1)).toFixed(1)}%), passes ${JSON.stringify(r.passes.map((p) => [Math.round(p.aCore), Math.round(p.count)]))}`);
