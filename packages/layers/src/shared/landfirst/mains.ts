@@ -15,7 +15,8 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { atan2, cos, sin } from "@burgwright/core/math";
 import { chaikin } from "../../geom2/chaikin.ts";
 import { rdp } from "../../geom2/simplify.ts";
-import { closestOnPolyline } from "../../geom2/util.ts";
+import { arcLengths, closestOnPolyline, pointAt } from "../../geom2/util.ts";
+import { grow } from "../../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "../outline.ts";
 import type { Site } from "../site.ts";
 import {
@@ -63,6 +64,8 @@ export interface MainsInput {
   rng: Rng;
   /** Village or farm lots a track may end at. */
   farmLots?: readonly Polygon[];
+  /** The citadel footprint (FR-34): no main runs through it (its wall has no gate for a main). */
+  citadel?: Polygon | null;
 }
 
 export interface MainsResult {
@@ -97,13 +100,29 @@ export function mains(inp: MainsInput): MainsResult {
     if (fp.mask[k] === 0) c *= MAIN_ROUTE_COST.outside;
     cellCost[k] = c;
   }
+  // A dry cell next to water costs as much as water: a main keeps a cell off the bank and meets it only to cross
+  // (Step 28e: mains along the bank strayed into the river polygon, which is finer than the raster).
+  for (let k = 0; k < N; k++) {
+    if (fp.wet[k] === 1) continue;
+    const i = k % g.nx, j = (k - i) / g.nx;
+    for (const [di, dj] of NB8) {
+      const a = i + di, b = j + dj;
+      if (a >= 0 && b >= 0 && a < g.nx && b < g.ny && fp.wet[b * g.nx + a] === 1) { cellCost[k] = Math.max(cellCost[k]!, MAIN_ROUTE_COST.water); break; }
+    }
+  }
+  // The citadel (grown by 6 m) is closed to mains (Step 28e: a main through it crossed its wall without a gate).
+  if (inp.citadel != null) {
+    const cm = new Uint8Array(N);
+    fillPolys(cm, g, grow([inp.citadel], 6));
+    for (let k = 0; k < N; k++) if (cm[k] === 1) cellCost[k] = Infinity;
+  }
   /** Corridor owner: cell → main id within MAIN_JOIN_CELLS of its cells (-1 none). */
   const owner = new Int32Array(N).fill(-1);
   const out: Main[] = [];
   let plazaEnds = 0;
 
   /** Cheapest path from start to the first cell satisfying goal; heuristic h (admissible, m). */
-  const route = (start: number, goal: (k: number) => boolean, h: (k: number) => number): number[] | null => {
+  const route = (start: number, goal: (k: number) => boolean, h: (k: number) => number, dryOnly = false): number[] | null => {
     const gs = new Float64Array(N).fill(Infinity);
     const from = new Int32Array(N).fill(-1);
     const heap = new CellHeap();
@@ -122,6 +141,7 @@ export function mains(inp: MainsInput): MainsResult {
         const a = i + di, b = j + dj;
         if (a < 0 || b < 0 || a >= g.nx || b >= g.ny) continue;
         const q = b * g.nx + a;
+        if (dryOnly && fp.wet[q] === 1) continue;
         const ng = gs[k]! + s * l * 0.5 * (cellCost[k]! + cellCost[q]!);
         if (ng < gs[q]!) { gs[q] = ng; from[q] = k; heap.push(ng + h(q), q); }
       }
@@ -162,12 +182,12 @@ export function mains(inp: MainsInput): MainsResult {
       if (cells !== null) { end = "main"; joins = owner[cells[cells.length - 1]!]!; }
     }
     if (cells === null || cells.length < 2) return null;
+    cells = dryDetours(cells);
     const last = cellCentre(g, cells[cells.length - 1]!);
     const endPt = end === "plaza"
       ? closestOnPolyline(last, [...plaza.outer, plaza.outer[0]!]).pt
       : closestOnPolyline(last, out[joins!]!.path).pt;
-    const raw: Vec[] = [p, ...cells.slice(1, -1).map((k) => cellCentre(g, k)), endPt];
-    const path = raw.length > 2 ? chaikin(rdp(raw, 6), 2) : raw;
+    const path = shape(p, cells, endPt);
     const m: Main = { id: out.length, kind, path, cells, end, crossesWater: cells.some((k) => fp.wet[k] === 1) };
     if (routeIdx !== undefined) m.route = routeIdx;
     if (joins !== undefined) m.joins = joins;
@@ -176,6 +196,55 @@ export function mains(inp: MainsInput): MainsResult {
     mark(m.id, cells);
     return m;
   };
+
+  /** A main enters water only to cross it (Step 28e): a wet run that returns to the bank it left is re-routed
+   *  over dry cells (kept as is if no dry route exists). */
+  function dryDetours(cells: number[]): number[] {
+    let out2 = cells;
+    for (let i = 1; i < out2.length - 1; i++) {
+      if (fp.wet[out2[i]!] !== 1) continue;
+      let j = i;
+      while (j + 1 < out2.length && fp.wet[out2[j + 1]!] === 1) j++;
+      if (j + 1 >= out2.length) break;
+      const a = out2[i - 1]!, b = out2[j + 1]!;
+      if (fp.bank[a] === fp.bank[b] && fp.bank[a]! >= 0) {
+        const pb = cellCentre(g, b);
+        const det = route(a, (k) => k === b, (k) => dst(cellCentre(g, k), pb), true);
+        if (det !== null) { out2 = [...out2.slice(0, i - 1), ...det, ...out2.slice(j + 2)]; i = i - 1 + det.length - 1; continue; }
+      }
+      i = j;
+    }
+    return out2;
+  }
+  /** The main's polyline: dry stretches simplified and smoothed on their own, each water crossing a straight chord
+   *  from bank cell to bank cell; a smoothed stretch that strays into water falls back to its cell centres. */
+  function shape(p: Vec, cells: readonly number[], endPt: Vec): Vec[] {
+    const raw: Vec[] = [p, ...cells.slice(1, -1).map((k) => cellCentre(g, k)), endPt];
+    const wetAt = raw.map((_, i) => i > 0 && i < raw.length - 1 && fp.wet[cells[i]!] === 1);
+    const wetPt = (q: Vec): boolean => site.water.at(q, false) !== null;
+    const strays = (pl: readonly Vec[]): boolean => {
+      const cum = arcLengths(pl as Vec[]), L = cum.at(-1)!;
+      for (let t = 0; t <= L; t += 2) if (wetPt(pointAt(pl as Vec[], t, cum).pt)) return true;
+      return false;
+    };
+    const res: Vec[] = [];
+    let i = 0;
+    while (i < raw.length) {
+      let j = i;
+      while (j + 1 < raw.length && !wetAt[j + 1]) j++;
+      const run = raw.slice(i, j + 1);
+      let sm = run.length > 2 ? chaikin(rdp(run, 6), 2) : run;
+      if (sm.length > 2 && strays(sm) && !strays(run)) sm = run;
+      res.push(...(res.length > 0 ? sm.slice(1) : sm));
+      // Skip the wet cells: the next dry point follows as the chord's far bank.
+      let k = j + 1;
+      while (k < raw.length && wetAt[k]) k++;
+      if (k >= raw.length) break;
+      res.push(raw[k]!);
+      i = k;
+    }
+    return res;
+  }
 
   // 1. Approach mains, in route order.
   const joinedRoutes: number[] = [];
@@ -186,7 +255,8 @@ export function mains(inp: MainsInput): MainsResult {
       for (let t = 0; t <= n; t++) {
         const p: Vec = [a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n];
         const k = cellAt(g, p);
-        if (k >= 0 && fp.mask[k] === 1) { entry = p; break; }
+        // The entry is on dry land ≥ 1 m from water (a route on a bridge enters a bank cell over the river, Step 28e).
+        if (k >= 0 && fp.mask[k] === 1 && site.waterDist(p, 2) >= 1) { entry = p; break; }
       }
     }
     if (entry === null) {

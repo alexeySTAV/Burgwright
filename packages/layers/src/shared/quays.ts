@@ -56,8 +56,8 @@ function bankLine(site: Site, w: Polygon, near: Vec, length: number, avoid: Obst
 
 const rectIn = (site: Site, p: Vec): boolean => p[0] > site.frame.minX + 5 && p[0] < site.frame.maxX - 5 && p[1] > site.frame.minY + 5 && p[1] < site.frame.maxY - 5;
 
-/** Builds the quays; returns the new quay edge ids. */
-export function buildQuays(g: StreetGraph, site: Site, market: Vec, population: number, avoid: Obstacles, keepNode: number): number[] {
+/** The quay centrelines (bank nearest the market, harbour basins); land-first towns pass them to the block split (Step 28e). */
+export function quayLines(site: Site, market: Vec, population: number, avoid: Obstacles): Vec[][] {
   const lines: Vec[][] = [];
   // The bank nearest the market (sea, river, lake), excluding basins.
   let best: { w: WaterBody; poly: Polygon; d: number } | null = null;
@@ -79,6 +79,12 @@ export function buildQuays(g: StreetGraph, site: Site, market: Vec, population: 
     const l = bankLine(site, piece.poly, closestOnPolyline(market, [...ring, ring[0]!]).pt, perim, avoid);
     if (l !== null) lines.push(l);
   }
+  return lines;
+}
+
+/** Builds the quays; returns the new quay edge ids. */
+export function buildQuays(g: StreetGraph, site: Site, market: Vec, population: number, avoid: Obstacles, keepNode: number): number[] {
+  const lines = quayLines(site, market, population, avoid);
   const crossings = new Set(g.live().filter((e) => e.crossing !== undefined).map((e) => e.id));
   const out: number[] = [];
   for (const line of lines) {

@@ -25,6 +25,15 @@ import { makeSite } from "../shared/site.ts";
 import type { Site } from "../shared/site.ts";
 import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
+import { landFirst } from "../shared/landfirst/calibrate.ts";
+import { coreArea as lfCoreArea } from "../shared/landfirst/footprint.ts";
+import { ribbons } from "../shared/landfirst/plots.ts";
+import type { Plot } from "../shared/landfirst/plots.ts";
+import { inPolys, routePolylines, wireLots, wireStreets } from "../shared/landfirst/wire.ts";
+import { QUAY_OFFSET_M, quayLines } from "../shared/quays.ts";
+import { tightWallRing } from "../shared/walls.ts";
+import { OUTLINE_CLOSE_M } from "../shared/outline.ts";
+import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
 import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, RADIAL_HOPS, SUBURB_ARM_RCORE, SUBURB_SHARE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
@@ -75,7 +84,8 @@ export const organicStreets: LayerStrategy = {
       const site = makeSite(ctx);
       const size = sizePlan(p.population, "town", { shanty: p.shanty === true });
       if (frameSide(size.builtDiameterM) > site.side * 1.25) throw new FeatureRefused("town", `population ${p.population} does not fit a ${site.side} m frame; use planSettlement to size the frame`);
-      const out = attempts("town layout", (a) => buildTown(ctx, site, p, a), ctx.log, ctx.signal);
+      // Land-first (§6.5.1, Amendment 20, Step 28e); the streets-first buildTown is unreferenced until Step 28e2.
+      const out = attempts("town layout", (a) => buildTownLandFirst(ctx, site, p, a), ctx.log, ctx.signal);
       run.info["lots_target"] = size.target;
       run.info["lots_actual"] = (out.entities.lots ?? []).filter((l) => l.use === "residential").length;
       return out;
@@ -144,6 +154,135 @@ export function offsetConvex(r: readonly Vec[], d: number): Vec[] {
     out.push(add(b, bis, d / Math.max(0.2, cosHalf)));
   }
   return out;
+}
+
+void buildTown;
+
+/** §6.5.1 steps 1–9 land-first (Amendment 20); finishTown does walls, the served pass and step 10. */
+function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attempt: number): LayerOutput | AttemptFailure {
+  const rng = (...path: (string | number)[]): Rng => ctx.rng("town", attempt, ...path);
+  const P = p.population;
+  const size = sizePlan(P, "town", { shanty: p.shanty === true });
+  const builtR = size.builtDiameterM / 2;
+  const rivers = site.water.bodies.filter((w) => w.type === "river").length;
+  const parsedRoads = parseRoads(p.roads);
+  if (!parsedRoads.ok) throw new FeatureRefused("roads", "invalid-params: " + parsedRoads.errors.map((e) => `${e.path}: ${e.message}`).join("; "));
+  const roads = parsedRoads.roads;
+  let entries: Vec[];
+  if (roads !== null) {
+    const ge = givenEntries(site, roads, rng("given entries"));
+    if (!ge.ok) throw new FeatureRefused(`road ${ge.road}`, "its frame edge has no land within 15% of the side");
+    entries = ge.entries;
+  } else entries = chooseEntries(site, p.approaches ?? defaultApproaches(rivers), rng("entries"));
+  if (entries.length === 0) return fail("no frame edge can take a road");
+  // Step 7: the plaza is clamp(1 300 + 0.14·P, 1 500, 6 000) m².
+  const plazaArea = Math.min(6000, Math.max(1500, 1300 + 0.14 * P));
+  const plazaR = Math.sqrt(plazaArea / Math.PI) * 1.3;
+  const market = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
+  if (market === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));
+  if (p.port === true && site.water.pieces.length === 0) return fail("port: no water");
+  const rCore0 = Math.sqrt(lfCoreArea(size) / Math.PI);
+  const er = rng("envelope");
+  // The envelope only places an edge citadel (FR-34; castle sites are Step 28f) and feeds the civic radius.
+  const env = makeEnvelope(market, rCore0, angleOfV(sub(entries[0]!, market)), er.float(1, 1.4), er);
+  const plaza = plazaPolygon(market, plazaArea, rng("plaza"));
+  let citadel: { poly: Polygon; inside: boolean } | null = null;
+  if (p.citadel === true) {
+    const rc = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
+    const inside = p.citadelInside === true;
+    const radius = inside ? Math.max(rc + plazaR + 40, rCore0 * 0.45) : rCore0 * 0.95;
+    const cr = rng("citadel");
+    let best: { c: Vec; h: number } | null = null;
+    const theta0 = cr.float(0, 2 * Math.PI);
+    for (let k = 0; k < 16; k++) {
+      const th = theta0 + (k * Math.PI) / 8;
+      const c = add(market, dirOf(th), inside ? radius : env.radius(th) * 0.72);
+      if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
+      if (dist(c, market) < rc + plazaR + 40) continue;
+      if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
+      const h = site.height(c);
+      if (best === null || h > best.h) best = { c, h };
+    }
+    if (best === null) return fail("citadel: no dry site");
+    const pts: Vec[] = [];
+    const k = cr.int(5, 7);
+    for (let i = 0; i < k; i++) pts.push(qVec(add(best.c, dirOf(theta0 + (2 * Math.PI * i) / k + cr.float(-0.2, 0.2)), rc * cr.float(0.8, 1.1))));
+    citadel = { poly: { outer: isCCW(pts) ? pts : pts.reverse() }, inside };
+  }
+  const g = new StreetGraph();
+  const mk = g.node(market, "junction");
+  const reserved = new Obstacles();
+  if (citadel !== null) reserved.addAll(grow([citadel.poly], 4));
+  const dbg = (m: string, f: Record<string, unknown>): void => ctx.log.debug(m, { layer: ctx.layer.id, ...f });
+  for (let k = 0; k < entries.length; k++) {
+    const res = routeApproaches(g, site, [entries[k]!], { count: 1, population: P, target: mk, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, route: k, debug: dbg });
+    if ("fail" in res) {
+      ctx.log.debug("approach dropped", { layer: ctx.layer.id, entry: k, reason: res.fail });
+      if (k === entries.length - 1 && !g.live().some((x) => x.role === "approach")) return res;
+    }
+  }
+  // Every river near the town gets a road from its far bank (§2.6), as before.
+  const R = rCore0 * (1 + SUBURB_ARM_RCORE) + 50;
+  for (const w of site.water.bodies) {
+    if (w.type !== "river" || w.centreline === undefined) continue;
+    const town = townNodes(g, mk);
+    if (g.live().some((x) => x.crossing?.over === w.id && town.has(x.a) && town.has(x.b))) continue;
+    if (closestOnPolyline(market, w.centreline as Vec[]).d > Math.max(R, site.side / 3)) continue;
+    const far = chooseEntries(site, 6, rng("far", w.id)).filter((e) => sideOf(w, e) !== sideOf(w, market));
+    for (const e of far) {
+      const res = routeApproaches(g, site, [e], { count: 1, population: P, target: mk, reserved, builtRadius: builtR, rng: rng("far approach", w.id), capital: p.capital === true, route: entries.length + 20, debug: dbg });
+      if (!("fail" in res)) break;
+    }
+  }
+  classifyByRadius(g, market, rCore0);
+  if (roads !== null) for (const e of g.live()) {
+    if (e.route === undefined || e.route >= roads.length || (e.role !== "approach" && e.role !== "main" && e.role !== "crossing")) continue;
+    const r = roads[e.route]!;
+    if (r.name !== undefined) e.name = r.name;
+    if (r.class === "road") e.cls = "street";
+    else if (r.class === "track") e.cls = env.rho(e.path[Math.floor(e.path.length / 2)]!) <= 1 ? "lane" : "path";
+    e.width = CLASS_WIDTH[e.cls];
+  }
+  const routes = routePolylines(g, mk);
+  if (routes.length === 0) return fail("no approach route reaches the market");
+  const quays = p.port === true ? quayLines(site, market, P, reserved) : [];
+  if (p.port === true && quays.length === 0) return fail("port: no quayable bank near the market");
+  checkAbort(ctx.signal);
+  // Steps 3–9 (first half): footprint, mains, split, reserves, plots, calibration, ribbons. A retry varies the streams.
+  const layerKey0 = ctx.layer.seed ?? ctx.layer.id;
+  const layerKey = attempt === 0 ? layerKey0 : `${layerKey0}#${attempt}`;
+  const lf = landFirst({ site, plaza, market, citadel: citadel?.poly ?? null, approaches: routes.map((r) => r.pl), population: P, shanty: p.shanty === true, seed: ctx.below.seed, layer: layerKey, quays, quayW: 2 * QUAY_OFFSET_M });
+  const rCore = Math.sqrt(lf.aCore / Math.PI);
+  phase(ctx, "land-first", { target: lf.target, inside: Math.round(lf.inside), ribbon: Math.round(lf.ribbon), passes: lf.passes.length, aCore: Math.round(lf.aCore), blocks: lf.reserves.blocks.length, plots: lf.plots.length });
+  checkAbort(ctx.signal);
+  const roadW = LF_WIDTH.main[P >= MAINS_CITY_POPULATION ? 1 : 0];
+  const w = wireStreets(g, site, lf, routes, mk, { population: P, capital: p.capital === true, roadW });
+  phase(ctx, "land-first streets", { ...w.stats });
+  // Shantytown: ribbons of shanty plots beyond the suburb arms (§6.5.1 step 10, FR-37).
+  let shanty: Plot[] = [];
+  if (p.shanty === true && size.shanty > 0) {
+    shanty = ribbons({ site, fp: lf.fp, routes: routes.map((r) => r.pl), target: size.shanty, rCore, roadW, seed: ctx.below.seed, layer: layerKey, key: "shanty",
+      startM: RIBBON_ARM_RCORE * rCore + 10, armM: 3 * rCore, w: LOT_DIMS.shanty.width, d: LOT_DIMS.shanty.depth, avoid: lf.plots.filter((x) => x.ribbon).map((x) => x.polygon) });
+    if (shanty.length < Math.ceil(0.9 * size.shanty)) return fail(`only ${shanty.length} of ${size.shanty} shantytown lots fit`);
+  }
+  // The principal church is the cathedral's churchyard, else the churchyard nearest the market (the temple landmark).
+  const yards = lf.plots.filter((x) => x.kind === "churchyard").sort((a, b) => Number(b.church === "cathedral") - Number(a.church === "cathedral") || dist(areaCentroid(a.polygon), market) - dist(areaCentroid(b.polygon), market));
+  const principal = p.temple !== false ? yards[0] ?? null : null;
+  const temple = principal !== null ? { poly: principal.polygon, type: (principal.church === "cathedral" || P >= CATHEDRAL_POPULATION ? "cathedral" : "church") as "church" | "cathedral" } : null;
+  const wired = wireLots(g, lf, shanty);
+  if (principal !== null) wired.lots = wired.lots.filter((l) => l.poly !== principal.polygon);
+  const walled = p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION);
+  const wallRing = walled ? tightWallRing([...lf.fp.polygon, ...(citadel !== null && !citadel.inside ? [citadel.poly] : [])], market, 15, OUTLINE_CLOSE_M, rng("wall")) : undefined;
+  const ring: Polygon | null = wallRing !== undefined && wallRing.length >= 3 ? { outer: wallRing } : null;
+  const inCore = (q: Vec): boolean => (ring !== null ? pointInPolygon(q, ring) : inPolys(lf.fp.polygon, q));
+  const gateSites = lf.ms.mains.filter((m) => m.kind === "approach").map((m) => m.path[0]!);
+  const reservedPolys = [...grow([plaza], 0.3), ...(temple !== null ? grow([temple.poly], 0.3) : []), ...(citadel !== null ? grow([citadel.poly], 3) : [])];
+  return finishTown(ctx, site, g, {
+    // The plaza block is inset 0.15 m: market-row lots are rounded to the 0.1 m grid along its edge (INV-L2).
+    size, population: P, market, marketNode: w.marketNode, plaza: { outer: offsetConvex(plaza.outer, -0.15).map(qVec) }, temple, citadel, coreRadius: rCore, growthRadius: rCore * (1 + SUBURB_ARM_RCORE) + 50, envelope: env,
+    walled, shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
+    ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: { wired, inCore, gateSites },
+  });
 }
 
 function buildTown(ctx: LayerContext, site: Site, p: TownParams, attempt: number): LayerOutput | AttemptFailure {

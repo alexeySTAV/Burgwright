@@ -14,7 +14,7 @@
 //  - a lane end that is not on a street stops EDGE_LANE_STOP_M inside; the rest of its line is a plot boundary.
 import { streamFor } from "@burgwright/core";
 import type { Rng } from "@burgwright/core";
-import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
+import { areaCentroid, distPointSegment, pointInPolygon, polygonArea, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { atan2, cos, sin } from "@burgwright/core/math";
 import { difference, union } from "../../geom2/boolean.ts";
@@ -33,7 +33,7 @@ export type SplitClass = "street" | "lane" | "path";
 /** main: a main street (§6.5.1 step 4); plaza: the plaza's edge; cut: a split street/lane; through: the
  *  continuation of a cut across the street it landed on; track: a field main's track outside the outline;
  *  back: the market back lane (§6.5.1 step 7, Step 28d). */
-export type SplitRole = "main" | "plaza" | "cut" | "through" | "track" | "back";
+export type SplitRole = "main" | "plaza" | "cut" | "through" | "track" | "back" | "quay";
 
 export interface SplitStreet {
   pl: Vec[];
@@ -72,6 +72,9 @@ export interface SplitInput {
   /** Extra lanes laid before the split (the market back lane, Step 28d): T'd onto a street within 10 m at each
    *  end, crossing the mains they meet (4-way); their carriageway is cut from the cells. */
   lanes?: readonly (readonly Vec[])[];
+  /** Quay centrelines (port towns, Step 28e): frontage streets of width `quayW`, handled like the back lanes. */
+  quays?: readonly (readonly Vec[])[];
+  quayW?: number;
   population: number;
   /** Streams [seed, layer, "split"] (field) and [seed, layer, "split", cellId] (per cell). */
   seed: string;
@@ -83,7 +86,7 @@ export interface SplitResult {
   nodes: SplitNode[];
   edges: SplitEdge[];
   blocks: Block[];
-  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number };
+  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number; refusedReserve: number; refusedCross: number };
 }
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
@@ -112,6 +115,22 @@ export class SegGrid {
         l.push([si, k]);
       }
     }
+  }
+  /** The polyline properly crosses a street (a hit farther than `tol` from both of its ends; Step 28e, FR-32). */
+  crosses(pl: readonly Vec[], tol: number): boolean {
+    const e0 = pl[0]!, e1 = pl[pl.length - 1]!;
+    for (let k = 1; k < pl.length; k++) {
+      const a = pl[k - 1]!, b = pl[k]!;
+      const i0 = Math.floor(Math.min(a[0], b[0]) / this.cell), i1 = Math.floor(Math.max(a[0], b[0]) / this.cell);
+      const j0 = Math.floor(Math.min(a[1], b[1]) / this.cell), j1 = Math.floor(Math.max(a[1], b[1]) / this.cell);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const [si, m] of this.map.get(i + "," + j) ?? []) {
+        const q = this.streets[si]!.pl;
+        if (m >= q.length) continue;
+        const x = segIntersect(a, b, q[m - 1]!, q[m]!);
+        if (x !== null && dst(x.pt, e0) > tol && dst(x.pt, e1) > tol) return true;
+      }
+    }
+    return false;
   }
   /** Nearest frontage street centreline point within its half-width + slack. */
   nearest(p: Vec, slack: number): { si: number; q: Vec; tan: Vec } | null {
@@ -213,7 +232,8 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   }
   const mainPls = mainSi.filter((x) => x !== undefined).map((si) => streets[si]!.pl);
   const laneSi: number[] = [];
-  for (const lane of inp.lanes ?? []) {
+  const laneIn = [...(inp.lanes ?? []).map((pl) => ({ pl, quay: false })), ...(inp.quays ?? []).map((pl) => ({ pl, quay: true }))];
+  for (const { pl: lane, quay } of laneIn) {
     const pl = lane.map((p) => [p[0], p[1]] as Vec);
     const ts: Vec[] = [];
     for (const si of mainSi) {
@@ -235,7 +255,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         streets[nb.si]!.ts.push(at);
       } else nodes.attach(end, 1);
     }
-    laneSi.push(addStreet({ pl, cls: "lane", role: "back", widthM: W.lane, depth: -1, ts }));
+    laneSi.push(addStreet(quay ? { pl, cls: "street", role: "quay", widthM: inp.quayW ?? W.street, depth: -1, ts } : { pl, cls: "lane", role: "back", widthM: W.lane, depth: -1, ts }));
   }
 
   /** Axial field (doubled-angle blend): noise ⊕ radial to the plaza ⊕ tangent of the nearest main. */
@@ -253,7 +273,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     return atan2(sy, sx) / 2;
   };
 
-  const holes: Polygon[] = [plaza, ...(inp.reserves ?? []), ...mains.flatMap((mn) => sausage(streets[mainSi[mn.id]!]!.pl, W.main / 2)), ...laneSi.flatMap((si) => sausage(streets[si]!.pl, W.lane / 2))];
+  const holes: Polygon[] = [plaza, ...(inp.reserves ?? []), ...mains.flatMap((mn) => sausage(streets[mainSi[mn.id]!]!.pl, W.main / 2)), ...laneSi.flatMap((si) => sausage(streets[si]!.pl, streets[si]!.widthM / 2))];
   const cells0 = difference(fp.polygon, ...holes).filter((c) => polygonArea(c) > 30);
   const mkCell = (id: string, poly: Polygon, depth: number): Cell => {
     const rng = streamFor(seed, layer, "split", id);
@@ -261,7 +281,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   };
   const queue: Cell[] = cells0.map((c, i) => mkCell(`c${i}`, c, 0));
   const blocks: { cell: Cell; g: number; maxA: number }[] = [];
-  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0 };
+  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0, refusedReserve: 0, refusedCross: 0 };
 
   let head = 0;
   /** Cuts square off the cell's longest frontage sides (from the side's middle across the cell), longest first. */
@@ -323,17 +343,28 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const cls: SplitClass = both && len >= STREET_CUT.minM && cell.depth <= STREET_CUT.maxDepth ? "street" : "lane";
     const w = cls === "street" ? W.street : W.lane;
     const dir = norm(sub(pb, pa)), nrm = perp(dir);
-    const bend = through || len < 30 ? 0 : rng.float(-1, 1) * (cls === "lane" ? CUT_BEND.lane : CUT_BEND.street) * len;
-    const wig = cls === "lane" && !through ? Math.min(CUT_BEND.wiggleMaxM, CUT_BEND.wigglePerM * len) * rng.float(0.3, 1) : 0;
+    const bend0 = through || len < 30 ? 0 : rng.float(-1, 1) * (cls === "lane" ? CUT_BEND.lane : CUT_BEND.street) * len;
+    const wig0 = cls === "lane" && !through ? Math.min(CUT_BEND.wiggleMaxM, CUT_BEND.wigglePerM * len) * rng.float(0.3, 1) : 0;
     const hk = rng.int(2, 3), ph = rng.float(0, 2 * Math.PI);
     const nS = Math.max(2, Math.min(30, Math.ceil(len / 5)));
-    const full: Vec[] = [];
-    if (snapped[0] !== null) full.push(snapped[0]);
-    for (let q = 0; q <= nS; q++) {
-      const f = q / nS, s2 = sin(Math.PI * f) ** 2, off = bend * s2 + wig * s2 * sin(ph + hk * Math.PI * f);
-      full.push([pa[0] + (pb[0] - pa[0]) * f + nrm[0] * off, pa[1] + (pb[1] - pa[1]) * f + nrm[1] * off]);
+    const build = (bend: number, wig: number): Vec[] => {
+      const out: Vec[] = [];
+      if (snapped[0] !== null) out.push(snapped[0]);
+      for (let q = 0; q <= nS; q++) {
+        const f = q / nS, s2 = sin(Math.PI * f) ** 2, off = bend * s2 + wig * s2 * sin(ph + hk * Math.PI * f);
+        out.push([pa[0] + (pb[0] - pa[0]) * f + nrm[0] * off, pa[1] + (pb[1] - pa[1]) * f + nrm[1] * off]);
+      }
+      if (snapped[1] !== null) out.push(snapped[1]);
+      return out;
+    };
+    // A bent cut may leave a non-convex cell, and a snapped end may graze a corner (the plaza edge): the line must
+    // not cross a street except at its own ends (FR-32, Step 28e). Bent first, then straight; else refused.
+    let full = build(bend0, wig0);
+    if (sg.crosses(full, 0.05)) {
+      if (bend0 === 0 && wig0 === 0) { stats.refusedCross++; return false; }
+      full = build(0, 0);
+      if (sg.crosses(full, 0.05)) { stats.refusedCross++; return false; }
     }
-    if (snapped[1] !== null) full.push(snapped[1]);
     // An end not on a street stops one plot depth short; the rest of the line stays a plot boundary.
     const L = plLen(full);
     const s0 = snapped[0] === null ? Math.min(0.35 * L, EDGE_LANE_STOP_M) : 0;
@@ -345,6 +376,9 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const pieces = difference(cell.poly, ...cutter).filter((p) => polygonArea(p) > 20);
     if (pieces.length < 2) return false;
     if (!pieces.every((p) => hasFront(p, pl, w))) return false;
+    // A snapped or bent cut may clip a reserve's corner (the citadel: a street through its wall without a gate, Step 28e).
+    const plS: Vec[] = [snapped[0] ?? pl[0]!, ...pl.slice(1, -1), snapped[1] ?? pl[pl.length - 1]!];
+    if ((inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior(plS, r))) { stats.refusedReserve++; return false; }
     // Commit: junctions, T points, the street, the child cells.
     for (let k = 0; k < 2; k++) {
       const q = snapped[k as 0 | 1];

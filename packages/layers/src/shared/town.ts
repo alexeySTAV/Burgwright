@@ -5,7 +5,7 @@
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
 import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, Wall } from "@burgwright/core";
-import { areaCentroid, dist, distPolylineRing, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
+import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { intersectionArea, union } from "../geom2/boolean.ts";
 import { capsules, grow } from "../geom2/buffer.ts";
@@ -40,6 +40,8 @@ import { tightWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts
 import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
 import { OUTLINE_CLOSE_M } from "./outline.ts";
+import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
+import type { WiredLots } from "./landfirst/wire.ts";
 
 export interface TownPlan {
   size: SizePlan;
@@ -75,6 +77,9 @@ export interface TownPlan {
   blockUse?(centroid: Vec): string | null;
   /** Inside the town for the spines' far-bank continuation; default the core envelope. */
   inTown?(p: Vec): boolean;
+  /** Land-first (§6.5.1, Amendment 20, Step 28e): the wired blocks and lots, the core test (footprint or wall ring)
+   *  and the gate-market sites of an unwalled town. When set, quays, blocks, lots and selection come from here. */
+  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[] };
 }
 
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
@@ -85,7 +90,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const rng = plan.rng;
   const { size } = plan;
   // Quays first: lots behind them front the quay, and the wall stays open there.
-  if (plan.port) {
+  if (plan.port && plan.lf === undefined) {
     const q = buildQuays(g, site, plan.market, plan.population, plan.reserved, plan.marketNode);
     if (q.length === 0) return fail("port: no quayable bank near the market");
     phase(ctx, "quays", { edges: q.length, live: q.filter((id) => g.edges[id]!.alive).length });
@@ -93,7 +98,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   dropOrphanCrossings(g);
   {
     const dbg = (m: string, f: Record<string, unknown>): void => ctx.log.debug(m, { layer: ctx.layer.id, ...f });
-    const d = addDemandBridges(g, site, { population: plan.population, capital: plan.capital === true, marketNode: plan.marketNode, market: plan.market, citadel: plan.citadel !== null ? plan.citadel.poly.outer[0] ?? null : null, radius: plan.growthRadius, clearance: plan.clearance, debug: dbg });
+    const LFw = plan.lf?.wired;
+    const d = addDemandBridges(g, site, { population: plan.population, capital: plan.capital === true, marketNode: plan.marketNode, market: plan.market, citadel: plan.citadel !== null ? plan.citadel.poly.outer[0] ?? null : null, radius: plan.growthRadius, clearance: plan.clearance, debug: dbg, ...(LFw !== undefined ? { stubOk: (st: readonly Vec[]) => !LFw.lots.some((l) => polylineIntersectsPolygonInterior(st, l.poly)) } : {}) });
     const nav = applyNavigation(g, site, plan.population, dbg);
     phase(ctx, "demand bridges", { ...d, navigation: nav });
   }
@@ -114,12 +120,6 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const dropped = new Set<number>();
   // Suburb ribbons are kept to 60% of the nominal arm: long thin tails ruin overall compactness (city s15).
   const armM = 0.6 * SUBURB_ARM_RCORE * env.rCore;
-  splitAtRadius(g, plan.market, plan.growthRadius);
-  // Highways beyond the growth radius only get blocks when a shantytown will line them.
-  const farHighway = (e: GEdge): boolean => e.cls === "highway" && e.path.every((p) => dist(p, plan.market) > plan.growthRadius - 2);
-  const blocks = computeBlocks(g, { depthFor: (e) => (e.role === "plaza" || (farHighway(e) && !plan.shanty) ? 0 : Math.max(coreDepth, subDepth)), cuts: [...plan.reservedPolys], cutValid: waterCut, frame: ctx.frame });
-  phase(ctx, "blocks", { blocks: blocks.length });
-  checkAbort(ctx.signal);
   // Wealth (§6.5.5): a frontage point's wealth from its distance to the market plus bonuses; noise from a
   // stream keyed by the segment (edge, 20 m cell), never by draw order.
   const plazaR = plan.plaza !== null ? Math.max(...plan.plaza.outer.map((v) => dist(v, plan.market))) : 0;
@@ -135,9 +135,69 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     let nz = noiseCache.get(key);
     if (nz === undefined) { nz = rng("wealth", e.id, cell).float(-0.05, 0.05); noiseCache.set(key, nz); }
     w = Math.min(1, Math.max(0, w + nz));
-    if (env.rho(p) > 1) w = Math.min(w * 0.6, 0.5);
+    if (plan.lf !== undefined ? !plan.lf.inCore(p) : env.rho(p) > 1) w = Math.min(w * 0.6, 0.5);
     return Math.round(w * 100) / 100;
   };
+  const LF = plan.lf;
+  let blocks: Polygon[];
+  let lots: LotOut[];
+  let kept: number[];
+  let yards: number[];
+  let shanty: LotOut[] = [];
+  let walls: WallLine[] = [];
+  let coreArea: Polygon[] = [];
+  let maxD = 0;
+  const nonResSlots = Math.max(0, size.nonResidential - (plan.temple !== null ? 1 : 0));
+  const K = Math.round(LOT_SELECT_BIAS * size.residential) + nonResSlots;
+  if (LF !== undefined) {
+    // Land-first: blocks and lots come wired (§6.5.1 steps 3–9); the wall ring is drawn from the footprint (FR-33).
+    blocks = [...LF.wired.blocks];
+    lots = [...LF.wired.lots];
+    if (plan.walled) {
+      const ring = plan.wallRing ?? [];
+      walls = wallLines(ring, site, g.live().filter((e) => e.crossing !== undefined).map((e) => e.path));
+      if (walls.length === 0) return fail("walls: no wall line around the core");
+      gatesAndCuts(g, walls, plan.marketNode);
+      coreArea = ring.length >= 3 ? [{ outer: ring }] : [];
+    }
+    // Spines, bridges and gates split edges: every lot is re-fronted on a live edge; a lot the wall crosses, or with no
+    // street left, is dropped (logged).
+    const wallPaths = walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path));
+    let lost = 0, refronted = 0;
+    const orphans: LotOut[] = [];
+    lots = lots.filter((l) => {
+      if (wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5)) { lost++; return false; }
+      const e = g.edges[l.edge]!;
+      if (e.alive && frontsOn(e, l.poly)) return true;
+      let alt: GEdge | null = null;
+      for (const v of [l.at, ...l.poly.outer]) {
+        const ne = g.nearestEdge(v, 14, (x) => x.crossing === undefined && frontsOn(x, l.poly));
+        if (ne !== null) { alt = ne.e; break; }
+      }
+      if (alt === null) {
+        if (e.alive && distPolylineRing(e.path, l.poly.outer) <= e.width / 2 + 0.9) return true;
+        // No street left within reach: the lot's land goes to a neighbour of its block (FR-32 freed land).
+        orphans.push(l);
+        return false;
+      }
+      l.edge = alt.id;
+      refronted++;
+      return true;
+    });
+    const absorbed = absorbOrphans(orphans, lots);
+    phase(ctx, "land-first lots", { lots: lots.length, lost, refronted, walls: walls.length, orphans: orphans.length, absorbed });
+    const kindOf = (l: LotOut) => LF.wired.kind.get(l.poly);
+    kept = lots.map((_, i) => i).filter((i) => lots[i]!.kind === "strip" && kindOf(lots[i]!) !== "shanty");
+    yards = lots.map((_, i) => i).filter((i) => lots[i]!.kind === "yard");
+    shanty = lots.filter((l) => kindOf(l) === "shanty");
+    for (const l of shanty) l.wealth = Math.min(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0), 0.1);
+  } else {
+  splitAtRadius(g, plan.market, plan.growthRadius);
+  // Highways beyond the growth radius only get blocks when a shantytown will line them.
+  const farHighway = (e: GEdge): boolean => e.cls === "highway" && e.path.every((p) => dist(p, plan.market) > plan.growthRadius - 2);
+  blocks = computeBlocks(g, { depthFor: (e) => (e.role === "plaza" || (farHighway(e) && !plan.shanty) ? 0 : Math.max(coreDepth, subDepth)), cuts: [...plan.reservedPolys], cutValid: waterCut, frame: ctx.frame });
+  phase(ctx, "blocks", { blocks: blocks.length });
+  checkAbort(ctx.signal);
   const dims = (e: GEdge, at: Vec): LotDims | null => {
     if (e.role === "plaza") return null;
     if (e.role === "quay") return { width: [8, 14], depth: [15, 30] };
@@ -145,11 +205,9 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (env.beyond(at) > 0 && (!(e.role === "approach" || e.role === "main") || env.beyond(at) > armM)) return null;
     return env.rho(at) <= 1 ? { width: LOT_DIMS.core.width, depth: LOT_DIMS.core.depth, fillTo: 60 } : { width: LOT_DIMS.suburb.width, depth: LOT_DIMS.suburb.depth };
   };
-  const lots = subdivide(g, blocks, dims, (i) => rng("lots", i), true);
+  lots = subdivide(g, blocks, dims, (i) => rng("lots", i), true);
   phase(ctx, "lots", { candidates: lots.length });
   // Inside-out selection of the strip lots up to the size target.
-  const nonResSlots = Math.max(0, size.nonResidential - (plan.temple !== null ? 1 : 0));
-  const K = Math.round(LOT_SELECT_BIAS * size.residential) + nonResSlots;
   // Prune by normalized Euclidean distance ρ = d / r(θ) plus noise ≤ 0.05 (never graph distance); a
   // port keeps its quay frontage first; suburb lots (outside the envelope) at most SUBURB_SHARE.
   const noise = rng("prune");
@@ -203,13 +261,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     }
     return out;
   };
-  let kept = selectSmooth(() => true);
+  kept = selectSmooth(() => true);
   if (kept.length < K) return fail(`only ${kept.length} of ${K} lots fit (grow further)`);
   // Walls (FR-33, Amendments 1, 19): a ring 15 m outside the closed outline of the kept core lots (plus a
   // citadel at the edge), never following suburb arms. Streets crossing it get gates, lanes are cut back;
   // lots that the wall crosses or whose street was cut are dropped and the selection re-run.
-  let walls: WallLine[] = [];
-  let coreArea: Polygon[] = [];
   if (plan.walled) {
     // Tight round the core (FR-33, Amendment 19): the town outline of the core lots, grown by 15 m.
     const core = kept.filter((i) => env.beyond(areaCentroid(lots[i]!.poly)) <= 0).map((i) => lots[i]!.poly);
@@ -241,12 +297,10 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     for (const [i, v] of ok) if (!v) dropped.add(i);
     phase(ctx, "walls", { lines: walls.length, kept: kept.length });
   }
-  const isCore = (p: Vec): boolean => (plan.walled ? coreArea.some((c) => pointInPolygon(p, c)) : env.rho(p) <= 1);
-  const maxD = Math.max(...kept.map((i) => dist(areaCentroid(lots[i]!.poly), plan.market)));
+  maxD = Math.max(...kept.map((i) => dist(areaCentroid(lots[i]!.poly), plan.market)));
   const keptEdges = new Set(kept.map((i) => lots[i]!.edge));
-  const yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && !dropped.has(i) && g.edges[lots[i]!.edge]!.alive && keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD);
+  yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && !dropped.has(i) && g.edges[lots[i]!.edge]!.alive && keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD);
   // Shantytown: small lots along the approach roads beyond the kept town.
-  let shanty: LotOut[] = [];
   if (plan.shanty && size.shanty > 0) {
     const taken = [...kept, ...yards].map((i) => lots[i]!);
     // By block: the filter below only compares lots of one block (same result, no all-pairs scan).
@@ -262,6 +316,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   // Prune streets that carry no lots and have no through role.
   for (const l of shanty) l.wealth = Math.min(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0), 0.1);
+  }
+  const isCore = (p: Vec): boolean => (plan.walled ? coreArea.some((c) => pointInPolygon(p, c)) : LF !== undefined ? LF.inCore(p) : env.rho(p) <= 1);
   let allLots: LotOut[] = [...kept.map((i) => lots[i]!), ...yards.map((i) => lots[i]!), ...shanty];
   const used = new Set(allLots.map((l) => l.edge));
   // Plaza, temple and castle: their own blocks (and lots for plaza and temple).
@@ -294,7 +350,9 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     extraBlocks.push(plan.citadel.poly);
     special.push({ kind: "castle", block: blocks.length + extraBlocks.length - 1, edge: null });
   }
-  // Streets beyond the kept town that carry no lots go, then dead ends.
+  // Streets beyond the kept town that carry no lots go, then dead ends (streets-first only: land-first relies on the
+  // served pass, §6.5.1 step 9).
+  if (LF === undefined) {
   const rhoMax = Math.max(...allLots.map((l) => env.rho(areaCentroid(l.poly))));
   const before = new Set(g.live().map((e) => e.id));
   for (const e of g.live()) {
@@ -318,6 +376,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     }
   }
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
+  }
   dropOrphanCrossings(g);
   // Wealth re-plotting (§6.5.5, amendment 6): the kept lots are re-cut within their frontage runs.
   let keptLots = replot(lots, kept, {
@@ -378,7 +437,16 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const parishFoot = new Map<LotOut, Polygon>();
   const churchPts: Vec[] = [plan.temple !== null ? areaCentroid(plan.temple.poly) : plan.market];
   const cand = rng("parish").shuffle(keptLots.filter((l) => l.frontM >= 8 && polygonArea(l.poly) >= 260));
-  for (let k = 0; k < parishCount; k++) {
+  // Land-first: the churchyards of §6.5.1 step 7 are the parish churches; no lot is picked for one.
+  if (LF !== undefined) for (const l of keptLots) {
+    if (!LF.wired.church.has(l.poly)) continue;
+    const fp = footprintIn(l.poly, g.edges[l.edge]!.path, [8, 18], 2);
+    lotUse.set(l, "religious");
+    eqLeft -= eqOf(l);
+    if (fp !== null) parishFoot.set(l, fp);
+    churchPts.push(areaCentroid(l.poly));
+  }
+  for (let k = 0; k < (LF !== undefined ? 0 : parishCount); k++) {
     let best: LotOut | null = null;
     let bestD = -1;
     for (const l of cand) {
@@ -416,6 +484,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const freeSet = new Set(free);
     let sites: Vec[];
     if (walls.length > 0) sites = collectGates(g, walls).map((gt) => g.nodes[gt.node]!.at);
+    else if (LF !== undefined) sites = LF.gateSites;
     else {
       const best = new Map<number, { p: Vec; d: number }>();
       for (const e of g.live()) {
@@ -474,6 +543,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     specialLot.set(lotsOut.length, s.kind as "plaza" | "temple");
     lotsOut.push({ poly: allBlocks[s.block]!, block: s.block, edge: s.edge, kind: "yard", frontM: 0, at: allBlocks[s.block]!.outer[0]! });
   }
+  if (LF !== undefined) phase(ctx, "land-first tidy", { lots: tidyLots(lotsOut), blocks: tidyPolys(allBlocks) });
   const shantySet = new Set(shanty);
   const wealthTag = (w: number): string => w.toFixed(2);
   const storeyRng = rng("storeys");
@@ -483,7 +553,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const sp = specialLot.get(i);
     if (sp === "plaza") return { use: "open", density: 0, name: plan.culture.names.market };
     if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1, tags: { wealth: wealthTag(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0)) } };
-    if (l.kind === "yard") return { use: "yard", density: 0 };
+    if (l.kind === "yard") {
+      const lk = LF?.wired.kind.get(l.poly);
+      if (lk === "park") return { use: "open", density: 0, tags: { park: "1" } };
+      return lk === "garden" ? { use: "yard", density: 0, tags: { garden: "1" } } : { use: "yard", density: 0 };
+    }
     const mk = marketLot.get(l);
     if (mk !== undefined) return { use: "open", density: 0, name: mk.name, tags: { wealth: wealthTag(l.wealth ?? 0) } };
     const cv = civicLot.get(l);
@@ -522,7 +596,10 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (s.kind === "temple") {
       const t = plan.temple!;
       const w = t.type === "cathedral" ? plan.culture.worship.major : plan.culture.worship.principal;
-      const fp = shrinkRect(t.poly, 3);
+      // A land-first churchyard may be a whole (non-convex) block: the radial shrink can self-intersect there.
+      let fp = shrinkRect(t.poly, 3);
+      if (fp !== null && !isSimplePolygon(fp) && s.edge !== null) fp = footprintIn(t.poly, g.edges[s.edge]!.path, t.type === "cathedral" ? [30, 60] : [14, 30], 2);
+      if (fp !== null && !isSimplePolygon(fp)) fp = null;
       landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: w.type, protected: true, name: t.type === "cathedral" ? w.names[0]! : nameRng.pick(w.names), at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish" } });
     }
     if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null });

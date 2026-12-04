@@ -85,15 +85,14 @@ export function run(m: Settlement, noRoutes = false) {
   return { fp, ms, A, plaza, citadel, routes, site, population: P };
 }
 
-/** Source hash of the generator (packages/core/src, packages/layers/src minus src/shared/landfirst, which
- *  generate() does not reach before Step 28e — 28e must drop that exclusion). */
+/** Source hash of the generator (packages/core/src, packages/layers/src; land-first included since Step 28e). */
 function sourceHash(): string {
   const h = createHash("sha256");
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const walk = (dir: string): void => {
     for (const f of readdirSync(dir, { withFileTypes: true }).map((d) => d.name + (d.isDirectory() ? "/" : "")).sort()) {
       const p = join(dir, f);
-      if (f.endsWith("/")) { if (!p.endsWith("layers/src/shared/landfirst/")) walk(p); }
+      if (f.endsWith("/")) walk(p);
       else if (f.endsWith(".ts") || f.endsWith(".js") || f.endsWith(".json")) h.update(p.slice(root.length)).update(readFileSync(p));
     }
   };

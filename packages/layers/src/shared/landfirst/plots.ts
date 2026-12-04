@@ -13,7 +13,7 @@
 //    limit (greens counted as empty) goes back to a plain yard (capGreenHoles).
 //  - suburb ribbons: plots along the approach routes just outside the footprint, each arm ≤ RIBBON_ARM_RCORE × R_core.
 import { streamFor } from "@burgwright/core";
-import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea } from "@burgwright/core/geom";
+import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { cos } from "@burgwright/core/math";
 import { intersection, intersectConvex, union } from "../../geom2/boolean.ts";
@@ -678,9 +678,39 @@ export interface RibbonInput {
   roadW: number;
   seed: string;
   layer: string;
+  /** Shantytown (Step 28e): start this far (m) outward of the outline entry, arm length, plot dims, stream key and id
+   *  prefix, and plots not to overlap. Defaults: the suburb ribbon. */
+  startM?: number;
+  armM?: number;
+  w?: readonly [number, number];
+  d?: readonly [number, number];
+  key?: string;
+  avoid?: readonly Polygon[];
 }
 
 /** Suburb ribbons (§6.5.1 step 9): plots on both sides of each approach route, from the outline outward. */
+/** Area of `subject` ∩ convex `clip` by Sutherland–Hodgman with no ring clean-up (exact for a convex clip). */
+function clipArea(subject: readonly Vec[], clip: readonly Vec[]): number {
+  const cv = isCCWRing(clip) ? clip : [...clip].reverse();
+  let pts: Vec[] = subject.map((v): Vec => [v[0], v[1]]);
+  for (let i = 0; i < cv.length && pts.length > 0; i++) {
+    const a = cv[i]!, b = cv[(i + 1) % cv.length]!;
+    const side = (p: Vec): number => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    const next: Vec[] = [];
+    for (let k = 0; k < pts.length; k++) {
+      const p = pts[k]!, r = pts[(k + 1) % pts.length]!;
+      const sp = side(p), sr = side(r);
+      if (sp >= 0) next.push(p);
+      if ((sp >= 0) !== (sr >= 0)) { const t = sp / (sp - sr); next.push([p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t]); }
+    }
+    pts = next;
+  }
+  let s2 = 0;
+  for (let k = 0; k < pts.length; k++) { const p = pts[k]!, r = pts[(k + 1) % pts.length]!; s2 += p[0] * r[1] - r[0] * p[1]; }
+  return Math.abs(s2) / 2;
+}
+const isCCWRing = (r: readonly Vec[]): boolean => { let s2 = 0; for (let k = 0; k < r.length; k++) { const p = r[k]!, q = r[(k + 1) % r.length]!; s2 += p[0] * q[1] - q[0] * p[1]; } return s2 > 0; };
+
 export function ribbons(inp: RibbonInput): Plot[] {
   const { site, fp, routes } = inp;
   const out: Plot[] = [];
@@ -695,20 +725,23 @@ export function ribbons(inp: RibbonInput): Plot[] {
     let sIn = -1;
     for (let s = 0; s <= L; s += 4) if (fp.polygon.some((q) => pointInPolygon(pointAt(rt as Vec[], s, cum).pt, q))) { sIn = s; break; }
     if (sIn <= 0) return;
-    const s0 = Math.max(0, sIn - RIBBON_ARM_RCORE * inp.rCore);
+    const s1 = sIn - (inp.startM ?? 0);
+    const s0 = Math.max(0, s1 - (inp.armM ?? RIBBON_ARM_RCORE * inp.rCore));
     const pl: Vec[] = [];
-    for (let s = sIn; s >= s0; s -= 2) pl.push(pointAt(rt as Vec[], s, cum).pt);
+    for (let s = s1; s >= s0; s -= 2) pl.push(pointAt(rt as Vec[], s, cum).pt);
     if (pl.length >= 2) arms.push({ ri, pl });
   });
   const o = inp.roadW / 2 + 0.5;
+  const avoidBB = (inp.avoid ?? []).map(bbox);
   // Round-robin over the arms, one frontage step (both sides) each, so arms with room make up for blocked ones.
-  const st = arms.map((arm) => ({ arm, rng: streamFor(inp.seed, inp.layer, "ribbons", String(arm.ri)), cum: arcLengths(arm.pl), s: 2, made: 0, done: false }));
+  const st = arms.map((arm) => ({ arm, rng: streamFor(inp.seed, inp.layer, inp.key ?? "ribbons", String(arm.ri)), cum: arcLengths(arm.pl), s: 2, made: 0, done: false }));
   while (out.length < inp.target && st.some((x) => !x.done)) {
     for (const x of st) {
       if (x.done || out.length >= inp.target) continue;
       const { arm, rng, cum } = x, L = cum[cum.length - 1]!;
       if (x.s >= L - 6) { x.done = true; continue; }
-      const wl = rng.float(RIBBON_W_M[0], RIBBON_W_M[1]), dp = rng.float(RIBBON_D_M[0], RIBBON_D_M[1]);
+      const WR = inp.w ?? RIBBON_W_M, DR = inp.d ?? RIBBON_D_M;
+      const wl = rng.float(WR[0], WR[1]), dp = rng.float(DR[0], DR[1]);
       const a = pointAt(arm.pl, x.s, cum).pt, b = pointAt(arm.pl, Math.min(L, x.s + wl), cum).pt;
       x.s += wl;
       const u = norm(sub(b, a)), nn = perp(u), w = dst(a, b);
@@ -716,17 +749,22 @@ export function ribbons(inp: RibbonInput): Plot[] {
       for (const sd of [1, -1]) {
         if (out.length >= inp.target) break;
         const n2: Vec = [nn[0] * sd, nn[1] * sd];
-        const ring = ccw(quadAlong(a, u, n2, 0, w, o, o + dp));
+        // A 0.1 m gap each side and a 0.05 m² overlap limit: neighbours on a bend fan out, and rounding to the
+        // 0.1 m grid must not push them over INV-L1's 0.5 m² (Step 28e).
+        // Quantized here, so the overlap test sees the emitted geometry (the block is the lot itself).
+        const ring = ccw(quadAlong(a, u, n2, 0.1, w - 0.1, o, o + dp).map(qVec));
         const qp: Polygon = { outer: ring };
         const c = areaCentroid(qp);
         if (c[0] < fr.minX || c[0] > fr.maxX || c[1] < fr.minY || c[1] > fr.maxY || site.slope(c) > FOOTPRINT_MAX_SLOPE) continue;
-        if (fp.polygon.some((q) => pointInPolygon(c, q)) || intersection(qp, ...fp.polygon).some((q) => polygonArea(q) > 0.5)) continue;
+        if (fp.polygon.some((q) => pointInPolygon(c, q) || intersection(qp, q).some((x) => polygonArea(x) > 0.05))) continue;
         if (water.length > 0 && site.waterDist(c, 60) < dp / 2 + 4 && intersection(qp, ...water).some((q) => polygonArea(q) > 0.5)) continue;
         // Clear of every route's carriageway (other arms may run alongside).
         if (routes.some((rt) => ring.some((v) => closestOnPolyline(v, rt as Vec[]).d < inp.roadW / 2) || closestOnPolyline(c, rt as Vec[]).d < inp.roadW / 2 + 2)) continue;
         const bb = bbox(qp);
-        if (out.some((p, k) => bbTouch(bb, bbs[k]!, 0) && intersectConvex(p.polygon, ring).some((q) => polygonArea(q) > 0.5))) continue;
-        out.push({ id: `rb${arm.ri}.${x.made}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1 });
+        // Raw clipped area (no clean-up): intersectConvex drops thin slivers, which INV-L1 still counts (Step 28e).
+        if (out.some((p, k) => bbTouch(bb, bbs[k]!, 0) && clipArea(p.polygon.outer, ring) > 0.05)) continue;
+        if (avoidBB.some((ab, k) => bbTouch(bb, ab, 0) && clipArea(inp.avoid![k]!.outer, ring) > 0.05)) continue;
+        out.push({ id: `${inp.key === undefined ? "rb" : inp.key}${arm.ri}.${x.made}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1 });
         bbs.push(bb);
         x.made++;
       }

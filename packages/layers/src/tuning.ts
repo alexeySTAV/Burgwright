@@ -284,5 +284,8 @@ export const RIBBON_W_M: readonly [number, number] = [9, 14];
 export const RIBBON_D_M: readonly [number, number] = [24, 34];
 /** Calibration: at most this many A_core rescaling passes; stop early within CALIB_TOL of the target. The doc says 2;
  *  4 (DECISIONS 28d, open question) because the count is a noisy function of A_core (±8% between neighbouring areas). */
+/** Land-first calibration target × this: the model's FR-21 count runs ~5% under the pass measure (town presets s0,
+ *  Step 28e). [VERIFY] */
+export const LF_COUNT_BIAS = 1.05;
 export const CALIB_PASSES = 4;
 export const CALIB_TOL = 0.02;

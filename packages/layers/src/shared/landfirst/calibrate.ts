@@ -15,7 +15,7 @@ import { polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_TOL, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
 
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
@@ -23,6 +23,7 @@ import { coreArea, footprint } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
 import { mains } from "./mains.ts";
 import type { MainsResult } from "./mains.ts";
+import { grow } from "../../geom2/buffer.ts";
 import { capGreenHoles, gardenBelts, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
@@ -39,6 +40,9 @@ export interface LandFirstInput {
   approaches: readonly (readonly Vec[])[];
   population: number;
   shanty?: boolean;
+  /** Quay centrelines (port towns) and their width (Step 28e). */
+  quays?: readonly (readonly Vec[])[];
+  quayW?: number;
   seed: string;
   layer: string;
 }
@@ -79,9 +83,9 @@ function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: numb
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
   const { site, plaza, market, citadel, approaches, population, seed, layer } = inp;
   const fp = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
-  const ms = mains({ site, fp, plaza, market, approaches, population, rng: streamFor(seed, layer, "mains") });
+  const ms = mains({ site, fp, plaza, market, approaches, population, citadel, rng: streamFor(seed, layer, "mains") });
   const lanes = backLane(fp, plaza, citadel);
-  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: citadel !== null ? [citadel] : [], lanes, population, seed, layer });
+  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut()], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
   const part = partition({ blocks: reserves.blocks, streets: split.streets, seed, layer });
@@ -100,7 +104,9 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */
 export function landFirst(inp: LandFirstInput): LandFirstResult {
   const plan = sizePlan(inp.population, "town", { shanty: inp.shanty === true });
-  const target = plan.residential + plan.nonResidential;
+  // × LF_COUNT_BIAS: the model's FR-21 count (kerb frontage of each lot on its one frontage edge, residential lots only)
+  // comes out below this pass measure (corner lots, churchyards, parks, joined back land); Step 28e, measured.
+  const target = Math.round((plan.residential + plan.nonResidential) * LF_COUNT_BIAS);
   const tol = CALIB_TOL * target;
   let a = coreArea(plan);
   const passes: { aCore: number; count: number; inside: number }[] = [];

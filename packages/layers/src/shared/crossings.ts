@@ -205,6 +205,8 @@ export interface DemandOptions {
   clearance: number;
   /** Extra candidate node pairs across a river. */
   pairs?: { a: number; b: number; river: string }[];
+  /** Land-first (Step 28e): a bridgehead stub is allowed only where this accepts it (never through partitioned lots). */
+  stubOk?: (stub: readonly Vec[]) => boolean;
   debug?: (msg: string, fields: Record<string, unknown>) => void;
 }
 
@@ -387,7 +389,7 @@ function serveDemand(g: StreetGraph, site: Site, o: DemandOptions, d: Demand, ri
   for (const c of cands.slice(0, 120)) {
     const ch = chooseCrossing(g, c.river, c.s, c.w, d.kind, { population: o.population, capital: o.capital, trunk: false });
     if (ch.reason !== undefined) { firstReason ??= { reason: ch.reason, type: ch.kind }; continue; }
-    const made = c.cs !== undefined ? buildSite(g, site, c.river, c.cs, d, ch, streetEdge, o) : buildPair(g, site, c, ch, d.kind, o.population);
+    const made = c.cs !== undefined ? buildSite(g, site, c.river, c.cs, d, ch, streetEdge, o) : buildPair(g, site, c, ch, d.kind, o.population, o.stubOk);
     if (!made) continue;
     return { bridge: true, fallback: false };
   }
@@ -407,12 +409,13 @@ function commitBridge(g: StreetGraph, a: number, b: number, c: { river: WaterBod
   return true;
 }
 
-function buildPair(g: StreetGraph, site: Site, c: { river: WaterBody; s: number; a?: number; b?: number }, ch: Choice, kind: DemandKind, population: number): boolean {
+function buildPair(g: StreetGraph, site: Site, c: { river: WaterBody; s: number; a?: number; b?: number }, ch: Choice, kind: DemandKind, population: number, landOk?: (pl: readonly Vec[]) => boolean): boolean {
   const A = g.nodes[c.a!]!, B = g.nodes[c.b!]!;
   const own = new Set([...g.edgesAt(c.a!), ...g.edgesAt(c.b!)].map((e) => e.id));
   const crossed = site.water.crossedBy([A.at, B.at]);
   if (crossed.length !== 1 || crossed[0]!.id !== c.river.id) return false;
   if (g.firstHit([A.at, B.at], 0.3, own) !== null) return false;
+  if (landOk !== undefined && !landOk([A.at, B.at])) return false;
   return commitBridge(g, c.a!, c.b!, c, ch, kind, population);
 }
 
@@ -432,6 +435,7 @@ function buildSite(g: StreetGraph, site: Site, river: WaterBody, cs: CrossingSit
       const stub = [ends[k]!, h.pt];
       const fh = g.firstHit(stub, 0.3, new Set([h.e.id]));
       if (site.water.crossedBy(stub).length > 0 || (fh !== null && fh.s < dist(stub[0]!, stub[1]!) - 0.5)) ok = false;
+      if (ok && o.stubOk !== undefined && !o.stubOk(stub)) { ok = false; o.debug?.("demand bridge: stub through lots refused", { len: Math.round(dist(stub[0]!, stub[1]!)) }); }
     }
     if (!ok) continue;
     if (hits[0]!.e.id === hits[1]!.e.id && dist(hits[0]!.pt, hits[1]!.pt) < 1) continue;
