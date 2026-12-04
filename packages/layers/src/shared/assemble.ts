@@ -5,12 +5,15 @@
 // order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots, then
 // the garden lots that cover freed block land (FR-32, amendment 12).
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
-import { isSimplePolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
-import type { Polygon } from "@burgwright/core/geom";
+import { distPolylineRing, isSimplePolygon, pointStrictlyInPolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
 import type { StreetGraph } from "./graph.ts";
 import { coverBlock, touches } from "./lots.ts";
+import { grow, sausage } from "../geom2/buffer.ts";
+import { edt2, fillPolys, INF } from "./outline.ts";
+import type { Grid } from "./outline.ts";
 import type { LotOut } from "./lots.ts";
 
 /** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
@@ -57,6 +60,7 @@ export interface Assembled {
 export function assemble(
   ids: IdAllocator, layer: string, g: StreetGraph, blocks: readonly Polygon[], lots: readonly LotOut[],
   attrs: (l: LotOut, i: number) => LotAttrs, keepBlocks: ReadonlySet<number> = new Set(),
+  inside: { area: Polygon; exclude: readonly Polygon[] } | null = null,
 ): Assembled {
   const { nodes, edges, nodeId, edgeId } = g.emit(ids, layer);
   const used = new Set(lots.map((l) => l.block));
@@ -177,7 +181,7 @@ export function assemble(
     });
     return true;
   };
-  blocks.forEach((b, i) => {
+  const doFace = (b: Polygon, i: number): void => {
     if (!used.has(i) && !keepBlocks.has(i)) return;
     const mine = byBlock.get(i) ?? [];
     if (keepBlocks.has(i)) {
@@ -240,7 +244,196 @@ export function assemble(
       for (const k of lost) lotBlock[k] = id;
       if (!blockId.has(i)) blockId.set(i, id);
     }
+  };
+  /** Face index → its emitted blocks (outBlocks[from, to)). */
+  const faceSpan = new Map<number, readonly [number, number]>();
+  blocks.forEach((b, i) => {
+    const n0 = outBlocks.length;
+    doFace(b, i);
+    faceSpan.set(i, [n0, outBlocks.length]);
   });
+  // Intra-mural gardens (FR-33, Amendment 19): land inside the wall that no block holds (a face with no lot,
+  // or the part of a face between its outermost lots and the wall) becomes blocks of `yard` lots tagged
+  // `garden=1, orchard=1`, one per hole-free piece that fronts a street of the face.
+  const orchards: { poly: Polygon; edge: number; block: string; blk: Block }[] = [];
+  if (inside !== null) {
+    let back: Polygon[] = [];
+    const ia = qPolygon(inside.area);
+    const ib = bboxOf(ia.outer);
+    // Lots may stick out of their blocks by rounding (≤ 0.5 m², INV-L2): they are cut out too.
+    const exclQ = inside.exclude.map((p) => qPolygon(p));
+    const exclSet = new Set(exclQ);
+    // Lots and gardens lie in their blocks (up to INV-L2's rounding, which `fit` re-cuts), so the blocks stand for them: far fewer clip operands.
+    const taken = [...outBlocks.map((b) => b.area as Polygon), ...exclQ];
+    const takenBox = taken.map((p) => bboxOf(p.outer));
+    const fit = (raw: Polygon, cut: readonly Polygon[]): Polygon | null => {
+      let piece: Polygon | null = qPolygon(raw);
+      // Rounding to the 0.1 m grid can leave a piece over a neighbour (INV-L1/L2 allow 0.5 m²): it is cut again with a
+      // growing margin (the neighbours clipped to a window round the piece first, so a whole face is never buffered), else dropped.
+      for (let t = 0; piece !== null; t++) {
+        const pq: Polygon = piece;
+        const qb = bboxOf(pq.outer);
+        const over = cut.filter((c) => boxesMeet(boxOfP(c), qb) && mayOverlap(pq, qb, c) && intersectionArea(pq, c) > ORCHARD_OVERLAP_M2);
+        if (over.length === 0) break;
+        if (t === ORCHARD_CUT_MARGINS_M.length) { piece = null; break; }
+        const m = ORCHARD_CUT_MARGINS_M[t]!;
+        const win: Polygon = { outer: [[qb.x0 - 2, qb.y0 - 2], [qb.x1 + 2, qb.y0 - 2], [qb.x1 + 2, qb.y1 + 2], [qb.x0 - 2, qb.y1 + 2]] };
+        const near = m === 0 ? over : grow(over.flatMap((c) => intersection(c, win)), m);
+        const again = differencePieces(pq, near).map((x) => qPolygon(x)).sort((x, y) => polygonArea(y) - polygonArea(x));
+        piece = again.length > 0 ? again[0]! : null;
+      }
+      return piece;
+    };
+    const place = (raw: Polygon, cut: readonly Polygon[]): void => {
+      const piece = fit(raw, cut);
+      if (piece === null) return;
+      const A = polygonArea(piece);
+      if (A < ORCHARD_MIN_M2 || !isSimplePolygon(piece) || (2 * A) / ringLength(piece.outer) < ORCHARD_THIN_M) return;
+      const e = frontOf(g, piece);
+      if (e === null) { back.push(piece); return; }
+      const id = ids.next("blocks");
+      const blk: Block = { id, layer, origin: "generated", area: piece };
+      outBlocks.push(blk);
+      orchards.push({ poly: piece, edge: e, block: id, blk });
+    };
+    const faces: Polygon[] = [];
+    blocks.forEach((b, i) => {
+      if (keepBlocks.has(i)) return;
+      const bb = bboxOf(b.outer);
+      if (!boxesMeet(bb, ib)) return;
+      faces.push(b);
+      const qb = qPolygon(b);
+      const whole = contained(qb, ia);
+      if (whole) {
+        // Most faces lie inside the wall and are their lots' land: skip them without a clipper call.
+        const [f0, f1] = faceSpan.get(i)!;
+        let held = 0;
+        for (let k = f0; k < f1; k++) held += polygonArea(outBlocks[k]!.area as Polygon);
+        if (polygonArea(qb) - held < ORCHARD_MIN_M2) return;
+      }
+      for (const piece0 of whole ? [qb] : intersection(qb, ia)) {
+        const pb = bboxOf(piece0.outer);
+        const cutF = taken.filter((_, k) => boxesMeet(takenBox[k]!, pb));
+        for (const raw of differencePieces(piece0, cutF)) place(raw, cutF);
+      }
+    });
+    // Land inside the wall in no face (a face reaching the frame keeps only lot depth from its streets, FR-32):
+    // the wall interior minus faces, carriageways, water and everything already held.
+    {
+      // Found on a raster first (land over REST_GAP_M from every face and water cell), then cut exactly in a window round each find.
+      const s0 = 4;
+      const grid: Grid = { x0: ib.x0 - 2 * s0, y0: ib.y0 - 2 * s0, nx: Math.ceil((ib.x1 - ib.x0) / s0) + 4, ny: Math.ceil((ib.y1 - ib.y0) / s0) + 4, s: s0 };
+      const held = new Uint8Array(grid.nx * grid.ny);
+      fillPolys(held, grid, [...faces, ...exclQ]);
+      const inW = new Uint8Array(held.length);
+      fillPolys(inW, grid, [ia]);
+      const f = new Float64Array(held.length);
+      for (let k = 0; k < f.length; k++) f[k] = held[k] === 1 || inW[k] === 0 ? 0 : INF;
+      edt2(f, grid.nx, grid.ny);
+      const g2 = (REST_GAP_M / s0) ** 2;
+      const wins: Box[] = [];
+      for (let k = 0; k < f.length; k++) {
+        if (f[k]! <= g2) continue;
+        const x = grid.x0 + ((k % grid.nx) + 0.5) * s0, y = grid.y0 + (Math.floor(k / grid.nx) + 0.5) * s0;
+        const hit = wins.find((w) => x >= w.x0 - REST_WIN_M && x <= w.x1 + REST_WIN_M && y >= w.y0 - REST_WIN_M && y <= w.y1 + REST_WIN_M);
+        if (hit !== undefined) { hit.x0 = Math.min(hit.x0, x); hit.x1 = Math.max(hit.x1, x); hit.y0 = Math.min(hit.y0, y); hit.y1 = Math.max(hit.y1, y); } else wins.push({ x0: x, y0: y, x1: x, y1: y });
+      }
+      // Grown windows that meet are merged, so the windows are disjoint and no land is cut twice.
+      let grownW = wins.map((w0): Box => ({ x0: w0.x0 - REST_WIN_M, y0: w0.y0 - REST_WIN_M, x1: w0.x1 + REST_WIN_M, y1: w0.y1 + REST_WIN_M }));
+      for (let merged = true; merged;) {
+        merged = false;
+        const out: Box[] = [];
+        for (const w of grownW) {
+          const o = out.find((x) => boxesMeet(x, w));
+          if (o === undefined) { out.push({ ...w }); continue; }
+          o.x0 = Math.min(o.x0, w.x0); o.y0 = Math.min(o.y0, w.y0); o.x1 = Math.max(o.x1, w.x1); o.y1 = Math.max(o.y1, w.y1);
+          merged = true;
+        }
+        grownW = out;
+      }
+      const live = g.live();
+      const now = [...taken, ...orchards.map((o) => o.poly)];
+      for (const w of grownW) {
+        const box: Polygon = { outer: [[w.x0, w.y0], [w.x1, w.y0], [w.x1, w.y1], [w.x0, w.y1]] };
+        const streets = live.filter((e) => boxesMeet(bboxOf(e.path), w)).flatMap((e) => sausage(e.path, e.width / 2, 0.15));
+        const cut = [...faces, ...now].filter((p) => boxesMeet(boxOfP(p), w));
+        for (const area of intersection(box, ia)) for (const raw of differencePieces(area, [...cut, ...streets])) {
+          const rb = bboxOf(raw.outer);
+          place(raw, cut.filter((p) => boxesMeet(boxOfP(p), rb)));
+        }
+      }
+    }
+    // A piece with no street (behind the outermost lots, against the wall) joins the garden beside it — an
+    // intra-mural one, else a garden of the face — and that garden's block grows with it.
+    const blockById = new Map(outBlocks.map((b) => [b.id, b]));
+    type Host = { poly: Polygon; blk: Block; set: (p: Polygon) => void; orchard: boolean };
+    const gardenHosts: Host[] = [
+      ...orchards.map((o) => ({ poly: o.poly, blk: o.blk, set: (p: Polygon): void => { o.poly = p; }, orchard: true })),
+      ...gardens.map((x) => ({ poly: x.poly, blk: blockById.get(x.block)!, set: (p: Polygon): void => { x.poly = p; }, orchard: false })),
+    ];
+    // Failing a garden, the lot sharing most boundary takes it as back land (FR-32: land without frontage goes to the lots around it).
+    const lotHosts: Host[] = [];
+    lots.forEach((l, k) => {
+      const b = blockById.get(lotBlock[k] ?? "");
+      if (b === undefined || keepBlocks.has(l.block) || l.maxM2 !== undefined) return;
+      lotHosts.push({ poly: lotPoly[k]!, blk: b, set: (p: Polygon): void => { lotPoly[k] = p; }, orchard: false });
+    });
+    const shared = (h: Polygon, p: Polygon): number => p.outer.filter((v) => distPolylineRing([v as Vec, v as Vec], h.outer) < ORCHARD_BRIDGE_M + 0.1).length;
+    for (const tier of [gardenHosts, lotHosts]) for (let round = 0; round < 4 && back.length > 0; round++) {
+      const left: Polygon[] = [];
+      for (const p of back) {
+        const pb = bboxOf(p.outer);
+        let done = false;
+        const cands = tier.filter((h) => boxesMeet(boxOfP(h.poly), pb)).map((h) => ({ h, n: shared(h.poly, p) })).filter((c) => c.n >= 1).sort((a, b) => b.n - a.n);
+        for (const { h } of cands) {
+          // Rounding leaves hair gaps (≤ 0.3 m) between the piece and its neighbours: it is grown across them, then cut back off the others.
+          const others = [...outBlocks.map((x) => x.area as Polygon), ...lotPoly, ...gardens.map((x) => x.poly), ...orchards.map((o) => o.poly), ...exclQ].filter((t) => t !== h.poly && t !== h.blk.area && boxesMeet(boxOfP(t), { x0: pb.x0 - 1, y0: pb.y0 - 1, x1: pb.x1 + 1, y1: pb.y1 + 1 }) && (exclSet.has(t) || !(boxesMeet(boxOfP(t), boxOfP(h.poly)) && mayOverlap(h.poly, boxOfP(h.poly), t) && intersectionArea(h.poly, t) > ORCHARD_OVERLAP_M2)));
+          const u = union(h.poly, ...grow([p], ORCHARD_BRIDGE_M));
+          if (u.length !== 1) continue;
+          const uc = differencePieces(u[0]!, others).sort((x, y) => polygonArea(y) - polygonArea(x));
+          if (uc.length === 0) continue;
+          const uq0 = fit(uc[0]!, others);
+          if (uq0 === null) continue;
+          let uq = uq0;
+          if (!isSimplePolygon(uq) || polygonArea(uq) < polygonArea(h.poly) + 0.9 * polygonArea(p) || intersectionArea(h.poly, uq) < polygonArea(h.poly) - Math.max(ORCHARD_HOST_LOSS_M2, ORCHARD_HOST_LOSS_SHARE * polygonArea(h.poly))) continue;
+          let nb = uq;
+          if (!h.orchard) {
+            let bu = union(h.blk.area as Polygon, uq);
+            // A hair gap left between the block and the piece (rounding, ≤ ORCHARD_HOLE_FILL_M2, holding nothing) is filled:
+            // the lot takes it when it stays simple, else it stays bare block land within INV-L3's allowance.
+            if (bu.length === 1 && (bu[0]!.holes?.length ?? 0) > 0) {
+              const hs = bu[0]!.holes!.map((r): Polygon => ({ outer: [...r].reverse() }));
+              const hA = hs.reduce((t, x) => t + Math.abs(polygonArea(x)), 0);
+              if (hs.every((x) => Math.abs(polygonArea(x)) <= ORCHARD_HOLE_FILL_M2 && !others.some((t) => boxesMeet(boxOfP(t), bboxOf(x.outer)) && intersectionArea(x, t) > ORCHARD_OVERLAP_M2))) {
+                const lu = union(uq, ...grow(hs, 0.05));
+                const lq = lu.length === 1 && (lu[0]!.holes?.length ?? 0) === 0 ? qPolygon(lu[0]!) : null;
+                if (lq !== null && isSimplePolygon(lq) && !others.some((t) => boxesMeet(boxOfP(t), boxOfP(lq)) && intersectionArea(lq, t) > ORCHARD_OVERLAP_M2)) { uq = lq; bu = [{ outer: bu[0]!.outer }]; }
+                else if (hA <= ORCHARD_HOLE_BARE_SHARE * polygonArea(bu[0]!)) bu = [{ outer: bu[0]!.outer }];
+              }
+            }
+            if (bu.length !== 1 || (bu[0]!.holes?.length ?? 0) > 0) continue;
+            nb = qPolygon(bu[0]!);
+            if (!isSimplePolygon(nb)) continue;
+            // Every lot and garden of the block stays inside it (INV-L2) after rounding.
+            const nq = nb;
+            // The old block is on the 0.1 m grid already, so re-rounding moves only the new vertices, round the piece.
+            const ub = boxOfP(uq), near: Box = { x0: ub.x0 - 1, y0: ub.y0 - 1, x1: ub.x1 + 1, y1: ub.y1 + 1 };
+            const mine = [uq, ...lotPoly.filter((_, k) => lotBlock[k] === h.blk.id), ...gardens.filter((x) => x.block === h.blk.id).map((x) => x.poly)].filter((x) => x !== h.poly && boxesMeet(boxOfP(x), near));
+            if (mine.some((x) => polygonArea(x) - intersectionArea(x, nq) > ORCHARD_OVERLAP_M2)) continue;
+          }
+          if (nb !== uq && others.some((t) => boxesMeet(boxOfP(t), boxOfP(nb)) && mayOverlap(nb, boxOfP(nb), t) && intersectionArea(nb, t) > ORCHARD_OVERLAP_M2 && intersectionArea(h.blk.area as Polygon, t) <= ORCHARD_OVERLAP_M2)) continue;
+          h.set(uq);
+          h.poly = uq;
+          h.blk.area = nb;
+          done = true;
+          break;
+        }
+        if (!done) left.push(p);
+      }
+      if (left.length === back.length) break;
+      back = left;
+    }
+  }
   const outLots: Lot[] = [];
   const lotId = new Map<number, string>();
   // A garden beside shanty lots is part of the shanty (FR-37: informal land lines the approach roads): it is
@@ -270,5 +463,72 @@ export function assemble(
     if (front === undefined) continue;
     outLots.push({ id: ids.next("lots"), layer, origin: "generated", area: gd.poly, block: gd.block, frontage: front, use: "yard", buildings: "derived", density: 0, tags: informalGarden(gd) ? { garden: "1", informal: "1" } : { garden: "1" } });
   }
+  for (const o of orchards) {
+    const front = edgeId.get(o.edge);
+    if (front === undefined) continue;
+    outLots.push({ id: ids.next("lots"), layer, origin: "generated", area: o.poly, block: o.block, frontage: front, use: "yard", buildings: "derived", density: 0, tags: { garden: "1", orchard: "1" } });
+  }
   return { nodes, edges, blocks: outBlocks, lots: outLots, nodeId, edgeId, blockId, lotId };
+}
+
+/** Smallest intra-mural garden piece (m²); smaller free land inside the wall stays bare. [VERIFY] */
+const ORCHARD_MIN_M2 = 20;
+/** Land in no face farther than this (m) from every face is looked for on a raster, then cut exactly in a window
+ *  REST_WIN_M wider than what the raster found. */
+const REST_GAP_M = 8;
+const REST_WIN_M = 40;
+/** Narrowest intra-mural garden (mean width 2A/perimeter, m): thinner pieces are street-side slivers. [VERIFY] */
+const ORCHARD_THIN_M = 2;
+/** Gap (m) a piece without frontage is grown across to join its host (rounding and re-cut margins leave up to ~0.7 m). */
+const ORCHARD_BRIDGE_M = 0.8;
+/** A gap (m²) the merged block would enclose that is filled instead (it holds nothing). */
+const ORCHARD_HOLE_FILL_M2 = 400;
+/** Share of the block that filled gaps may leave without a lot (INV-L3 allows 1%). */
+const ORCHARD_HOLE_BARE_SHARE = 0.003;
+/** Margins (m) of the successive re-cuts of a garden piece left over a neighbour by rounding. */
+const ORCHARD_CUT_MARGINS_M = [0, 0.2, 0.5] as const;
+/** Overlap (m²) an intra-mural garden may keep with a neighbouring block after rounding (INV-L1/L2 allow 0.5). */
+const ORCHARD_OVERLAP_M2 = 0.2;
+/** Land (m²) a host garden or lot may lose to rounding when it takes in a piece without frontage. */
+const ORCHARD_HOST_LOSS_M2 = 1;
+/** ...or this share of it (a large host meets many neighbours, each re-cut by a hair). */
+const ORCHARD_HOST_LOSS_SHARE = 0.01;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+function bboxOf(r: readonly (readonly number[])[]): Box {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const v of r) { x0 = Math.min(x0, v[0]!); y0 = Math.min(y0, v[1]!); x1 = Math.max(x1, v[0]!); y1 = Math.max(y1, v[1]!); }
+  return { x0, y0, x1, y1 };
+}
+const boxCache = new WeakMap<Polygon, Box>();
+const boxOfP = (p: Polygon): Box => { let b = boxCache.get(p); if (b === undefined) boxCache.set(p, (b = bboxOf(p.outer))); return b; };
+const boxesMeet = (a: Box, b: Box): boolean => a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1;
+/** Cheap pre-test for an overlap left by rounding a piece cut off `c`: a vertex of one strictly inside the other
+ *  (rounding moves vertices, so a drift overlap always puts one across; a true crossing overlap cannot arise from a difference). */
+function mayOverlap(p: Polygon, pb: Box, c: Polygon): boolean {
+  const cb = boxOfP(c);
+  for (const v of p.outer) if (v[0]! >= cb.x0 && v[0]! <= cb.x1 && v[1]! >= cb.y0 && v[1]! <= cb.y1 && pointStrictlyInPolygon(v as Vec, c)) return true;
+  for (const r of [c.outer, ...(c.holes ?? [])]) for (const v of r) if (v[0]! >= pb.x0 && v[0]! <= pb.x1 && v[1]! >= pb.y0 && v[1]! <= pb.y1 && pointStrictlyInPolygon(v as Vec, p)) return true;
+  return false;
+}
+function ringLength(r: readonly (readonly number[])[]): number {
+  let t = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i]!, b = r[(i + 1) % r.length]!; t += Math.sqrt((b[0]! - a[0]!) ** 2 + (b[1]! - a[1]!) ** 2); }
+  return t;
+}
+
+/** The live non-crossing edge whose carriageway the piece's boundary comes within 0.9 m of (INV-06 with margin), longest shared reach first; null if none. */
+function frontOf(g: StreetGraph, p: Polygon): number | null {
+  let best: { id: number; n: number } | null = null;
+  const seen = new Set<number>();
+  for (const v of p.outer) {
+    const ne = g.nearestEdge(v as Vec, 12, (e) => e.crossing === undefined);
+    if (ne === null || seen.has(ne.e.id)) continue;
+    seen.add(ne.e.id);
+    if (distPolylineRing(ne.e.path, p.outer) > ne.e.width / 2 + 0.9) continue;
+    let n = 0;
+    for (const w of p.outer) if (distPolylineRing(ne.e.path, [w, w]) <= ne.e.width / 2 + 1.5) n++;
+    if (best === null || n > best.n) best = { id: ne.e.id, n };
+  }
+  return best?.id ?? null;
 }

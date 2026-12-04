@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// Town walls (M2 FR-33): the wall line is the smoothed outline of the core blocks, open where it
+// Town walls (M2 FR-33): the wall line is the core's town outline grown by 15 m (Amendment 19), open where it
 // comes near water (so it ends at the bank); every street-class or higher edge crossing it gets a
 // gate (a `gate` node splitting the edge); lanes and paths that would cross it are cut back, and
 // any street fragment left cut off from the town (and not reaching the frame) is removed.
 import type { Rng } from "@burgwright/core";
 import { dist, qVec } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { chaikinRing } from "../geom2/chaikin.ts";
 import { rdp } from "../geom2/simplify.ts";
-import { arcLengths, convexHull, resample, segIntersect, slice } from "../geom2/util.ts";
+import { arcLengths, resample, segIntersect, slice } from "../geom2/util.ts";
 import { CLASS_RANK, cleanPath } from "./graph.ts";
 import type { StreetGraph } from "./graph.ts";
 import type { Site } from "./site.ts";
+import { closeMask, edt2, fillPolys, INF } from "./outline.ts";
+import type { Grid } from "./outline.ts";
 
 export interface WallLine {
   path: Vec[];
@@ -24,48 +25,194 @@ export interface WallLine {
 export const WALL_OPEN_NEAR_WATER_M = 15;
 
 /**
- * The wall ring (FR-33, amendment 1): convex hull of the core points, offset outward by `offset`
- * metres, simplified to 8–20 vertices, each vertex pulled inward by up to 5% of its radius, then one
- * smoothing pass. Roughly convex, never following suburb arms, never a perfect polygon.
+ * The wall ring (FR-33, Amendment 19): tight round the core. The core lots (`polys`) are rasterised, closed by
+ * `close` metres (the town outline, §8.1), grown outward by `offset`, holes filled; the outer boundary is traced,
+ * simplified to 8–40 vertices, each vertex pulled inward by at most min(5% of its radius, WALL_NOISE_MAX_M), and
+ * every convex corner under 100° chamfered. It may be concave; it never follows suburb arms (the caller passes
+ * core lots only). If the closed core falls apart into several large pieces (a wide river), the closing radius
+ * grows until it is one; pieces under WALL_PIECE_SHARE of the land are left outside the wall.
  */
-export function convexWallRing(points: readonly Vec[], centre: Vec, offset: number, rng: Rng): Vec[] {
-  const hull = convexHull(points);
-  if (hull.length < 3) return [];
-  // Offset outward: push each hull vertex away from the centre... robustly, by the bisector.
-  const n = hull.length;
-  let off: Vec[] = hull.map((b, i) => {
-    const a = hull[(i + n - 1) % n]!, c = hull[(i + 1) % n]!;
-    const n1 = perpOut(a, b), n2 = perpOut(b, c);
-    const bis = normV([n1[0] + n2[0], n1[1] + n2[1]]);
-    const k = Math.max(0.3, bis[0] * n1[0] + bis[1] * n1[1]);
-    return [b[0] + (bis[0] * offset) / k, b[1] + (bis[1] * offset) / k];
-  });
-  // Simplify to at most 20 vertices; subdivide to at least 8.
-  let tol = 1;
-  while (off.length > 20 && tol < 500) {
-    off = rdp([...off, off[0]!], tol).slice(0, -1);
-    tol *= 1.5;
+export function tightWallRing(polys: readonly Polygon[], centre: Vec, offset: number, close: number, rng: Rng): Vec[] {
+  if (polys.length === 0) return [];
+  const s = WALL_GRID_M;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of polys) for (const v of p.outer) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }
+  let ring: Vec[] = [];
+  for (let r = close, it = 0; it < 4 && ring.length === 0; it++, r *= 1.5) {
+    const pad = r + offset + 4 * s;
+    const g: Grid = { x0: x0 - pad, y0: y0 - pad, nx: Math.ceil((x1 - x0 + 2 * pad) / s), ny: Math.ceil((y1 - y0 + 2 * pad) / s), s };
+    const base = new Uint8Array(g.nx * g.ny);
+    fillPolys(base, g, polys);
+    const closed = closeMask(base, g, r);
+    // Grow by offset: cells within offset of the closed core.
+    const f = new Float64Array(closed.length);
+    for (let k = 0; k < f.length; k++) f[k] = closed[k] === 1 ? 0 : INF;
+    edt2(f, g.nx, g.ny);
+    const o2 = (offset / s) * (offset / s);
+    const grown = new Uint8Array(closed.length);
+    for (let k = 0; k < f.length; k++) grown[k] = f[k]! <= o2 ? 1 : 0;
+    const comps = components4(grown, g.nx, g.ny);
+    const total = comps.reduce((t, c) => t + c.length, 0);
+    const big = comps.filter((c) => c.length >= WALL_PIECE_SHARE * total);
+    if (big.length > 1 && it < 3) continue;
+    const keep = new Uint8Array(grown.length);
+    for (const k of big.sort((a, b) => b.length - a.length)[0]!) keep[k] = 1;
+    fillHoles(keep, g.nx, g.ny);
+    ring = traceOuter(keep, g);
   }
-  while (off.length < 8) {
-    const out: Vec[] = [];
-    for (let i = 0; i < off.length; i++) {
-      const a = off[i]!, b = off[(i + 1) % off.length]!;
-      out.push(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-    }
-    off = out;
+  if (ring.length < 3) return [];
+  // Simplify to at most WALL_MAX_VERTS vertices.
+  let tol = s;
+  let out = rdp([...ring, ring[0]!], tol).slice(0, -1);
+  while (out.length > WALL_MAX_VERTS && tol < 1000) { tol *= 1.3; out = rdp([...ring, ring[0]!], tol).slice(0, -1); }
+  while (out.length < WALL_MIN_VERTS) {
+    const sub: Vec[] = [];
+    for (let i = 0; i < out.length; i++) { const a = out[i]!, b = out[(i + 1) % out.length]!; sub.push(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }
+    out = sub;
   }
-  const noisy = off.map((v): Vec => {
-    const k = 1 - rng.float(0, 0.05);
-    return [centre[0] + (v[0] - centre[0]) * k, centre[1] + (v[1] - centre[1]) * k];
+  // Inward noise (not a perfect polygon), bounded so the tight wall does not cut the lots it encloses.
+  out = out.map((v): Vec => {
+    const d = dist(v, centre);
+    const k = d > 0 ? rng.float(0, Math.min(WALL_NOISE_SHARE, WALL_NOISE_MAX_M / d)) : 0;
+    return [v[0] + (centre[0] - v[0]) * k, v[1] + (centre[1] - v[1]) * k];
   });
-  return chaikinRing(noisy, 1).map(qVec);
+  return chamferSharp(out).map(qVec);
 }
 
-const perpOut = (a: Vec, b: Vec): Vec => normV([b[1] - a[1], -(b[0] - a[0])]); // right of a→b = outward of a CCW ring
-const normV = (v: Vec): Vec => {
-  const l = Math.sqrt(v[0] * v[0] + v[1] * v[1]) || 1;
-  return [v[0] / l, v[1] / l];
+/** Grid step (m) of the wall raster. */
+const WALL_GRID_M = 4;
+const WALL_MIN_VERTS = 8;
+const WALL_MAX_VERTS = 40;
+/** Inward noise: at most this share of a vertex's radius (FR-33: ≤ 5%) and this many metres. [VERIFY] */
+const WALL_NOISE_SHARE = 0.05;
+const WALL_NOISE_MAX_M = 6;
+/** A piece of the closed core smaller than this share of it stays outside the wall. [VERIFY] */
+const WALL_PIECE_SHARE = 0.1;
+/** cos 100°: a convex corner whose sides meet at less than 100° is chamfered (FR-33). */
+const COS_100 = -0.17364817766693033;
+
+/** Chamfers each convex corner under 100° (CCW ring) by cutting it at a quarter of the shorter side (≤ 20 m), repeatedly. */
+function chamferSharp(ring0: readonly Vec[]): Vec[] {
+  let ring = ring0.slice();
+  const ccw = signedArea(ring) > 0;
+  for (let pass = 0; pass < 6; pass++) {
+    const out: Vec[] = [];
+    let changed = false;
+    const n = ring.length;
+    for (let i = 0; i < n; i++) {
+      const a = ring[(i + n - 1) % n]!, b = ring[i]!, c = ring[(i + 1) % n]!;
+      const ux = a[0] - b[0], uy = a[1] - b[1], vx = c[0] - b[0], vy = c[1] - b[1];
+      const lu = Math.sqrt(ux * ux + uy * uy), lv = Math.sqrt(vx * vx + vy * vy);
+      const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      const convex = ccw ? cross > 0 : cross < 0;
+      if (!convex || lu === 0 || lv === 0 || (ux * vx + uy * vy) / (lu * lv) <= COS_100 || out.length + (n - i) + 1 > WALL_MAX_VERTS) { out.push(b); continue; }
+      const t = Math.min(20, 0.25 * Math.min(lu, lv));
+      out.push([b[0] + (ux / lu) * t, b[1] + (uy / lu) * t], [b[0] + (vx / lv) * t, b[1] + (vy / lv) * t]);
+      changed = true;
+    }
+    ring = out;
+    if (!changed) break;
+  }
+  return ring;
+}
+
+const signedArea = (r: readonly Vec[]): number => {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; }
+  return a / 2;
 };
+
+/** 4-connected components of the set cells, each a list of cell indices in scan order. */
+function components4(m: Uint8Array, nx: number, ny: number): number[][] {
+  const seen = new Uint8Array(m.length);
+  const out: number[][] = [];
+  for (let k0 = 0; k0 < m.length; k0++) {
+    if (m[k0] !== 1 || seen[k0] === 1) continue;
+    const comp: number[] = [];
+    const st = [k0];
+    seen[k0] = 1;
+    while (st.length > 0) {
+      const k = st.pop()!;
+      comp.push(k);
+      const x = k % nx, y = (k - x) / nx;
+      for (const [dx, dy] of N4) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= nx || yy >= ny) continue;
+        const kk = yy * nx + xx;
+        if (m[kk] === 1 && seen[kk] === 0) { seen[kk] = 1; st.push(kk); }
+      }
+    }
+    out.push(comp);
+  }
+  return out;
+}
+const N4: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** Sets every empty cell not 4-connected to the grid border. */
+function fillHoles(m: Uint8Array, nx: number, ny: number): void {
+  const out = new Uint8Array(m.length);
+  const st: number[] = [];
+  const push = (k: number): void => { if (m[k] === 0 && out[k] === 0) { out[k] = 1; st.push(k); } };
+  for (let x = 0; x < nx; x++) { push(x); push((ny - 1) * nx + x); }
+  for (let y = 0; y < ny; y++) { push(y * nx); push(y * nx + nx - 1); }
+  while (st.length > 0) {
+    const k = st.pop()!;
+    const x = k % nx, y = (k - x) / nx;
+    if (x > 0) push(k - 1);
+    if (x < nx - 1) push(k + 1);
+    if (y > 0) push(k - nx);
+    if (y < ny - 1) push(k + nx);
+  }
+  for (let k = 0; k < m.length; k++) if (out[k] === 0) m[k] = 1;
+}
+
+/**
+ * The outer boundary of a hole-free set of cells, along cell sides, counter-clockwise (y up); collinear
+ * corners dropped. At a corner where two set cells touch diagonally the trace turns right, so the loop
+ * stays one; the loop of largest area is the outer one.
+ */
+function traceOuter(m: Uint8Array, g: Grid): Vec[] {
+  const { nx, ny } = g;
+  const at = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < nx && y < ny && m[y * nx + x] === 1;
+  // Directed sides with the set on the left; keyed by start corner (cx, cy) in (nx+1)×(ny+1) corners.
+  const W = nx + 1;
+  const outs = new Map<number, number[]>(); // corner → directions (0 E, 1 N, 2 W, 3 S)
+  const add = (cx: number, cy: number, d: number): void => { const k = cy * W + cx; (outs.get(k) ?? outs.set(k, []).get(k)!).push(d); };
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    if (!at(x, y)) continue;
+    if (!at(x, y - 1)) add(x, y, 0);
+    if (!at(x + 1, y)) add(x + 1, y, 1);
+    if (!at(x, y + 1)) add(x + 1, y + 1, 2);
+    if (!at(x - 1, y)) add(x, y + 1, 3);
+  }
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  let best: Vec[] = [];
+  let bestA = 0;
+  for (const k0 of [...outs.keys()].sort((a, b) => a - b)) {
+    while ((outs.get(k0)?.length ?? 0) > 0) {
+      let k = k0;
+      let d = outs.get(k0)!.shift()!;
+      const pts: Vec[] = [];
+      let prev = -1;
+      for (let guard = 0; guard < 4 * m.length; guard++) {
+        const cx = k % W, cy = (k - cx) / W;
+        if (d !== prev) pts.push([g.x0 + cx * g.s, g.y0 + cy * g.s]);
+        prev = d;
+        k = (cy + DY[d]!) * W + (cx + DX[d]!);
+        const os = outs.get(k);
+        if (os === undefined || os.length === 0) break;
+        // Prefer a right turn, then straight, then left.
+        const pref = [(d + 3) % 4, d, (d + 1) % 4];
+        const pick = pref.find((q) => os.includes(q)) ?? os[0]!;
+        os.splice(os.indexOf(pick), 1);
+        d = pick;
+      }
+      const a = signedArea(pts);
+      if (a > bestA) { bestA = a; best = pts; }
+    }
+  }
+  return best;
+}
 
 /** The wall line(s) along a closed outline, left open where it nears water, a crossing or the frame. */
 export function wallLines(outline: readonly Vec[], site: Site, avoid: readonly (readonly Vec[])[] = []): WallLine[] {

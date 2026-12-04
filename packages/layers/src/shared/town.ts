@@ -36,9 +36,10 @@ import { pruneUnserved } from "./served.ts";
 import { infill } from "./infill.ts";
 import { buildQuays } from "./quays.ts";
 import type { Site } from "./site.ts";
-import { convexWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
+import { tightWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
 import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
+import { OUTLINE_CLOSE_M } from "./outline.ts";
 
 export interface TownPlan {
   size: SizePlan;
@@ -204,15 +205,16 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   };
   let kept = selectSmooth(() => true);
   if (kept.length < K) return fail(`only ${kept.length} of ${K} lots fit (grow further)`);
-  // Walls (FR-33, amendment 1): a roughly convex ring 15 m outside the kept core lots (plus a citadel
-  // at the edge), never following suburb arms. Streets crossing it get gates, lanes are cut back;
+  // Walls (FR-33, Amendments 1, 19): a ring 15 m outside the closed outline of the kept core lots (plus a
+  // citadel at the edge), never following suburb arms. Streets crossing it get gates, lanes are cut back;
   // lots that the wall crosses or whose street was cut are dropped and the selection re-run.
   let walls: WallLine[] = [];
   let coreArea: Polygon[] = [];
   if (plan.walled) {
-    const pts = kept.filter((i) => env.beyond(areaCentroid(lots[i]!.poly)) <= 0).flatMap((i) => lots[i]!.poly.outer);
-    if (plan.citadel !== null && !plan.citadel.inside) pts.push(...plan.citadel.poly.outer);
-    const ring = plan.wallRing ?? convexWallRing(pts, plan.market, 15, rng("wall"));
+    // Tight round the core (FR-33, Amendment 19): the town outline of the core lots, grown by 15 m.
+    const core = kept.filter((i) => env.beyond(areaCentroid(lots[i]!.poly)) <= 0).map((i) => lots[i]!.poly);
+    if (plan.citadel !== null && !plan.citadel.inside) core.push(plan.citadel.poly);
+    const ring = plan.wallRing ?? tightWallRing(core, plan.market, 15, OUTLINE_CLOSE_M, rng("wall"));
     walls = wallLines(ring, site, g.live().filter((e) => e.crossing !== undefined).map((e) => e.path));
     if (walls.length === 0) return fail("walls: no wall line around the core");
     gatesAndCuts(g, walls, plan.marketNode);
@@ -493,7 +495,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const st = core || wl > 0.5 ? (wl < 0.3 ? 2 : wl < 0.7 ? storeyRng.int(2, 3) : storeyRng.int(3, 4)) : storeyRng.int(size.storeys.suburb[0], size.storeys.suburb[1]);
     const u = lotUse.get(l) ?? "residential";
     return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl) } };
-  }, keep);
+  }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Names: main streets by route, the rest from the list.
   const nameRng = rng("names");
   const pool = nameRng.shuffle(STREET_NAMES);
