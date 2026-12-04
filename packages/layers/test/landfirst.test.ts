@@ -12,10 +12,13 @@ import { gen } from "./sweep.ts";
 import { intersection } from "../src/geom2/boolean.ts";
 import { run } from "./landfirst-input.ts";
 import { MARKET_MAINS_MAX } from "../src/tuning.ts";
+import { junctionAngles, splitBlocks } from "../src/shared/landfirst/split.ts";
+import type { SplitResult } from "../src/shared/landfirst/split.ts";
 
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const SEEDS = ["s0", "s1", "s2"];
 const seen = { multiBank: 0, bridgeMains: 0, citadels: 0, tracks: 0, tracksCut: 0, crossings: 0 };
+const net = { junctions: 0, fourWay: 0, under60: [] as number[], blocks: 0, deadEnds: 0, throughCuts: 0, streetCuts: 0, laneCuts: 0 };
 
 const insideFp = (polys: readonly Polygon[], p: Vec): boolean => polys.some((q) => pointInPolygon(p, q));
 function samples(pl: readonly Vec[], step: number): Vec[] {
@@ -84,10 +87,59 @@ for (const preset of PRESETS) {
       const again = run(m);
       const key = (x: ReturnType<typeof run>): string => JSON.stringify({ fp: x.fp.polygon, pieces: x.fp.pieces, mains: x.ms });
       assert.equal(key(again), key(r), `${tag}: two runs differ`);
+      splitChecks(tag, m.seed, r);
       console.log(`${tag}: A_core ${(A / 1e6).toFixed(3)} km² fp ${(area / 1e6).toFixed(3)} (${fp.passes} passes), pieces ${fp.pieces.map((p) => `${p.bank}:${(p.areaM2 / 1e3).toFixed(0)}k`).join(" ")}, mains ${r.ms.mains.map((mn) => mn.kind[0] + (mn.end === "plaza" ? "P" : "M") + (mn.crossesWater ? "~" : "")).join(" ")}, routes ${r.routes.length}, tracks cut ${r.ms.tracksCut}, ${ms.toFixed(0)} ms`);
     }
   });
 }
+
+/** Step 28c: the recursive block split on the same case (§6.5.1 step 6). */
+function splitChecks(tag: string, seed: string, r: ReturnType<typeof run>): void {
+  const t0 = performance.now();
+  const inp = { fp: r.fp, plaza: r.plaza, market: areaCentroid(r.plaza), mains: r.ms.mains, reserves: r.citadel !== null ? [r.citadel] : [], population: r.population, seed, layer: "town" };
+  const s = splitBlocks(inp);
+  const ms = performance.now() - t0;
+  const ja = junctionAngles(s);
+  for (const n of s.nodes) assert.ok(n.degree <= 4, `${tag}: junction ${n.id} of degree ${n.degree} at ${n.at.map((x) => x.toFixed(1))}`);
+  // Every block has frontage: some boundary side (> 2 m) runs along a street, lane or the plaza edge.
+  const roads = s.edges.filter((e) => e.cls !== "path").map((e) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of e.path) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+    return { e, bb: [x0 - e.widthM / 2 - 2, y0 - e.widthM / 2 - 2, x1 + e.widthM / 2 + 2, y1 + e.widthM / 2 + 2] };
+  });
+  const fronted = (mid: Vec): boolean => roads.some(({ e, bb }) => mid[0] >= bb[0]! && mid[0] <= bb[2]! && mid[1] >= bb[1]! && mid[1] <= bb[3]! && distToPl(mid, e.path) <= e.widthM / 2 + 1.6);
+  for (const b of s.blocks) {
+    const o = b.polygon.outer;
+    const ok = o.some((a, i) => { const c = o[(i + 1) % o.length]!; return Math.hypot(c[0] - a[0], c[1] - a[1]) > 2 && fronted([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); });
+    assert.ok(ok, `${tag}: block ${b.id} (${polygonArea(b.polygon).toFixed(0)} m² at ${areaCentroid(b.polygon).map((x) => x.toFixed(0))}) has no frontage`);
+    assert.ok(polygonArea(b.polygon) <= 1.4 * b.maxAreaM2, `${tag}: block ${b.id} ${polygonArea(b.polygon).toFixed(0)} m² > 1.4 × max ${b.maxAreaM2.toFixed(0)}`);
+  }
+  // No path inside the outline (tracks start on it).
+  for (const e of s.edges) {
+    if (e.cls !== "path") continue;
+    for (const p of samples(e.path, 4)) {
+      if (!insideFp(r.fp.polygon, p)) continue;
+      const d = Math.min(...r.fp.polygon.flatMap((q) => [q.outer, ...(q.holes ?? [])].map((ring) => distToRing(p, ring))));
+      assert.ok(d <= 1, `${tag}: path ${e.id} runs inside the outline (${d.toFixed(1)} m in)`);
+    }
+  }
+  const key = (x: SplitResult): string => JSON.stringify({ e: x.edges, b: x.blocks, n: x.nodes });
+  assert.equal(key(splitBlocks(inp)), key(s), `${tag}: two split runs differ`);
+  const j = ja.minAngleDeg.length, u60 = ja.minAngleDeg.filter((a) => a < 60).length, d4 = ja.degree.filter((d) => d === 4).length;
+  net.junctions += j; net.fourWay += d4; net.under60.push(j > 0 ? u60 / j : 0); net.blocks += s.blocks.length; net.deadEnds += s.stats.deadEnds; net.throughCuts += s.stats.throughCuts;
+  net.streetCuts += s.streets.filter((x) => x.role !== "main" && x.cls === "street" && x.depth >= 0).length; net.laneCuts += s.streets.filter((x) => x.cls === "lane").length;
+  const hist = [1, 2, 3, 4].map((d) => ja.degree.filter((x) => x === d).length).join("/");
+  console.log(`${tag} split: ${s.blocks.length} blocks, cuts ${s.stats.cuts} (through ${s.stats.throughCuts}, dead ends ${s.stats.deadEnds}, unsplit ${s.stats.unsplit}, degree refusals ${s.stats.refusedDegree}), degree 1/2/3/4 ${hist}, 4-way ${(100 * d4 / Math.max(1, j)).toFixed(1)}%, <60° ${(100 * u60 / Math.max(1, j)).toFixed(1)}%, ${ms.toFixed(0)} ms`);
+}
+
+test("landfirst: street net over the cases (4-way share > 0; share under 60° reported)", () => {
+  const sorted = [...net.under60].sort((a, b) => a - b);
+  const med = sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)]! : 0;
+  console.log(`street net: ${JSON.stringify({ ...net, under60: undefined })}, junctions under 60°: median ${(100 * med).toFixed(1)}% (target ≤ 10%), per case ${sorted.map((x) => (100 * x).toFixed(1)).join(" ")}`);
+  assert.ok(net.blocks > 0 && net.junctions > 0, "blocks and junctions were made");
+  assert.ok(net.fourWay > 0, "some 4-way junctions");
+  assert.ok(net.streetCuts > 0 && net.laneCuts > 0 && net.deadEnds > 0, "street cuts, lane cuts and edge lanes were exercised");
+});
 
 test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);

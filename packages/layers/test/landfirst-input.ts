@@ -70,6 +70,6 @@ export function run(m: Settlement, noRoutes = false) {
   const A = coreArea(sizePlan(P, "town", { shanty }));
   const fp = footprint(site, plaza, citadel, A, streamFor(m.seed, "town", "footprint"), { approaches: routes });
   const ms = mains({ site, fp, plaza, market, approaches: routes, population: P, rng: streamFor(m.seed, "town", "mains") });
-  return { fp, ms, A, plaza, citadel, routes, site };
+  return { fp, ms, A, plaza, citadel, routes, site, population: P };
 }
 

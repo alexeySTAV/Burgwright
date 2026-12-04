@@ -1,0 +1,475 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: idea — ref:value-noise
+// Recursive split rules are original, promoted from spike M2/land-first (landfirst2.ts step 3).
+//
+// Land-first blocks (M2 §6.5.1 step 6, Amendment 20): the footprint minus mains, water, plaza and reserves forms
+// cells; each cell over its max block area, length or width (density gradient g, per-cell size factor) is split by
+// a new street or lane, recursively.
+//  - direction: an orientation field (noise ⊕ radial to the plaza ⊕ tangent of the nearest main), then its normal;
+//  - candidates scored on T ends on streets, JUNCTION_SPACING_M, angles near 90° (under ~64° heavily penalised);
+//    a cut that leaves a piece without street frontage is rejected and the next of the best four is tried;
+//  - THROUGH_CUT_SHARE of cut ends continue across the street they land on (4-way); no junction of degree ≥ 5;
+//  - bends (lanes ±16 %, streets ±6 %, sin² profile: ends straight) plus a lane wiggle;
+//  - classes: street if ≥ 90 m, depth ≤ 4 and T at both ends; otherwise lane. No paths inside the outline;
+//  - a lane end that is not on a street stops EDGE_LANE_STOP_M inside; the rest of its line is a plot boundary.
+import { streamFor } from "@burgwright/core";
+import type { Rng } from "@burgwright/core";
+import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { atan2, cos, sin } from "@burgwright/core/math";
+import { difference, union } from "../../geom2/boolean.ts";
+import { sausage } from "../../geom2/buffer.ts";
+import { fbm2, saltFrom } from "../../geom2/noise.ts";
+import { closestOnPolyline, dot, norm, obb, perp, slice, sub } from "../../geom2/util.ts";
+import {
+  BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
+  EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
+  THROUGH_CUT_SHARE,
+} from "../../tuning.ts";
+import type { Footprint } from "./footprint.ts";
+import type { Main } from "./mains.ts";
+
+export type SplitClass = "street" | "lane" | "path";
+/** main: a main street (§6.5.1 step 4); plaza: the plaza's edge; cut: a split street/lane; through: the
+ *  continuation of a cut across the street it landed on; track: a field main's track outside the outline. */
+export type SplitRole = "main" | "plaza" | "cut" | "through" | "track";
+
+export interface SplitStreet {
+  pl: Vec[];
+  cls: SplitClass;
+  role: SplitRole;
+  widthM: number;
+  /** Split depth of the cell it cut (cuts); -1 otherwise. */
+  depth: number;
+  /** Main id (role main / track). */
+  main?: number;
+  /** Points where other streets end on this one (T points). */
+  ts: Vec[];
+}
+
+export interface SplitNode { id: string; at: Vec; degree: number }
+export interface SplitEdge { id: string; from: string; to: string; path: Vec[]; cls: SplitClass; role: SplitRole; widthM: number; main?: number }
+
+export interface Block {
+  id: string;
+  polygon: Polygon;
+  /** Density gradient at the centroid. */
+  g: number;
+  /** Max block area of this cell (gradient × size factor) and its split depth. */
+  maxAreaM2: number;
+  depth: number;
+}
+
+export interface SplitInput {
+  fp: Footprint;
+  plaza: Polygon;
+  /** Plaza centre: the density gradient and the radial field are taken around it. */
+  market: Vec;
+  mains: readonly Main[];
+  /** Holes in the cell set besides the plaza (citadel, step 7 reserves). Not street frontage. */
+  reserves?: readonly Polygon[];
+  population: number;
+  /** Streams [seed, layer, "split"] (field) and [seed, layer, "split", cellId] (per cell). */
+  seed: string;
+  layer: string;
+}
+
+export interface SplitResult {
+  streets: SplitStreet[];
+  nodes: SplitNode[];
+  edges: SplitEdge[];
+  blocks: Block[];
+  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number };
+}
+
+const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
+const plLen = (pl: readonly Vec[]): number => { let s = 0; for (let i = 1; i < pl.length; i++) s += dst(pl[i - 1]!, pl[i]!); return s; };
+const lerp2 = (ab: readonly [number, number], t: number): number => ab[0] + (ab[1] - ab[0]) * t;
+const smoothstep = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const SNAP_M = 1.5;
+const MAX_DEGREE = 4;
+
+/** Uniform-grid index of street segments. */
+class SegGrid {
+  readonly cell = 40;
+  readonly map = new Map<string, [number, number][]>();
+  readonly streets: SplitStreet[];
+  constructor(streets: SplitStreet[]) { this.streets = streets; }
+  add(si: number): void {
+    const pl = this.streets[si]!.pl;
+    for (let k = 1; k < pl.length; k++) {
+      const a = pl[k - 1]!, b = pl[k]!;
+      const i0 = Math.floor(Math.min(a[0], b[0]) / this.cell), i1 = Math.floor(Math.max(a[0], b[0]) / this.cell);
+      const j0 = Math.floor(Math.min(a[1], b[1]) / this.cell), j1 = Math.floor(Math.max(a[1], b[1]) / this.cell);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const kk = i + "," + j;
+        let l = this.map.get(kk);
+        if (l === undefined) this.map.set(kk, (l = []));
+        l.push([si, k]);
+      }
+    }
+  }
+  /** Nearest frontage street centreline point within its half-width + slack. */
+  nearest(p: Vec, slack: number): { si: number; q: Vec; tan: Vec } | null {
+    let best: { si: number; q: Vec; tan: Vec; e: number } | null = null;
+    const r = 20 + slack;
+    const i0 = Math.floor((p[0] - r) / this.cell), i1 = Math.floor((p[0] + r) / this.cell);
+    const j0 = Math.floor((p[1] - r) / this.cell), j1 = Math.floor((p[1] + r) / this.cell);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const [si, k] of this.map.get(i + "," + j) ?? []) {
+      const s = this.streets[si]!;
+      if (s.role === "track") continue;
+      const a = s.pl[k - 1]!, b = s.pl[k]!;
+      const d = distPointSegment(p, a, b);
+      if (d > s.widthM / 2 + slack) continue;
+      const e = d - s.widthM / 2;
+      if (best === null || e < best.e - 1e-9 || (Math.abs(e - best.e) <= 1e-9 && si < best.si)) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+        const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+        best = { si, q: [a[0] + dx * t, a[1] + dy * t], tan: norm([dx, dy]), e };
+      }
+    }
+    return best === null ? null : { si: best.si, q: best.q, tan: best.tan };
+  }
+}
+
+/** Junction registry: positions with their current degree (street ends count 1, T points on an interior 3). */
+class Nodes {
+  readonly cell = 40;
+  readonly list: { p: Vec; deg: number }[] = [];
+  readonly map = new Map<string, number[]>();
+  find(p: Vec, r: number): number {
+    let best = -1, bd = r;
+    const i = Math.floor(p[0] / this.cell), j = Math.floor(p[1] / this.cell);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const k of this.map.get(a + "," + b) ?? []) {
+      const d = dst(p, this.list[k]!.p);
+      if (d <= bd) { bd = d; best = k; }
+    }
+    return best;
+  }
+  nearestD(p: Vec): number { const k = this.find(p, this.cell); return k < 0 ? Infinity : dst(p, this.list[k]!.p); }
+  /** Attach one street end at p: an existing node within SNAP_M gains a degree, else a node of degree `fresh`. */
+  attach(p: Vec, fresh: number): Vec {
+    const k = this.find(p, SNAP_M);
+    if (k >= 0) { this.list[k]!.deg++; return this.list[k]!.p; }
+    const key = Math.floor(p[0] / this.cell) + "," + Math.floor(p[1] / this.cell);
+    let l = this.map.get(key);
+    if (l === undefined) this.map.set(key, (l = []));
+    l.push(this.list.length);
+    this.list.push({ p, deg: fresh });
+    return p;
+  }
+  /** Where an end at p would land (snapped), or null if that would make a junction of degree ≥ 5. */
+  probe(p: Vec): Vec | null {
+    const k = this.find(p, SNAP_M);
+    if (k < 0) return p;
+    return this.list[k]!.deg + 1 > MAX_DEGREE ? null : this.list[k]!.p;
+  }
+}
+
+interface Cell { id: string; poly: Polygon; depth: number; fac: number; rng: Rng; kids: number; force?: { q: Vec; dir: Vec; si: number } | undefined }
+type End = { si: number; q: Vec } | null;
+
+export function splitBlocks(inp: SplitInput): SplitResult {
+  const { fp, plaza, market, mains, seed, layer } = inp;
+  const big = inp.population >= MAINS_CITY_POPULATION;
+  const W = { main: LF_WIDTH.main[big ? 1 : 0], street: LF_WIDTH.street[big ? 1 : 0], lane: LF_WIDTH.lane };
+  const salt = saltFrom(streamFor(seed, layer, "split"));
+  const Rcore = Math.sqrt(fp.targetM2 / Math.PI);
+  const grad = (p: Vec): number => smoothstep(GRADIENT_RANGE[0], GRADIENT_RANGE[1], dst(p, market) / Rcore);
+
+  const streets: SplitStreet[] = [];
+  const sg = new SegGrid(streets);
+  const nodes = new Nodes();
+  const addStreet = (st: SplitStreet): number => { streets.push(st); sg.add(streets.length - 1); return streets.length - 1; };
+
+  // Plaza edge (frontage, width 0) and the mains. A main ends on the plaza edge or on another main (a T point).
+  const ring = plaza.outer;
+  const plazaSi = addStreet({ pl: [...ring, ring[0]!], cls: "street", role: "plaza", widthM: 0, depth: -1, ts: [] });
+  nodes.attach(ring[0]!, 2);
+  const mainSi: number[] = [];
+  for (const mn of mains) {
+    const pl = mn.path.map((p) => [p[0], p[1]] as Vec);
+    mainSi[mn.id] = addStreet({ pl, cls: "street", role: "main", widthM: W.main, depth: -1, main: mn.id, ts: [] });
+  }
+  for (const mn of mains) {
+    const st = streets[mainSi[mn.id]!]!;
+    nodes.attach(st.pl[0]!, 1);
+    const tgt = mn.end === "plaza" ? plazaSi : mainSi[mn.joins!]!;
+    const e = st.pl[st.pl.length - 1]!;
+    const q = closestOnPolyline(e, streets[tgt]!.pl).pt;
+    const at = nodes.attach(q, 3);
+    st.pl[st.pl.length - 1] = at;
+    streets[tgt]!.ts.push(at);
+    if (mn.track !== undefined && mn.track !== null) {
+      const tp = mn.track.path.map((p) => [p[0], p[1]] as Vec);
+      tp[0] = st.pl[0]!;
+      streets.push({ pl: tp, cls: "path", role: "track", widthM: 3, depth: -1, main: mn.id, ts: [] });
+      nodes.attach(st.pl[0]!, 1);
+    }
+  }
+  const mainPls = mainSi.filter((x) => x !== undefined).map((si) => streets[si]!.pl);
+
+  /** Axial field (doubled-angle blend): noise ⊕ radial to the plaza ⊕ tangent of the nearest main. */
+  const field = (p: Vec): number => {
+    let sx = 0, sy = 0;
+    const add = (ang: number, w: number): void => { sx += w * cos(2 * ang); sy += w * sin(2 * ang); };
+    add(fbm2(salt, p[0] / ORIENT_FIELD.scaleM, p[1] / ORIENT_FIELD.scaleM, 2) * Math.PI * 1.4, ORIENT_FIELD.noise);
+    add(atan2(p[1] - market[1], p[0] - market[0]), ORIENT_FIELD.radial);
+    let bd = Infinity, bt: Vec = [1, 0];
+    for (const pl of mainPls) {
+      const c = closestOnPolyline(p, pl);
+      if (c.d < bd) { bd = c.d; bt = sub(pl[Math.min(pl.length - 1, c.seg + 1)]!, pl[c.seg]!); }
+    }
+    add(atan2(bt[1], bt[0]), (ORIENT_FIELD.mainK * ORIENT_FIELD.mainM) / (ORIENT_FIELD.mainM + bd));
+    return atan2(sy, sx) / 2;
+  };
+
+  const holes: Polygon[] = [plaza, ...(inp.reserves ?? []), ...mains.flatMap((mn) => sausage(streets[mainSi[mn.id]!]!.pl, W.main / 2))];
+  const cells0 = difference(fp.polygon, ...holes).filter((c) => polygonArea(c) > 30);
+  const mkCell = (id: string, poly: Polygon, depth: number): Cell => {
+    const rng = streamFor(seed, layer, "split", id);
+    return { id, poly, depth, fac: rng.float(BLOCK_SIZE_FACTOR[0], BLOCK_SIZE_FACTOR[1]), rng, kids: 0 };
+  };
+  const queue: Cell[] = cells0.map((c, i) => mkCell(`c${i}`, c, 0));
+  const blocks: { cell: Cell; g: number; maxA: number }[] = [];
+  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0 };
+
+  let head = 0;
+  /** Cuts square off the cell's longest frontage sides (from the side's middle across the cell), longest first. */
+  const frontageCuts = (poly: Polygon): { pa: Vec; pb: Vec; ends: End[] }[] => {
+    const o = poly.outer, sides: { l: number; mid: Vec; en: { si: number; q: Vec; tan: Vec } }[] = [];
+    for (let i = 0; i < o.length; i++) {
+      const a = o[i]!, b = o[(i + 1) % o.length]!, l = dst(a, b);
+      if (l < 12) continue;
+      const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], en = sg.nearest(mid, 1.6);
+      if (en !== null) sides.push({ l, mid, en });
+    }
+    sides.sort((x, y) => y.l - x.l);
+    const out: { pa: Vec; pb: Vec; ends: End[] }[] = [];
+    for (const sd of sides.slice(0, 6)) {
+      let dir = perp(sd.en.tan);
+      if (dot(dir, sub(sd.mid, sd.en.q)) < 0) dir = [-dir[0], -dir[1]];
+      const anchor: Vec = [sd.mid[0] + dir[0], sd.mid[1] + dir[1]];
+      if (!pointInPolygon(anchor, poly)) continue;
+      const [sa, sb] = crossings(poly, anchor, dir);
+      if (!isFinite(sa) || !isFinite(sb) || sb - sa < 20) continue;
+      const pa: Vec = [anchor[0] + dir[0] * sa, anchor[1] + dir[1] * sa], pb: Vec = [anchor[0] + dir[0] * sb, anchor[1] + dir[1] * sb];
+      const e1 = sg.nearest(pb, 3);
+      out.push({ pa, pb, ends: [{ si: sd.en.si, q: sd.en.q }, e1 ? { si: e1.si, q: e1.q } : null] });
+    }
+    return out;
+  };
+  /** Boundary crossings of the line anchor + t·dir nearest on either side. */
+  const crossings = (poly: Polygon, anchor: Vec, dir: Vec): [number, number] => {
+    let sa = -Infinity, sb = Infinity;
+    for (const r of [poly.outer, ...(poly.holes ?? [])]) for (let i = 0; i < r.length; i++) {
+      const a = r[i]!, b = r[(i + 1) % r.length]!;
+      const e = sub(b, a), den = dir[0] * e[1] - dir[1] * e[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(a, anchor);
+      const sp = (w[0] * e[1] - w[1] * e[0]) / den, up = (w[0] * dir[1] - w[1] * dir[0]) / den;
+      if (up < 0 || up > 1) continue;
+      if (sp < 0 && sp > sa) sa = sp;
+      if (sp > 0 && sp < sb) sb = sp;
+    }
+    return [sa, sb];
+  };
+
+  const hasFront = (p: Polygon, extra: readonly Vec[], extraW: number): boolean => p.outer.some((a, i) => {
+    const b = p.outer[(i + 1) % p.outer.length]!;
+    if (dst(a, b) <= 2) return false;
+    const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return sg.nearest(mid, 1.6) !== null || (extra.length > 1 && closestOnPolyline(mid, extra).d < extraW / 2 + 1.6);
+  });
+
+  /** Apply a cut from pa to pb (on the cell boundary) with its street ends; false if refused. */
+  const applyCut = (cell: Cell, pa: Vec, pb: Vec, ends: End[], through: boolean, startQ?: Vec): boolean => {
+    const rng = cell.rng;
+    // Degree cap: an end may not raise a junction to degree 5.
+    const at: [Vec | null, Vec | null] = [startQ ?? (ends[0] ? ends[0].q : null), ends[1] ? ends[1].q : null];
+    const snapped: [Vec | null, Vec | null] = [at[0] === null ? null : nodes.probe(at[0]), at[1] === null ? null : nodes.probe(at[1])];
+    if ((at[0] !== null && snapped[0] === null) || (at[1] !== null && snapped[1] === null)) { stats.refusedDegree++; return false; }
+    const len = dst(pa, pb);
+    const both = at[0] !== null && at[1] !== null;
+    const cls: SplitClass = both && len >= STREET_CUT.minM && cell.depth <= STREET_CUT.maxDepth ? "street" : "lane";
+    const w = cls === "street" ? W.street : W.lane;
+    const dir = norm(sub(pb, pa)), nrm = perp(dir);
+    const bend = through || len < 30 ? 0 : rng.float(-1, 1) * (cls === "lane" ? CUT_BEND.lane : CUT_BEND.street) * len;
+    const wig = cls === "lane" && !through ? Math.min(CUT_BEND.wiggleMaxM, CUT_BEND.wigglePerM * len) * rng.float(0.3, 1) : 0;
+    const hk = rng.int(2, 3), ph = rng.float(0, 2 * Math.PI);
+    const nS = Math.max(2, Math.min(30, Math.ceil(len / 5)));
+    const full: Vec[] = [];
+    if (snapped[0] !== null) full.push(snapped[0]);
+    for (let q = 0; q <= nS; q++) {
+      const f = q / nS, s2 = sin(Math.PI * f) ** 2, off = bend * s2 + wig * s2 * sin(ph + hk * Math.PI * f);
+      full.push([pa[0] + (pb[0] - pa[0]) * f + nrm[0] * off, pa[1] + (pb[1] - pa[1]) * f + nrm[1] * off]);
+    }
+    if (snapped[1] !== null) full.push(snapped[1]);
+    // An end not on a street stops one plot depth short; the rest of the line stays a plot boundary.
+    const L = plLen(full);
+    const s0 = snapped[0] === null ? Math.min(0.35 * L, EDGE_LANE_STOP_M) : 0;
+    const s1 = snapped[1] === null ? L - Math.min(0.35 * L, EDGE_LANE_STOP_M) : L;
+    const trimmed = s0 > 0 || s1 < L;
+    const pl = trimmed ? slice(full, s0, s1) : full;
+    if (pl.length < 2 || plLen(pl) < 4) return false;
+    const cutter = trimmed ? union(...sausage(pl, w / 2), ...sausage(full, 0.15)) : sausage(pl, w / 2);
+    const pieces = difference(cell.poly, ...cutter).filter((p) => polygonArea(p) > 20);
+    if (pieces.length < 2) return false;
+    if (!pieces.every((p) => hasFront(p, pl, w))) return false;
+    // Commit: junctions, T points, the street, the child cells.
+    for (let k = 0; k < 2; k++) {
+      const q = snapped[k as 0 | 1];
+      if (q === null) { nodes.attach(pl[k === 0 ? 0 : pl.length - 1]!, 1); stats.deadEnds++; continue; }
+      nodes.attach(q, 3);
+      if (k === 1 || startQ === undefined) streets[ends[k]!.si]!.ts.push(q);
+    }
+    if (snapped[0] !== null) pl[0] = snapped[0];
+    if (snapped[1] !== null) pl[pl.length - 1] = snapped[1];
+    const si = addStreet({ pl, cls, role: through ? "through" : "cut", widthM: w, depth: cell.depth, ts: [] });
+    stats.cuts++;
+    if (through) stats.throughCuts++;
+    for (const p of pieces) queue.push(mkCell(`${cell.id}.${cell.kids++}`, p, cell.depth + 1));
+    // Continue across the street it lands on (a cross), now and then.
+    for (let k = 0; k < 2; k++) {
+      const q = snapped[k as 0 | 1], en = ends[k] ?? null;
+      if (q === null || en === null || (k === 0 && startQ !== undefined)) continue;
+      const host = streets[en.si]!;
+      if (host.role === "plaza" || rng.float(0, 1) >= THROUGH_CUT_SHARE) continue;
+      const od: Vec = k === 1 ? dir : [-dir[0], -dir[1]];
+      const p: Vec = [q[0] + od[0] * (host.widthM / 2 + 3), q[1] + od[1] * (host.widthM / 2 + 3)];
+      let tgt: Cell | undefined;
+      for (let i = head + 1; i < queue.length && tgt === undefined; i++) if (queue[i]!.force === undefined && pointInPolygon(p, queue[i]!.poly)) tgt = queue[i];
+      if (tgt === undefined) {
+        const bi = blocks.findIndex((b) => pointInPolygon(p, b.cell.poly) && polygonArea(b.cell.poly) > 1.3 * BLOCK_MIN_SPLIT_M2);
+        if (bi >= 0) { tgt = blocks[bi]!.cell; blocks.splice(bi, 1); queue.push(tgt); }
+      }
+      if (tgt !== undefined) tgt.force = { q, dir: od, si: en.si };
+    }
+    void si;
+    return true;
+  };
+
+  for (head = 0; head < queue.length; head++) {
+    const cell = queue[head]!;
+    const A = polygonArea(cell.poly);
+    if (cell.force !== undefined) {
+      const f = cell.force;
+      cell.force = undefined;
+      if (A > 1.2 * BLOCK_MIN_SPLIT_M2) {
+        const hw = streets[f.si]!.widthM / 2;
+        const anchor: Vec = [f.q[0] + f.dir[0] * (hw + 1.5), f.q[1] + f.dir[1] * (hw + 1.5)];
+        if (pointInPolygon(anchor, cell.poly)) {
+          const [sa, sb] = crossings(cell.poly, anchor, f.dir);
+          if (isFinite(sa) && isFinite(sb) && sb > 25) {
+            const pa: Vec = [anchor[0] + f.dir[0] * sa, anchor[1] + f.dir[1] * sa], pb: Vec = [anchor[0] + f.dir[0] * sb, anchor[1] + f.dir[1] * sb];
+            const e1 = sg.nearest(pb, 3);
+            if (applyCut(cell, pa, pb, [{ si: f.si, q: f.q }, e1 ? { si: e1.si, q: e1.q } : null], true, f.q)) continue;
+          }
+        }
+      }
+    }
+    const c0 = areaCentroid(cell.poly), g = grad(c0);
+    const o = obb(cell.poly.outer);
+    const maxA = lerp2([BLOCK_AREA_CORE, BLOCK_AREA_EDGE], g) * cell.fac;
+    const rl = (2 * o.halfLen) / (lerp2(BLOCK_LEN_M, g) * cell.fac);
+    const rw = (2 * o.halfWid) / (2 * lerp2(BLOCK_HALF_W_M, g) * 1.15 * Math.sqrt(cell.fac));
+    const ra = A / maxA;
+    if ((rl <= 1 && rw <= 1 && ra <= 1) || A < BLOCK_MIN_SPLIT_M2) { blocks.push({ cell, g, maxA }); continue; }
+    const phi = field(o.c);
+    const rng = cell.rng;
+    const cands: { score: number; pa: Vec; pb: Vec; ends: End[] }[] = [];
+    for (const base of [phi, phi + Math.PI / 2]) for (const t0 of [0, 0.15, -0.15, 0.3, -0.3]) {
+      const ang = base + rng.float(-0.1, 0.1);
+      const dir: Vec = [cos(ang), sin(ang)], nn = perp(dir);
+      let n0 = Infinity, n1 = -Infinity, d0 = Infinity, d1 = -Infinity;
+      for (const v of cell.poly.outer) { const pn = dot(nn, v), pd = dot(dir, v); n0 = Math.min(n0, pn); n1 = Math.max(n1, pn); d0 = Math.min(d0, pd); d1 = Math.max(d1, pd); }
+      const eN = n1 - n0, eD = d1 - d0;
+      const nAt = (n0 + n1) / 2 + (t0 * eN) / 2 + rng.float(-0.04, 0.04) * eN;
+      const anchor: Vec = [o.c[0] + nn[0] * (nAt - dot(nn, o.c)), o.c[1] + nn[1] * (nAt - dot(nn, o.c))];
+      if (!pointInPolygon(anchor, cell.poly)) continue;
+      const [sa, sb] = crossings(cell.poly, anchor, dir);
+      if (!isFinite(sa) || !isFinite(sb) || sb - sa < 20) continue;
+      const pa: Vec = [anchor[0] + dir[0] * sa, anchor[1] + dir[1] * sa], pb: Vec = [anchor[0] + dir[0] * sb, anchor[1] + dir[1] * sb];
+      const near = [pa, pb].map((p) => sg.nearest(p, 3));
+      if (near[0] === null && near[1] === null) continue;
+      let score = Math.abs(t0) * 10 + 35 * Math.max(0, eD / Math.max(1, eN) - 0.75);
+      if (Math.min(nAt - n0, n1 - nAt) < 16) score += 50;
+      for (const en of near) {
+        if (en === null) { score += 45; continue; }
+        const nd = nodes.nearestD(en.q);
+        if (nd < JUNCTION_SPACING_M) score += (JUNCTION_SPACING_M - nd) * 6;
+        const sn = Math.abs(dir[0] * en.tan[1] - dir[1] * en.tan[0]);
+        score += (1 - sn) * 90 + (sn < 0.9 ? 300 : 0);
+      }
+      cands.push({ score, pa, pb, ends: near.map((x) => (x ? { si: x.si, q: x.q } : null)) });
+    }
+    cands.sort((a, b) => a.score - b.score);
+    let done = false;
+    for (const c of cands.slice(0, 4)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
+    // Fallback (DECISIONS 28c): the rest of the candidates, then cuts square off the cell's longest frontage sides.
+    if (!done) for (const c of cands.slice(4)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
+    if (!done) for (const c of frontageCuts(cell.poly)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
+    if (!done) { stats.unsplit++; blocks.push({ cell, g, maxA }); }
+  }
+
+  const graph = buildGraph(streets);
+  return {
+    streets,
+    ...graph,
+    blocks: blocks.map((b) => ({ id: b.cell.id, polygon: b.cell.poly, g: b.g, maxAreaM2: b.maxA, depth: b.cell.depth })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    stats,
+  };
+}
+
+/** Street graph: each street split at its T points; nodes merged on a 0.5 m key. */
+function buildGraph(streets: readonly SplitStreet[]): { nodes: SplitNode[]; edges: SplitEdge[] } {
+  const ids = new Map<string, SplitNode>();
+  const nodeAt = (p: Vec): string => {
+    const key = Math.round(p[0] * 2) + "," + Math.round(p[1] * 2);
+    let n = ids.get(key);
+    if (n === undefined) { n = { id: `n${ids.size + 1}`, at: p, degree: 0 }; ids.set(key, n); }
+    n.degree++;
+    return n.id;
+  };
+  const edges: SplitEdge[] = [];
+  for (const st of streets) {
+    const total = plLen(st.pl);
+    const cuts = [{ s: 0, p: st.pl[0]! }, { s: total, p: st.pl[st.pl.length - 1]! }, ...st.ts.map((t) => ({ s: closestOnPolyline(t, st.pl).s, p: t }))]
+      .sort((a, b) => a.s - b.s)
+      .filter((x, i, arr) => i === 0 || x.s - arr[i - 1]!.s > 0.3);
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const path = slice(st.pl, cuts[k]!.s, cuts[k + 1]!.s);
+      if (path.length < 2) continue;
+      path[0] = cuts[k]!.p;
+      path[path.length - 1] = cuts[k + 1]!.p;
+      edges.push({ id: `e${edges.length + 1}`, from: nodeAt(path[0]!), to: nodeAt(path[path.length - 1]!), path, cls: st.cls, role: st.role, widthM: st.widthM, ...(st.main !== undefined ? { main: st.main } : {}) });
+    }
+  }
+  return { nodes: [...ids.values()], edges };
+}
+
+/** Junction angles: for every node of degree ≥ 3, the smallest angle between its edges (directions taken 10 m along). */
+export function junctionAngles(r: Pick<SplitResult, "nodes" | "edges">): { degree: number[]; minAngleDeg: number[] } {
+  const dirs = new Map<string, number[]>();
+  for (const e of r.edges) {
+    for (const [nid, path] of [[e.from, e.path], [e.to, [...e.path].reverse()]] as const) {
+      const p0 = path[0]!;
+      const L = plLen(path);
+      const q = slice(path, 0, Math.min(10, L));
+      const p1 = q[q.length - 1]!;
+      let l = dirs.get(nid);
+      if (l === undefined) dirs.set(nid, (l = []));
+      l.push(atan2(p1[1] - p0[1], p1[0] - p0[0]));
+    }
+  }
+  const degree: number[] = [], minAngleDeg: number[] = [];
+  for (const n of r.nodes) {
+    degree.push(n.degree);
+    if (n.degree < 3) continue;
+    const a = [...(dirs.get(n.id) ?? [])].sort((x, y) => x - y);
+    let m = Infinity;
+    for (let i = 0; i < a.length; i++) m = Math.min(m, i + 1 < a.length ? a[i + 1]! - a[i]! : a[0]! + 2 * Math.PI - a[i]!);
+    minAngleDeg.push((m * 180) / Math.PI);
+  }
+  return { degree, minAngleDeg };
+}

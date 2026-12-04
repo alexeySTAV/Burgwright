@@ -210,3 +210,31 @@ export const MAIN_REACH = { share: 0.5, maxM: 80 } as const;
 export const TRACK_LEN_M: readonly [number, number] = [100, 200];
 export const TRACK_MAX_TURN = Math.PI / 3;
 export const TRACK_WIGGLE_M = 6;
+
+// ---- Land-first block split (M2 §6.5.1 step 6, Amendment 20, Step 28c). Pairs are [core, edge], read along the
+// density gradient g = smoothstep(GRADIENT_RANGE) of d / R_core (d = distance to the plaza). [VERIFY]
+export const BLOCK_AREA_CORE = 5_500;
+export const BLOCK_AREA_EDGE = 26_000;
+/** Max block length (m) and half-width (m, plot-depth limit; a block may be 2·halfW·1.15 wide). */
+export const BLOCK_LEN_M: readonly [number, number] = [120, 250];
+export const BLOCK_HALF_W_M: readonly [number, number] = [30, 54];
+/** d / R_core range over which g runs 0 → 1. */
+export const GRADIENT_RANGE: readonly [number, number] = [0.3, 0.95];
+/** A cell under this area (m²) is never split. */
+export const BLOCK_MIN_SPLIT_M2 = 1_500;
+/** Per-cell size factor range (stream [seed, layer, "split", cellId]). */
+export const BLOCK_SIZE_FACTOR: readonly [number, number] = [0.7, 1.4];
+/** New cut ends stay this far (m) from other junctions (soft, scored). */
+export const JUNCTION_SPACING_M = 20;
+/** Share of cut ends continued across the street they land on (4-way crosses). */
+export const THROUGH_CUT_SHARE = 0.08;
+/** Bends: up to ±share of the cut length (lane, street), plus a lane wiggle of up to min(maxM, perM·length). */
+export const CUT_BEND = { lane: 0.16, street: 0.06, wiggleMaxM: 3, wigglePerM: 0.03 } as const;
+/** A cut ending on streets at both ends, at least this long (m) and at split depth ≤ maxDepth, is a street. */
+export const STREET_CUT = { minM: 90, maxDepth: 4 } as const;
+/** A lane that would reach the outline (or any non-street edge) stops one plot depth (m) inside it. */
+export const EDGE_LANE_STOP_M = 22;
+/** Carriageway widths (m): mains (town, city ≥ MAINS_CITY_POPULATION), cut streets (town, city), lanes. */
+export const LF_WIDTH = { main: [9, 11], street: [7, 8], lane: 4.5 } as const;
+/** Orientation field: noise scale (m) and weight, radial-to-plaza weight, main tangent weight k·m/(m + d). */
+export const ORIENT_FIELD = { scaleM: 230, noise: 1, radial: 0.6, mainK: 1.6, mainM: 40 } as const;

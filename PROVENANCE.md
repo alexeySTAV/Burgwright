@@ -67,6 +67,7 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/shared/envelope.ts` | ref:value-noise | Noisy compact town envelope (periodic value noise on a stretched ellipse); written fresh. |
 | `packages/layers/src/shared/landfirst/footprint.ts` | ref:chaikin, ref:rdp | Land-first footprint (M2 Amendment 20): raster growth by cheapest path from the plaza, outline traced, simplified and Chaikin-smoothed. Promoted from the repo's own land-first spike; written fresh. |
 | `packages/layers/src/shared/landfirst/mains.ts` | ref:astar, ref:rdp, ref:chaikin | Land-first main streets (M2 Amendment 20): A* on the footprint raster to the plaza, path simplified and smoothed. Promoted from the repo's own land-first spike; written fresh. |
+| `packages/layers/src/shared/landfirst/split.ts` | ref:value-noise | Land-first blocks (M2 Amendment 20): recursive split of the footprint cells by T-ended streets and lanes along a noise/radial/main-tangent orientation field. Promoted from the repo's own land-first spike; written fresh. |
 | `packages/layers/src/planned/field.ts` | MapGenerator, ref:chen2008 | Tensor field as a weighted sum of grid and radial basis fields with Gaussian decay; eigenvectors in closed form. Ideas only (LGPL-3.0-only upstream), written fresh. |
 | `packages/layers/src/planned/streamlines.ts` | MapGenerator, ref:chen2008 | RK4 streamlines along major/minor eigenvectors with dsep/dtest separation, offset-seed flooding, loop closing and dangling-end joining. Ideas only, written fresh. |
 
