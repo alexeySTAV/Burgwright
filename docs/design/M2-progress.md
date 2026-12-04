@@ -732,3 +732,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - town, landfirst, landfirst-plots at 3 seeds not re-run: no source changed since 28e3d, which ran them green. city.test 3 seeds still not run locally since 28e3c (orchestrator/CI: `BURGWRIGHT_SWEEP_SEEDS=3 node --test test/city.test.ts`).
 - culture pins: unchanged (no code change). DECISIONS.md: none. stubs: none.
 - open questions: none.
+
+## 28e5 — Fix: wealth, civic and built-cover on land-first towns — WIP (stopped, nothing committed) — spikes/M2/step28e5-wip.patch
+- At HEAD 2d090f7 (3 seeds): wealth fails (town s0 deciles 9.1 vs 15.3, city s0 10.1 vs 13.6, city courtyard 0); built-cover fails (town 0.489 / walled-town ~0.48); civic not re-run cleanly (timed out at 85 s).
+- Cause: plots.ts widths follow g backwards (core plots <=9 m, edge <=12 m, from lotA/depth), so rich frontage is narrower than poor; replot.ts is a no-op for land-first lots (no `chord`).
+- Patch: tuning PLOT_W_TARGET_M [24,6.5], PLOT_DEPTH_M[0] 34→26; plots.ts wTarget(g) = edge + (core-edge)·(1-g)^5 replaces the lotA width. With it: wealth town 3/3 and city 3/3 pass; courtyard passes (at [22 m, depth 44]; not re-run at depth 26/quintic); built-cover core medians town ~0.50, walled-town ~0.50 (borderline, noise ±0.02 between variants).
+- Blocker: with the patch town s1 gets 30 big blocks (153k m²) with no district (core district = 1 block, "none" cover 0.2, core 0.266); baseline s1 has none. Not the cluster gap in districts.ts (tried 40, no change). Wide strips seem to expose a districtsFromLots/blockUse issue; needs a fix card.
+- Wider core lots lower built cover (~0.02–0.04): wide rich lots keep gardens/courts; deeper depth cap lowers it too.
+- Dev scripts (untracked): scripts/_28e5.ts, _28e5b.ts (core cover medians), _28e5c.ts (town s1 districts).
