@@ -11,6 +11,12 @@ import { makeSite } from "../src/shared/site.ts";
 import { coreArea, footprint } from "../src/shared/landfirst/footprint.ts";
 import { mains } from "../src/shared/landfirst/mains.ts";
 import { sizePlan } from "../src/size/model.ts";
+import { gen } from "./sweep.ts";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Approach routes: chains of role=approach edges from each frame node to the market's nearest node. */
 export function approaches(m: Settlement, market: Vec): Vec[][] {
@@ -54,8 +60,8 @@ export function approaches(m: Settlement, market: Vec): Vec[][] {
   return out;
 }
 
-/** `noRoutes`: run without approach routes (field and bridge mains only), to exercise bridge mains on a split footprint. */
-export function run(m: Settlement, noRoutes = false) {
+/** The land-first inputs read from a generated model: site, plaza, market, citadel, approach routes, population. */
+export function inputs(m: Settlement, noRoutes = false) {
   const L = m.layers.find((l) => l.id === "town")!;
   const P = (L.params as { population: number }).population;
   const shanty = (L.params as { shanty?: boolean }).shanty === true;
@@ -67,9 +73,45 @@ export function run(m: Settlement, noRoutes = false) {
   const castle = lms.find((l) => l.type === "castle" && l.footprint !== undefined);
   const citadel = castle !== undefined ? (castle.footprint as Polygon) : null;
   const routes = noRoutes ? [] : approaches(m, market);
+  return { site, plaza, market, citadel, routes, population: P, shanty };
+}
+
+/** `noRoutes`: run without approach routes (field and bridge mains only), to exercise bridge mains on a split footprint. */
+export function run(m: Settlement, noRoutes = false) {
+  const { site, plaza, market, citadel, routes, population: P, shanty } = inputs(m, noRoutes);
   const A = coreArea(sizePlan(P, "town", { shanty }));
   const fp = footprint(site, plaza, citadel, A, streamFor(m.seed, "town", "footprint"), { approaches: routes });
   const ms = mains({ site, fp, plaza, market, approaches: routes, population: P, rng: streamFor(m.seed, "town", "mains") });
   return { fp, ms, A, plaza, citadel, routes, site, population: P };
 }
 
+/** Source hash of the generator (packages/core/src, packages/layers/src minus src/shared/landfirst, which
+ *  generate() does not reach before Step 28e — 28e must drop that exclusion). */
+function sourceHash(): string {
+  const h = createHash("sha256");
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const walk = (dir: string): void => {
+    for (const f of readdirSync(dir, { withFileTypes: true }).map((d) => d.name + (d.isDirectory() ? "/" : "")).sort()) {
+      const p = join(dir, f);
+      if (f.endsWith("/")) { if (!p.endsWith("layers/src/shared/landfirst/")) walk(p); }
+      else if (f.endsWith(".ts") || f.endsWith(".js") || f.endsWith(".json")) h.update(p.slice(root.length)).update(readFileSync(p));
+    }
+  };
+  walk(join(root, "core/src/"));
+  walk(join(root, "layers/src/"));
+  return h.digest("hex").slice(0, 16);
+}
+let hashMemo: string | null = null;
+
+/** gen() with a disk cache keyed by preset, seed and the generator's source hash (os.tmpdir()), so the land-first
+ *  test files share their generated inputs. A cache miss runs gen() (violations and validation asserted). */
+export function genCached(preset: string, seed: string): Settlement {
+  hashMemo ??= sourceHash();
+  const dir = join(tmpdir(), "burgwright-landfirst-cache");
+  const f = join(dir, `${preset}-${seed}-${hashMemo}.json`);
+  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8")) as Settlement;
+  const m = gen(preset, seed);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(f, JSON.stringify(m));
+  return m;
+}

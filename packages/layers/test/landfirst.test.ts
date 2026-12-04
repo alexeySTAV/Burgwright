@@ -8,9 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { gen } from "./sweep.ts";
 import { intersection } from "../src/geom2/boolean.ts";
-import { run } from "./landfirst-input.ts";
+import { genCached, run } from "./landfirst-input.ts";
 import { MARKET_MAINS_MAX } from "../src/tuning.ts";
 import { junctionAngles, splitBlocks } from "../src/shared/landfirst/split.ts";
 import type { SplitResult } from "../src/shared/landfirst/split.ts";
@@ -35,7 +34,7 @@ const distToPl = (p: Vec, pl: readonly Vec[]): number => { let d = Infinity; for
 for (const preset of PRESETS) {
   test(`landfirst: footprint and mains on ${preset} s0–s2`, () => {
     for (const seed of SEEDS) {
-      const m = gen(preset, seed);
+      const m = genCached(preset, seed);
       const t0 = performance.now();
       const r = run(m);
       const ms = performance.now() - t0;

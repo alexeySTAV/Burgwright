@@ -238,3 +238,51 @@ export const EDGE_LANE_STOP_M = 22;
 export const LF_WIDTH = { main: [9, 11], street: [7, 8], lane: 4.5 } as const;
 /** Orientation field: noise scale (m) and weight, radial-to-plaza weight, main tangent weight k·m/(m + d). */
 export const ORIENT_FIELD = { scaleM: 230, noise: 1, radial: 0.6, mainK: 1.6, mainM: 40 } as const;
+
+// --- Land-first reserves, plots, calibration (§6.5.1 steps 7–9, Amendment 20, Step 28d) ----------------
+/** Churchyard radius (m): parish/town church, cathedral. Invariant: a churchyard is one piece in one block. [VERIFY] */
+export const CHURCHYARD_R_M = { church: 22, cathedral: 36 } as const;
+/** A block at most this × the churchyard's area becomes the churchyard whole; larger blocks get an octagon. */
+export const CHURCHYARD_WHOLE_BLOCK = 1.7;
+/** Parks: whole small blocks of this area (m²), at least PARK_GAP_M apart, at most PARK_MAX_HALF_W_M half-wide
+ *  (so a park never makes a hole over HOLE_MAX_R_M), 1–6 per town (one per PARK_PER_M2 of footprint, + 1). [VERIFY] */
+export const PARK_AREA_M2: readonly [number, number] = [1_200, 5_500];
+export const PARK_GAP_M = 250;
+export const PARK_MAX_HALF_W_M = 22;
+export const PARK_PER_M2 = 350_000;
+export const PARK_MIN_MARKET_M = 150;
+/** Greens (parks + garden belts) as a share of the footprint: [min, target, max]; parks take PARK_SHARE of it. [VERIFY] */
+export const GREEN_SHARE: readonly [number, number, number] = [0.03, 0.05, 0.08];
+export const PARK_SHARE = 0.015;
+/** Garden belts: edge blocks only (g ≥ GARDEN_G); the back of a plot deeper than GARDEN_HOUSE_M + GARDEN_MIN_M,
+ *  at most GARDEN_BELT_M and at most GARDEN_BELT_FRAC of the plot depth (back-to-back belts stay under the hole limit). [VERIFY] */
+export const GARDEN_BELT_M = 25;
+export const GARDEN_G = 0.6;
+export const GARDEN_HOUSE_M = 20;
+export const GARDEN_MIN_M = 8;
+export const GARDEN_BELT_FRAC = 0.45;
+/** Plot depth cap (m) along g (core → edge); deeper land is back land. [VERIFY] */
+export const PLOT_DEPTH_M: readonly [number, number] = [34, 62];
+/** Relative plot area along g (core → edge); 1 is LOT_DIMS.core's mid area. [VERIFY] */
+export const LOT_REL_AREA: readonly [number, number] = [0.7, 1.45];
+/** Plot widths (m): absolute minimum; the target width (plot area ÷ the side's mean depth) is clamped to
+ *  [LOT_DIMS.core min, PLOT_W_MAX_M along g] (core max → suburb max); cut positions jitter by PLOT_CUT_JITTER of a strip. */
+export const PLOT_W_MIN_M = 4.5;
+export const PLOT_W_MAX_M: readonly [number, number] = [9, 12];
+export const PLOT_CUT_JITTER = 0.22;
+/** Frontage sides shorter than this (m) are not frontage; their land goes to the neighbouring sides. */
+export const PLOT_SIDE_MIN_M = 6;
+/** Frontage sides split where the boundary turns by more than this (degrees). */
+export const FRONTAGE_TURN_DEG = 13;
+/** Sliver / corner wedge: rectangularity under this, or area under this share of a plot, merges into a neighbour. */
+export const SLIVER_RECT = 0.62;
+export const SLIVER_AREA = 0.35;
+/** Suburb ribbons: share of the lot budget, arm length ≤ RIBBON_ARM_RCORE × R_core, plot width and depth (m). [VERIFY] */
+export const RIBBON_SHARE = 0.05;
+export const RIBBON_ARM_RCORE = 0.5;
+export const RIBBON_W_M: readonly [number, number] = [9, 14];
+export const RIBBON_D_M: readonly [number, number] = [24, 34];
+/** Calibration: at most this many A_core rescaling passes; stop early within CALIB_TOL of the target. The doc says 2;
+ *  4 (DECISIONS 28d, open question) because the count is a noisy function of A_core (±8% between neighbouring areas). */
+export const CALIB_PASSES = 4;
+export const CALIB_TOL = 0.02;

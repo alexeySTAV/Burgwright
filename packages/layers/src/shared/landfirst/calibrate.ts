@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original
+//
+// Land-first calibration (M2 §6.5.1 step 9, Amendment 20, Step 28d): the lot count is set by the footprint area,
+// never by removing lots. Steps 3–8 (footprint, mains, back lane, split, reserves, partition, gardens) and the suburb
+// ribbons run once at A_core; A_core is then rescaled by (interior target ÷ interior count), at most CALIB_PASSES
+// times, stopping early within CALIB_TOL. The run closest to the target is kept.
+//
+// Lot count: FR-21's base-plot equivalents — the frontage of the plots inside the footprint ÷ LOT_DIMS.core's mean
+// width, plus ribbon frontage ÷ LOT_DIMS.suburb's mean width. Target N = residential + non-residential lots of the size
+// plan (shanty lots are placed elsewhere; non-residential uses are taken from these plots in equivalents, as town.ts
+// does); ribbons take RIBBON_SHARE of N. The raw plot count is reported alongside.
+import { streamFor } from "@burgwright/core";
+import { polygonArea } from "@burgwright/core/geom";
+import { log, pow } from "@burgwright/core/math";
+import type { Polygon, Vec } from "@burgwright/core/geom";
+import { sizePlan } from "../../size/model.ts";
+import { CALIB_PASSES, CALIB_TOL, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
+
+const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
+import type { Site } from "../site.ts";
+import { coreArea, footprint } from "./footprint.ts";
+import type { Footprint } from "./footprint.ts";
+import { mains } from "./mains.ts";
+import type { MainsResult } from "./mains.ts";
+import { capGreenHoles, gardenBelts, partition, quantizeLots, ribbons } from "./plots.ts";
+import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
+import type { PartitionStats, Plot } from "./plots.ts";
+import { backLane, placeReserves } from "./reserves.ts";
+import type { Reserves } from "./reserves.ts";
+import { splitBlocks } from "./split.ts";
+import type { SplitResult } from "./split.ts";
+
+export interface LandFirstInput {
+  site: Site;
+  plaza: Polygon;
+  market: Vec;
+  citadel: Polygon | null;
+  approaches: readonly (readonly Vec[])[];
+  population: number;
+  shanty?: boolean;
+  seed: string;
+  layer: string;
+}
+
+export interface LandFirstPass {
+  aCore: number;
+  fp: Footprint;
+  ms: MainsResult;
+  lanes: Vec[][];
+  split: SplitResult;
+  reserves: Reserves;
+  /** Every lot: plots, yards (gardens), churchyards, parks, ribbons. */
+  plots: Plot[];
+  partition: PartitionStats;
+  /** Base-plot equivalents inside the footprint and on ribbons (FR-21), and their raw plot counts. */
+  inside: number;
+  ribbon: number;
+  insidePlots: number;
+  ribbonPlots: number;
+  greenM2: number;
+  fpAreaM2: number;
+}
+
+export interface LandFirstResult extends LandFirstPass {
+  /** N (the lot target) and the counts per pass. */
+  target: number;
+  passes: { aCore: number; count: number; inside: number }[];
+  /** The ribbons were resized to close the residual. */
+  ribbonFlex: boolean;
+}
+
+/** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about mid(RIBBON_W_M) ÷ mid(suburb width) eq). */
+function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: number) {
+  const big = inp.population >= MAINS_CITY_POPULATION;
+  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(RIBBON_W_M)), rCore: Math.sqrt(aCore / Math.PI), roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
+}
+
+export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
+  const { site, plaza, market, citadel, approaches, population, seed, layer } = inp;
+  const fp = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
+  const ms = mains({ site, fp, plaza, market, approaches, population, rng: streamFor(seed, layer, "mains") });
+  const lanes = backLane(fp, plaza, citadel);
+  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: citadel !== null ? [citadel] : [], lanes, population, seed, layer });
+  const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
+  const reserves = placeReserves({ split, fp, market, population, seed, layer });
+  const part = partition({ blocks: reserves.blocks, streets: split.streets, seed, layer });
+  const gb = gardenBelts(part.plots, reserves.blocks, GREEN_SHARE[1] * fpAreaM2 - reserves.stats.parkM2, seed, layer);
+  const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
+  const qz = quantizeLots(gb.plots, reserves.blocks);
+  // Holes rule: margin of one grid step under the limit (the measure's own grid may differ).
+  const ch = capGreenHoles(qz.plots, fp.polygon, [plaza, ...(citadel !== null ? [citadel] : [])], split.edges.filter((e) => e.cls !== "path"), HOLE_MAX_R_M - HOLE_GRID_M / 2, HOLE_GRID_M);
+  const plots = [...ch.plots, ...rib];
+  const inP = ch.plots.filter((p) => p.kind === "plot");
+  const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
+  const ribbon = ribbonEq(rib);
+  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: rib.length, greenM2: gb.gardenM2 - ch.ungardenedM2 + reserves.stats.parkM2, fpAreaM2 };
+}
+
+/** §6.5.1 steps 3–9 (first half) with the A_core calibration. */
+export function landFirst(inp: LandFirstInput): LandFirstResult {
+  const plan = sizePlan(inp.population, "town", { shanty: inp.shanty === true });
+  const target = plan.residential + plan.nonResidential;
+  const tol = CALIB_TOL * target;
+  let a = coreArea(plan);
+  const passes: { aCore: number; count: number; inside: number }[] = [];
+  let best: { r: LandFirstPass; ribEq: number; err: number } | null = null;
+  for (let k = 0; k <= CALIB_PASSES; k++) {
+    const r = landFirstPass(inp, a, target);
+    passes.push({ aCore: a, count: r.inside + r.ribbon, inside: r.inside });
+    // Ribbons at the nominal share if that is close enough; else flexed within [0, SUBURB_SHARE·N] (DECISIONS 28d),
+    // bounded by what the arms hold.
+    let ribEq = r.ribbon;
+    if (Math.abs(r.inside + r.ribbon - target) > tol) {
+      const cap = ribbonEq(ribbons(ribbonInput(inp, r.fp, a, SUBURB_SHARE * target)));
+      ribEq = Math.max(0, Math.min(cap, target - r.inside));
+    }
+    const err = Math.abs(r.inside + ribEq - target);
+    if (best === null || err < best.err) best = { r, ribEq, err };
+    if (Math.abs(r.inside + r.ribbon - target) <= tol) break;
+    // Next A_core: interpolate (log–log) between the passes bracketing the interior goal; failing that, rescale by
+    // goal ÷ count, to the power 1/e with e the count's measured elasticity in A_core (1 on the first rescale).
+    const goal = Math.max(1, target - r.ribbon);
+    const lo = passes.filter((p) => p.inside < goal).sort((x, y) => y.inside - x.inside)[0];
+    const hi = passes.filter((p) => p.inside >= goal).sort((x, y) => x.inside - y.inside)[0];
+    if (lo !== undefined && hi !== undefined && lo.inside > 0 && hi.inside > lo.inside) {
+      const t = log(goal / lo.inside) / log(hi.inside / lo.inside);
+      a = lo.aCore * pow(hi.aCore / lo.aCore, t);
+    } else {
+      let e = 1;
+      if (passes.length >= 2) {
+        const p0 = passes[passes.length - 2]!, p1 = passes[passes.length - 1]!;
+        const d = log(p1.aCore / p0.aCore);
+        if (Math.abs(d) > 1e-6 && p1.inside > 0 && p0.inside > 0) e = Math.max(0.5, Math.min(2.5, log(p1.inside / p0.inside) / d));
+      }
+      a *= pow(goal / Math.max(1, r.inside), 1 / e);
+    }
+  }
+  const b = best!.r;
+  if (best!.ribEq === b.ribbon) return { ...b, target, passes, ribbonFlex: false };
+  const rib = ribbons(ribbonInput(inp, b.fp, b.aCore, best!.ribEq));
+  return { ...b, plots: [...b.plots.filter((p) => !p.ribbon), ...rib], ribbon: ribbonEq(rib), ribbonPlots: rib.length, target, passes, ribbonFlex: true };
+}
+
+const ribbonEq = (rib: readonly Plot[]): number => rib.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.suburb.width);

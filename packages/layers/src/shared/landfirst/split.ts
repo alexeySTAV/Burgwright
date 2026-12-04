@@ -20,7 +20,7 @@ import { atan2, cos, sin } from "@burgwright/core/math";
 import { difference, union } from "../../geom2/boolean.ts";
 import { sausage } from "../../geom2/buffer.ts";
 import { fbm2, saltFrom } from "../../geom2/noise.ts";
-import { closestOnPolyline, dot, norm, obb, perp, slice, sub } from "../../geom2/util.ts";
+import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } from "../../geom2/util.ts";
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
@@ -31,8 +31,9 @@ import type { Main } from "./mains.ts";
 
 export type SplitClass = "street" | "lane" | "path";
 /** main: a main street (§6.5.1 step 4); plaza: the plaza's edge; cut: a split street/lane; through: the
- *  continuation of a cut across the street it landed on; track: a field main's track outside the outline. */
-export type SplitRole = "main" | "plaza" | "cut" | "through" | "track";
+ *  continuation of a cut across the street it landed on; track: a field main's track outside the outline;
+ *  back: the market back lane (§6.5.1 step 7, Step 28d). */
+export type SplitRole = "main" | "plaza" | "cut" | "through" | "track" | "back";
 
 export interface SplitStreet {
   pl: Vec[];
@@ -68,6 +69,9 @@ export interface SplitInput {
   mains: readonly Main[];
   /** Holes in the cell set besides the plaza (citadel, step 7 reserves). Not street frontage. */
   reserves?: readonly Polygon[];
+  /** Extra lanes laid before the split (the market back lane, Step 28d): T'd onto a street within 10 m at each
+   *  end, crossing the mains they meet (4-way); their carriageway is cut from the cells. */
+  lanes?: readonly (readonly Vec[])[];
   population: number;
   /** Streams [seed, layer, "split"] (field) and [seed, layer, "split", cellId] (per cell). */
   seed: string;
@@ -89,8 +93,8 @@ const smoothstep = (a: number, b: number, x: number): number => { const t = Math
 const SNAP_M = 1.5;
 const MAX_DEGREE = 4;
 
-/** Uniform-grid index of street segments. */
-class SegGrid {
+/** Uniform-grid index of street segments (tracks are never frontage). */
+export class SegGrid {
   readonly cell = 40;
   readonly map = new Map<string, [number, number][]>();
   readonly streets: SplitStreet[];
@@ -208,6 +212,31 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     }
   }
   const mainPls = mainSi.filter((x) => x !== undefined).map((si) => streets[si]!.pl);
+  const laneSi: number[] = [];
+  for (const lane of inp.lanes ?? []) {
+    const pl = lane.map((p) => [p[0], p[1]] as Vec);
+    const ts: Vec[] = [];
+    for (const si of mainSi) {
+      if (si === undefined) continue;
+      const mp = streets[si]!.pl;
+      for (let i = 1; i < pl.length; i++) for (let j = 1; j < mp.length; j++) {
+        const x = segIntersect(pl[i - 1]!, pl[i]!, mp[j - 1]!, mp[j]!);
+        if (x === null) continue;
+        const at = nodes.attach(x.pt, 4);
+        ts.push(at); streets[si]!.ts.push(at);
+      }
+    }
+    for (const k of [0, 1]) {
+      const end = k === 0 ? pl[0]! : pl[pl.length - 1]!;
+      const nb = sg.nearest(end, 10);
+      if (nb !== null && dst(nb.q, end) > 0.1) {
+        const at = nodes.attach(nb.q, 3);
+        if (k === 0) pl.unshift(at); else pl.push(at);
+        streets[nb.si]!.ts.push(at);
+      } else nodes.attach(end, 1);
+    }
+    laneSi.push(addStreet({ pl, cls: "lane", role: "back", widthM: W.lane, depth: -1, ts }));
+  }
 
   /** Axial field (doubled-angle blend): noise ⊕ radial to the plaza ⊕ tangent of the nearest main. */
   const field = (p: Vec): number => {
@@ -224,7 +253,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     return atan2(sy, sx) / 2;
   };
 
-  const holes: Polygon[] = [plaza, ...(inp.reserves ?? []), ...mains.flatMap((mn) => sausage(streets[mainSi[mn.id]!]!.pl, W.main / 2))];
+  const holes: Polygon[] = [plaza, ...(inp.reserves ?? []), ...mains.flatMap((mn) => sausage(streets[mainSi[mn.id]!]!.pl, W.main / 2)), ...laneSi.flatMap((si) => sausage(streets[si]!.pl, W.lane / 2))];
   const cells0 = difference(fp.polygon, ...holes).filter((c) => polygonArea(c) > 30);
   const mkCell = (id: string, poly: Polygon, depth: number): Cell => {
     const rng = streamFor(seed, layer, "split", id);
