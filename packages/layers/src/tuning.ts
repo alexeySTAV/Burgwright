@@ -30,9 +30,6 @@ export const BUILT_FRACTION = 0.65;
  *  arm at most SUBURB_ARM_RCORE × R_core long (amendment 1 §6.5.1 step 6). [VERIFY] */
 export const SUBURB_SHARE = 0.12;
 export const SUBURB_ARM_RCORE = 0.5;
-/** A radial main street that meets another street is carried on past it, at most this many pieces
- *  (§6.5.1 step 5, Step 23n). [VERIFY-free, geometry] */
-export const RADIAL_HOPS = 4;
 /** walls: "auto" builds a wall from this population. Invariant: most towns past market-town size
  *  were walled. [VERIFY] */
 export const WALLS_AUTO_POPULATION = 2_000;

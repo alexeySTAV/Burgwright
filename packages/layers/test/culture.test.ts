@@ -30,17 +30,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // All presets but m2-smoke re-pinned in Step 23s (a free piece or merged lot drops a hair-thin wedge over 1 m² when despiked).
 // walled-town, river-town, confluence-town, city re-pinned in Step 23v (duplicate `perimeter` in lots.ts had disabled Step 23i under Bun since 23s).
 // walled-town, port-town, city re-pinned in Step 26c (tight wall round the core outline; intra-mural gardens, Amendment 19).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e2 (organic.streets is land-first; Amendment 20).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
-  "town": "f1e25e00ee1214e8",
-  "walled-town": "70b1f1c2412051f4",
-  "river-town": "efc688a16602a332",
-  "confluence-town": "6862f72218c6b725",
-  "port-town": "1cb4586e7eee73b9",
-  "city": "4a2d23865c6bc1cf",
+  "town": "dc2ff77256bd7478",
+  "walled-town": "72f367605df1f75b",
+  "river-town": "ba95ef96ae61f90e",
+  "confluence-town": "a691021d6ff66fb4",
+  "port-town": "825cdd676722739a",
+  "city": "5948e8d3873b0a5e",
 };
 
 const hash = (preset: string, params?: object): string => {

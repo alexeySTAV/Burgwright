@@ -51,23 +51,10 @@ export function frontage(g: StreetGraph): number {
   return s;
 }
 
-/** Street frontage (both sides, m) of live non-crossing segments whose midpoint lies within r of c. */
-export function frontageWithin(g: StreetGraph, c: Vec, r: number): number {
-  let s = 0;
-  for (const e of g.live()) {
-    if (e.crossing !== undefined || e.cls === "quay") continue;
-    for (let i = 1; i < e.path.length; i++) {
-      const a = e.path[i - 1]!, b = e.path[i]!;
-      if (dist([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], c) <= r) s += 2 * dist(a, b);
-    }
-  }
-  return s;
-}
-
 const metricOf = (o: GrowthOptions): ((p: Vec) => number) => o.metric ?? ((p) => dist(p, o.centre));
 
 /** Street frontage (both sides, m) of live non-crossing segments whose midpoint satisfies `inside`. */
-export function frontageInside(g: StreetGraph, inside: (p: Vec) => boolean): number {
+function frontageInside(g: StreetGraph, inside: (p: Vec) => boolean): number {
   let s = 0;
   for (const e of g.live()) {
     if (e.crossing !== undefined || e.cls === "quay") continue;
