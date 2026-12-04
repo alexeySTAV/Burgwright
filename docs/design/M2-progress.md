@@ -725,3 +725,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test 5/5 at 3 seeds (~96 s warm cache; a cold cache exceeds 175 s, city landFirst ~27 s per seed)
 - INV-L1/L2/L3 now come from validate() on the cached assembled model; ribbon checks stay on standalone output.
 - deviations: none. stubs added: none. test/landfirst-input.ts unchanged.
+
+## 28e4 — Fix: spines over land-first mains — done (no code change needed) — HEAD 2d090f7 (progress only)
+- done-check (Node 22): typecheck rc 0; detlint rc 0; spines.test 1/1 at BURGWRIGHT_SWEEP_SEEDS=3 (162 s). town s6 checked with the test's logic (scripts/_28e4.ts, untracked): passes (no bridge or citadel at HEAD).
+- Both 28e/28e2 failures (river-town s0 bridge town.0.se1, town s6) are gone at 2d090f7: the 28e3–28e3c geometry fixed them. Extra check, same logic: river-town s3–s9 bridges ok, walled-town s3–s9 citadels ok, city s0–s2 bridges + citadels ok, town s3–s5/s7 nothing to check.
+- town, landfirst, landfirst-plots at 3 seeds not re-run: no source changed since 28e3d, which ran them green. city.test 3 seeds still not run locally since 28e3c (orchestrator/CI: `BURGWRIGHT_SWEEP_SEEDS=3 node --test test/city.test.ts`).
+- culture pins: unchanged (no code change). DECISIONS.md: none. stubs: none.
+- open questions: none.
