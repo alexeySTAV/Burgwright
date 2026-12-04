@@ -633,3 +633,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DECISIONS.md: 26c wall noise cap 6 m; chamfer for the ≥ 100° rule; ORCHARD_* constants. Tuning constants stay in walls.ts/assemble.ts (not tuning.ts). stubs: none.
 - Not run: 20-seed sweeps (town.ts/assemble.ts are shared by every walled preset and M3a town input; orchestrator).
 - open questions: (1) FR-21 over the band on port-town s0: recommend a fix card that recalibrates LOT_SELECT_BIAS (≈0.98) or finds the post-selection frontage growth (FR-32 freed land to neighbours), with 20-seed town/city sweeps and re-pins; blocks a green town.test.
+
+## 28a — Map-inspection tool — done — see git log "Step 28a"
+- done-check (Node 22): tsc rc 0 (+bench); detlint rc 0; `node scripts/inspect.ts city s2 --at market --r 400` (market = 2,-1): cold 27 s (generation 25 s), warm 1.7 s; PNG checked by eye (overlays, crop and legend fine).
+- Files: packages/layers/scripts/inspect.ts, CONTRIBUTING.md (paragraph), src/invariants/holes.ts (measureHoles split into holeField + new measureHoleDisks(top-n greedy); measureHoles result unchanged). `--at market` keyword also works; `--layer` (default town); `--json`. PNG via `rsvg-convert` (gallery.ts writes SVG only; there is no PNG path there). Cache: `<out>.burg.json` + `.violations.json` (violations are unknown with `--model` and no sidecar). Default out: spikes/inspect/<preset>-<seed>.png.
+- Approximations: the model has no plaza entity, so "mains on plaza" = street-or-wider edges with exactly one end within 60 m of the first market point (city s2: 12, town s0: 6); "green" = garden-tagged or `open` lots whose centroid is inside the outline; unserved = no frontage and no lot within width/2+2 m; tracks-into-nothing = path/track dead-end chains whose end is outside the outline with no lot within 30 m (0 on city s2). Buildings are not drawn.
+- Baseline city s2: lots 6291 vs 6104 (+3.1%), 0 degree-5+, 11.7% junctions under 60 deg, 171 dead-end chains, 3 unserved edges, 0 violations.
+- stubs: none. open questions: none.

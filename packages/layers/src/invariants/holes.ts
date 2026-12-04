@@ -44,8 +44,46 @@ export interface HoleReport {
 
 /** INV-T1's measure for one town layer. */
 export function measureHoles(m: ReadonlyModel, layerId: string, step = HOLE_GRID_M): HoleReport {
+  const f = holeField(m, layerId, step);
+  if (f === null) return { outlineArea: 0, walled: false, r: 0, at: [0, 0], overCells: 0 };
+  const { g, inside, d2f, area, walled } = f;
+  let best = -1, bk = -1, over = 0;
+  for (let k = 0; k < d2f.length; k++) {
+    const d2 = d2f[k]!;
+    if (d2 < 0) continue;
+    if (d2 > best) { best = d2; bk = k; }
+    if (d2 * step * step > HOLE_MAX_R_M * HOLE_MAX_R_M) over++;
+  }
+  void inside;
+  if (bk < 0) return { outlineArea: area, walled, r: 0, at: [0, 0], overCells: 0 };
+  return { outlineArea: area, walled, r: Math.sqrt(best) * step, at: [g.x0 + ((bk % g.nx) + 0.5) * g.s, g.y0 + (Math.floor(bk / g.nx) + 0.5) * g.s], overCells: over };
+}
+
+/** The n largest empty disks (greedy; each pick suppresses centres within its radius), largest first. Same measure as INV-T1. */
+export function measureHoleDisks(m: ReadonlyModel, layerId: string, n: number, step = HOLE_GRID_M): { r: number; at: Vec }[] {
+  const f = holeField(m, layerId, step);
+  if (f === null) return [];
+  const { g, d2f } = f;
+  const d2 = Float64Array.from(d2f);
+  const out: { r: number; at: Vec }[] = [];
+  for (let it = 0; it < n; it++) {
+    let best = -1, bk = -1;
+    for (let k = 0; k < d2.length; k++) if (d2[k]! > best) { best = d2[k]!; bk = k; }
+    if (bk < 0 || best <= 0) break;
+    const r = Math.sqrt(best) * step, ci = bk % g.nx, cj = Math.floor(bk / g.nx);
+    out.push({ r, at: [g.x0 + (ci + 0.5) * g.s, g.y0 + (cj + 0.5) * g.s] });
+    const rc = Math.ceil(r / step);
+    for (let j = Math.max(0, cj - rc); j <= Math.min(g.ny - 1, cj + rc); j++) for (let i = Math.max(0, ci - rc); i <= Math.min(g.nx - 1, ci + rc); i++) {
+      if ((i - ci) ** 2 + (j - cj) ** 2 <= (r / step) ** 2) d2[j * g.nx + i] = -1;
+    }
+  }
+  return out;
+}
+
+/** Squared distance (in cells) from each empty in-outline cell to the nearest covered or outside cell; -1 elsewhere. */
+function holeField(m: ReadonlyModel, layerId: string, step: number): { g: Grid; inside: Uint8Array; d2f: Float64Array; area: number; walled: boolean } | null {
   const o = townOutlineMask(m, layerId, step);
-  if (o === null) return { outlineArea: 0, walled: false, r: 0, at: [0, 0], overCells: 0 };
+  if (o === null) return null;
   const { g, walled } = o;
   const area = o.area, inside = o.mask, N = g.nx * g.ny;
   const cov = new Uint8Array(N);
@@ -80,16 +118,9 @@ export function measureHoles(m: ReadonlyModel, layerId: string, step = HOLE_GRID
   for (let k = 0; k < N; k++) { dc[k] = cov[k] === 1 ? 0 : INF; dout[k] = inside[k] === 1 ? INF : 0; }
   edt2(dc, g.nx, g.ny);
   edt2(dout, g.nx, g.ny);
-  let best = -1, bk = -1, over = 0;
-  for (let k = 0; k < N; k++) {
-    if (inside[k] !== 1 || cov[k] === 1) continue;
-    const d2 = Math.min(dc[k]!, dout[k]!);
-    // Distance to the nearest covered or outside cell centre; the disk of that radius around this centre is empty.
-    if (d2 > best) { best = d2; bk = k; }
-    if (d2 * step * step > HOLE_MAX_R_M * HOLE_MAX_R_M) over++;
-  }
-  if (bk < 0) return { outlineArea: area, walled, r: 0, at: [0, 0], overCells: 0 };
-  return { outlineArea: area, walled, r: Math.sqrt(best) * step, at: [g.x0 + ((bk % g.nx) + 0.5) * g.s, g.y0 + (Math.floor(bk / g.nx) + 0.5) * g.s], overCells: over };
+  const d2f = new Float64Array(N);
+  for (let k = 0; k < N; k++) d2f[k] = inside[k] !== 1 || cov[k] === 1 ? -1 : Math.min(dc[k]!, dout[k]!);
+  return { g, inside, d2f, area, walled };
 }
 
 export interface CastleReport { id: string; reachedShare: number; samples: number }

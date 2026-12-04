@@ -175,6 +175,10 @@ Bump `SCHEMA_VERSION`, update the types and the validator, and register a step
 fixture of the old version and a test that it migrates and round-trips. Schema changes are design-doc
 amendments first.
 
+## Inspecting a generated map
+
+`node scripts/inspect.ts <preset> <seed> [--at x,y|market] [--r metres] [--out file.png] [--json]` (from `packages/layers`) renders a cropped debug map with overlays (largest empty disks, junctions of degree 5+ or under 60 degrees, dead-end chains, unserved streets, tracks into nothing) and prints a diagnostics table. The model is cached next to the PNG (`--model file.burg.json` reads one), so repeat calls are fast. Use it instead of writing a throwaway debug script. Needs `rsvg-convert` for the PNG.
+
 ## Testing conventions
 
 Plain `node:test` + `node:assert/strict`; files are `packages/<pkg>/test/*.test.ts`, run by
