@@ -814,3 +814,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - cause: not the area cap. build() succeeded; footprintIn returned null on irregular waterfront lots (nearest-to-frontage side unusable). s0 and s1 already fell through to a second lot; s2 had none. Fix in civic.ts: if footprintIn fails on the frontage, retry facing each lot side >= 8 m, longest first. Over-cap cut not needed.
 - culture re-pin (s1) old -> new: town a5b123d65f385add -> f436a3c46cfc73a8; walled-town 3c906e46329a4bbe -> 5365d2d4d395d84e; confluence-town bd3529a5b3cb73b2 -> 783ee7b46f49179f; port-town 6c552d4c423cc72a -> b7fbc271a44696b1; city aa121a55d92c3ef2 -> 01f5979b2870b5f4; river-town unchanged.
 - CI to run (each exceeded 170 s here): civic (city, town), wealth, built-cover, town, culture at 3 seeds.
+
+## 28f — Castle sites: edge reached by the town, castle-town — done (CI runs left) — 5d5d89e
+- done-check: typecheck rc 0; detlint rc 0; walled-town and city × s0–s5 (auto): 0 violations, INV-T1 clean, INV-T2 pass (min 75%); both sites drawn (castle.test: auto s0..s5 shows central and edge); spines.test 3 seeds pass; castle.test 3 seeds pass (4 tests); culture.test re-pinned.
+- castleSite param on planner (plan.ts, validated) and TownParams; auto draws from ctx.rng("castle"). central: highest dry ground within 0.25 R_core of the market minimum, plaza 16–30 m from it on the side facing most approaches, envelope centred on the castle–market midpoint, citadelInside implied; no site -> INFO log, falls back to edge.
+- tuning: CASTLE_CENTRAL_SHARE 0.5, CASTLE_CENTRAL_RCORE 0.25, CASTLE_PLAZA_MIN/MAX_M 16/30, CASTLE_EDGE_RADIUS 0.55 (was 0.72: walled-town s0 INV-T2 45%). mains.ts: citadel closed to mains at 12 m (was 6; smoothed main clipped it, INV-C1 city s1). DECISIONS entry added.
+- culture re-pin (s1) old -> new: walled-town 5365d2d4d395d84e -> ccdd167ca1f8b43a; city 01f5979b2870b5f4 -> 1ee7dc8caa03884e (others unchanged).
+- CI to run: ring-city (citadel preset) and 20-seed walled-town/city sweeps; castleSite is not exposed in CityParams (stays auto).
