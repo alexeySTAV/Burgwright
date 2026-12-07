@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M2 §13 "Built cover" [Amendment 12]: over 5 seeds of town, walled-town and city, building
-// footprints cover 50–70% of the block area of core districts and 25–45% of suburb districts (§6.6).
+// M2 §13 "Built cover" [Amendment 21, supersedes 12]: over 5 seeds of town, walled-town and city, building
+// footprints cover 45–60% of the block area of core districts and 25–40% of suburb districts (§6.6),
+// ranges taken from measured historic cores.
 // Core: the median per preset over its 5 seeds. Suburb: one median over every (preset, seed) that has a
 // suburb district (most of these presets have none on most seeds). DECISIONS.md, Step 23a.
 import { test } from "node:test";
@@ -13,8 +14,8 @@ import { coverStats } from "../scripts/cover.ts";
 
 const PRESETS = ["town", "walled-town", "city"];
 const SEEDS = ["s0", "s1", "s2", "s3", "s4"];
-const CORE: [number, number] = [0.5, 0.7];
-const SUBURB: [number, number] = [0.25, 0.45];
+const CORE: [number, number] = [0.45, 0.6];
+const SUBURB: [number, number] = [0.25, 0.4];
 
 const median = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
