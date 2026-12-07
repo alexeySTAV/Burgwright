@@ -9,6 +9,7 @@
 // courtyard layout, 0–2 sheds). Open and yard lots, and lots under a landmark footprint, get none.
 // Every footprint lies inside its lot (touching allowed), footprints do not overlap, each is ≥ 12 m²,
 // and all coordinates are on the 0.1 m grid.
+import { pow } from "../math/det.ts";
 import { dist, isCCW, polygonArea } from "../geom/basic.ts";
 import { distPointSegment, isSimpleRing, pointInPolygon, pointOnRingBoundary, polygonEdges, polygonsOverlap, segmentsCrossProperly } from "../geom/predicates.ts";
 import { qVec } from "../geom/quantize.ts";
@@ -216,7 +217,7 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   /** Tries a rectangle, shrinking it toward its anchor up to 4 times. */
   const tryRect = (s0: number, w: number, t0: number, d: number, st: number, use: string, centred = true): boolean => {
     for (let k = 0; k < 5; k++) {
-      const ww = w * 0.85 ** k, dd = d * 0.85 ** k;
+      const ww = w * pow(0.85, k), dd = d * pow(0.85, k);
       const ss = centred ? s0 + (w - ww) / 2 : s0;
       if (accept(rect(f, ss, ss + ww, t0, t0 + dd), st, use)) return true;
     }
@@ -362,7 +363,7 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
       // narrower enclosures (centred) when the lot's sides are skewed.
       const df = rng.float(6.5, 9), dr = rng.float(5.5, 8), ts0 = rng.float(4.5, 6), extra = rng.float(0, 4);
       for (let k = 0; k < 5; k++) {
-        const mk = m * 0.92 ** k, s0 = 0.5 + (m - mk) / 2, t0 = 0.5 + k;
+        const mk = m * pow(0.92, k), s0 = 0.5 + (m - mk) / 2, t0 = 0.5 + k;
         const ts = Math.min(ts0, Math.max(3.5, 0.3 * mk)); // side ranges thin enough to leave a court
         const cw = mk - 2 * ts;
         // Shortest court depth giving a court share ≥ COURT_MIN_SHARE (with 5% slack), then a little extra.

@@ -56,9 +56,6 @@ jobs:
           node-version: "22.x"
           cache: npm
       - run: npm ci   # workspace links for @burgwright/* imports
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.4"
       - name: run ${{ matrix.file }}
         env:
           N: ${{ matrix.file }}
@@ -71,9 +68,12 @@ jobs:
             *grid-port*|*ring-city*|*planned-city*) dl=2000;; esac
           mkdir -p out; cd packages/layers
           t=$(date +%s); set +e
-          timeout $dl bun test --timeout 3000000 ./test/$N.test.ts > ../../out/$N.log 2>&1; rc=$?
+          # Node, not Bun: Node 22 is the reference engine for hashes and sweeps (DECISIONS 2026-12-08);
+          # generation differs under JavaScriptCore until det.ts is engine-independent (M5). Deadlines x1.5 for Node.
+          dl=$(( dl * 3 / 2 ))
+          timeout $dl node --test --test-reporter=spec --test-timeout=3000000 ./test/$N.test.ts > ../../out/$N.log 2>&1; rc=$?
           set -e
-          echo "$N rc=$rc $(( $(date +%s)-t ))s dl=${dl}s $(grep -E '^ *[0-9]+ (pass|fail)$' ../../out/$N.log | tr -s ' \n' ' ')" > ../../out/$N.line
+          echo "$N rc=$rc $(( $(date +%s)-t ))s dl=${dl}s $(grep -E '^ℹ (pass|fail) [0-9]+$' ../../out/$N.log | sed -E 's/^ℹ (pass|fail) ([0-9]+)$/\2 \1/' | tr -s ' \n' ' ')" > ../../out/$N.line
           cat ../../out/$N.line; tail -40 ../../out/$N.log
           exit $rc
       - if: always()

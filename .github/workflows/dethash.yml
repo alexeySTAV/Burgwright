@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dump the generated model per preset/seed plus per-layer hashes, for comparison with a local dump:
+#   gh workflow run dethash.yml --ref main -f presets=river-town,walled-town,city -f seeds=s1
+#   gh run download <id> -n dethash-<sha7> -D /tmp/ci-dump
+#   node packages/layers/scripts/dethash.ts compare spikes/M2/dethash-local /tmp/ci-dump
+name: dethash
+
+on:
+  workflow_dispatch:
+    inputs:
+      presets:
+        description: comma-separated preset ids
+        default: "river-town,walled-town,city"
+      seeds:
+        description: comma-separated seeds
+        default: "s1"
+      engine:
+        description: node or bun (the sweep runs tests under bun)
+        default: "node"
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+      - run: npm ci
+      - if: inputs.engine == 'bun'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - id: sha
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - env:
+          PRESETS: ${{ inputs.presets }}
+          SEEDS: ${{ inputs.seeds }}
+          ENGINE: ${{ inputs.engine }}
+        run: mkdir -p dethash-out && $ENGINE packages/layers/scripts/dethash.ts dump --presets "$PRESETS" --seeds "$SEEDS" --out dethash-out | tee dethash-out/summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dethash-${{ steps.sha.outputs.short }}-${{ inputs.engine }}
+          path: dethash-out
