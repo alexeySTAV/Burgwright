@@ -14,6 +14,9 @@ on:
       seeds:
         description: comma-separated seeds
         default: "s1"
+      engine:
+        description: node or bun (the sweep runs tests under bun)
+        default: "node"
 
 permissions:
   contents: read
@@ -28,13 +31,18 @@ jobs:
           node-version: "22.x"
           cache: npm
       - run: npm ci
+      - if: inputs.engine == 'bun'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
       - id: sha
         run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - env:
           PRESETS: ${{ inputs.presets }}
           SEEDS: ${{ inputs.seeds }}
-        run: mkdir -p dethash-out && node packages/layers/scripts/dethash.ts dump --presets "$PRESETS" --seeds "$SEEDS" --out dethash-out | tee dethash-out/summary.txt
+          ENGINE: ${{ inputs.engine }}
+        run: mkdir -p dethash-out && $ENGINE packages/layers/scripts/dethash.ts dump --presets "$PRESETS" --seeds "$SEEDS" --out dethash-out | tee dethash-out/summary.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: dethash-${{ steps.sha.outputs.short }}
+          name: dethash-${{ steps.sha.outputs.short }}-${{ inputs.engine }}
           path: dethash-out
