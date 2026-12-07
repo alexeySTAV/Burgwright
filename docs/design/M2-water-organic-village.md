@@ -2345,7 +2345,17 @@ Do:
 Done-check: typecheck rc 0; `npm run detlint` result reported (new findings listed, not fixed); detlint_test passes (`go -C tools test ./internal/detlint/`); `dethash.ts dump` locally reproduces the three local pins above; `compare` on two local dumps reports "identical", and on a hand-edited copy reports the edited path.
 Out of scope: changing generation code; the 28e5c2 WIP (branch wip/28e5c2); re-pinning culture.
 
-**Step 28e5c2 — Ribbon lots stay valid when resized; suburb cover.**  model: sonnet · parallel-ok: no · depends: Step 28e5c3 · Doc fix 2026-12-08 (Alexey: robustness first, then tune)
+**Step 28e5c4 — detlint clean: route `**` through det.ts.**  model: sonnet · parallel-ok: no · depends: Step 28e5c3 · Doc fix 2026-12-08 (orchestrator, roadmap determinism rule)
+Goal: `npm run detlint` rc 0 on main again, with no change to any generated model under Node.
+Read: AGENTS.md "Engineering rules: Determinism"; CONTRIBUTING.md determinism bullets (no doc section needed)
+Files: packages/core/src/derive/rules.ts, packages/layers/src/shared/envelope.ts, packages/layers/src/shared/landmarks.ts, packages/layers/src/strategies/village.ts, packages/layers/src/water/base-water.ts
+Do:
+- Since 28e5c3, detlint refuses `**` with a non-literal exponent. Findings: rules.ts:219 (`0.85 ** k`) and :365 (`0.92 ** k`); envelope.ts:30 (`2 ** o`); landmarks.ts:37–38 (`0.88 ** k`); village.ts:427 (`(2*tt) ** sharpA`, `(2*(1-tt)) ** sharpB`) and :428 (`(1-tt) ** 0.8`); base-water.ts:254 (`2 ** levels`).
+- Replace each with `pow` from math/det.ts (core) or `@burgwright/core/math` (layers). Don't rewrite them as loops or other formulas: V8's `**` and Math.pow give the same bits, so outputs must not change.
+Done-check: typecheck rc 0; `npm run detlint` rc 0; `node packages/layers/scripts/dethash.ts dump --presets river-town,walled-town,city --seeds s1 --out <tmp>` then `compare spikes/M2/dethash-local <tmp>` prints "identical"; culture.test passes unchanged (no re-pin).
+Out of scope: making det.ts engine-independent (M5); the 28e5c2 WIP.
+
+**Step 28e5c2 — Ribbon lots stay valid when resized; suburb cover.**  model: sonnet · parallel-ok: no · depends: Step 28e5c4 · Doc fix 2026-12-08 (Alexey: robustness first, then tune)
 Goal: ribbon lots pass INV-05/INV-06/INV-L1 for any RIBBON_W_M / RIBBON_D_M in [9,17] × [24,56]; then W [10,14] × D [40,56] brings built-cover.test's suburb median into [0.25, 0.4].
 Read: §6.5.1 step 8 (ribbons), FR-32, FR-84, §6.6 (Built cover), §7.4 (INV-L1 row), M1 INV-05/INV-06 as restated in §0
 Files: packages/layers/src/shared/landfirst/{plots,wire,repair}.ts, src/tuning.ts, test/landfirst-repair.test.ts
