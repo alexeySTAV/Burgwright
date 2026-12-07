@@ -2332,7 +2332,20 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; determinism-process passes; culture re-pinned only if the fix changes outputs (list old → new). Report the cause in one line; the orchestrator confirms on CI.
 Out of scope: any lot geometry; the 28e5c2 WIP (branch wip/28e5c2).
 
-**Step 28e5c2 — Ribbon lots stay valid when resized; suburb cover.**  model: sonnet · parallel-ok: no · depends: Step 28e5c1 · Doc fix 2026-12-08 (Alexey: robustness first, then tune)
+**Step 28e5c3 — Determinism: find where CI output first differs.**  model: sonnet · parallel-ok: no · depends: Step 28e5c1 · Doc fix 2026-12-08 (orchestrator, roadmap determinism rule)
+Goal: a tool that shows the first layer and JSON path where two machines' models for the same commit, preset and seed differ, a CI workflow that runs it, and detlint closing its known gaps.
+Read: AGENTS.md "Engineering rules: Determinism"; CONTRIBUTING.md determinism bullets (no doc section needed)
+Files: packages/layers/scripts/dethash.ts (new, committed), .github/workflows/dethash.yml (new), tools/internal/detlint/detlint.go + detlint_test.go
+Do:
+- Evidence: 28e5c1 found no leak locally. At f55fc2d, Node v22.23.5, seed s1, river-town/walled-town/city match the local pins (e7e315740b97d83e, 3b4795ffb493c0fb, 579e2c9ac9898f84) in one process, in fresh processes and with BURGWRIGHT_SWEEP_SEEDS=3. CI (run 47919483285, same Node version) gives 8f66d70e86c00d7b, 18c494bbdaf0c222 and 33391c75b44808b8. The cause is outside process state: machine, checkout contents, or numerics.
+- dethash.ts `dump --presets a,b --seeds s1 --out <dir>`: prints process.versions.node/v8, os.cpus()[0].model and the platform, then per preset/seed the whole-model hash (same function culture.test uses) and one hash per layer/entity kind. Writes canonical JSON per preset/seed to <dir>. `compare <dirA> <dirB>`: per preset/seed, the first differing layer and the first differing JSON path with both values (numbers printed with 17 significant digits).
+- dethash.yml: workflow_dispatch (inputs presets, seeds; default river-town,walled-town,city / s1) on ubuntu-latest with Node 22.x like sweep.yml. It runs `dump` and uploads <dir> as artifact `dethash-<sha7>`. The orchestrator runs it and runs `compare` against a local dump. You don't trigger CI.
+- Checkout check: list files that generation code reads at runtime (fs reads, JSON imports, cache paths under packages/*/src and anything they load), and report any that are git-ignored or untracked locally (`git status --ignored`, `git check-ignore`). A cached or ignored input present only locally is a prime suspect. Report the findings; don't fix them in this card.
+- detlint: also refuse the `**` operator and `Math.pow`-like `Math.(log2|log10|log1p|expm1)` in packages/*/src outside math/det.ts. Integer-literal exponents (`x ** 2`) are allowed; flag others. Add test cases. Run it; if it now flags src lines, list them (file:line) in the report and don't change them (a fix card follows).
+Done-check: typecheck rc 0; `npm run detlint` result reported (new findings listed, not fixed); detlint_test passes (`go -C tools test ./internal/detlint/`); `dethash.ts dump` locally reproduces the three local pins above; `compare` on two local dumps reports "identical", and on a hand-edited copy reports the edited path.
+Out of scope: changing generation code; the 28e5c2 WIP (branch wip/28e5c2); re-pinning culture.
+
+**Step 28e5c2 — Ribbon lots stay valid when resized; suburb cover.**  model: sonnet · parallel-ok: no · depends: Step 28e5c3 · Doc fix 2026-12-08 (Alexey: robustness first, then tune)
 Goal: ribbon lots pass INV-05/INV-06/INV-L1 for any RIBBON_W_M / RIBBON_D_M in [9,17] × [24,56]; then W [10,14] × D [40,56] brings built-cover.test's suburb median into [0.25, 0.4].
 Read: §6.5.1 step 8 (ribbons), FR-32, FR-84, §6.6 (Built cover), §7.4 (INV-L1 row), M1 INV-05/INV-06 as restated in §0
 Files: packages/layers/src/shared/landfirst/{plots,wire,repair}.ts, src/tuning.ts, test/landfirst-repair.test.ts
