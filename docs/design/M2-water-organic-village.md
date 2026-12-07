@@ -2367,6 +2367,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; built-cover, wealth, town, landfirst, landfirst-plots, landfirst-repair pass at 3 seeds; culture re-pinned and listed. city.test 3 seeds: hand the command back.
 Out of scope: core plot geometry, rules.ts, test ranges.
 
+**Step 28e5c2b — 28e5c2 continuation: street crossings, spine reach, re-pin.**  model: sonnet · parallel-ok: no · depends: Step 28e5c2 (WIP on branch wip/28e5c2) · Doc fix 2026-12-08 (orchestrator)
+Goal: branch wip/28e5c2 passes town, spines, built-cover, wealth, landfirst, landfirst-plots, landfirst-repair and culture at 3 seeds on Node, so it can merge into main.
+Read: 28e5c2's card and its WIP entry in the progress file; §6.5.1 (land-first steps, quays and lanes), §7.4 (INV-L rows), M1 INV-05/INV-06 as restated in §0
+Files: packages/layers/src/shared/landfirst/** (streets, quays, lanes, spines, plots, wire, repair), src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Work on branch wip/28e5c2 (checkout; main is already merged into it at 24b335d). Commit there; don't merge into main and don't push.
+- CI baseline on Node (run 47925061493, 3 seeds), new red on this branch versus main: (1) town.test port-town s0 "town streets crossing without a junction": quay se1l × se1m at (170.3,-486.9), a quay hairpin spike; lane se2f × se43 at (103.8,-301.9). Absent at ribbons [9,14]×[24,34], present at [10,14]×[40,56]. (2) spines.test "bridges and the citadel reach the main market over main streets": 1 unreachable. (3) culture: hashes changed (expected).
+- Fix (1) by construction where quays/lanes are laid: a new street that would cross an existing one either gets a junction at the crossing (split both edges) or is cut back before it; a quay never doubles back on itself (no hairpin). Then (2): find which bridge or citadel loses its main-street path and why the ribbon change caused it; fix in the same spirit (keep the main-street connection, don't relax the test).
+- Then re-pin culture, listing old → new for each preset.
+Done-check: typecheck rc 0; detlint rc 0; at BURGWRIGHT_SWEEP_SEEDS=3: town, spines, built-cover, wealth, landfirst, landfirst-plots, culture pass (run spines and town alone; each must finish in your foreground limit, else hand the command back); landfirst-repair corners: `BURGWRIGHT_REPAIR_SEEDS=s0 node --test --test-name-pattern=corners packages/layers/test/landfirst-repair.test.ts`. city.test and the M3a sweeps: the orchestrator runs them on CI.
+Out of scope: rules.ts; test ranges; M3a code (baroque-residenz, planned-bridges failures go to another card); the five files red on main too (civic, baroque-residenz-b, grid-port-b, planned-city-a, ring-city-a).
+
 **Step 28e5d — Customhouse on a quay-side lot.**  model: sonnet · parallel-ok: no · depends: Step 28e5c2 · Doc fix 2026-12-07 (split of 28e5)
 Goal: civic.test passes at 3 seeds (port-town has a customhouse in every seed).
 Read: §6.5 civic set (customhouse: site quay, port), FR-42
