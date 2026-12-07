@@ -104,7 +104,16 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
       if (b === null) continue;
       const a = polygonArea(b.poly);
       const w = Math.sqrt(a * 0.6) * 1.4;
-      const fp = footprintIn(b.poly, g.edges[l.edge]!.path, [w, w / 2], 2);
+      let fp = footprintIn(b.poly, g.edges[l.edge]!.path, [w, w / 2], 2);
+      if (fp === null) {
+        // An irregular (waterfront) lot: face each of its longer sides in turn, longest first.
+        const ring = b.poly.outer;
+        const sides = ring.map((p, i) => [p, ring[(i + 1) % ring.length]!] as [Vec, Vec]).filter(([p, q]) => dist(p, q) >= 8).sort((x, y) => dist(y[0], y[1]) - dist(x[0], x[1]));
+        for (const sd of sides) {
+          fp = footprintIn(b.poly, sd, [w, w / 2], 2);
+          if (fp !== null) break;
+        }
+      }
       if (fp === null) continue;
       b.from.forEach((x) => taken.add(x));
       const name = rule.name.includes("St X's") && saints.length > 0 ? rule.name.replace("St X's", `${saints[inp.rng.int(0, saints.length - 1)]!}'s`) : rule.name;
