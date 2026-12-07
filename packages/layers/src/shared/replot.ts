@@ -30,6 +30,9 @@ export interface ReplotCtx {
   rngFor(firstBase: number): Rng;
   /** Every lot of the town that is not being re-cut (yards, shanty), for overlap checks. */
   fixed: readonly LotOut[];
+  /** Land-first lots (§6.5.1 step 8): back land and corner wedges joined to a strip reach past its chord range, so a
+   *  new lot is cut from every base lot its band crosses, and the run's end bands reach past the run's ends. */
+  wholeRun?: boolean;
 }
 
 const EPS = 1e-6;
@@ -115,25 +118,35 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   ranges.sort((p, q) => p[0] - q[0]);
   const n = perp(u);
   const blockPoly = c.blocks[base[0]!.block]!;
-  const rb0 = runBox(base);
+  const box0 = runBox(base);
   // Only lots near the run can matter (new lots stay within the base lots' bbox). They share the run's
   // boundary vertices (FR-32): a new lot may touch them but not overlap them beyond re-quantization noise.
-  const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l) && near(rb0, lotBox(l)));
+  const others = (byBlock.get(base[0]!.block) ?? []).filter((l) => !base.includes(l) && near(box0, lotBox(l)));
   // The block clipped to the run's neighbourhood (convex window cut), so boolean ops do not walk the whole block ring.
   let winCache: Polygon[] | undefined;
   const win = (): Polygon[] => {
     if (winCache === undefined) {
       const m = 3;
-      winCache = intersectConvex(blockPoly, [[rb0[0] - m, rb0[1] - m], [rb0[2] + m, rb0[1] - m], [rb0[2] + m, rb0[3] + m], [rb0[0] - m, rb0[3] + m]]);
+      winCache = intersectConvex(blockPoly, [[box0[0] - m, box0[1] - m], [box0[2] + m, box0[1] - m], [box0[2] + m, box0[3] + m], [box0[0] - m, box0[3] + m]]);
       if (winCache.length === 0) winCache = [blockPoly];
     }
     return winCache;
   };
   const out: LotOut[] = [];
-  for (const [ra, rb] of ranges) {
-    const covered = base.filter((l) => l.chord!.x1 > ra + EPS && l.chord!.x0 < rb - EPS);
+  // Each base lot's extent along the frontage (land-first: its polygon's, which may reach past its chord range).
+  const ext = base.map((l): [number, number] => {
+    if (c.wholeRun !== true) return [l.chord!.x0, l.chord!.x1];
+    let lo = Infinity, hi = -Infinity;
+    for (const v of l.poly.outer) { const t = (v[0] - o[0]) * u[0] + (v[1] - o[1]) * u[1]; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    return [lo, hi];
+  });
+  const EXT_TOL = c.wholeRun === true ? 0.05 : EPS;
+  for (const [ra0, rb0] of ranges) {
+    // Land-first: the end bands reach past the run's ends, so the run's union is kept whole.
+    const ra = c.wholeRun === true && ra0 <= xa + EPS ? xa - 500 : ra0, rb = c.wholeRun === true && rb0 >= xb - EPS ? xb + 500 : rb0;
+    const covered = base.filter((_, k) => ext[k]![1] > ra + EXT_TOL && ext[k]![0] < rb - EXT_TOL);
     let poly: Polygon | undefined;
-    if (covered.length === 1 && Math.abs(covered[0]!.chord!.x0 - ra) < EPS && Math.abs(covered[0]!.chord!.x1 - rb) < EPS) poly = covered[0]!.poly;
+    if (covered.length === 1 && Math.abs(covered[0]!.chord!.x0 - ra0) < EPS && Math.abs(covered[0]!.chord!.x1 - rb0) < EPS) poly = covered[0]!.poly;
     else {
       // Cut exactly at ra and rb: neighbouring new lots share the cut line (FR-32, no band inset).
       const band: Vec[] = [add(add(o, u, ra), n, -500), add(add(o, u, rb), n, -500), add(add(o, u, rb), n, 500), add(add(o, u, ra), n, 500)];
@@ -183,8 +196,8 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
     if (cut1 === undefined) return keep();
     poly = cut1;
   }
-    const mid = (ra + rb) / 2;
-    out.push({ poly, block: base[0]!.block, edge: base[0]!.edge, kind: "strip", frontM: rb - ra, at: at(ra + 0.1), wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)), chord: { run: ch.run, o, u, x0: ra, x1: rb } });
+    const mid = (ra0 + rb0) / 2;
+    out.push({ poly, block: base[0]!.block, edge: base[0]!.edge, kind: "strip", frontM: rb0 - ra0, at: at(ra0 + 0.1), wealth: c.wealthAt(at(mid), e, Math.floor(mid / 20)), chord: { run: ch.run, o, u, x0: ra0, x1: rb0 } });
   }
   // The new lots take their neighbours' cut vertices (and each other's), as the base cut does (FR-32);
   // a neighbour takes the new lots' vertices lying on its edges. Neighbours change only if the run is kept.

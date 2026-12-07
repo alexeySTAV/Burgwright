@@ -332,6 +332,11 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     else { block = blocks.length; blocks.push(poly); }
     const strip = p.kind === "plot" || p.kind === "churchyard";
     const l: LotOut = { poly, block, edge: e.id, kind: strip ? "strip" : "yard", frontM: p.frontM, at: p.front?.a ?? c };
+    // Block strip plots carry their frontage run, so the wealth re-plot (§6.5.5) re-cuts them; ribbons, shanty and
+    // churchyards are not re-plotted.
+    if (p.kind === "plot" && !sh && !p.ribbon && p.block !== null && p.front !== null && p.chord !== undefined) {
+      l.chord = { run: p.chord.run, o: p.front.a, u: p.front.u, x0: p.chord.x0, x1: p.chord.x1 };
+    }
     lots.push(l);
     kind.set(poly, sh ? "shanty" : p.ribbon ? "ribbon" : p.garden ? "garden" : p.kind);
     if (p.kind === "churchyard") church.set(poly, p.church ?? "church");

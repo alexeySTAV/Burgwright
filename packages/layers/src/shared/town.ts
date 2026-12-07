@@ -379,10 +379,18 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   dropOrphanCrossings(g);
   // Wealth re-plotting (§6.5.5, amendment 6): the kept lots are re-cut within their frontage runs.
+  // Land-first: the re-plot may give a neighbour (yard, churchyard) the new lots' cut vertices in place, so the
+  // land-first kinds, keyed by polygon, are re-keyed afterwards.
+  const lfKinds = LF === undefined ? [] : lots.map((l) => ({ l, poly: l.poly, kind: LF.wired.kind.get(l.poly), church: LF.wired.church.get(l.poly) }));
   let keptLots = replot(lots, kept, {
     edges: g.edges, blocks, zone: (p) => (isCore(p) ? "core" : "suburb"), wealthAt: wealthOf, market: plan.market,
-    rngFor: (first) => rng("replot", first), fixed: [...yards.map((i) => lots[i]!), ...shanty],
+    rngFor: (first) => rng("replot", first), fixed: [...yards.map((i) => lots[i]!), ...shanty], wholeRun: LF !== undefined,
   });
+  if (LF !== undefined) for (const k of lfKinds) {
+    if (k.l.poly === k.poly) continue;
+    if (k.kind !== undefined) LF.wired.kind.set(k.l.poly, k.kind);
+    if (k.church !== undefined) LF.wired.church.set(k.l.poly, k.church);
+  }
   const keptSet = new Set(kept.map((i) => lots[i]!));
   allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
   let infillBlocks: Polygon[] = [];

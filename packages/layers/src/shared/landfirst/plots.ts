@@ -57,6 +57,9 @@ export interface Plot {
   side: number;
   g: number;
   church?: "church" | "cathedral";
+  /** Strip plots: the frontage run the plot was cut on (§6.5.5): run id within the block, x range (m) along front.u
+   *  from front.a. Adjacent strips of one run share their x bound exactly, so the wealth re-plot can re-cut the run. */
+  chord?: { run: number; x0: number; x1: number };
 }
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
@@ -318,7 +321,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
       flush();
       if (sides.length === 0) { stats.noFrontBlocks++; stats.yards++; out.push({ ...base, id: `${pre}.y0`, polygon: B, kind: "yard" }); continue; }
 
-      interface Lot { poly: Polygon; w: number; side: number; bb: BB; mean: number }
+      interface Lot { poly: Polygon; w: number; side: number; bb: BB; mean: number; x0: number; x1: number }
       const lots: Lot[] = [];
       const [x0, y0, x1, y1] = bbox(B);
       const D = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) + 50;
@@ -384,7 +387,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
           for (const piece of clipConvexExact(B, slab)) {
             if (polygonArea(piece) <= 0.5) continue;
             const onFront = piece.outer.some((v) => distPointSegment(v, sd.a, sd.b) <= 2);
-            if (onFront) lots.push({ poly: piece, w: Math.min(cuts[q + 1]!, s1) - Math.max(cuts[q]!, s0), side: i, bb: bbox(piece), mean: Ra / k });
+            if (onFront) lots.push({ poly: piece, w: Math.min(cuts[q + 1]!, s1) - Math.max(cuts[q]!, s0), side: i, bb: bbox(piece), mean: Ra / k, x0: Math.max(cuts[q]!, s0), x1: Math.min(cuts[q + 1]!, s1) });
             else backs.push(piece);
           }
         }
@@ -408,7 +411,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
         }
         if (bj >= 0 && bu !== null && (small || br > ri + 0.05)) {
           const lj = lots[bj]!;
-          lj.poly = bu; lj.bb = bbox(bu); if (li.side === lj.side) lj.w += li.w;
+          lj.poly = bu; lj.bb = bbox(bu); if (li.side === lj.side) { lj.w += li.w; lj.x0 = Math.min(lj.x0, li.x0); lj.x1 = Math.max(lj.x1, li.x1); }
           dead.add(i); stats.merged++; if (small) stats.mergedSmall++;
         }
       }
@@ -442,9 +445,14 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
           yards.push(piece);
         }
       }
+      // A slab cut into several frontage pieces gives them one x range: they get no run (§6.5.5 re-plot skips them).
+      const xKey = (l: Lot): string => `${l.side}:${l.x0}:${l.x1}`;
+      const xSeen = new Map<string, number>();
+      for (const l of alive) xSeen.set(xKey(l), (xSeen.get(xKey(l)) ?? 0) + 1);
       alive.forEach((l, q) => {
         const g0 = geo[l.side]!;
-        out.push({ ...base, id: `${pre}.p${q}`, polygon: l.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sides[l.side]!.si]!.role === "plaza", frontSi: sides[l.side]!.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: l.w, frontM: frontage(l.poly, inp.streets[sides[l.side]!.si]!), side: l.side });
+        const chord = xSeen.get(xKey(l)) === 1 ? { chord: { run: pi * 1000 + l.side, x0: l.x0, x1: l.x1 } } : {};
+        out.push({ ...base, id: `${pre}.p${q}`, polygon: l.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sides[l.side]!.si]!.role === "plaza", frontSi: sides[l.side]!.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: l.w, frontM: frontage(l.poly, inp.streets[sides[l.side]!.si]!), side: l.side, ...chord });
       });
       yards.forEach((p, q) => { stats.yards++; out.push({ ...base, id: `${pre}.y${q}`, polygon: p, kind: "yard" }); });
     }

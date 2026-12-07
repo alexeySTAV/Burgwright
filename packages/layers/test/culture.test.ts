@@ -32,17 +32,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // walled-town, port-town, city re-pinned in Step 26c (tight wall round the core outline; intra-mural gardens, Amendment 19).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e2 (organic.streets is land-first; Amendment 20).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e3c (ribbon arms stop at water, Step 28e3b; final lot/block repair pass).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5a (wealth re-plot re-cuts land-first strip plots by chord).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
-  "town": "feaa0fce6e435ef1",
-  "walled-town": "92adfb15aa6134df",
-  "river-town": "8417d5d63c592315",
-  "confluence-town": "95d92a5ed7209e89",
-  "port-town": "2e99e1e6cb7bf470",
-  "city": "d90f76c965761c1a",
+  "town": "27075341084f87aa",
+  "walled-town": "0018e6713472d4a3",
+  "river-town": "8af0cc3451bc5550",
+  "confluence-town": "d3d5d48973a770e1",
+  "port-town": "6f88d3070b814d8b",
+  "city": "70f89ebc7a0c0686",
 };
 
 const hash = (preset: string, params?: object): string => {
