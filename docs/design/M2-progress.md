@@ -797,3 +797,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - detlint now flags non-integer-literal `**` and Math.log2/log10/log1p/expm1/asinh/acosh/atanh (Math.pow already was). 8 src lines flagged, NOT fixed: core/src/derive/rules.ts:219 (0.85 ** k, twice), :365 (0.92 ** k); layers/src/shared/envelope.ts:30 (2 ** o); shared/landmarks.ts:37,38 (0.88 ** k); strategies/village.ts:427 (2 sharpA/sharpB exponents), :428 (** 0.8); water/base-water.ts:254 (2 ** levels). Float-base/float-exponent ones are prime CI-vs-local suspects (V8 pow differs by CPU/libm path).
 - Checkout check: generation code (packages/{core,layers}/src) reads no files at runtime; no JSON imports, no bare npm imports; only packages/layers/vendor/polygon-clipping (tracked, unmodified, not ignored). Ignored locally: .test-build/, .upstream/, tools/bin/, node_modules/ - none read by generation. So no ignored-input suspect; numerics (pow) or CPU is likelier.
 - Next: orchestrator runs dethash.yml, downloads artifact, `node packages/layers/scripts/dethash.ts compare spikes/M2/dethash-local <ci-dir>`.
+
+## 28e5c4 — detlint clean: route ** through det.ts — done — f29c1ec
+- done-check: typecheck rc 0; detlint rc 0; dethash compare river-town/walled-town/city s1 → identical; culture.test 4 pass, no re-pin
+- deviations: none. stubs added: none.
