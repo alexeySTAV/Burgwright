@@ -110,10 +110,10 @@ export function mains(inp: MainsInput): MainsResult {
       if (a >= 0 && b >= 0 && a < g.nx && b < g.ny && fp.wet[b * g.nx + a] === 1) { cellCost[k] = Math.max(cellCost[k]!, MAIN_ROUTE_COST.water); break; }
     }
   }
-  // The citadel (grown by 6 m) is closed to mains (Step 28e: a main through it crossed its wall without a gate).
+  // The citadel (grown by 12 m: a smoothed main clips corners) is closed to mains (Step 28e: a main through it crossed its wall without a gate).
   if (inp.citadel != null) {
     const cm = new Uint8Array(N);
-    fillPolys(cm, g, grow([inp.citadel], 6));
+    fillPolys(cm, g, grow([inp.citadel], 12));
     for (let k = 0; k < N; k++) if (cm[k] === 1) cellCost[k] = Infinity;
   }
   /** Corridor owner: cell → main id within MAIN_JOIN_CELLS of its cells (-1 none). */

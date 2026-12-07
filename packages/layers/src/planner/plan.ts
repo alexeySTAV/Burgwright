@@ -23,6 +23,8 @@ export interface SettlementRequest {
   walls?: "none" | "wall" | "auto";
   citadel?: boolean;
   citadelInside?: boolean;
+  /** Where the citadel stands (FR-34): auto draws central or edge; default auto. */
+  castleSite?: "auto" | "edge" | "central";
   plaza?: boolean;
   temple?: boolean;
   shanty?: boolean;
@@ -45,7 +47,7 @@ export interface SettlementRequest {
 export type PlanResult = { ok: true; input: GenerateInput; notes: string[] } | { ok: false; refusals: Refusal[] };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms", "approaches", "roads", "terrain", "era", "culture", "capital", "mint"];
+const KEYS = ["seed", "name", "population", "strategy", "villageForm", "water", "walls", "citadel", "citadelInside", "castleSite", "plaza", "temple", "shanty", "port", "farms", "approaches", "roads", "terrain", "era", "culture", "capital", "mint"];
 const BOOLS = ["citadel", "citadelInside", "plaza", "temple", "shanty", "port", "farms"] as const;
 
 export function planSettlement(req: SettlementRequest): PlanResult {
@@ -66,6 +68,8 @@ export function planSettlement(req: SettlementRequest): PlanResult {
   if (!["auto", "hamlet", "street", "cluster", "green", "scattered"].includes(form as string)) bad("villageForm", "must be auto | hamlet | street | cluster | green | scattered");
   const walls = r["walls"] ?? "none";
   if (!["none", "wall", "auto"].includes(walls as string)) bad("walls", 'must be "none", "wall" or "auto"');
+  const cs = r["castleSite"];
+  if (cs !== undefined && !["auto", "edge", "central"].includes(cs as string)) bad("castleSite", 'must be "auto", "edge" or "central"');
   for (const b of BOOLS) if (r[b] !== undefined && typeof r[b] !== "boolean") bad(b, `${b} must be a boolean`);
   const cu = r["culture"];
   if (cu !== undefined && (typeof cu !== "string" || cultureProfile(cu) === undefined)) bad("culture", `unknown culture; known: ${cultureIds().join(", ")}`);
@@ -125,7 +129,7 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     preset = "village";
     layerId = "village";
     layer["form"] = form as string;
-    for (const k of ["walls", "citadel", "citadelInside", "shanty", "port"] as const) {
+    for (const k of ["walls", "citadel", "citadelInside", "castleSite", "shanty", "port"] as const) {
       if (r[k] !== undefined && r[k] !== false && r[k] !== "none" && r[k] !== "auto") notes.push(`${k}: not supported for villages, ignored`);
     }
     if (r["plaza"] !== undefined) notes.push("plaza: villages have no market plaza, ignored");
@@ -135,6 +139,7 @@ export function planSettlement(req: SettlementRequest): PlanResult {
     layerId = "town";
     layer["walls"] = walls as string;
     for (const k of ["citadel", "citadelInside", "plaza", "temple", "shanty", "port"] as const) if (r[k] !== undefined) layer[k] = r[k] as boolean;
+    if (r["castleSite"] !== undefined) layer["castleSite"] = r["castleSite"] as string;
     if (r["villageForm"] !== undefined) notes.push("villageForm: ignored for towns");
   }
   const input: GenerateInput = { preset, seed: r["seed"] as string, frame, params: { base: water, [layerId]: layer } };

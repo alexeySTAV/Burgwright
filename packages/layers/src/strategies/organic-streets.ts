@@ -33,13 +33,14 @@ import { tightWallRing } from "../shared/walls.ts";
 import { OUTLINE_CLOSE_M } from "../shared/outline.ts";
 import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CASTLE_CENTRAL_RCORE, CASTLE_EDGE_RADIUS, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
   walls?: "none" | "wall" | "auto";
   citadel?: boolean;
   citadelInside?: boolean;
+  castleSite?: "auto" | "edge" | "central";
   plaza?: boolean;
   temple?: boolean;
   shanty?: boolean;
@@ -57,6 +58,7 @@ export const TOWN_PARAMS = {
   walls: { type: "enum", values: ["none", "wall", "auto"], optional: true, doc: `Town wall: none, wall, or auto (wall from P ${WALLS_AUTO_POPULATION}; default none).` },
   citadel: { type: "boolean", optional: true, doc: "A castle with its own wall (default false)." },
   citadelInside: { type: "boolean", optional: true, doc: "Put the citadel inside the walls rather than at the edge (default false)." },
+  castleSite: { type: "enum", values: ["auto", "edge", "central"], optional: true, doc: "Where the citadel stands: edge, central (castle-town, the market at its gate) or auto (a draw; default auto)." },
   plaza: { type: "boolean", optional: true, doc: "A market plaza (default true)." },
   temple: { type: "boolean", optional: true, doc: "A church (a cathedral from P 20 000) at the market (default true)." },
   shanty: { type: "boolean", optional: true, doc: "A shantytown along the approach roads (default false)." },
@@ -154,6 +156,74 @@ export function offsetConvex(r: readonly Vec[], d: number): Vec[] {
   return out;
 }
 
+const mid = (a: Vec, b: Vec): Vec => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/** The castle footprint: a 5–7 sided ring about c (CCW, quantized). */
+function castlePoly(c: Vec, rc: number, theta0: number, cr: Rng): Polygon {
+  const pts: Vec[] = [];
+  const k = cr.int(5, 7);
+  for (let i = 0; i < k; i++) pts.push(qVec(add(c, dirOf(theta0 + (2 * Math.PI * i) / k + cr.float(-0.2, 0.2)), rc * cr.float(0.8, 1.1))));
+  return { outer: isCCW(pts) ? pts : pts.reverse() };
+}
+
+/** Least distance between two polygon rings; 0 when they overlap. */
+function ringGap(a: readonly Vec[], b: readonly Vec[]): number {
+  if (a.some((p) => pointInPolygon(p, { outer: b as Vec[] })) || b.some((p) => pointInPolygon(p, { outer: a as Vec[] }))) return 0;
+  let d = Infinity;
+  for (const [u, v] of [[a, b], [b, a]] as const) for (const p of u) for (let i = 0; i < v.length; i++) d = Math.min(d, distPointSegment(p, v[i]!, v[(i + 1) % v.length]!));
+  return d;
+}
+
+/**
+ * Central castle (FR-34 `central`, §6.5.1 step 2): the citadel is reserved first on the highest dry ground within
+ * CASTLE_CENTRAL_RCORE × R_core of the approach-route minimum `m0`; the plaza stands within CASTLE_PLAZA_MAX_M of it,
+ * on the side facing most approaches. Null when no candidate admits a valid plaza.
+ */
+function centralCastle(site: Site, m0: Vec, entries: readonly Vec[], port: boolean, plazaArea: number, plazaR: number, rc: number, rCore0: number, rng: (...path: (string | number)[]) => Rng): { citadel: Polygon; plaza: Polygon; market: Vec } | null {
+  const reach = CASTLE_CENTRAL_RCORE * rCore0;
+  const step = 20;
+  const cands: { c: Vec; h: number }[] = [];
+  for (let dy = -reach; dy <= reach; dy += step) for (let dx = -reach; dx <= reach; dx += step) {
+    const c: Vec = [m0[0] + dx, m0[1] + dy];
+    if (dist(c, m0) > reach || !inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
+    cands.push({ c, h: site.height(c) });
+  }
+  cands.sort((x, y) => y.h - x.h || x.c[0] - y.c[0] || x.c[1] - y.c[1]);
+  const rPl = Math.sqrt(plazaArea / Math.PI);
+  const clear = plazaR + 20;
+  for (let i = 0; i < Math.min(12, cands.length); i++) {
+    const c = cands[i]!.c;
+    const cr = rng("citadel", i);
+    const theta0 = cr.float(0, 2 * Math.PI);
+    const poly = castlePoly(c, rc, theta0, cr);
+    // Directions from the castle, most approach routes first.
+    const dirs: { th: number; n: number }[] = [];
+    for (let k = 0; k < 16; k++) {
+      const th = (k * Math.PI) / 8;
+      let n = 0;
+      for (const e of entries) {
+        let da = Math.abs(angleOfV(sub(e, c)) - th) % (2 * Math.PI);
+        if (da > Math.PI) da = 2 * Math.PI - da;
+        if (da < Math.PI / 3) n++;
+      }
+      dirs.push({ th, n });
+    }
+    dirs.sort((x, y) => y.n - x.n || x.th - y.th);
+    for (const { th } of dirs) for (let j = 0; j < 6; j++) {
+      const pc = qVec(add(c, dirOf(th), rc + rPl + 12 + 6 * j));
+      if (!inFrame(site, pc, rPl + 20) || site.slope(pc) >= 0.05) continue;
+      const wd = site.waterDist(pc, 400);
+      if (wd < Math.max(30, clear) || (port && wd > 150 + clear)) continue;
+      const plaza = plazaPolygon(pc, plazaArea, rng("plaza", i, j));
+      const gap = ringGap(plaza.outer, poly.outer);
+      if (gap < CASTLE_PLAZA_MIN_M || gap > CASTLE_PLAZA_MAX_M) continue;
+      if (plaza.outer.some((q) => site.water.at(q, false) !== null)) continue;
+      return { citadel: poly, plaza, market: pc };
+    }
+  }
+  return null;
+}
+
 /** §6.5.1 steps 1–9 land-first (Amendment 20); finishTown does walls, the served pass and step 10. */
 function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attempt: number): LayerOutput | AttemptFailure {
   const rng = (...path: (string | number)[]): Rng => ctx.rng("town", attempt, ...path);
@@ -174,17 +244,34 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   // Step 7: the plaza is clamp(1 300 + 0.14·P, 1 500, 6 000) m².
   const plazaArea = Math.min(6000, Math.max(1500, 1300 + 0.14 * P));
   const plazaR = Math.sqrt(plazaArea / Math.PI) * 1.3;
-  const market = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
-  if (market === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));
+  const market0 = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
+  if (market0 === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));
   if (p.port === true && site.water.pieces.length === 0) return fail("port: no water");
   const rCore0 = Math.sqrt(lfCoreArea(size) / Math.PI);
   const er = rng("envelope");
-  // The envelope only places an edge citadel (FR-34; castle sites are Step 28f) and feeds the civic radius.
-  const env = makeEnvelope(market, rCore0, angleOfV(sub(entries[0]!, market)), er.float(1, 1.4), er);
-  const plaza = plazaPolygon(market, plazaArea, rng("plaza"));
+  // Castle site (FR-34, Amendment 19): `auto` draws central with probability CASTLE_CENTRAL_SHARE from [seed, layer, "castle"].
+  const rcCastle = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
+  const siteParam = p.castleSite ?? "auto";
+  let wantCentral = p.citadel === true && (siteParam === "central" || (siteParam === "auto" && ctx.rng("castle").float(0, 1) < CASTLE_CENTRAL_SHARE));
+  let market = market0;
+  let plaza: Polygon | null = null;
   let citadel: { poly: Polygon; inside: boolean } | null = null;
-  if (p.citadel === true) {
-    const rc = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
+  if (wantCentral) {
+    const cs = centralCastle(site, market0, entries, p.port === true, plazaArea, plazaR, rcCastle, rCore0, rng);
+    if (cs === null) {
+      ctx.log.info("castle: no valid plaza site at the castle gate, falling back to the edge site", { layer: ctx.layer.id });
+      wantCentral = false;
+    } else {
+      citadel = { poly: cs.citadel, inside: true };
+      plaza = cs.plaza;
+      market = cs.market;
+    }
+  }
+  const envC = wantCentral && citadel !== null ? mid(market, areaCentroid(citadel.poly)) : market;
+  const env = makeEnvelope(envC, rCore0, angleOfV(sub(entries[0]!, market)), er.float(1, 1.4), er);
+  plaza ??= plazaPolygon(market, plazaArea, rng("plaza"));
+  if (p.citadel === true && citadel === null) {
+    const rc = rcCastle;
     const inside = p.citadelInside === true;
     const radius = inside ? Math.max(rc + plazaR + 40, rCore0 * 0.45) : rCore0 * 0.95;
     const cr = rng("citadel");
@@ -192,7 +279,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
     const theta0 = cr.float(0, 2 * Math.PI);
     for (let k = 0; k < 16; k++) {
       const th = theta0 + (k * Math.PI) / 8;
-      const c = add(market, dirOf(th), inside ? radius : env.radius(th) * 0.72);
+      const c = add(market, dirOf(th), inside ? radius : env.radius(th) * CASTLE_EDGE_RADIUS);
       if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
       if (dist(c, market) < rc + plazaR + 40) continue;
       if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
@@ -200,10 +287,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
       if (best === null || h > best.h) best = { c, h };
     }
     if (best === null) return fail("citadel: no dry site");
-    const pts: Vec[] = [];
-    const k = cr.int(5, 7);
-    for (let i = 0; i < k; i++) pts.push(qVec(add(best.c, dirOf(theta0 + (2 * Math.PI * i) / k + cr.float(-0.2, 0.2)), rc * cr.float(0.8, 1.1))));
-    citadel = { poly: { outer: isCCW(pts) ? pts : pts.reverse() }, inside };
+    citadel = { poly: castlePoly(best.c, rc, theta0, cr), inside };
   }
   const g = new StreetGraph();
   const mk = g.node(market, "junction");

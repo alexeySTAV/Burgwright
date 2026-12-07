@@ -34,6 +34,14 @@ export const SUBURB_ARM_RCORE = 0.5;
  *  were walled. [VERIFY] */
 export const WALLS_AUTO_POPULATION = 2_000;
 /** A cathedral from this population; about one parish church per PARISH_POPULATION. [VERIFY] */
+/** Share of `castleSite: auto` draws that give a central castle (castle-town; FR-34) [VERIFY]. */
+export const CASTLE_CENTRAL_SHARE = 0.5;
+/** Central castle: candidates within this share of R_core of the approach-route minimum; plaza polygon within CASTLE_PLAZA_MAX_M of the castle, at least CASTLE_PLAZA_MIN_M. */
+export const CASTLE_CENTRAL_RCORE = 0.25;
+/** Edge castle: its distance from the market as a share of the envelope radius (the footprint then wraps it; INV-T2). */
+export const CASTLE_EDGE_RADIUS = 0.55;
+export const CASTLE_PLAZA_MAX_M = 30;
+export const CASTLE_PLAZA_MIN_M = 16;
 export const CATHEDRAL_POPULATION = 20_000;
 export const PARISH_POPULATION = 3_000;
 /** Share of the population in a requested shantytown. Invariant: a small minority. [VERIFY] */
