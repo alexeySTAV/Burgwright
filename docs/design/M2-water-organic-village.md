@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d (Alexey; rules.ts cover constants unchanged).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -895,10 +895,14 @@ that stream.
   the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
   elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
   [Amendment 12]
-- **Built cover** [Amendment 12]: over core districts, building footprints cover 50–70% of block
+- **Built cover** [Amendments 12, 21]: over core districts, building footprints cover 45–60% of block
   area (median over 5 seeds of `town`, `walled-town`, `city`); over suburb districts
-  25–45%. These ranges are the invariant the constants above serve [VERIFY: Nolli 1748, Merian
-  town views, 19th-c. cadastral plans]; tune the constants, not the ranges.
+  25–40%. These ranges are the invariant the constants above serve; tune the constants, not the
+  ranges. Source [Amendment 21]: OSM footprints measured per block (streets, squares, parks, water
+  excluded) on well-preserved cores, York 0.46, Chester 0.46, Lübeck 0.49, Nuremberg 0.48, Bruges 0.54,
+  Tallinn 0.56; dense single blocks reach 0.64–0.71; suburb ribbons beyond the gates 0.30–0.38
+  (spikes/M2/cover-research/REPORT.md). Today's footprints, so approximate [VERIFY: Nolli 1748,
+  Merian town views, 19th-c. cadastral plans].
 - **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
   range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
 - **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
@@ -2303,15 +2307,16 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; wealth.test passes at 3 seeds; town, landfirst-plots pass at 3 seeds; culture re-pinned and listed.
 Out of scope: built cover, civic, plots.ts depth.
 
-**Step 28e5c — Built cover on land-first towns.**  model: sonnet · parallel-ok: no · depends: Step 28e5b · Doc fix 2026-12-07 (split of 28e5)
-Goal: built-cover.test passes at 3 seeds (§8.2 core median in [0.5, 0.7], suburb median in [0.25, 0.45]).
-Read: §8.2 (built-area estimate), §6.6 (narrow lots, rear wing, Hinterhaus), §6.5.1 step 8, §13
-Files: packages/layers/src/shared/landfirst/plots.ts, src/tuning.ts
+**Step 28e5c — Built cover on land-first towns.**  model: sonnet · parallel-ok: no · depends: Step 28e5b · Doc fix 2026-12-07 (split of 28e5) · Amendment 21
+Goal: built-cover.test passes at 3 seeds against Amendment 21's ranges (core median in [0.45, 0.6], suburb median in [0.25, 0.4]).
+Read: §6.6 (Built cover), §6.5.1 step 8 (ribbons), §13 (Built cover)
+Files: packages/layers/src/tuning.ts, packages/layers/test/built-cover.test.ts
 Do:
-- Fix it in land-first plot geometry: lot depth and garden/yard share, set separately for core (g low) and suburb (g high). Do NOT change core derive/rules.ts: BACKHOUSE_P and REAR_WING_P are spec values (Alexey, 2026-12-07).
-- Measured in 28e5 with rules.ts raised (now reverted): core 0.57–0.63, suburbs 0.48–0.55 (all 14 suburb districts). Measure both medians at 28e5b first.
-Done-check: typecheck rc 0; detlint rc 0; built-cover and wealth pass at 3 seeds; town, landfirst, landfirst-plots pass at 3 seeds; culture re-pinned and listed.
-Out of scope: rules.ts, civic.
+- Test: CORE [0.45, 0.6], SUBURB [0.25, 0.4]; update its header comment (cite Amendment 21).
+- Suburbs: tuning.ts RIBBON_W_M [9,14] → [12,17], RIBBON_D_M [24,34] → [28,40] (from spikes/M2/step28e5c-wip.patch; do NOT take its LOT_REL_AREA change). Measured in the WIP: suburb median ~0.28; core medians at 9e1744b town 0.488, walled-town 0.471, city 0.527.
+- Do not change core derive/rules.ts or other plot geometry.
+Done-check: typecheck rc 0; detlint rc 0; built-cover and wealth pass at 3 seeds; town, landfirst, landfirst-plots pass at 3 seeds; culture re-pinned and listed. city.test at 3 seeds: hand its command back.
+Out of scope: rules.ts, civic, core plot geometry.
 
 **Step 28e5d — Customhouse on a quay-side lot.**  model: sonnet · parallel-ok: no · depends: Step 28e5c · Doc fix 2026-12-07 (split of 28e5)
 Goal: civic.test passes at 3 seeds (port-town has a customhouse in every seed).
@@ -2393,7 +2398,7 @@ the orchestrator.
 - For the same input, the output hash is identical on Node 22 and 26 (asserted for one seed of every
   preset).
 - Lot-count accuracy: within ±10% of the size-model target for every sweep run.
-- Built cover [Amendment 12]: §6.6's ranges hold (5 seeds of `town`, `walled-town`, `city`);
+- Built cover [Amendments 12, 21]: §6.6's ranges hold (5 seeds of `town`, `walled-town`, `city`);
   INV-L3 holds in every sweep run. The test asserts it measured ≥ 1 core district.
 - Holes [Amendment 19]: INV-T1 holds on every town preset × s0…s19 (registered, so every sweep
   checks it); the test also reports the largest empty disk per seed and asserts it measured ≥ 1

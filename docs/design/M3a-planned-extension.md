@@ -443,10 +443,11 @@ that stream.
   the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
   elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
   [Amendment 12]
-- **Built cover** [Amendment 12]: over core districts, building footprints cover 50–70% of block
-  area (median over 5 seeds of `town`, `walled-town`, `city`, `ward-city`); over suburb districts
-  25–45%. These ranges are the invariant the constants above serve [VERIFY: Nolli 1748, Merian
-  town views, 19th-c. cadastral plans]; tune the constants, not the ranges.
+- **Built cover** [M2 Amendments 12, 21]: over core districts, building footprints cover 45–60% of block
+  area (median over 5 seeds of `town`, `walled-town`, `city`); over suburb districts
+  25–40%. These ranges are the invariant the constants above serve; tune the constants, not the
+  ranges. Measured per block on OSM footprints of historic cores (0.46–0.56) and suburb ribbons
+  (0.30–0.38), approximate [VERIFY: Nolli 1748, Merian town views, 19th-c. cadastral plans].
 - **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
   range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
 - **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
