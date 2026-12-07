@@ -808,3 +808,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - tried, dropped: cutting a lane at its self-crossing (new crossing in town s0, INV-05 in river-town s2); hairpin cut in quays.ts (no effect).
 - culture re-pin old -> new (s1): town 5e1c171625371afd -> a5b123d65f385add; walled-town 3b4795ffb493c0fb -> 3c906e46329a4bbe; river-town e7e315740b97d83e -> 8a86f80e45e25871; confluence-town 18633a89378a0e53 -> bd3529a5b3cb73b2; port-town 5df209b3e22d9d84 -> 6c552d4c423cc72a; city 579e2c9ac9898f84 -> aa121a55d92c3ef2.
 - note: served.ts change touches every land-first town; city.test and M3a sweeps are for CI.
+
+## 28e5d — Customhouse on a quay-side lot — done except 3-seed wealth/built-cover/town/full civic runs left to CI — 5ed8a33
+- done-check: typecheck rc 0; detlint rc 0; civic.test port-town test passes at 3 seeds (customhouse in s0, s1, s2); culture.test failed on hashes, re-pinned (not re-run).
+- cause: not the area cap. build() succeeded; footprintIn returned null on irregular waterfront lots (nearest-to-frontage side unusable). s0 and s1 already fell through to a second lot; s2 had none. Fix in civic.ts: if footprintIn fails on the frontage, retry facing each lot side >= 8 m, longest first. Over-cap cut not needed.
+- culture re-pin (s1) old -> new: town a5b123d65f385add -> f436a3c46cfc73a8; walled-town 3c906e46329a4bbe -> 5365d2d4d395d84e; confluence-town bd3529a5b3cb73b2 -> 783ee7b46f49179f; port-town 6c552d4c423cc72a -> b7fbc271a44696b1; city aa121a55d92c3ef2 -> 01f5979b2870b5f4; river-town unchanged.
+- CI to run (each exceeded 170 s here): civic (city, town), wealth, built-cover, town, culture at 3 seeds.
