@@ -2379,12 +2379,12 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; at BURGWRIGHT_SWEEP_SEEDS=3: town, spines, built-cover, wealth, landfirst, landfirst-plots, culture pass (run spines and town alone; each must finish in your foreground limit, else hand the command back); landfirst-repair corners: `BURGWRIGHT_REPAIR_SEEDS=s0 node --test --test-name-pattern=corners packages/layers/test/landfirst-repair.test.ts`. city.test and the M3a sweeps: the orchestrator runs them on CI.
 Out of scope: rules.ts; test ranges; M3a code (baroque-residenz, planned-bridges failures go to another card); the five files red on main too (civic, baroque-residenz-b, grid-port-b, planned-city-a, ring-city-a).
 
-**Step 28e5d — Customhouse on a quay-side lot.**  model: sonnet · parallel-ok: no · depends: Step 28e5c2 · Doc fix 2026-12-07 (split of 28e5)
+**Step 28e5d — Customhouse on a quay-side lot.**  model: sonnet · parallel-ok: no · depends: Step 28e5c2b · Doc fix 2026-12-07 (split of 28e5)
 Goal: civic.test passes at 3 seeds (port-town has a customhouse in every seed).
 Read: §6.5 civic set (customhouse: site quay, port), FR-42
 Files: packages/layers/src/shared/civic.ts, src/tuning.ts
 Do:
-- At 28e5 the customhouse appeared in 1 of 3 port-town seeds. s0: the only free quay-side lot is 653 m², over the area cap 650 (1.3 × 500), so build() refuses it — let an over-cap quay candidate be cut down to the cap instead of refused. s1, s2 pass build() and fail later (footprintIn): find why and fix.
+- Now (main 035c701, CI 47934749163 on Node): customhouse in 2 of 3 port-town seeds; first find which seed lacks it and which of the two causes below applies. At 28e5 it appeared in 1 of 3: s0: the only free quay-side lot is 653 m², over the area cap 650 (1.3 × 500), so build() refuses it — let an over-cap quay candidate be cut down to the cap instead of refused. s1, s2 pass build() and fail later (footprintIn): find why and fix.
 Done-check: typecheck rc 0; detlint rc 0; civic.test passes at 3 seeds; wealth, built-cover, town pass at 3 seeds; culture re-pinned and listed.
 Out of scope: lot geometry.
 
