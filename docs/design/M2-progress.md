@@ -798,6 +798,6 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Checkout check: generation code (packages/{core,layers}/src) reads no files at runtime; no JSON imports, no bare npm imports; only packages/layers/vendor/polygon-clipping (tracked, unmodified, not ignored). Ignored locally: .test-build/, .upstream/, tools/bin/, node_modules/ - none read by generation. So no ignored-input suspect; numerics (pow) or CPU is likelier.
 - Next: orchestrator runs dethash.yml, downloads artifact, `node packages/layers/scripts/dethash.ts compare spikes/M2/dethash-local <ci-dir>`.
 
-## 28e5c4 — detlint clean: route ** through det.ts — done — f29c1ec
+## 28e5c4 — detlint clean: route ** through det.ts — done — fc1d7cf
 - done-check: typecheck rc 0; detlint rc 0; dethash compare river-town/walled-town/city s1 → identical; culture.test 4 pass, no re-pin
 - deviations: none. stubs added: none.
