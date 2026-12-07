@@ -94,3 +94,21 @@ func TestPluginPackageIsLinted(t *testing.T) {
 		t.Fatalf("only packages/core/src/math/det.ts may call Math.sin: %v", got[0])
 	}
 }
+
+func TestPowerOperatorAndLogFamily(t *testing.T) {
+	src := "a = x ** 2;\nb = x ** n;\nc = x ** 0.5;\nd = Math.log2(x);\ne = Math.log10(x) + Math.log1p(x) + Math.expm1(x);\nf = Math.pow(x, 2);\ng = x ** (1 / 3);\nh = x ** -1;\n"
+	got := lint(t, map[string]string{"packages/core/src/a.ts": src})
+	lines := map[int]int{}
+	for _, f := range got {
+		lines[f.Line]++
+	}
+	want := map[int]int{2: 1, 3: 1, 4: 1, 5: 3, 6: 1, 7: 1}
+	if len(lines) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for l, n := range want {
+		if lines[l] != n {
+			t.Fatalf("line %d: want %d findings, got %v", l, n, got)
+		}
+	}
+}

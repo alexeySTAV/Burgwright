@@ -27,6 +27,8 @@ type rule struct {
 	notAfterNew bool
 }
 
+var intLiteral = regexp.MustCompile(`^-?\s*\d+$`)
+
 var rules = []rule{
 	{regexp.MustCompile(`\bMath\s*\.\s*random\b`), "Math.random is non-deterministic; use a stream from streamFor()", true, false},
 	{regexp.MustCompile(`\bDate\s*\.\s*now\b`), "Date.now reads the clock; generation must not", true, false},
@@ -35,7 +37,9 @@ var rules = []rule{
 	{regexp.MustCompile(`\bperformance\s*\.\s*now\b`), "performance.now reads the clock; generation must not", true, false},
 	{regexp.MustCompile(`\bgetRandomValues\b`), "crypto.getRandomValues is non-deterministic", true, false},
 	{regexp.MustCompile(`\brandomUUID\b`), "crypto.randomUUID is non-deterministic", true, false},
-	{regexp.MustCompile(`\bMath\s*\.\s*(sin|cos|tan|asin|acos|atan|atan2|exp|log|pow|hypot|cbrt|sinh|cosh|tanh)\b`), "transcendental Math.%s outside math/det.ts; import it from math/det.ts", false, false},
+	{regexp.MustCompile(`\bMath\s*\.\s*(sin|cos|tan|asin|acos|atan|atan2|exp|log|pow|hypot|cbrt|sinh|cosh|tanh|log2|log10|log1p|expm1|asinh|acosh|atanh)\b`), "transcendental Math.%s outside math/det.ts; import it from math/det.ts", false, false},
+	// `**` is pow(): allowed only with an integer-literal exponent (x ** 2), which engines evaluate exactly.
+	{regexp.MustCompile(`\*\*=?\s*(-?\s*[\w.]+|[^\s\w])`), "operator ** with a non-integer-literal exponent is pow(); use math/det.ts or multiply out", false, false},
 }
 
 // inScope reports whether a file is generation code: under packages/<pkg>/src for every package
@@ -82,6 +86,9 @@ func CheckSource(path, src string) []repo.Finding {
 					if strings.HasSuffix(strings.TrimRight(line[:at], " \t"), "new") {
 						continue
 					}
+				}
+				if strings.HasPrefix(line[loc[0]:], "**") && len(loc) >= 4 && loc[2] >= 0 && intLiteral.MatchString(line[loc[2]:loc[3]]) {
+					continue
 				}
 				m := []string{line[loc[0]:loc[1]]}
 				if len(loc) >= 4 && loc[2] >= 0 {
