@@ -774,3 +774,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Cause: INV-L1 overlap with ribbon width >= ~12 is outside tuning (ribbon lots in plots.ts/replot.ts or rules.ts detached path). Untested: W [9,14] x D [28,40] suburb cover (depth alone may suffice; run built-cover with it first).
 - Next: try W [9,14] / [10,14] x D [30,44] against built-cover, then done-check; else a fix card for the ribbon INV-L1 overlap at W>=12.
 - city.test 3 seeds not run: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts`.
+
+## 28e5c — Built cover on land-first towns — blocked (no candidate passes all three) — no code commit
+- Patch spikes/M2/step28e5c-wip3.patch = test ranges + ribbon W [10,14] x D [40,56] (tree reverted, clean).
+- Candidate table (3 seeds; built-cover suburb median / town.test / wealth.test): 1) W[12,14] D[34,48]: pass 0.363 / fail (INV-06 confluence-town) / fail (INV-L1 city, courtyard). 2) W[12,14] D[40,56]: pass 0.302 / fail (INV-05 river-town) / fail (city 2 tests). 3) W[10,14] D[40,56]: pass 0.31 / fail (port-town, 1 test) / pass 4/4.
+- Candidate 3 is closest: only town.test port-town x s0..s2 fails. Not diagnosed further (no other levers per card). Likely the same ribbon-overlap repair gap as STUBS (W>=15 note); STUBS.md entry not yet written.
+- Not run: culture re-pin, landfirst, landfirst-plots, city.test (`BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts`).
+- Question: accept candidate 3 plus a fix card for the port-town ribbon failure (recommended), or amend the ranges/levers?
