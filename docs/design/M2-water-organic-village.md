@@ -2315,8 +2315,10 @@ Do:
 - Test: CORE [0.45, 0.6], SUBURB [0.25, 0.4]; update its header comment (cite Amendment 21).
 - Suburbs: tuning.ts RIBBON_W_M [9,14] → [12,17], RIBBON_D_M [24,34] → [28,40] (from spikes/M2/step28e5c-wip.patch; do NOT take its LOT_REL_AREA change). Measured in the WIP: suburb median ~0.28; core medians at 9e1744b town 0.488, walled-town 0.471, city 0.527.
 - Do not change core derive/rules.ts or other plot geometry.
+- Doc fix 2026-12-08 (after the first re-issue, spikes/M2/step28e5c-wip2.patch = test ranges only): ribbon width max ≥ 15 m breaks other tests (INV-L1 river-town s2, INV-06 port-town s0, wealth courtyard 0); W [12,14] × D [28,40] generates cleanly with suburb 0.429; baseline W [9,14] × D [24,34] gives 0.506. Lower the suburb median by depth: try, in order, W [12,14] × D [34,48], W [12,14] × D [40,56], W [10,14] × D [40,56]; per candidate first built-cover at 3 seeds, then town and wealth at 3 seeds; take the first that passes all three. If none does, stop and report the table (no other levers).
+- Record the overlap at ribbon W ≥ 15 m in STUBS.md (a repair-pass gap: INV-L1 survives the final repair), with river-town s2 as the reproducer.
 Done-check: typecheck rc 0; detlint rc 0; built-cover and wealth pass at 3 seeds; town, landfirst, landfirst-plots pass at 3 seeds; culture re-pinned and listed. city.test at 3 seeds: hand its command back.
-Out of scope: rules.ts, civic, core plot geometry.
+Out of scope: rules.ts, civic, core plot geometry, fixing the W ≥ 15 m overlap.
 
 **Step 28e5d — Customhouse on a quay-side lot.**  model: sonnet · parallel-ok: no · depends: Step 28e5c · Doc fix 2026-12-07 (split of 28e5)
 Goal: civic.test passes at 3 seeds (port-town has a customhouse in every seed).
