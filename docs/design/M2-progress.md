@@ -754,3 +754,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - city.test at 3 seeds NOT run (may exceed foreground limit): `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts` for the orchestrator.
 - deviations / DECISIONS.md: none. stubs added: none.
 - notes: files plots.ts, wire.ts, replot.ts, town.ts (chords as in the wip patch, no rules.ts edit).
+
+## 28e5b — Courtyard-sized rich lots — done — 9e1744b
+- done-check: typecheck rc0; detlint rc0; wealth.test 4/4 at 3 seeds (courtyard now >= 1); town, landfirst-plots, culture pass at 3 seeds; culture re-pinned (town, walled-town, river-town, confluence-town, port-town, city).
+- change: replot.ts walk widens rich frontage (wealth >= WEALTH_MERCHANT) by tuning REPLOT_RICH_WIDEN = 1.7 (no depth change). Decile checks pass.
+- city.test at 3 seeds NOT run: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts`. 20-seed sweeps not run.
+- deviations / DECISIONS.md: none. stubs: none.
