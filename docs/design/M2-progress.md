@@ -760,3 +760,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - change: replot.ts walk widens rich frontage (wealth >= WEALTH_MERCHANT) by tuning REPLOT_RICH_WIDEN = 1.7 (no depth change). Decile checks pass.
 - city.test at 3 seeds NOT run: `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts`. 20-seed sweeps not run.
 - deviations / DECISIONS.md: none. stubs: none.
+
+## 28e5c — Built cover on land-first towns — WIP (call budget, nothing committed) — spikes/M2/step28e5c-wip.patch
+- Baseline at 9e1744b (5 seeds): core town 0.488, walled-town 0.471, city 0.527; suburb median 0.506 (target 0.25-0.45).
+- Suburb solved: suburb district = ribbon lots (RIBBON_W_M/RIBBON_D_M in tuning.ts), not strip blocks. [12,17] x [28,40] gives suburb median ~0.28 (W >= 14 m takes rules.ts' detached-house path). Plot widening / garden belts / PLOT_W_MAX_M / depth cap have no effect on suburbs (replot.ts re-cuts widths by wealth; suburb lots have no yards).
+- Core unresolved: res footprint ratio ~0.53, yards ~10% of core blocks, so cover ~0.48. PLOT_DEPTH_M[0] (14..54), GARDEN_G, GREEN_SHARE[1] 0.03, SUBURB-style widening: all within noise (+-0.02, seeds drop in/out of "core"). LOT_REL_AREA [0.7->0.9, 1.45] with depth cap 18 gave 0.539/0.531 but depth 18 breaks gardens (needs 28) and INV-L1 (port-town/city lot x overlaps lpf), landfirst-plots count 6 !== 12; with cap 34: 0.517/0.471; [1.2,1.5]: 0.480/0.488 (noisy, non-monotone).
+- Patch = ribbons [12,17]x[28,40], LOT_REL_AREA [0.9,1.45] (tuning.ts only). Tests not green with it; not verified at cap 34. Likely need a lever outside plots.ts/tuning.ts: replot.ts widths/yard handling or rules.ts (forbidden), or a card allowing core yard reduction (back-land yards joining plots).
