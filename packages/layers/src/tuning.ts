@@ -217,6 +217,10 @@ export const MAIN_REACH = { share: 0.5, maxM: 80 } as const;
 export const TRACK_LEN_M: readonly [number, number] = [100, 200];
 export const TRACK_MAX_TURN = Math.PI / 3;
 export const TRACK_WIGGLE_M = 6;
+/** A track that ends on the frame (no approach route or lot within TRACK_LEN_M) may be this long (m). */
+/** Bearing offsets (rad) tried for a track's frame end, nearest to outward first. */
+export const TRACK_FAN: readonly number[] = [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.75, -0.75, 1, -1];
+export const TRACK_FRAME_MAX_M = 2000;
 
 // ---- Land-first block split (M2 §6.5.1 step 6, Amendment 20, Step 28c). Pairs are [core, edge], read along the
 // density gradient g = smoothstep(GRADIENT_RANGE) of d / R_core (d = distance to the plaza). [VERIFY]

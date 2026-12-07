@@ -4,7 +4,8 @@
 // Helper for the served-streets assertions inside the town and city sweeps (M2 §13, amendment 7).
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
-import { distPolylineRing } from "@burgwright/core/geom";
+import { distPolylineRing, distPointSegment } from "@burgwright/core/geom";
+import { STUB_EDGES } from "../src/tuning.ts";
 
 const BRIDGE_REACH = 120;
 const d = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
@@ -45,6 +46,36 @@ export function served(m: Settlement): { edges: number; badEdges: string[]; brid
 }
 
 
+/** Dead-end chains: leaf nodes (not frame, gate, landing, bridgehead) whose chain of degree-2 nodes has more than STUB_EDGES edges. */
+export function deadEnds(m: Settlement): { chains: number; into: string[] } {
+  const live = Object.values(m.streetEdges).filter((e) => e.demolishedBy === undefined);
+  const inc = new Map<string, typeof live>();
+  for (const e of live) for (const n of [e.from, e.to]) (inc.get(n) ?? inc.set(n, []).get(n)!).push(e);
+  const lots = Object.values(m.lots).filter((l) => l.demolishedBy === undefined);
+  const nearLot = (p: readonly number[]): boolean => lots.some((l) => {
+    const r = l.area.outer;
+    for (let i = 0; i < r.length; i++) if (distPointSegment(p as never, r[i]! as never, r[(i + 1) % r.length]! as never) <= 30) return true;
+    return false;
+  });
+  const out = { chains: 0, into: [] as string[] };
+  for (const [n, es] of [...inc].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const f = m.frame, a = m.streetNodes[n]!.at;
+    if (es.length !== 1 || Math.min(Math.abs(a[0]! - f.minX), Math.abs(a[0]! - f.maxX), Math.abs(a[1]! - f.minY), Math.abs(a[1]! - f.maxY)) <= 1 || ["gate", "frameEdge", "landing", "bridgeHead"].includes(m.streetNodes[n]!.type ?? "")) continue;
+    let len = 1, cur = n, e = es[0]!;
+    for (;;) {
+      const next = e.from === cur ? e.to : e.from;
+      const ne = inc.get(next)!;
+      if (ne.length !== 2) break;
+      e = ne[0] === e ? ne[1]! : ne[0]!;
+      len++; cur = next;
+      if (len > 200) break;
+    }
+    out.chains++;
+    if (len > STUB_EDGES && !nearLot(m.streetNodes[n]!.at)) out.into.push(`${n}(${len})`);
+  }
+  return out;
+}
+
 export interface ServedTally { edges: number; bad: number; bridges: number }
 export const newTally = (): ServedTally => ({ edges: 0, bad: 0, bridges: 0 });
 
@@ -53,6 +84,7 @@ export function assertServed(m: Settlement, label: string, t: ServedTally): void
   const r = served(m);
   t.edges += r.edges; t.bad += r.badEdges.length; t.bridges += r.bridges;
   assert.deepEqual(r.badBridges, [], `${label}: bridges without houses at a bridgehead`);
+  assert.deepEqual(deadEnds(m).into, [], `${label}: dead-end chains into empty land (no lot within 30 m of the end)`);
 }
 
 /** End-of-file assertion: the checks were exercised (edges and, over all seeds, bridges) and unserved edges are under 1%. */

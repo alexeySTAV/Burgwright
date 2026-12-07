@@ -96,7 +96,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     const at = g.edgesAt(n).filter((x) => x.id !== e.id && x.alive);
     return !at.some((x) => x.role === "plaza") && at.some((x) => x.role !== "plaza" && CLASS_RANK[x.cls] >= CLASS_RANK.street);
   });
-  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !front.has(e.id) && !lastPlazaAt(e);
+  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && e.role !== "track" && !front.has(e.id) && !lastPlazaAt(e);
   // Edges whose loss would be a disconnection: those carrying lots, approach routes and surviving bridges.
   const needed = (e: GEdge): boolean => o.carry.has(e.id) || isApproachEdge(e) || e.crossing !== undefined;
   const reachable = (): { inMarket: Set<number>; frame: Set<number> } => {

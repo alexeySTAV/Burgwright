@@ -145,4 +145,5 @@ test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel",
   assert.ok(seen.multiBank > 0, "a multi-bank footprint");
   assert.ok(seen.bridgeMains > 0, "a bridge main");
   assert.ok(seen.citadels > 0, "a citadel");
+  assert.ok(seen.tracks > 0, "a track (28g: tracks are produced, not all cut back)");
 });
