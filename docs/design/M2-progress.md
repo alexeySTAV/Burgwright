@@ -801,3 +801,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 ## 28e5c4 — detlint clean: route ** through det.ts — done — fc1d7cf
 - done-check: typecheck rc 0; detlint rc 0; dethash compare river-town/walled-town/city s1 → identical; culture.test 4 pass, no re-pin
 - deviations: none. stubs added: none.
+
+## 28e5c2b — 28e5c2 continuation: street crossings, spine reach, re-pin — done except two runs left to CI — 6bf5d29
+- done-check: typecheck rc 0; detlint rc 0; 3 seeds: town 7 pass, spines pass, wealth/landfirst/landfirst-plots rc 0; built-cover rc 0 on the earlier run (before served.ts edit), re-run timed out at 170 s: CI. landfirst-repair corners (REPAIR_SEEDS=s0) timed out at 170 s: CI.
+- fixes: split.ts lane/quay now get a junction where they cross an earlier lane/quay; an end snapped to a street within 3 m is replaced by the snap point (the 1 m stub was the quay hairpin spike). served.ts: a house-less plaza ring edge is kept when it is the last plaza edge at a node where a street-class-or-wider edge ends (river-town s0 Water Lane dead-ended beside the plaza after ring pruning).
+- tried, dropped: cutting a lane at its self-crossing (new crossing in town s0, INV-05 in river-town s2); hairpin cut in quays.ts (no effect).
+- culture re-pin old -> new (s1): town 5e1c171625371afd -> a5b123d65f385add; walled-town 3b4795ffb493c0fb -> 3c906e46329a4bbe; river-town e7e315740b97d83e -> 8a86f80e45e25871; confluence-town 18633a89378a0e53 -> bd3529a5b3cb73b2; port-town 5df209b3e22d9d84 -> 6c552d4c423cc72a; city 579e2c9ac9898f84 -> aa121a55d92c3ef2.
+- note: served.ts change touches every land-first town; city.test and M3a sweeps are for CI.
