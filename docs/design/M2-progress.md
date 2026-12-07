@@ -748,3 +748,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Civic port-town: customhouse found in 1/3 (2 needed). Debug: s0 has 1 quay-side free lot, 653 m² (> 1.3×500 = 650, build() refuses); s1/s2 have candidates and build ok — so s1 or s2 fails later in footprintIn(...) (not checked). Fix options: let quay-side candidates merge/cut (CIVIC area cap), or give the quay edge more strip lots.
 - Not run: town, city, spines, landfirst, landfirst-plots, culture re-pin (code unfinished). 20-seed sweeps not run. detlint not run.
 - Recommend: next card = (a) investigate city s2 INV-06 + deciles at depth 40 (replot wholeRun robustness) for courtyards; (b) suburb cover lever; (c) customhouse footprint. Apply spikes/M2/step28e5-wip2.patch as the base (do not reapply step28e5-wip.patch).
+
+## 28e5a — Land-first lots in the wealth re-plot (chords) — done — 7604b24
+- done-check: typecheck rc0; detlint rc0; at 3 seeds wealth.test only fails "city: rich lots carry merchant and courtyard houses" (courtyard 0, 28e5b); town, spines, landfirst, landfirst-plots pass; culture re-pinned (town, walled-town, river-town, confluence-town, port-town, city) and passes.
+- city.test at 3 seeds NOT run (may exceed foreground limit): `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/city.test.ts` for the orchestrator.
+- deviations / DECISIONS.md: none. stubs added: none.
+- notes: files plots.ts, wire.ts, replot.ts, town.ts (chords as in the wip patch, no rules.ts edit).
