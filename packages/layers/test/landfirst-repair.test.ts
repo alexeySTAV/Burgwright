@@ -12,6 +12,7 @@ import { SEEDS } from "./sweep.ts";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Polygon } from "@burgwright/core/geom";
 import type { Block, Lot, StreetEdge } from "@burgwright/core";
+import { ribbonRange } from "../src/tuning.ts";
 import { check, repairLandFirst, repairTotals } from "../src/shared/landfirst/repair.ts";
 
 const PRESETS = ["town", "walled-town", "river-town", "confluence-town", "port-town", "city"];
@@ -59,4 +60,25 @@ test("landfirst-repair: every repair exercised", () => {
   assert.ok(repairTotals.lotOverlaps > 0, `lot overlaps repaired ${repairTotals.lotOverlaps}`);
   assert.ok(repairTotals.uncovered + repairTotals.blocksCut > 0, `uncovered land repaired ${repairTotals.uncovered} + ${repairTotals.blocksCut}`);
   assert.ok(repairTotals.lotsClipped > 0, `lots clipped ${repairTotals.lotsClipped}`);
+});
+
+// Step 28e5c2: ribbon lots stay valid when resized (INV-05/06/L1) at the corners of the ribbon range.
+test("landfirst-repair: ribbons at the corners of the width × depth range raise no INV-05/06/L1", () => {
+  const saved = { ...ribbonRange };
+  const cases: [string, [number, number], [number, number]][] = [["narrow-shallow", [9, 14], [24, 34]], ["wide-shallow", [15, 17], [24, 34]], ["deep", [10, 14], [40, 56]], ["wide-deep", [12, 14], [34, 48]]];
+  const seeds = ONLY ?? ["s0", "s1", "s2"];
+  let ribbonLots = 0;
+  try {
+    for (const [name, w, d] of cases) for (const preset of ["port-town", "river-town", "confluence-town", "city"]) for (const seed of seeds) {
+      if (preset === "city" && seed !== seeds[0]) continue;
+      ribbonRange.w = w; ribbonRange.d = d;
+      const r = generate({ preset, seed }, { registries: fullRegistries() });
+      assert.equal(r.ok, true, `${name} ${preset} ${seed}: refused`);
+      if (!r.ok) return;
+      const bad = [...r.violations, ...validate(r.model)].filter((v) => ["INV-05", "INV-06", "INV-L1"].includes((v as { invariant?: string }).invariant ?? "")).map((v) => v.message);
+      assert.deepEqual(bad, [], `${name} ${preset} ${seed}`);
+      ribbonLots += Object.values(r.model.districts).filter((x) => (x as { use?: string }).use === "suburb").length;
+    }
+  } finally { ribbonRange.w = saved.w; ribbonRange.d = saved.d; }
+  assert.ok(ribbonLots > 0, "no suburb district generated: ribbons not exercised");
 });

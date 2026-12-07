@@ -282,8 +282,10 @@ export const SLIVER_AREA = 0.35;
 /** Suburb ribbons: share of the lot budget, arm length ≤ RIBBON_ARM_RCORE × R_core, plot width and depth (m). [VERIFY] */
 export const RIBBON_SHARE = 0.05;
 export const RIBBON_ARM_RCORE = 0.5;
-export const RIBBON_W_M: readonly [number, number] = [9, 14];
-export const RIBBON_D_M: readonly [number, number] = [24, 34];
+export const RIBBON_W_M: readonly [number, number] = [10, 14];
+export const RIBBON_D_M: readonly [number, number] = [40, 56];
+/** The ranges in force (a test varies them to check ribbons stay valid across the whole range, Step 28e5c2). */
+export const ribbonRange: { w: readonly [number, number]; d: readonly [number, number] } = { w: RIBBON_W_M, d: RIBBON_D_M };
 /** Calibration: at most this many A_core rescaling passes; stop early within CALIB_TOL of the target. The doc says 2;
  *  4 (DECISIONS 28d, open question) because the count is a noisy function of A_core (±8% between neighbouring areas). */
 /** Land-first calibration target × this: the model's FR-21 count runs ~5% under the pass measure (town presets s0,

@@ -15,7 +15,7 @@ import { polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, RIBBON_W_M, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, ribbonRange, SUBURB_SHARE } from "../../tuning.ts";
 
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
@@ -74,10 +74,10 @@ export interface LandFirstResult extends LandFirstPass {
   ribbonFlex: boolean;
 }
 
-/** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about mid(RIBBON_W_M) ÷ mid(suburb width) eq). */
+/** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about mid(ribbonRange.w) ÷ mid(suburb width) eq). */
 function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: number) {
   const big = inp.population >= MAINS_CITY_POPULATION, rCore = Math.sqrt(aCore / Math.PI);
-  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(RIBBON_W_M)), rCore, roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
+  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(ribbonRange.w)), rCore, roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
 }
 
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {

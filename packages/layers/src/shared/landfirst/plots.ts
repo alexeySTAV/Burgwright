@@ -20,7 +20,7 @@ import { intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, GARDEN_BELT_FRAC, GARDEN_BELT_M, GARDEN_G, GARDEN_HOUSE_M, GARDEN_MIN_M, LOT_DIMS,
-  LOT_REL_AREA, PLOT_CUT_JITTER, PLOT_SIDE_MIN_M, PLOT_DEPTH_M, PLOT_W_MAX_M, PLOT_W_MIN_M, RIBBON_ARM_RCORE, RIBBON_D_M, RIBBON_W_M,
+  LOT_REL_AREA, PLOT_CUT_JITTER, PLOT_SIDE_MIN_M, PLOT_DEPTH_M, PLOT_W_MAX_M, PLOT_W_MIN_M, RIBBON_ARM_RCORE, ribbonRange,
   SLIVER_AREA, SLIVER_RECT,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
@@ -902,7 +902,7 @@ export function ribbons(inp: RibbonInput): Plot[] {
       if (x.done || out.length >= inp.target) continue;
       const { arm, rng, cum } = x, L = cum[cum.length - 1]!;
       if (x.s >= L - 6) { x.done = true; continue; }
-      const WR = inp.w ?? RIBBON_W_M, DR = inp.d ?? RIBBON_D_M;
+      const WR = inp.w ?? ribbonRange.w, DR = inp.d ?? ribbonRange.d;
       const wl = rng.float(WR[0], WR[1]), dp = rng.float(DR[0], DR[1]);
       const a = pointAt(arm.pl, x.s, cum).pt, b = pointAt(arm.pl, Math.min(L, x.s + wl), cum).pt;
       x.s += wl;

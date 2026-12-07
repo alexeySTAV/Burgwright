@@ -675,6 +675,8 @@ function trimOutside(subject: Polygon, cv: readonly Vec[]): Polygon {
   return holes.length > 0 ? { outer: out, holes } : { outer: out };
 }
 
+const mid = (a: Vec, b: Vec): Vec => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
 /** p lies inside c (touching allowed): every vertex inside or on c, no edge properly crossing c. */
 export function contained(p: Polygon, c: Polygon): boolean {
   const ix = polyIndex(c);
@@ -682,6 +684,8 @@ export function contained(p: Polygon, c: Polygon): boolean {
   const cb = bboxOfPolygon(c)!;
   const onB = (v: Vec): boolean => [c.outer, ...(c.holes ?? [])].some((r) => pointOnRingBoundary(v, r));
   for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(pointInPolygon(v, c) || onB(v))) return false;
+  // An edge from one boundary point to another through the exterior crosses nothing properly: test edge midpoints.
+  for (let i = 0; i < p.outer.length; i++) { const m = mid(p.outer[i]!, p.outer[(i + 1) % p.outer.length]!); if (!(pointInPolygon(m, c) || onB(m))) return false; }
   const pb = bboxOfPolygon(p)!;
   const near: [Vec, Vec][] = [];
   for (const r of [c.outer, ...(c.holes ?? [])]) for (let i = 0; i < r.length; i++) {
@@ -701,6 +705,7 @@ export function contained(p: Polygon, c: Polygon): boolean {
 function containedIndexed(p: Polygon, c: Polygon, ix: PolyIndex): boolean {
   const cb = bboxOfPolygon(c)!;
   for (const v of p.outer) if (v[0] < cb.minX || v[0] > cb.maxX || v[1] < cb.minY || v[1] > cb.maxY || !(ix.inPolygon(v) || ix.onBoundary(v))) return false;
+  for (let i = 0; i < p.outer.length; i++) { const m = mid(p.outer[i]!, p.outer[(i + 1) % p.outer.length]!); if (!(ix.inPolygon(m) || ix.onBoundary(m))) return false; }
   const pb = bboxOfPolygon(p)!;
   const ring = p.outer;
   return !ix.someEdgeNear(pb.minX, pb.minY, pb.maxX, pb.maxY, (x, y) => {

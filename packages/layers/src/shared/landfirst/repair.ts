@@ -58,6 +58,8 @@ export interface RepairStats {
 export const repairTotals = { runs: 0, blockOverlaps: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, uncovered: 0, lotsSimplified: 0, residual: 0 };
 
 type Ent = { poly: Polygon; box: Rect };
+/** INV-06's tolerance beyond half the street width (core FRONTAGE_TOLERANCE_M). */
+const FRONTAGE_TOL_M = 1.0;
 const hyp = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 const boxOf = (p: Polygon): Rect => bboxOfPolygon(p)!;
 const boxesMeet = (a: Rect, b: Rect): boolean => rectsIntersect(a, b);
@@ -82,6 +84,20 @@ function overlap(a: Polygon, b: Polygon): number {
 function outside(p: Polygon, c: Polygon): number {
   if (contained(p, c)) return 0;
   return Math.max(0, polygonArea(p) - intersectionArea(p, c));
+}
+const cross2 = (o: Vec, a: Vec, b: Vec): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+/** Distance between a polyline and a ring's boundary (0 when they cross): INV-06's measure. */
+function distPathRing(path: readonly Vec[], r: readonly Vec[]): number {
+  let d = Infinity;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i]!, b = path[i + 1]!;
+    for (let k = 0; k < r.length; k++) {
+      const c = r[k]!, e = r[(k + 1) % r.length]!;
+      if (cross2(a, b, c) * cross2(a, b, e) < 0 && cross2(c, e, a) * cross2(c, e, b) < 0) return 0;
+      d = Math.min(d, distPointSegment(c, a, b), distPointSegment(e, a, b), distPointSegment(a, c, e), distPointSegment(b, c, e));
+    }
+  }
+  return d;
 }
 /** Distance of a point to a street edge's centreline. */
 function distPath(p: Vec, path: readonly Vec[]): number {
@@ -125,6 +141,9 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   const st: RepairStats = { blockOverlaps: 0, blockSplits: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, lotsSimplified: 0, uncovered: 0, uncoveredSplit: 0, lotsDropped: 0, blocksDropped: 0, rounds: 0, residual: [] };
   const edgePath = new Map(inp.edges.map((e) => [e.id, e.path as readonly Vec[]]));
   const blockById = new Map(inp.blocks.map((b) => [b.id, b]));
+  const edgeW = new Map(inp.edges.map((e) => [e.id, e.widthM]));
+  /** INV-06: the lot's boundary comes within FRONTAGE_TOL_M of the carriageway edge of its frontage street. */
+  const fronts = (l: Lot, id: string): boolean => { const w = edgeW.get(id), p = edgePath.get(id); return w === undefined || p === undefined || distPathRing(p, (l.area as Polygon).outer) <= w / 2 + FRONTAGE_TOL_M; };
   const dropLots = new Set<Lot>();
 
   // 1. Blocks: fixed ownership order, each loses what an earlier block holds.
@@ -242,6 +261,13 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
           changed++;
         }
         l.area = p;
+        // A lot that lost its neck to its street (clipped or won by a neighbour) re-fronts the nearest street it
+        // still reaches, else gives its land back to the neighbours (Step 28e5c2, INV-06).
+        if (!fronts(l, l.frontage)) {
+          const alt = inp.edges.find((e) => e.id !== l.frontage && fronts(l, e.id));
+          if (alt !== undefined) l.frontage = alt.id; else { dropLots.add(l); }
+          changed++;
+        }
       }
       // 3. Land two lots claim goes to one of them.
       const live = lots.filter((l) => !dropLots.has(l));
