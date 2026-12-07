@@ -8,7 +8,7 @@
 import type { Json, Landmark, LayerContext, LayerOutput, LayerStrategy, Rng, WaterBody } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isCCW, pointInPolygon, polygonArea, q, qVec } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { cos, sin } from "@burgwright/core/math";
+import { cos, pow, sin } from "@burgwright/core/math";
 import { difference, intersection } from "../geom2/boolean.ts";
 import { grow } from "../geom2/buffer.ts";
 import { chaikin } from "../geom2/chaikin.ts";
@@ -424,8 +424,8 @@ function greenForm(ctx: LayerContext, site: Site, p: Params, centre: Vec, rivers
   const saltTop = saltFrom(r), saltBot = saltFrom(r);
   const profile = (t: number): number => {
     const tt = Math.min(1, Math.max(0, t));
-    if (shape === "spindle") return sin(Math.PI * (tt < 0.5 ? 0.5 * (2 * tt) ** sharpA : 1 - 0.5 * (2 * (1 - tt)) ** sharpB));
-    if (shape === "triangle") return Math.min(1, tt / 0.12) * (1 - tt) ** 0.8;
+    if (shape === "spindle") return sin(Math.PI * (tt < 0.5 ? 0.5 * pow(2 * tt, sharpA) : 1 - 0.5 * pow(2 * (1 - tt), sharpB)));
+    if (shape === "triangle") return Math.min(1, tt / 0.12) * pow(1 - tt, 0.8);
     return Math.min(1, tt / 0.15, (1 - tt) / 0.15) * (taper + (1 - taper) * tt);
   };
   const halfAt = (t: number, side: 1 | -1): number => (Wg / 2) * Math.max(0.15, profile(t)) * (1 + amp * valueNoise1(side > 0 ? saltTop : saltBot, t * 6));

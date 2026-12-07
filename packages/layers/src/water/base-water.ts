@@ -11,7 +11,7 @@ import {
   q, qVec, rectContainsPoint, segmentsIntersect,
 } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { cos, sin } from "@burgwright/core/math";
+import { cos, pow, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { capsules, grow } from "../geom2/buffer.ts";
 import { chaikin } from "../geom2/chaikin.ts";
@@ -251,7 +251,7 @@ function buildCoast(f: Rect, dir: number, coverage: number, shape: "straight" | 
   const sh = shape ?? rng.pick(["straight", "bay", "headland"] as const);
   // Recursive midpoint displacement of offsets along d (the curve stays a graph over t).
   const levels = 7;
-  const n = 2 ** levels;
+  const n = pow(2, levels);
   const off = new Array<number>(n + 1).fill(0);
   let amp = 0.08 * length;
   for (let step = n; step > 1; step /= 2) {

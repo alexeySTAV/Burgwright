@@ -7,7 +7,7 @@
 // by the normalized distance ρ = d / r(θ).
 import type { Rng } from "@burgwright/core";
 import type { Vec } from "@burgwright/core/geom";
-import { atan2, cos, sin } from "@burgwright/core/math";
+import { atan2, cos, pow, sin } from "@burgwright/core/math";
 import { saltFrom, valueNoise2 } from "../geom2/noise.ts";
 
 export interface Envelope {
@@ -27,7 +27,7 @@ export function makeEnvelope(centre: Vec, rCore: number, axis: number, stretch: 
   const radius = (theta: number): number => {
     let n = 0, a = 1, norm = 0;
     for (let o = 0; o < 3; o++) {
-      const k = 1.3 * 2 ** o;
+      const k = 1.3 * pow(2, o);
       n += a * valueNoise2(salt + o * 7919, 3 + k * cos(theta), 3 + k * sin(theta));
       norm += a;
       a *= 0.5;
