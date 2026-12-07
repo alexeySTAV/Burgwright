@@ -2410,6 +2410,16 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; town, city, river-town, port-town × s0–s5 0 violations with the new assertions; streetnet.test at 3 seeds passes.
 Out of scope: M3a planned streets.
 
+**Step 28f2 — city regressions after castle sites.**  model: sonnet · parallel-ok: no · depends: Step 28g · Doc fix 2026-12-08 (orchestrator)
+Goal: landfirst, markets and wealth pass again at 3 seeds with castleSite in place.
+Read: FR-34, §6.5.1 steps 2–3 and 5–8, §6.5.5 (wealth re-plot), §6.5.7, FR-40; 28f's progress entry
+Files: packages/layers/src/shared/landfirst/**, src/shared/{citadel,markets}.ts if that is where the cause is, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: CI 47943073668 at 162499b (after 28f 5d5d89e), Node, 3 seeds; all passed at 035c701: (1) landfirst "footprint and mains on city s0–s2": city s2 block c4.0.0.0.0.0.0.0.0.0.0 8182 m² > 1.4 × max 4470. (2) markets "city × 3": city s2 has 3 markets, expects 4. (3) wealth "city: rich lots carry merchant and courtyard houses (FR-40)": courtyard 0.
+- First record which castleSite each failing city seed drew (central or edge). Likely: a central castle near the market changes the split (a block left unsplit next to the citadel), takes a market site, and moves the rich ring off courtyard-sized lots. Fix by construction (split the citadel's neighbours, keep the market count, keep rich lots courtyard-sized); don't relax the tests.
+Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: landfirst, markets, wealth, castle, spines pass (each alone; hand back any run over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: M3a code; castle placement rules of 28f beyond what the fix needs.
+
 **Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
