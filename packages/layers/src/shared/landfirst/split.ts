@@ -249,12 +249,24 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         ts.push(at); streets[si]!.ts.push(at);
       }
     }
+    // Crossing an earlier lane or quay: a junction on both.
+    for (const si of laneSi) {
+      const lp = streets[si]!.pl;
+      for (let i = 1; i < pl.length; i++) for (let j = 1; j < lp.length; j++) {
+        const x = segIntersect(pl[i - 1]!, pl[i]!, lp[j - 1]!, lp[j]!);
+        if (x === null) continue;
+        const at = nodes.attach(x.pt, 4);
+        ts.push(at); streets[si]!.ts.push(at);
+      }
+    }
     for (const k of [0, 1]) {
       const end = k === 0 ? pl[0]! : pl[pl.length - 1]!;
       const nb = sg.nearest(end, 10);
       if (nb !== null && dst(nb.q, end) > 0.1) {
         const at = nodes.attach(nb.q, 3);
-        if (k === 0) pl.unshift(at); else pl.push(at);
+        // An end within 3 m of its snap point is replaced by it (no 1 m stub doubling back across the host).
+        const near = dst(at, end) < 3 && pl.length > 2;
+        if (k === 0) { if (near) pl[0] = at; else pl.unshift(at); } else if (near) pl[pl.length - 1] = at; else pl.push(at);
         streets[nb.si]!.ts.push(at);
       } else nodes.attach(end, 1);
     }

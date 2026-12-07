@@ -90,7 +90,13 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
   };
   refresh();
   let changed = false;
-  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !front.has(e.id);
+  // A house-less plaza ring edge may go, but the last one at a node where a wide street ends stays: that street keeps a
+  // main-street link to the market (a ring piece pruned there left Water Lane dead-ending beside the plaza).
+  const lastPlazaAt = (e: GEdge): boolean => e.role === "plaza" && [e.a, e.b].some((n) => {
+    const at = g.edgesAt(n).filter((x) => x.id !== e.id && x.alive);
+    return !at.some((x) => x.role === "plaza") && at.some((x) => x.role !== "plaza" && CLASS_RANK[x.cls] >= CLASS_RANK.street);
+  });
+  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && !front.has(e.id) && !lastPlazaAt(e);
   // Edges whose loss would be a disconnection: those carrying lots, approach routes and surviving bridges.
   const needed = (e: GEdge): boolean => o.carry.has(e.id) || isApproachEdge(e) || e.crossing !== undefined;
   const reachable = (): { inMarket: Set<number>; frame: Set<number> } => {
