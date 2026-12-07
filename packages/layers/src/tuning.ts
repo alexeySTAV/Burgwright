@@ -151,6 +151,8 @@ export const LOT_NECK_M = 0.15;
 export const LOT_NECK_SIDE_M2 = 1;
 /** A re-cut lot (§6.5.5) holds at least this share of its frontage's part of the run's base land, else the run
  *  keeps its base lots (a sliver at the run's wedge end, city s5). */
+/** Rich frontage (wealth >= WEALTH_MERCHANT) is re-cut this much wider than wealthWidth, so lots reach the courtyard area (FR-40, 600 m2). */
+export const REPLOT_RICH_WIDEN = 1.7;
 export const REPLOT_MIN_SHARE = 0.25;
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------

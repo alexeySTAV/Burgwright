@@ -12,7 +12,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { add, perp } from "../geom2/util.ts";
 import type { GEdge } from "./graph.ts";
-import { REPLOT_MIN_SHARE } from "../tuning.ts";
+import { REPLOT_MIN_SHARE, REPLOT_RICH_WIDEN, WEALTH_MERCHANT } from "../tuning.ts";
 import { clashesConformed as clashes, conformLots, fitInside, snapInside, touches, wealthWidth } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
@@ -109,7 +109,8 @@ function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock
   let s = 0;
   for (let guard = 0; guard < 10_000 && s < L - EPS; guard++) {
     const x = forward ? xa + s : xb - s;
-    const w = wealthWidth(c.wealthAt(at(x), e, Math.floor(s / 20))) + rng.float(-1, 1);
+    const wl = c.wealthAt(at(x), e, Math.floor(s / 20));
+    const w = wealthWidth(wl) * (wl >= WEALTH_MERCHANT ? REPLOT_RICH_WIDEN : 1) + rng.float(-1, 1);
     let take = Math.max(REPLOT_MIN_WIDTH, w);
     if (L - (s + take) < REPLOT_MIN_WIDTH) take = L - s;
     ranges.push(forward ? [xa + s, xa + s + take] : [xb - s - take, xb - s]);
