@@ -39,6 +39,7 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | watabou-posts | Watabou, FAQ (https://watabou.github.io/faq.html) and public posts on the Medieval Fantasy City Generator | organic layer ideas (M2) |
 | fmg-assistant | Azgaar's Fantasy Map Generator 1.157.0 workbench assistant layer (Alexey's FMG artifact project): typed operations, draft → diff → apply, refusals with reasons, flagged side effects, redraw table | operation registry (`packages/core/src/ops/`) |
 | parish2001 | Y. I. H. Parish, P. Müller, "Procedural Modeling of Cities", ACM SIGGRAPH 2001 | streets-first growth with snapping (`organic.streets`, M2) |
+| land-value | Lesger, "Land values in Amsterdam 1832" (2013); Hull rental of 1347; London 1693/4 rating; Deneweth (Bruges); digested in `docs/research/land-value.md` | land-value field (`packages/layers/src/shared/landvalue/`, M2 §6.5.8) |
 | bowyer-watson | A. Bowyer, "Computing Dirichlet tessellations" (1981); D. F. Watson, "Computing the n-dimensional Delaunay tessellation" (1981) | Delaunay triangulation / Voronoi cells (M2 `geom2/`) (no longer used) |
 | lloyd | S. P. Lloyd, "Least squares quantization in PCM" (1982) | Voronoi relaxation (M2 `geom2/`) (no longer used) |
 | rdp | U. Ramer (1972); D. Douglas, T. Peucker (1973), polyline simplification | path simplification (M2 `geom2/`) |
@@ -63,6 +64,9 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/size/` | mapwright | Population → lot counts → built area, as in mapwright's size presets; constants and rules are M2's own (§8.2). Written fresh. |
 | `packages/layers/src/shared/approach.ts` | ref:astar | A* approach roads over the terrain grid; written fresh. |
 | `packages/layers/src/shared/lots.ts` | MapGenerator | Block → lot subdivision by strips along the frontage (idea only; LGPL-3.0-only upstream, no code read into this file). Written fresh. |
+| `packages/layers/src/shared/landvalue/constants.ts` | land-value | Land-value constants (wealth base, hump, street factor). |
+| `packages/layers/src/shared/landvalue/registry.ts` | land-value | Attractor registry and falloffs. |
+| `packages/layers/src/shared/landvalue/field.ts` | land-value | Commercial/amenity field, hump, street factor. |
 | `packages/layers/src/shared/growth.ts` | ref:parish2001 | Branching street growth with snapping, nearest-first rings; written fresh. |
 | `packages/layers/src/strategies/village.ts` | mapwright | Village/hamlet presets as an idea (size-driven farmsteads); the five forms are M2's own (§6.5.3). Written fresh. |
 | `packages/layers/src/strategies/organic-streets.ts` | ref:parish2001, ref:watabou-posts | Streets-first medieval town: market where approaches converge, plaza, ring growth; written fresh. |
