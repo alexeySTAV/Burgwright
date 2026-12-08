@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in)
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -736,9 +736,10 @@ boundary lying within 0.2 m of `E`'s boundary (sweep test). [Amendment 5]
    the planned blocks of §6.5 like any other part of `E`. [Amendment 2]
 
 ### 6.3 Ring boulevard and avenues
-- **Burst share** [Amendment 8]: the area of non-demolished lower lots inside the town outline
-  (C4, M2 §8.1) that are not `yard` lots, ÷ the outline's area minus water, landmark lots and the
-  plaza. The town is **bursting** when the share ≥ `RING_BURST_SHARE` (0.85 [VERIFY]).
+- **Burst share** [Amendments 8, 9]: inside the town outline (C4, M2 §8.1), the area of
+  non-demolished lower lots that are not `yard` lots, plus street carriageways, the plaza and other
+  squares (union, no double counting), ÷ the outline's area minus water and landmark lots. The town
+  is **bursting** when the share ≥ `RING_BURST_SHARE` (0.85 [VERIFY]).
 - **Walled town, not bursting** [Amendment 8]: no ring. The town wall and its gates are demolished
   (reason `planned-extension`) wherever `E` reaches them (within 20 m), and nowhere else; citadel
   walls stay. Each demolished gate's street continues straight into `E` as a planned street; the
@@ -2184,6 +2185,7 @@ Goal: §6.3 and §6.2 step 3 as amended: no ring around a half-empty town; intra
 Read: §6.2, §6.3, §7.4 (INV-P2, INV-P3, INV-07), Section 0 C4
 Files: packages/layers/src/planned/{area,ring,strategy,avenues}.ts, src/planned/tuning.ts, tests (§13 kind assertion per the contradiction check)
 Do:
+- burstShare (planned/outline.ts) per §6.3 Amendment 9 (streets and squares count as filled); report the share per preset × s0–s5 before using it [Amendment 9].
 - burst share; not bursting → wall/gates demolished (reason `planned-extension`) only where `E` reaches them, gate streets continue into `E`, avenues from the old gate points
 - unwalled Gürtel on the outline when bursting
 - growth takes intra-mural cells and `orchard=1` lots (`planned-infill`) first
