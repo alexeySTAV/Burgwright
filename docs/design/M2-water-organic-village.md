@@ -2553,6 +2553,16 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; port-town s0–s19 each have a customhouse with a lot (script, seeds in batches ≤ 170 s; hand back what doesn't fit); civic at 3 seeds (hand back if over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: repair.ts; M3a code.
 
+**Step 28n — 20-seed invariant failures, round 2.**  model: sonnet · parallel-ok: no · depends: Step 28m · Doc fix 2026-12-09 (orchestrator, from CI 47996071354, 20 seeds at 447c421 code)
+Goal: the three cases below generate with 0 violations.
+Read: §6.5.1 steps 2–4 and 8, §6.5.7 (castle, INV-T2), §7.4 (INV-T1, INV-T2), M1 INV-05 as restated in §0; 28f's, 28i's and 28l's progress entries
+Files: packages/layers/src/shared/landfirst/**, src/shared/{town,citadel}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: (1) city s10 INV-05: street edge town.0.se2o enters water base.0.wa2 without a crossing (fails civic, markets, spines, streetnet, wealth). (2) walled-town s14 INV-T2: castle town.0.m3 has only 39% of its perimeter within 20 m of the town (castle.test). (3) cityparams fixture fx9 INV-T1: empty disk of radius 25.6 m at (72, 247) in layer town.
+- One case at a time: name the step that makes the edge / leaves the castle bare / leaves the hole (28i's MAIN_CONFLUENCE_COST is soft; 28l's new quay/link rules; 28f's edge-castle radius 0.55) and fix by construction there. Repair.ts is total since 28k; don't change it.
+Done-check: typecheck rc 0; detlint rc 0; each case validates clean alone; castle and culture at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: target-only checks (lot count, deciles, quay-lot share, gates, crossings count; held for Alexey's gallery verdict); repair.ts; M3a code.
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
