@@ -2420,6 +2420,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: landfirst, markets, wealth, castle, spines pass (each alone; hand back any run over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: M3a code; castle placement rules of 28f beyond what the fix needs.
 
+**Step 28f3 — Rich lots stay courtyard-shaped in the re-plot.**  model: sonnet · parallel-ok: no · depends: Step 28f2 · Doc fix 2026-12-08 (orchestrator; rules.ts stays at spec values per Alexey 2026-12-07)
+Goal: wealth.test "city: rich lots carry merchant and courtyard houses (FR-40)" passes at 3 seeds again.
+Read: §6.5.5 (wealth re-plot), FR-40; 28e5b's and 28f2's progress entries
+Files: packages/layers/src/shared/replot.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence (28f2, 74d757f): city s0–s2 each have 3–4 rich lots ≥ 600 m² (e.g. A 832, W 28, D ≈ 29), but deriveBuildings returns 1–2 buildings, never the 4-wing courtyard: the courtyard's four rectangles don't fit the irregular (skewed) lot polygon. REPLOT_RICH_WIDEN 2.0 and 2.4 gave no courtyard.
+- In the re-plot, cut a rich lot (wealth ≥ WEALTH_MERCHANT) as a near-rectangle: sides square to its frontage, depth bounded (so the back line is parallel to the frontage where the block allows), so the courtyard of core/src/derive/rules.ts fits. Read rules.ts' courtyard fit (around lines 361–390) to learn what shape it needs; don't change rules.ts.
+- Count courtyards on city s0–s2 before and after.
+Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: wealth, built-cover, landfirst, markets pass (each alone; hand back any run over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: rules.ts; lot split geometry outside the re-plot.
+
 **Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
