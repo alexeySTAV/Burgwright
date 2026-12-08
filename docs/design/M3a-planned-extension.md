@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in)
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in) Section 0 C4, C6, C8 updated for M2 Amendment 23 (2026-12-09, household plots and buildings).
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -355,19 +355,20 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 
 - FR-32 [REQUIRED] — Blocks come from the faces of the planarized street graph, clipped by water and the
   frame; a block is the part of its face within reach of its lots (COVER_REACH_M) plus the land they
-  enclose, and a face holding no lot is no block. [M2 Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
-  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. Blocks stay
+  enclose, and a face holding no lot is no block. [M2 Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge. In
+  organic towns there is no interior remainder: every piece of a block belongs to a street-fronting
+  plot (M2 §6.5.1 step 8) [M2 Amendment 23]; elsewhere an interior remainder becomes `yard`/`open` lots, each
+  with a valid `frontage`. Blocks stay
 covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
-re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
+amalgamation, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1`; a block left with no lot
 is removed (and its streets per the served rule) only when it lies outside the town outline;
 inside the outline it becomes `yard` lots tagged `garden=1, orchard=1`, cut per its frontages like any
 remainder. [M2 Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
 open margin. [M2 Amendment 15] A block too deep for
-  its lot depth gets a lane inserted before it is subdivided. Lots are cut at the base width; their
-  final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
-  unchanged. [Amendments 4, 6]
+  its lot depth gets a lane inserted before it is subdivided. In organic towns lots are cut as series plots (M2 §6.5.1 step 8) and are not re-plotted; wealth picks
+  the household type and amalgamation (M2 §6.5.5) [M2 Amendment 23]. The depth rule is unchanged.
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth ring
   tight around the **core**: the footprint polygon of the organic town (M2 §6.5.1 step 3) [M2 Amendment 20], offset outward 15 m, simplified to 8–40 vertices, no interior angle under
@@ -432,6 +433,9 @@ documented way to build them, and the CLI `presets` command lists them.
 
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
+- **Households** [M2 Amendment 23]: M2 town lots tagged `household=<type>` derive household buildings
+  (street range on the full frontage, attached wing, outbuildings, open tail, L corner houses); lots
+  without the tag, including every M3a planned lot, use the cases below, unchanged.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
   - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
     neighbours share party walls and form terraces.
@@ -443,11 +447,10 @@ that stream.
   the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
   elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
   [Amendment 12]
-- **Built cover** [M2 Amendments 12, 21]: over core districts, building footprints cover 45–60% of block
-  area (median over 5 seeds of `town`, `walled-town`, `city`); over suburb districts
-  25–40%. These ranges are the invariant the constants above serve; tune the constants, not the
-  ranges. Measured per block on OSM footprints of historic cores (0.46–0.56) and suburb ribbons
-  (0.30–0.38), approximate [VERIFY: Nolli 1748, Merian town views, 19th-c. cadastral plans].
+- **Built cover** [M2 Amendments 12, 21, 23]: for the M2 layer, core districts 35–50% and suburb
+  districts 20–35% (median over 5 seeds of `town`, `walled-town`, `city`); Amendment 21's measured
+  45–60% / 25–40% (today's footprints) is the reference for later era layers. These ranges are the
+  invariant the constants serve; tune the constants, not the ranges.
 - **Merchant house** [Amendment 4] (town lot, wealth ≥ `WEALTH_MERCHANT`, width ≥ 12 m): a front
   range on the full width, depth U[12, 18] m, plus a rear warehouse or wing.
 - **Courtyard house** [Amendment 4] (as above and lot area ≥ 600 m²): front range, two side ranges
@@ -509,14 +512,19 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
 - Tags in use:
   - water: `joins=<id>`;
   - walls: `role=town|citadel`;
-  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4];
+  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4]; [M2 Amendment 23] `household=cottage|row-house|shop-house|hall-house|workshop|smithy|merchant|inn|warehouse`,
+    `rank=1|2|3|4` (street rank of its frontage), `corner=<edge id>` (second frontage),
+    `back=<quay edge id>` (through plot), `shop=1` (ground-floor commercial);
+  - buildings: `use` per M2 §6.6 (`house`, `wing`, `outbuilding`, `warehouse`, `inn-wing`, `barn`),
+    tag `pend=1` [M2 Amendment 23];
   - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
   - layer params echo: `farms=requested`.
 - Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
   [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
   `mint`, plus whatever a culture profile names.
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
-  `agricultural`, `religious`, `civic`, `open`, `yard`.
+  `agricultural`, `religious`, `civic`, `open`, `yard`. In organic towns `commercial` is not used.
+  Commercial use is the `shop=1` tag on a residential plot [M2 Amendment 23].
 
 **8.2 Size model (`layers/src/size/`)**
 Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
@@ -525,8 +533,8 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | households | P / `HOUSEHOLD_SIZE` (village 5.0, town 4.5) | a pre-industrial household is 4–6 people |
 | residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
 | farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
-| non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
-| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area at the base width (`LOT_DIMS`), since re-plotting conserves area [Amendment 6] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| non-residential share | 12% of lots in villages; in towns 4% [VERIFY] (civic, religious, open; shops are `shop=1` on residential plots) [M2 Amendment 23] | civic and religious lots exist but are a minority |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area from `LOT_DIMS` (core: mean series plot width ≈ 8 m × core depth 25–40 m) [Amendments 6, M2 23] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |

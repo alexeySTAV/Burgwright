@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in); [23](M2-water-organic-village-amendment-23.md) (2026-12-09, household plots and buildings from spike spikes/M2/buildings: series strip plots, households and amalgamation (re-plot retired), household buildings, cover 35–50% / 20–35%, bigger core blocks, wharf and through plots, shanty paths, ≥ 2 gates; cards 29a–29j; approved, folded in).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -271,8 +271,11 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
    along the approach roads. [Amendment 2]
 8. A waterfront town that is a port has quays along the bank near its market, lots that face them,
    and optionally a harbour basin.
-9. Every lot faces a street or quay. Buildings derived from a lot fit inside it, and terraced rows
-   form along town streets while farmsteads cluster on village lots.
+9. Every lot faces a street or quay (an informal lot may face a path). In towns a lot is a
+   household's plot: a strip from its street back to the middle of the block, holding a house on
+   the street, rear wing and outbuildings, and an open garden tail. Party-walled street ranges form
+   continuous fronts; corner plots build their corner; farmsteads cluster on village lots.
+   [Amendment 23]
 10. Every FMG CityParams v1 flag either changes the result or is reported as not yet supported.
 11. A caller embedding Burgwright in a larger map can fix the approach roads (direction, class, name)
     and the terrain (a height grid or slope hints) before generation; absent inputs are synthesized.
@@ -282,8 +285,9 @@ debug SVG dumper and a seed gallery so that Alexey can judge the visual result.
     by nature) but cluster villages are compact knots, and nothing is geometrically regular (no
     symmetric road fans, no perfect arcs or circles). [Amendment 1]
 13. A town has a recognisable social geography: lots get richer towards the market, along main
-    streets and on the waterfront. Rich lots are wider and taller and carry merchant or courtyard
-    houses; poor lots are narrow terraces; the shantytown is poorest. [Amendment 4]
+    streets and on the waterfront. Rich households are taller and take merchant houses (amalgamating 2–3 plots, sometimes round a
+    court) or inns; poor ones take cottages and small row houses; the shantytown is poorest.
+    [Amendments 4, 23]
 14. Landmarks follow a culture profile: places of worship by rank, civic buildings by population
     (town hall, hospital, custom house in ports, …) and their names. M2 ships one profile,
     `western-european`. Larger towns have several markets with distinct goods. [Amendment 4]
@@ -349,7 +353,9 @@ The vendored copy is replaced by an unmodified release if upstream ever ships th
 - FR-21 [REQUIRED] — Generated residential plus farm lot counts fall within ±10% of the target. A
   test asserts this for every preset and seed. In towns, residential lots are counted in **base-plot
   equivalents**: the summed frontage width of residential lots per zone (core, suburb, shanty)
-  divided by that zone's mean `LOT_DIMS` width. Re-plotting conserves frontage. [Amendment 6]
+  divided by that zone's mean `LOT_DIMS` width, where the core mean width is the mean series plot
+  width of §6.5.1 step 8 (module × fraction), so an amalgamated plot counts as 2–3 base plots.
+  [Amendments 6, 23]
 
 ### Shared settlement machinery
 - FR-30 [REQUIRED] — Approach routing: entry points on non-sea frame edges, spaced at least 60°
@@ -358,12 +364,14 @@ The vendored copy is replaced by an unmodified release if upstream ever ships th
   demand-driven and budgeted (§6.4) [Amendment 8]. Ford and ferry ends are `landing` nodes.
 - FR-32 [REQUIRED] — Blocks come from the faces of the planarized street graph, clipped by water and the
   frame; a block is the part of its face within reach of its lots (COVER_REACH_M) plus the land they
-  enclose, and a face holding no lot is no block. [Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge,
-  then an interior remainder as `yard`/`open` lots, each with a valid `frontage`. A `yard`/`open` lot has no
+  enclose, and a face holding no lot is no block. [Amendment 15] Lots come from block subdivision along frontage: strips perpendicular to the frontage edge. In
+  organic towns there is no interior remainder: every piece of a block belongs to a street-fronting
+  plot (§6.5.1 step 8) [Amendment 23]; elsewhere an interior remainder becomes `yard`/`open` lots, each
+  with a valid `frontage`. A `yard`/`open` lot has no
   holes: a remainder that winds round strips is first cut into hole-free pieces, each then a yard or freed
   land under the rules below. [Amendment 18] Blocks stay
 covered (INV-L3): any step that removes lots from a kept block (pruning, served-street passes,
-re-plotting, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
+amalgamation, dropped slivers) gives the freed land to an adjacent lot of the same block that shares
 its frontage, or, failing that, makes it a `yard` lot tagged `garden=1` (tagged `informal=1` when informal lots hold more than half of the
 boundary it shares, > 1 m each, with lots; its single neighbour decides only when it shares none
 [Amendment 18]); a block left with no lot
@@ -371,9 +379,8 @@ is removed (and its streets per the served rule) only when it lies outside the t
 inside the outline it becomes `yard` lots tagged `garden=1, orchard=1`, cut per its frontages like any
 remainder. [Amendments 12, 19] Freed land no lot can take (mean width under COVER_THIN_M, 0.75 m, or a merge that would overlap
 another lot or not be simple) is cut out of the block, splitting it if needed, and becomes street or
-open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step 6, so no block exceeds its maximum depth [Amendment 20]. Lots are cut at the base width; their
-  final frontage width comes from wealth re-plotting after selection (§6.5.5). The depth rule is
-  unchanged. [Amendments 4, 6] In organic towns every block is fully partitioned into lots (§6.5.1 step 8); the garden, orchard and freed-land rules above remain as safety rules for the later passes [Amendment 20].
+open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step 6, so no block exceeds its maximum depth [Amendment 20]. In organic towns lots are cut as series plots (§6.5.1 step 8) and are not re-plotted; wealth picks
+  the household type and amalgamation (§6.5.5) [Amendment 23]. The depth rule is unchanged. In organic towns every block is fully partitioned into lots (§6.5.1 step 8); the garden, orchard and freed-land rules above remain as safety rules for the later passes [Amendment 20].
 - FR-33 [REQUIRED] — Walls: the `none | wall | auto` param. The default is `none`; `auto` (population
   ≥ `WALLS_AUTO_POPULATION`) applies only when requested. The wall line is a smooth ring
   tight around the **core**: the footprint polygon (§6.5.1 step 3) [Amendment 20], offset outward 15 m, simplified to 8–40 vertices, no interior angle under
@@ -383,7 +390,10 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   `yard` lots tagged `garden=1, orchard=1` (orchards and kitchen gardens; `orchard=1` marks intra-mural
   land a later planned layer may build over; doc fix from M3a Amendment 8), so INV-T1 holds inside the wall. It is open at
   water, so `Wall.closed` is false when it ends at the bank. Every street that crosses the wall line
-  crosses at a `Gate`; lanes that would cross it elsewhere are cut back.
+  crosses at a `Gate`; lanes that would cross it elsewhere are cut back. [Amendment 23] A walled town
+  has at least 2 gates. Every field main (§6.5.1 step 4) runs out to the wall and has a gate there,
+  even when its track beyond the outline is cut back under the tracks rule. The gate stands at the
+  wall, and the street does not continue past it unless a track or route does.
 - FR-34 [REQUIRED] — Citadel (optional): a `castle` landmark with a footprint and its own closed
   `Wall` tagged `role=citadel`. [Amendment 19] Its site follows layer param `castleSite`
   (`auto | edge | central`, default `auto`; `auto` draws `central` with probability
@@ -405,9 +415,13 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   `PARISH_POPULATION`. Landmark `type` and `name` come from the profile.
 - FR-36 [REQUIRED] — Quays: for ports, `quay` street edges along the bank near the market, with
   length scaled by population and lots fronting them. If a harbour basin exists, quays line its
-  landward sides.
+  landward sides. Quay frontage is street rank 1 within 150 m of the main market and rank 2
+  beyond. Wharf plots and through plots follow §6.5.1 step 8 (Waterfront). [Amendment 23]
 - FR-37 [REQUIRED] — Shantytown (optional): small irregular lots along approach roads, starting just
   outside the envelope [Amendment 2], as district `shanty`, lots with tag `informal=1`, at `SHANTY_SHARE` of population.
+  [Amendment 23] An informal lot fronts a street or a `path` (a footway of ≥ 1.5 m, `StreetEdge`
+  class `path`). Its frontage is 4–6 m, with no module rule, and its household is `cottage`.
+  No informal lot is without a street or path.
 - FR-38 [REQUIRED] — Districts for every settlement: polygons that hug the built-up area (the union of
   their lots, closed by +8 m / −4 m offsets), never road corridors or empty land, with `use`
   from `core`, `market`, `castle`, `suburb`, `waterfront`, `shanty`, `green`, `farmstead`,
@@ -416,8 +430,7 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
   `SettlementRequest.era`.
 - FR-41 [REQUIRED] — Wealth [Amendment 4] (§6.5.5): every town lot carries tag `wealth=<0.00–1.00>`;
-  every town district gets `District.wealth` = mean of its lots. Wealth drives lot frontage width
-  (FR-32) and `lot.storeys`. Villages: no wealth tags (unchanged).
+  every town district gets `District.wealth` = mean of its lots. Wealth drives the household type and amalgamation (§6.5.5) and `lot.storeys`. [Amendment 23] Villages: no wealth tags (unchanged).
 - FR-42 [REQUIRED] — Civic buildings [Amendment 4] (§6.5.6): the culture profile's civic set is
   placed by population, site and preconditions, each as a `civic` (or `religious`) lot with a landmark
   and footprint.
@@ -429,12 +442,20 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   main streets, named from the culture profile.
 
 ### Building derivation
-- FR-40 [REQUIRED] — Replace `derive/placeholder.ts` with real derivation (§6.6): row houses with
-  optional rear wings on narrow town lots, detached houses on wide lots, and farmsteads (house, barn,
-  sheds in L, U, parallel or courtyard layouts) on `agricultural` lots. There are none on `open` and
-  `yard` lots or on lots covered by a landmark footprint. Remove the placeholder and its §4/STUBS row.
-  Rich town lots (tag `wealth` ≥ `WEALTH_MERCHANT`) get merchant houses, and courtyard houses where
-  large enough (§6.6). Lots without a `wealth` tag behave as before. [Amendment 4]
+- FR-40 [REQUIRED] — Building derivation (§6.6). Town lots tagged `household=<type>` [Amendment 23]
+  get the household's buildings:
+  - a street range on the full frontage, with a pend or passage where the type has one;
+  - an attached rear wing, then outbuildings, and an open tail;
+  - an L corner house on a corner plot;
+  - merchant houses and inns on amalgamated plots, courtyard houses on the largest.
+
+  Lots without a `household` tag keep the earlier cases:
+  - narrow lots get row houses with optional rear wings, wide lots get detached houses;
+  - `agricultural` lots get farmsteads (house, barn and sheds in L, U, parallel or courtyard
+    layouts);
+  - rich lots get merchant and courtyard houses [Amendment 4].
+
+  There are no buildings on `open` and `yard` lots, or on lots covered by a landmark footprint.
 
 ### Town strategies (Step 6)
 - FR-50 [REQUIRED] — `organic.streets` (kind `organic`) implements §6.5.1 (land-first since Amendment 20). It has its own seed-gallery review checkpoint (CP-M2a).
@@ -469,6 +490,10 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   fill distinct from `open`/park), so remaining unbuilt land reads as intentional.
   [Amendment 22] Legend contrast: any two lot-use fills used on a map, and each fill versus the
   block background, differ by CIEDE2000 ΔE ≥ 15 (the gallery script asserts it on its palette).
+  [Amendment 23] The gallery legend lists building types by household. Each household has its own
+  hue; wings, outbuildings and warehouses of a household are drawn as a darker shade of its house,
+  never in a fallback grey. Gallery zooms (~150 m across) are taken for a town core, a city core, a
+  city waterfront and a port-town quay, at the same scale in every pane.
   The bare block background (block land no lot covers) is drawn in a loud debug colour (magenta,
   hatched) so any uncovered block land is obvious. `garden`/`orchard` yards stay green and differ
   from `open` by the same ΔE. Each map's
@@ -708,8 +733,10 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      cells. Each cell larger than its maximum block area, or longer than its maximum block length,
      is split by a new street.
    - **Density gradient.** Let g = smoothstep of d / R_core over the range 0.3 → 0.95, with d the
-     distance to the plaza. Max block area runs `BLOCK_AREA_CORE` (5 500 m²) → `BLOCK_AREA_EDGE`
-     (26 000 m²). Max block length runs 120 → 250 m, and half-width 30 → 54 m. Each cell gets a size
+     distance to the plaza. Max block area runs `BLOCK_AREA_CORE` (8 000 m² [VERIFY], Amendment 23; was 5 500) →
+     `BLOCK_AREA_EDGE` (26 000 m²). Max block length runs 150 → 250 m, and half-width 40 → 54 m
+     [Amendment 23; was 120 and 30]. Invariant these serve: the median core plot depth (§6.5.1 step 8)
+     is 25–40 m. Tune the constants, not the band. Each cell gets a size
      factor of 0.7–1.4 from stream `[seed, layer, "split", cellId]`.
    - **Direction.** A cut follows an orientation field, then its perpendicular. The field is smooth
      noise blended with the direction to the plaza and the tangent of the nearest main.
@@ -719,13 +746,18 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      - angles near 90°: a junction under 60° is heavily penalised;
      - leaving every piece with street frontage. A cut that leaves a piece with none is rejected,
        and the next of the best four is tried.
+     - **Thickness** [Amendment 23]: in the core (g < 0.6), a cut that leaves a piece thinner than
+       2 × `PLOT_DEPTH_MIN_M` (25 m) between opposite frontages is heavily penalised. A piece is
+       measured by the depth of its largest inscribed strip perpendicular to its longest frontage.
+       Such a piece is allowed only when no candidate among the best four avoids it. A cell that is
+       already thinner is not split across its thin direction.
    - **Through cuts.** `THROUGH_CUT_SHARE` (0.08) of cuts continue across the street they land on,
      giving 4-way crosses. No junction has degree ≥ 5.
    - **Bends.** Lanes bend by up to ±16% of their length plus a wiggle; streets by up to ±6%. The
      bend profile keeps the ends straight.
    - **Classes.** A cut of ≥ 90 m at split depth ≤ 4 is a `street`; otherwise it is a `lane`. There
      are no paths inside the outline.
-   - **Edge lanes.** A lane that would reach the outline stops one plot depth (22 m) inside it. The
+   - **Edge lanes.** A lane that would reach the outline stops one plot depth (30 m [VERIFY], Amendment 23) inside it. The
      rest of its line becomes a plot boundary.
 
 7. **Reserves** [Amendment 20]. Reserves are placed before plots and count toward A_core.
@@ -734,20 +766,80 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    - **Churchyards.** Each churchyard is one piece: either a whole small block, or an octagon cut
      from a block on its street side. It never lies across the outline.
    - **Parks.** 1–6 parks, each a whole small block of 1 200–5 500 m², at least 250 m apart.
-   - **Garden belts.** In edge blocks only (g ≥ 0.6): the back of each deep plot, at most
-     `GARDEN_BELT_M` (25 m), becomes one contiguous `yard` lot tagged `garden=1` per block side.
-     Gardens and parks together take `GREEN_SHARE` (3–8%) of the footprint.
+   - **Gardens** [Amendment 23]. There are no garden-belt lots. A plot's back is its own garden
+     tail (step 8). Parks take at most `GREEN_SHARE`'s upper bound (8%) of the footprint, and there is
+     no lower bound. `GARDEN_BELT_M` and `GARDEN_BELT_FRAC` are removed.
    - **Holes rule.** Every green is labelled, and its empty-disk radius is at most `HOLE_MAX_R_M`.
 
-8. **Plots: full partition** [Amendment 20].
-   - **Strips.** Every block is cut completely into frontage strips. Cuts run perpendicular to the
-     frontage, and frontage sides are split at a bend over 13°.
-   - **Dimensions.** Plot depth is capped at 34 → 62 m along g. Base width comes from `LOT_DIMS` of
-     the zone, with relative area 0.7 → 1.45 along g.
-   - **Leftovers.** A sliver or corner wedge (rectangularity < 0.62, or area < 0.35 of a lot) merges
-     into the neighbour that gives the most rectangular union. Back land joins the plot it touches.
-     No land of a block is left without a lot.
-   - **Re-plot.** Wealth re-plotting (§6.5.5) runs on the partition.
+8. **Plots: series strips** [Amendment 23; replaces the Amendment 20 partition]. Idea source: Conzen,
+   *Alnwick* (1960), plot series and burgage plots; spike `spikes/M2/buildings` (it3).
+   - **Street rank.** Each frontage gets a rank:
+     - 1: the main plaza, a main street (role `main` or spine) within 0.4 × R_core [VERIFY] of the
+       market, or quay frontage within 150 m of the main market;
+     - 2: any other `street`-class-or-wider edge, or quay frontage beyond 150 m;
+     - 3: a `lane`;
+     - 4: frontage with g ≥ 0.8, suburb ribbons, and edges outside the outline.
+
+     Shanty plots are rank 4 and `informal=1`.
+   - **Series.** A plot series is one street side of one block, ended at bends over 13° and at block
+     corners. Each series draws a module m in [6, 10] m from stream
+     `[seed, layer, "series", blockId, sideIdx]`. Ranks 1–2 lean toward 7.5–10 m, and ranks 3–4
+     toward 6–7.5 m.
+   - **Plot widths.** Each plot is m × a fraction drawn from {0.75: 10, 1: 38, 1.25: 15, 1.5: 13}
+     (Conzen's Alnwick Table I, renormalised), clamped to [6, 10] m. The last plot absorbs the
+     remainder within [6, 10] m, or the series re-spreads its widths evenly.
+     - A series of length L in (10, 12) m becomes one plot (≤ 12 m), counted as relaxed.
+     - A series shorter than 6 m is no series: its frontage joins the corner plot next to it.
+     - Only amalgamated plots (merchant house, inn, §6.5.5) and corner plots exceed 10 m. Invariant:
+       ≥ 99% of other plots are 6–10 m wide (5.5–12 m hard). No halving below 6 m (a later-era lever).
+     - Informal plots: 4–6 m, no module.
+   - **Strips.** A plot is a convex strip from its frontage piece back into the block.
+     - Each side line runs along the street normal at its boundary point. The local normal is used on
+       curves, relaxed until neighbouring side lines differ by ≤ 8°.
+     - A plot's two sides stay within 15° of parallel. Past that the series ends, and the rest is a
+       corner or residual plot.
+     - Plots are exact polygons: strips are clipped to the block (minus reserves) with the geom2
+       boolean gateway, and there is no raster.
+     - Neighbouring plots share identical vertices on their common side. Snap shared edges after
+       quantisation, so orphan and overlap area are 0 to 0.1 m² per block. INV-L1/L2/L3 hold by
+       construction.
+   - **Depth.**
+     - A strip runs back until it meets the strips of the opposite series. A point belongs to the
+       plot whose street line is nearer, so the mid-line is where opposite series meet and the
+       bisector decides at block corners.
+     - Depth is capped at `PLOT_DEPTH_MAX_M` 40 → 60 m along g.
+     - Where the block is narrower than two plot depths, both sides shrink to the mid-line.
+     - A strip is shortened where its converging sides narrow it below 60% of its frontage.
+   - **Corners** (RESEARCH §4.1). Where two series meet at a block corner, the corner plot takes both
+     frontages, cut by the corner bisector, not by a wedge.
+     - It is tagged `corner=<second frontage edge id>`. Its `frontage` is the higher-rank edge (ties:
+       the longer frontage).
+     - Two touching plots of different series that are both shallow (mean depth < 6.5 m), or a
+       shallow plot and its touching neighbour, merge into one corner plot. The owner is the higher
+       rank, then the longer front.
+   - **V and triangular blocks** (RESEARCH §4 rule 7). Where a block's sides converge past 15°, the
+     apex is one residual plot fronting both streets: a corner plot, or the garden of the corner
+     plot when it is under 6 m deep. Apexes are never a scatter of small plots.
+   - **Remainders.** Land no strip reaches is split among the plots whose backs touch it, never given
+     whole to one. This covers corner triangles behind strips, an irregular middle, and land beyond
+     the depth cap. Each point goes to the plot whose back line is nearest. A remainder never takes
+     street frontage from a strip.
+     Remainder land beyond the depth cap that touches a lane, street, wall-side street or the town
+     wall corridor becomes a croft plot (rank 4, `household=cottage`) fronting it, when it is at least
+     6 m wide there. Otherwise it is split as above.
+   - **Waterfront** [C7].
+     - Wharf plots: plots fronting a quay are rank 1–2 per FR-36. Their household is drawn from the
+       wharf mix (§6.6: merchant house, warehouse, shop house).
+     - Through plots: a block lying between a street and a quay, with depth ≤ 2 × `PLOT_DEPTH_MAX_M`,
+       is cut as one series of through plots. Each runs from the street to the quay, with `frontage`
+       on the street and tag `back=<quay edge id>`, and gets a warehouse at its quay end (§6.6).
+     - Plots never front a bank without a quay. Land between plots and an unquayed bank stays the
+       plots' tail.
+   - **No parcels without a street.** Every plot touches a street, lane, quay or, if informal, a path.
+     There are no `yard` or `open` interior lots in organic towns. `yard` lots remain only for the
+     safety rules (FR-32, FR-33 orchards inside the wall, and unbuildable gardens of §6.6).
+   - **Households.** After the partition, §6.5.5 assigns each plot its household, wealth, storeys
+     and amalgamation.
 
 9. **Calibration, ribbons, served pass** [Amendment 20].
    - **Calibration.** The lot count is set by the footprint area, never by removing lots. Run steps
@@ -766,8 +858,10 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      FR-33 intra-mural land, Amendment 18 informal gardens) apply only to land that was never a
      planned block. Measured per layer: the area of step-6 blocks ≥ 200 m² that ends without
      non-yard lots is 0, and no lot inside the town outline has district `none`.
-   - **Served pass.** The served-street rules below run unchanged, as a safety pass; they are
-     expected to find almost nothing. A lot is never removed to fix an invariant (the no-delete
+   - **Served pass.** The served-street rules below run unchanged, as a safety pass, once: after the
+     last calibration pass and the plot partition (step 8), never inside the calibration loop. Nothing
+     loops between street removal and plot cutting [Amendment 23]. They are expected to find almost
+     nothing. A lot is never removed to fix an invariant (the no-delete
      rule of Amendment 19). The rules, kept verbatim from the streets-first text:
 
      [Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
@@ -785,10 +879,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    connects, dropping the stub's lots, within a per-town budget of `STUB_LOT_SHARE` (3%) of lots
    and never taking the lot count below the ±10% band of N. [Amendment 10] **Infill.** Every
    non-approach street edge still unserved after that (kept by the connectivity guard) gets infill
-   lots along it: both sides, cut like step 8 lots of the zone the edge lies in (core or suburb
-   dims), skipping strips that overlap water (incl. the 3 m bank clearance), the plaza, walls, a
-   special site or an existing lot. Infill lots get derived buildings like any lot; infill runs
-   after wealth re-plotting, so they keep zone lot width and are not re-plotted (Step 19b3). An edge where no lot fits (too short, water- or wall-lined), or where infill
+   lots along it: both sides, cut as step 8 series plots of the edge's rank (strips, 6–10 m module, households per §6.5.5)
+   [Amendment 23], skipping strips that overlap water (incl. the 3 m bank clearance), the plaza, walls, a
+   special site or an existing lot. Infill lots get households and derived buildings like any plot (Step 19b3, Amendment 23). An edge where no lot fits (too short, water- or wall-lined), or where infill
    would take the lot count above the ±10% band of N, stays a logged connectivity exception. Main streets
    and spines get no exemption beyond this (the citadel-spine guard is part of the guard, so its
    edges still get infill); approach routes are kept. Town bridges are then
@@ -855,22 +948,38 @@ The village church's `type` and name come from the culture profile's `village` w
   main market, plus bonuses: +0.20 facing a market, +0.15 on an approach/main street, +0.10 on the
   waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
   [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
-- **Re-plotting** [Amendment 6]. Lots are cut at the base width. After the partition (§6.5.1 step 8) [Amendment 20], each
-  **frontage run** is re-cut. A run is a maximal sequence of adjacent kept lots in one block along
-  one frontage chord (no turn over `MAX_TURN`) and in the same zone; lot uses (non-residential, open,
-  market, civic, religious) are assigned after re-plotting, with the non-residential quotas scaled
-  by the new lot count over the old one. Yard lots are not re-plotted. Walk the run along its frontage from the end nearer the
-  market. Each new lot takes the target width `lerp(5.5, 20, w^1.5) ± 1 m`, with w the wealth at
-  the current frontage point and the ±1 m from stream `[seed, layer, "replot", first base lot id]`.
-  Cut lines are perpendicular to the frontage across the run's union. A remainder under 5.5 m joins
-  the previous lot. A run shorter than 5.5 m stays one lot. The union of a run's lots, and so the
-  selected land, is unchanged. A run whose re-cut fails a geometry check (INV-L1/L2, frontage)
-  keeps its base lots (about 10% of runs). Wealth tags are re-evaluated at each new lot's frontage midpoint.
-  New lots take ids in frontage order, as lots do today. Rich ≈ 12–20 m (merged burgage plots);
-  poor ≈ 5.5–8 m.
-- Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1.
+- **Households** [Amendment 23; replaces re-plotting, Amendments 6 and 20]. Wealth tags are
+  evaluated at each plot's frontage midpoint. Each plot then gets a household type. The draw comes
+  from stream `[seed, layer, "household", lotId]` and is weighted by rank (table below), with these
+  adjustments:
+  - `merchant` only with wealth ≥ `WEALTH_MERCHANT`;
+  - inns and shop houses are weighted ×2 on corner plots;
+  - `smithy` is weighted ×2 within 60 m of a gate or where an approach enters the footprint.
+
+  | rank | shop-house | row-house | workshop | cottage | merchant | inn | smithy | hall-house |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 50 | 12 | 8 | 2 | 12 | 4 | 0 | 5 |
+  | 2 | 30 | 28 | 20 | 8 | 4 | 4 | 4 | 0 |
+  | 3 | 12 | 40 | 15 | 25 | 0 | 0 | 2 | 0 |
+  | 4 | 0 | 15 | 10 | 70 | 0 | 0 | 0 | 0 |
+
+  (Spike weights [VERIFY]; the invariant is the frequencies of RESEARCH §3: cottages and row houses
+  are the majority; merchant houses ≈ 5% and inns ≈ 3% of town households.)
+- **Amalgamation.** A type with a minimum frontage (merchant house 10–16 m, inn 12–22 m) takes the
+  next plots of its series until its frontage reaches the minimum, without passing the maximum.
+  The union keeps the first plot's id, and the absorbed plots' ids are not reused. If the minimum
+  cannot be reached, the type falls back to `shop-house`. A courtyard house is a merchant house on a
+  plot of ≥ 600 m² (§6.6).
+- **Uses.**
+  - A household plot has `use: residential`. Shop houses, merchant houses, inns, smithies and hall
+    houses also carry `shop=1`: commercial use is a ground-floor tag, never its own lot in a town.
+  - Civic, religious, market and open lots are assigned after households, as before. Markets and
+    civic sites take 1–3 adjacent plots and merge them.
+  - The non-residential quota counts civic, religious and open lots only.
+- Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1. (unchanged)
 - Invariant: the mean wealth of lots within 0.3 R_core exceeds that beyond 0.7 R_core by ≥ 0.3, and
-  the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile.
+  the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile. Amalgamation
+  carries the second part.
 
 #### 6.5.6 Civic buildings [Amendment 4]
 - The profile's civic set is a list of rules `{ type, use, minPopulation, site, requires? }`, applied
@@ -910,6 +1019,60 @@ as a main street.
 ### 6.6 Building derivation (core `derive/`)
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
+- **Households** [Amendment 23] (lots tagged `household=<type>`; idea source: RESEARCH §1–§4 of
+  `spikes/M2/buildings`; Wrocław burgage zones, York and Cheapside building depths). Parts are placed
+  in the plot's own frame: u along the frontage, v inward, using the plot's side lines.
+  - **Street range.** It covers the whole frontage from side line to side line, so neighbours share
+    party walls, at the type's depth `sd`.
+    - Exception, a gap passage at one side: foot 1.5 m or cart 2.6–3.8 m. Only on rank 3–4 plots
+      (50% of types with a passage) or on 6% of wide rank 1–2 plots.
+    - Rank 1–2 types with a passage get a pend instead: a passage through the ground floor, no gap
+      in the footprint, recorded as tag `pend=1` on the building.
+  - **Rear wing.** Width 3–5 m (type table), attached to the back of the street range along one side
+    line, away from a corner end. Its length is solved from the rank cover target below, capped at a
+    total depth of 20 m and 0.66 of plot depth. Both sides are tried.
+  - **Outbuildings.** A shed or workshop against a side or rear boundary, abutting the wing's end
+    where there is one, never floating.
+  - **Tail.** On rank 1–3 plots the back 30% of plot depth stays open (RESEARCH §1 rule 5).
+  - **Corner house.** A corner plot places an L first: the main range on its frontage and a return
+    range of the same depth on its `corner` frontage, meeting at the corner. On the second frontage
+    beyond the return range, a part longer than 12 m gets a side-street house (`row-house`). An
+    empty building corner on a rank 1–3 corner plot is a defect (§13 Households).
+  - **Shallow plots.** A plot shallower than its type needs (`sd` > 0.62 × depth) takes `row-house`
+    (depth ≥ 6.5 m) or `cottage`. The street range is at least 4 m deep. Below that the plot is
+    unbuildable (Unbuildable lots).
+  - **Waterfront.** A through plot (tag `back`) gets a warehouse range (`warehouse`, 6–8 m deep, full
+    width less a 2.6 m cart passage) on its quay end, gable or long side to the quay. A wharf plot's
+    merchant house faces the quay with a warehouse wing behind it.
+  - **Shapes.** Every part is a rectangle, or an L or T composite of rectangles. Where the frontage
+    curves (chord turn > 5° across the plot), a street range may be a quadrilateral whose sides
+    taper by ≤ 10°. No other non-rectangular footprints. Short side ≥ 3 m, except sheds under 20 m².
+    Aspect ≤ 5, except named long types (inn wing, almshouse row, warehouse range). The Shape rule
+    below holds.
+  - **Types** (medieval–17th c., RESEARCH §3; m = metres, "—" = none):
+
+    | type | street range depth | wing w × len | passage | shop | notes |
+    |---|---|---|---|---|---|
+    | cottage | 4–6 | — | — | no | shed 3×3 optional |
+    | row-house | 6–8 | 3 × 3–5 (outshut, optional) | foot (rank 3–4) | no | |
+    | shop-house | 6–9 | 4–5 × 5–10 | 2.2 if F ≥ 8 | yes | |
+    | hall-house | 4.5–5.5 shop + hall | 6–7.5 × 10–12 (hall end-on) | 2.2 if F ≥ 8 | yes | rank 1 |
+    | workshop | 5–7 | 4–5 × 7–9 | 2.0 if F ≥ 7 | no | |
+    | smithy | 6–8 | 3.5–4.5 × 4–6 | 2.0 if F ≥ 7 | yes | |
+    | merchant | 8–10 | 6–7 × 10–13, or warehouse | cart 3.0 (pend) | yes | F 10–16, amalgamated |
+    | inn | 9 | galleried wing 5–6 × 12–20 + barn | carriage arch 3–3.5 (pend) | yes | F 12–22, amalgamated, yard 8–12 wide |
+    | warehouse | 6–8 | — | cart 2.6 | no | quay end of through plots; wharf mix |
+
+    Wharf mix (quay frontage): merchant 40, warehouse 30, shop-house 30 [VERIFY].
+  - **Courtyard house.** A merchant house on a plot ≥ 600 m² builds front, two side and rear ranges
+    round a court of ≥ 25% of the enclosed area (as the Amendment 4 rule).
+  - **Cover targets per rank** (solved per plot, tuning [VERIFY]): rank 1–2 40–52%, rank 3 33–42%,
+    rank 4 17–28%. These serve the Built cover band below. Tune them, not the band.
+  - **Building `use`**: `house` (street range, L corner house, side-street house), `wing`,
+    `outbuilding`, `warehouse`, `inn-wing`, `barn`. The renderer reads the household from the lot's
+    tag.
+  - Lots without a `household` tag (villages, M3a planned layers, untagged lots) use the cases
+    below, unchanged.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
   - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
     neighbours share party walls and form terraces.
@@ -921,10 +1084,12 @@ that stream.
   the full width, depth U[9, 14] m, with an optional rear outbuilding (closed street frontage);
   elsewhere a detached house set back 2–6 m from the frontage, with an optional outbuilding.
   [Amendment 12]
-- **Built cover** [Amendments 12, 21]: over core districts, building footprints cover 45–60% of block
-  area (median over 5 seeds of `town`, `walled-town`, `city`); over suburb districts
-  25–40%. These ranges are the invariant the constants above serve; tune the constants, not the
-  ranges. Source [Amendment 21]: OSM footprints measured per block (streets, squares, parks, water
+- **Built cover** [Amendments 12, 21, 23]: for the M2 layer (era to 1800: burgage-cycle phases 1–2
+  and 17th-c. repletion), building footprints cover 35–50% of block area over core districts and
+  20–35% over suburb districts (median over 5 seeds of `town`, `walled-town`, `city`). These ranges
+  are the invariant the constants above serve; tune the constants, not the ranges. Amendment 21's
+  45–60% / 25–40% was measured on today's footprints; it is the reference for later era layers
+  (repletion and climax, M3), not for M2. Source [Amendment 21]: OSM footprints measured per block (streets, squares, parks, water
   excluded) on well-preserved cores, York 0.46, Chester 0.46, Lübeck 0.49, Nuremberg 0.48, Bruges 0.54,
   Tallinn 0.56; dense single blocks reach 0.64–0.71; suburb ribbons beyond the gates 0.30–0.38
   (spikes/M2/cover-research/REPORT.md). Today's footprints, so approximate [VERIFY: Nolli 1748,
@@ -956,8 +1121,7 @@ that stream.
   plots lots (organic, village, planned) merges a residential/commercial lot that fails it into the
   neighbouring lot of the same block with which it shares the longest boundary, if the union is a
   simple polygon that passes; the union keeps that neighbour's id, use and frontage. If no neighbour
-  can take it, the lot becomes a `yard` lot tagged `garden=1, unbuildable=1`; these are exempt from
-  the edge-blocks-only rule for garden belts (they are not belts) but stay rare: over core blocks
+  can take it, the lot becomes a `yard` lot tagged `garden=1, unbuildable=1`; these stay rare: over core blocks
   (g < 0.6) their area is ≤ 1% of lot area (doc fix 2026-12-08, from CI 48072181650). Neighbours are
   tried in order of shared boundary length, not only the longest. Merges count toward FR-21's lot count
   like any other lot; calibration (§6.5.1 step 9) sees the merged count.
@@ -1159,14 +1323,19 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
 - Tags in use:
   - water: `joins=<id>`;
   - walls: `role=town|citadel`;
-  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4];
+  - lots: `informal=1`, `wealth=<0.00–1.00>` [Amendment 4]; [Amendment 23] `household=cottage|row-house|shop-house|hall-house|workshop|smithy|merchant|inn|warehouse`,
+    `rank=1|2|3|4` (street rank of its frontage), `corner=<edge id>` (second frontage),
+    `back=<quay edge id>` (through plot), `shop=1` (ground-floor commercial);
+  - buildings: `use` per §6.6 (`house`, `wing`, `outbuilding`, `warehouse`, `inn-wing`, `barn`),
+    tag `pend=1` [Amendment 23];
   - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
   - layer params echo: `farms=requested`.
 - Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
   [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
   `mint`, plus whatever a culture profile names.
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
-  `agricultural`, `religious`, `civic`, `open`, `yard`.
+  `agricultural`, `religious`, `civic`, `open`, `yard`. In organic towns `commercial` is not used.
+  Commercial use is the `shop=1` tag on a residential plot [Amendment 23].
 - **Town outline** [Amendment 19]: for a walled town, the area inside the town wall (closed along
   the bank where the wall is open at water); for an unwalled town, the footprint polygon of §6.5.1 step 3 [Amendment 20]. Suburb, shanty and farm lots are outside it. Both are minus water.
 
@@ -1177,8 +1346,8 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | households | P / `HOUSEHOLD_SIZE` (village 5.0, town 4.5) | a pre-industrial household is 4–6 people |
 | residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
 | farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
-| non-residential share | 12% of lots | civic, religious and commercial lots exist but are a minority |
-| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area at the base width (`LOT_DIMS`), since re-plotting conserves area [Amendment 6] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| non-residential share | 12% of lots in villages; in towns 4% [VERIFY] (civic, religious, open; shops are `shop=1` on residential plots) [Amendment 23] | civic and religious lots exist but are a minority |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area from `LOT_DIMS` (core: mean series plot width ≈ 8 m × core depth 25–40 m) [Amendments 6, 23] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
@@ -2729,6 +2898,108 @@ Out of scope: model/generator code; M4 renderer.
 
 **Step 28t — 20-seed sweeps and gallery cp5.**  orchestrator (no agent): push, CI 20-seed sweep, compare red lists with CI 48006968760, regenerate gallery (`gallery.yml`, set m2) for Alexey's review.
 
+**Step 29a — Bigger core blocks, thickness rule.**  model: sonnet · parallel-ok: no · depends: Step 28q3 · Amendment 23 (C6)
+Goal: core blocks are big enough for 25–40 m plots on both sides; the street net criteria still hold.
+Read: §6.5.1 step 6 (all), step 9 (Calibration), §13 (Street net, Shape)
+Files: packages/layers/src/shared/landfirst/split.ts, src/tuning.ts, test/landfirst.test.ts, test/culture.test.ts (pins only)
+Do:
+- BLOCK_AREA_CORE 8 000, half-width 40 → 54, length 150 → 250, edge-lane stop 30 m; thickness penalty per step 6 (PLOT_DEPTH_MIN_M 25 in tuning.ts with its invariant).
+- Probe (script under packages/layers/scripts/, untracked): per seed, core block count, median block thickness (inscribed strip depth), share of core pieces thinner than 50 m; town s0–s2, city s0. Report before/after.
+- The plots are still today's partition (29b replaces it). Don't tune plots here.
+Done-check: typecheck rc 0; detlint rc 0; landfirst.test and streetnet.test at 3 seeds pass; town s1 and city s0 validate clean; FR-21 lot count within ±10% on town/city s0–s2; probe numbers in the progress entry; culture re-pin and list.
+Out of scope: plot partition; buildings; M3a code.
+
+**Step 29b — Series strip plots.**  model: opus · parallel-ok: no · depends: Step 29a · Amendment 23 (C1, C8, C11)
+Goal: every organic-town block is cut into series strip plots per §6.5.1 step 8, exactly (orphan and overlap 0 to the 0.1 m grid), with no interior yard lots.
+Read: §6.5.1 steps 7–9, FR-21, FR-32, §7.4 (INV-L1/L2/L3, INV-T1), §13 (Households, Performance); spike `spikes/M2/buildings/spike.ts` (strips, mid-line ownership, corners; reuse what fits, rewrite fresh with a provenance header)
+Files: packages/layers/src/shared/landfirst/{plots,reserves,calibrate,wire}.ts, src/shared/assemble.ts (only for yard/belt emission), src/tuning.ts, test/landfirst-plots.test.ts, test/culture.test.ts (pins only), PROVENANCE.md
+Do:
+- Street rank; series; module × fraction widths (stream per step 8); strips with relaxed normals; ownership by nearest street line; depth cap; corners (bisector, `corner=` tag); V apex; remainders split by nearest back line; crofts; snapped shared edges.
+- Garden belts removed (GARDEN_BELT_M/FRAC gone); parks cap only. Emit `rank` on every plot. Households are 29c: emit plots with `use: residential` and no household tag yet.
+- Informal plots: 4–6 m, may front a path (29f builds the paths; here, accept a path frontage where one exists).
+- Served pass: confirm it runs once after the partition (§6.5.1 step 9); if it does not, make it so.
+- Measure city s0 runtime before/after (median of 3). Over 25 s: report the phase split; don't trade features.
+- landfirst-plots.test: orphan/overlap per block ≤ 0.1 m² × vertices; no core yard beyond unbuildable ≤ 1%; fan ≤ 15°; ≥ 99% plot widths 6–10 m (non-corner, non-informal); asserts it exercised corner plots, V apices, crofts and remainder splits.
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test and landfirst.test at 3 seeds (split by preset under timeout 115, or hand back the command); town s1, city s0, walled-town s0, port-town s0 validate clean alone; city s0 runtime reported; culture re-pin and list.
+Out of scope: household types and buildings (29c, 29d); quays (29e); infill and shanty paths (29f); M3a code.
+
+**Step 29c — Households, amalgamation; re-plot retired.**  model: sonnet · parallel-ok: no · depends: Step 29b · Amendment 23 (C2, C3, C8)
+Goal: every town residential plot carries `household`, `rank`, `wealth`, storeys and `shop=1` where due; merchant houses and inns amalgamate; replot.ts is gone; §6.5.5's invariants hold.
+Read: §6.5.5 (all), §6.5.4, §6.5.6, FR-21, FR-35, FR-41, §8.1, §8.2, §13 (Wealth, Households)
+Files: packages/layers/src/shared/{replot (delete),town,civic,markets,lots,assemble}.ts, src/shared/landfirst/{plots,wire}.ts, src/size/model.ts, src/tuning.ts, test/wealth.test.ts, test/size.test.ts, test/culture.test.ts (pins only)
+Do:
+- Household draw per §6.5.5 table and stream; amalgamation (merchant 10–16 m, inn 12–22 m; fallback shop-house); courtyard eligibility; `shop=1`; no `commercial` lots in towns; non-residential quota civic/religious/open 4%.
+- Remove replot.ts and its call sites; markets and civic merge 1–3 plots as before; customhouse quay site (29e refines).
+- FR-21 counting with LOT_DIMS core width = mean series width; size model built-area estimate per §8.2.
+- wealth.test: frontage deciles and core/edge wealth gap; city ≥ 1 courtyard house; type frequencies reported (merchant, inn shares) and asserted non-zero.
+Done-check: typecheck rc 0; detlint rc 0; wealth.test, size.test, landfirst.test at 3 seeds pass; town s1 and city s0 validate clean; household counts per type in the progress entry; culture re-pin and list.
+Out of scope: building shapes (29d); quays (29e).
+
+**Step 29d — Household buildings in core derive.**  model: sonnet · parallel-ok: no · depends: Step 29c · Amendment 23 (C4, C5)
+Goal: household-tagged lots derive §6.6 household buildings; untagged lots are byte-identical to before.
+Read: §6.6 (Households, Built cover, Shape, Properties, Unbuildable lots), FR-40, §8.1
+Files: packages/core/src/derive/{buildings,rules}.ts (new households.ts allowed), packages/core/test/derive.test.ts, packages/layers/test/built-cover.test.ts, packages/layers/test/unbuildable.test.ts, test/culture.test.ts (pins only), PROVENANCE.md
+Do:
+- Plot frame from the lot and its frontage edge; street range across the frontage (rect, or ≤ 10° taper on curved frontage); pend/gap passages; wing (both sides tried); outbuildings abutting; tail open; L corner house with return range and side-street house; shallow retyping; inn and merchant/courtyard; Building `use` values and `pend=1`.
+- canHostBuilding understands household lots (a cottage of ≥ 4 m depth fits).
+- derive.test: property test over strip, corner and curved lots asserting rect/L/T or ≤ 10° taper, short side ≥ 3 m (sheds < 20 m² excepted), aspect ≤ 5 (named types excepted), inside lot, no overlaps; untagged-lot hash unchanged (derive-planned.test passes untouched).
+- built-cover.test: band core 35–50%, suburb 20–35%; report medians before/after.
+Done-check: typecheck rc 0; detlint rc 0; derive.test, derive-planned.test, built-cover.test (5 seeds), unbuildable.test pass; town s1, city s0 validate clean; wing share and built frontage on rank 1–3 for town s1 and city s0 in the progress entry; one rendered zoom of town s1 core; culture re-pin and list.
+Out of scope: plot geometry; warehouses on through plots (29e); renderer (29h); M3a cases.
+
+**Step 29e — Waterfront: wharf and through plots.**  model: sonnet · parallel-ok: no · depends: Step 29d · Amendment 23 (C7)
+Goal: port quays are lined with merchant houses and warehouses; blocks between a street and a quay are through plots with warehouses at the quay end.
+Read: FR-36, §6.5.1 step 8 (Waterfront, Street rank), §6.5.5 (Households), §6.5.6 (`quay` site), §6.6 (Households: Waterfront, Types), §13 (Households)
+Files: packages/layers/src/shared/landfirst/plots.ts, src/shared/{quays,civic}.ts, packages/core/src/derive/ (warehouse part only), src/tuning.ts, test/town.test.ts (port checks), test/civic.test.ts, test/culture.test.ts (pins only)
+Do:
+- Quay rank 1/2 by distance; wharf mix; through-plot series with `back=` tag; warehouse range at the quay end; customhouse takes 1–3 wharf plots.
+- town.test port-town: ≥ 1 through plot with a warehouse and ≥ 1 wharf merchant house over 3 seeds; quay edges still fronted.
+Done-check: typecheck rc 0; detlint rc 0; town.test (port parts) and civic.test at 3 seeds pass; port-town s0, s15 and city s0 validate clean; culture re-pin and list.
+Out of scope: harbour basin geometry; quay siting.
+
+**Step 29f — Infill, ribbons and shanty paths.**  model: sonnet · parallel-ok: no · depends: Step 29c · Amendment 23 (C1 infill, C8)
+Goal: infill and suburb ribbons are series plots with households; every informal plot fronts a street or a path.
+Read: §6.5.1 step 9 (Suburb ribbons, Served pass incl. Infill), FR-37, §6.5.1 step 8 (Series, Strips), §6.5.5 (Households)
+Files: packages/layers/src/shared/{infill,town}.ts, src/shared/landfirst/{plots,calibrate}.ts, src/tuning.ts, test/landfirst.test.ts, test/city.test.ts (shanty checks), test/culture.test.ts (pins only)
+Do:
+- Infill cuts series strips of the edge's rank; ribbons are rank 4 series.
+- Shanty: lay `path` edges (≥ 1.5 m) through informal land so each informal plot (4–6 m, `cottage`) touches a street or path; paths end at plots (tracks rule holds).
+- Test: no informal plot without a street/path; asserts it exercised a shanty path on city seeds.
+Done-check: typecheck rc 0; detlint rc 0; landfirst.test and city.test at 3 seeds; city s0 and town s0 validate clean; FR-21 within band; culture re-pin and list.
+Out of scope: core plots; buildings.
+
+**Step 29g — Walled towns keep ≥ 2 gates.**  model: sonnet · parallel-ok: yes · depends: Step 29a · Amendment 23 (C9)
+Goal: every walled town has ≥ 2 gates; each field main reaches the wall at a gate even when its track is cut back.
+Read: FR-33 (incl. Amendment 23), §6.5.1 step 4 (Field mains, Tracks), INV-C1
+Files: packages/layers/src/shared/{walls,town}.ts, src/shared/landfirst/mains.ts, test/town.test.ts, test/city.test.ts, test/culture.test.ts (pins only)
+Do:
+- Extend a cut-back field main from the outline to the wall and put a gate there; the track rule still cuts what lies outside.
+- town.test/city.test "gates ≥ 2" stay; add a check that every field main of a walled town ends at a gate, asserting it exercised a cut-back main (walled-town s16).
+Done-check: typecheck rc 0; detlint rc 0; walled-town s16 and s0, city s0 validate clean and pass the gate checks; town.test at 3 seeds; culture re-pin and list.
+Out of scope: wall line; plots.
+
+**Step 29h — Gallery legend by household; zooms.**  model: sonnet · parallel-ok: yes · depends: Step 29d · Amendment 23 (C10)
+Goal: gallery images show building types by household with wings in a darker shade, a legend, and core/water/port zooms.
+Read: FR-82 (incl. Amendments 22, 23), §6.6 (Building `use`), §8.1 (lot tags)
+Files: packages/layers/scripts/{debug-svg,gallery}.ts, .github/workflows/gallery.yml (only if zoom args are needed)
+Do:
+- Household hues (pairwise ΔE ≥ 15, also vs lot fills and block background, asserted at start as in 28s); wing/outbuilding/warehouse = the same hue darker; legend entries per household present in the image.
+- Zooms ~150 m: town core, city core, city waterfront, port-town quay; same scale in each pane.
+Done-check: typecheck rc 0; detlint rc 0; render town s1 and port-town s0 with zooms once each and check visually (one PNG each).
+Out of scope: generator code; M4 renderer.
+
+**Step 29i — Households test; cover test; culture pins.**  model: sonnet · parallel-ok: no · depends: Steps 29e, 29f, 29g, 29h · Amendment 23 (§13)
+Goal: the §13 Households criterion and the new cover band are tested on every town preset, and the sweep is green at 3 seeds.
+Read: §13 (Built cover, Households, Wealth), §6.6 (Households), §6.5.1 step 8
+Files: packages/layers/test/households.test.ts (new), test/sweep.ts (wire the new kind checks), test/built-cover.test.ts, test/culture.test.ts (pins only)
+Do:
+- households.test per §13 (town, walled-town, port-town, city; 5 seeds), each number reported per seed, asserting exercised corner, amalgamated, through and shallow-retyped plots.
+- Run every town/city sweep at 3 seeds (BURGWRIGHT_SWEEP_SEEDS=3) and the M3a 3-seed sweeps (shared code changed); fix only test wiring here, and report real regressions with seeds.
+Done-check: typecheck rc 0; detlint rc 0; households.test, built-cover.test pass; 3-seed sweeps listed with results; culture pins current.
+Out of scope: generator changes (report them).
+
+**Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48094236660 (parked reds: confluence ≥ 2 crossings, port s19 dead end, town s0 frontage deciles, M3a baroque s1); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) for Alexey's review (checkpoint cp6).
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
@@ -2771,7 +3042,7 @@ the orchestrator.
 - For the same input, the output hash is identical on Node 22 and 26 (asserted for one seed of every
   preset).
 - Lot-count accuracy: within ±10% of the size-model target for every sweep run.
-- Built cover [Amendments 12, 21]: §6.6's ranges hold (5 seeds of `town`, `walled-town`, `city`);
+- Built cover [Amendments 12, 21, 23]: §6.6's ranges (core 35–50%, suburb 20–35%) hold (5 seeds of `town`, `walled-town`, `city`);
   INV-L3 holds in every sweep run. The test asserts it measured ≥ 1 core district.
 - Holes [Amendment 19]: INV-T1 holds on every town preset × s0…s19 (registered, so every sweep
   checks it); the test also reports the largest empty disk per seed and asserts it measured ≥ 1
@@ -2795,6 +3066,24 @@ the orchestrator.
 - [Amendment 4; thresholds VERIFY] Culture: the culture refactor alone (Step 17a) leaves every
   preset's output hash unchanged; an unknown culture is refused naming the known ones.
 - Wealth (towns and city, 20 seeds): the §6.5.5 invariants hold; the city has ≥ 1 courtyard house.
+- Households [Amendment 23] (`town`, `walled-town`, `port-town`, `city`; 5 seeds in the test, 20 in
+  the sweep):
+  - plot widths: ≥ 99% of non-amalgamated, non-corner, formal plots are 6–10 m;
+  - no `yard`/`open` lot without a landmark inside core blocks, beyond unbuildable gardens ≤ 1% of
+    core lot area;
+  - median core plot depth 25–40 m;
+  - largest fan angle between a plot's sides ≤ 15°;
+  - built frontage ≥ 90% on every rank 1–3 street: the share of frontage within 0.8 m of a building
+    of the fronting plot;
+  - rear wings on ≥ 85% of wing-eligible plots (type has a wing, F ≥ 5.5 m, depth for ≥ 3.4 m of wing
+    under the 0.66 D cap);
+  - ≥ 90% of rank 1–3 corner plots have a building within 1 m of their corner point;
+  - every footprint is a rectangle or an L/T of rectangles, or a ≤ 10° taper on a curved frontage;
+  - every informal plot touches a street or path;
+  - port-town: ≥ 1 through plot with a warehouse and ≥ 1 wharf merchant house.
+
+  The test reports each number per seed and asserts it exercised corner, amalgamated, through and
+  shallow-retyped plots.
 - Markets: city (P 40 000) has 4 markets including a `fish` market; town (P 4 000) has 1.
 - Civic: city has townhall, guildhall, bishops-palace, hospital, almshouse; port-town has a
   customhouse; a town with `mint: true` has a mint, one with `capital: true, mint: false` none; no
