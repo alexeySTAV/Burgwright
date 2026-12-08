@@ -9,3 +9,6 @@ coverage/
 .test-build/
 *.tmp-*
 !packages/layers/vendor/polygon-clipping/dist/
+
+# step probes (scripts/_*.ts): local only, never committed
+packages/layers/scripts/_*
