@@ -2502,7 +2502,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each of the four seeds validates clean alone; at 3 seeds: town, landfirst, streetnet pass (hand back runs over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: M3a code; target-only failures (28j).
 
-**Step 28j — 20-seed target failures: markets and frontage.**  model: sonnet · parallel-ok: no · depends: Step 28i · Doc fix 2026-12-09 (orchestrator, from CI 47973299347)
+**Step 28i2 — Orchard yard ring folds back on itself (walled-town s7).**  model: sonnet · parallel-ok: no · depends: Step 28i · Doc fix 2026-12-09 (orchestrator, from 28i's hand-back)
+Goal: walled-town s7 validates clean; no orchard/yard ring made in assemble.ts comes back within 0.3 m of itself.
+Read: §6.5.1 step 8 (yards, orchards), §7.4 (INV-L1, L_TOLERANCE); 28i's progress entry
+Files: packages/layers/src/shared/assemble.ts (orchard place() and host merge), packages/core geometry helpers only if a helper is wrong (say which), test/culture.test.ts (pins only)
+Do:
+- Evidence (28i, ef0dda0): walled-town s7 INV-L1 lot town.0.lbc (residential, block br) overlaps town.0.ll5 (intramural orchard yard, block b2q, 3228 m², made in assemble.ts). ll5's ring runs along lbc's south-west side and returns 0.1–0.3 m offset (neck vertices (225.4,-294.8), (224.8,-295.1), (224.9,-295.1)); the true overlap is ~0.0075 m² but intersectionArea on the degenerate ring returns 1.0 m² > L_TOLERANCE.
+- Fix where the ring is made: after the union with grow(p, ORCHARD_BRIDGE_M) and fit, clean the ring (remove spikes/necks narrower than ~0.3 m, e.g. a small negative-then-positive buffer or the existing despike helper) before it becomes a lot; then clip it against neighbour lots. Don't touch INV-L1 or L_TOLERANCE.
+Done-check: typecheck rc 0; detlint rc 0; walled-town s7 validates clean alone; at 3 seeds: town, landfirst, holes pass (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: wire.ts crossing.over assignment (logged by 28i as a soft spot); M3a code.
+
+**Step 28j — 20-seed target failures: markets and frontage.**  model: sonnet · parallel-ok: no · depends: Step 28i2 · Doc fix 2026-12-09 (orchestrator, from CI 47973299347)
 Goal: markets.test and wealth.test pass at 20 seeds.
 Read: §6.5.5 (wealth re-plot, frontage deciles), §6.5.7 (markets), FR-40; 28f2's and 28f5b's progress entries
 Files: packages/layers/src/shared/{markets,replot}.ts, src/shared/landfirst/split.ts (market sites only), src/tuning.ts, test/culture.test.ts (pins only)
