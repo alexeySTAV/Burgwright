@@ -2651,7 +2651,20 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; walled-town s11, s14 (central and auto), fx9, city s0, city s10, town s1 validate clean alone; castle at 3 seeds; culture re-pin and list.
 Out of scope: repair.ts; building shapes.
 
-**Step 28q — Sound building footprints; unbuildable lots merge.**  model: sonnet · parallel-ok: no · depends: Step 28p · Amendment 22 (C2)
+**Step 28p2 — 28p regressions: degenerate district (walled-town s11), city s5 street into water.**  model: sonnet · parallel-ok: no · depends: Step 28p · Doc fix 2026-12-08 (orchestrator, from CI 48059205971, 20 seeds at 55d96d1)
+Goal: no invariant failure that 28p introduced; walled-town s14 central stays clean.
+Read: §6.5.1 steps 2–3 and 8–9, §7.4 (INV-05, INV-T1, INV-T2), M1 INV-03 as restated in Consumed contracts; 28p's and 28o2's progress entries
+Files: packages/layers/src/shared/landfirst/{reserves,split}.ts, src/shared/districts.ts, src/shared/town.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence, new since 28p (CI 48059205971 vs 48053997164):
+  - castle.test walled-town s11: INV-03 "districts town.0.dm: polygon area ≤ 1 m²" (a district polygon degenerates; likely a sliver district next to the castle lane, or 28o2's margin retry leaving a tiny piece). A district whose polygon is ≤ 1 m² must not be emitted (merge its lots' land into the adjacent district) — find why it arises.
+  - city s5: INV-05 "street edge town.0.se39 enters water base.0.wa2 without a crossing" (city output moved under 28p; check whether it is the castle lane, a ring-island link, or a street the 28o2 bank cut did not catch because it is not a degree-1 end).
+- Cleared by 28p, keep them clear: walled-town s14 central INV-T2, city gates.
+- Fix at the cause; no-delete rule holds.
+Done-check: typecheck rc 0; detlint rc 0; walled-town s11 (central, auto, edge), city s5, walled-town s14 (central, auto), city s0/s6/s10, town s1, fx9, fx36 validate clean alone; culture: compute s1 hashes with a probe, re-pin only if they moved, and list.
+Out of scope: target-only checks; building shapes; M3a code.
+
+**Step 28q — Sound building footprints; unbuildable lots merge.**  model: sonnet · parallel-ok: no · depends: Step 28p2 · Amendment 22 (C2)
 Goal: no triangle, kite or triangular yard cut-out among derived buildings; lots that can't hold one merge into a neighbour or become gardens.
 Read: §6.6 (all, incl. Shape and Unbuildable lots), FR-21, §6.5.1 step 9 (Calibration)
 Files: packages/core/src/derive/{rules,buildings}.ts (Shape rule, canHostBuilding), packages/core/test/derive.test.ts, packages/layers/src/shared/landfirst/plots.ts (merge before derivation), src/strategies/village.ts if it plots residential lots, src/tuning.ts, test/built-cover.test.ts, test/culture.test.ts (pins only)
