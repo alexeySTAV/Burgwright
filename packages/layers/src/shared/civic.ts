@@ -80,12 +80,25 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
   const byDist = (pt: Vec, within: number): LotOut[] =>
     inp.free.filter((l) => dist(cent.get(l)!, pt) <= within).sort((a, b) => dist(cent.get(a)!, pt) - dist(cent.get(b)!, pt));
   const nearEdge = (): LotOut[] => inp.free.filter((l) => inp.isCore(cent.get(l)!)).sort((a, b) => Math.abs(1 - inp.rho(cent.get(a)!)) - Math.abs(1 - inp.rho(cent.get(b)!)));
+  // The quay path a lot really touches (measured, not l.edge, which can name a quay edge the lot does not reach).
+  const quayEdges = Object.values(g.edges).filter((e) => e.role === "quay");
+  const quayPath = (l: LotOut): Vec[] | null => {
+    const lim = Math.sqrt(polygonArea(l.poly)) / 2 + 2;
+    const ring = l.poly.outer;
+    let best: Vec[] | null = null, bd = Infinity;
+    for (const e of quayEdges) {
+      let d = Infinity;
+      for (let i = 0; i < ring.length; i++) for (let k = 1; k < e.path.length; k++) d = Math.min(d, segDist(ring[i]!, e.path[k - 1]!, e.path[k]!));
+      if (d <= lim && d < bd) { bd = d; best = e.path; }
+    }
+    return best;
+  };
   const candidates = (rule: CivicRule): LotOut[] => {
     switch (rule.site) {
       case "market": return byDist(inp.market, 250);
       case "cathedral": return inp.majorWorship === null ? [] : byDist(inp.majorWorship, 250);
       case "gate": return [...inp.gates.flatMap((p) => byDist(p, 120)), ...nearEdge()];
-      case "quay": return inp.free.filter((l) => g.edges[l.edge]!.role === "quay").sort((a, b) => dist(cent.get(a)!, inp.market) - dist(cent.get(b)!, inp.market));
+      case "quay": return inp.free.filter((l) => quayPath(l) !== null).sort((a, b) => dist(cent.get(a)!, inp.market) - dist(cent.get(b)!, inp.market));
       case "edge": return nearEdge();
       case "core": return inp.rng.shuffle(inp.free.filter((l) => inp.isCore(cent.get(l)!)));
     }
@@ -107,7 +120,7 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
       if (b === null) continue;
       const a = polygonArea(b.poly);
       const w = Math.sqrt(a * 0.6) * 1.4;
-      let fp = footprintIn(b.poly, g.edges[l.edge]!.path, [w, w / 2], 2);
+      let fp = footprintIn(b.poly, (rule.site === "quay" ? quayPath(l) : null) ?? g.edges[l.edge]!.path, [w, w / 2], 2);
       if (fp === null) {
         // An irregular (waterfront) lot: face each of its longer sides in turn, longest first.
         const ring = b.poly.outer;
@@ -129,7 +142,7 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
       const target = (rule.areaM2[0] + rule.areaM2[1]) / 2;
       for (const l of cands) {
         if (taken.has(l)) continue;
-        const ring = l.poly.outer, n = ring.length, path = g.edges[l.edge]!.path;
+        const ring = l.poly.outer, n = ring.length, path = quayPath(l) ?? g.edges[l.edge]!.path;
         if (polygonArea(l.poly) < target || l.poly.holes !== undefined) continue;
         let a2 = 0;
         for (let i = 0; i < n; i++) a2 += ring[i]![0] * ring[(i + 1) % n]![1] - ring[(i + 1) % n]![0] * ring[i]![1];
