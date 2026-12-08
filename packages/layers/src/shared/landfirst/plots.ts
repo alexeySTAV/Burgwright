@@ -418,6 +418,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
       const alive = lots.filter((_, i) => !dead.has(i));
       // Back land: what the strips left joins the plot it touches (large pieces sliced first), else a yard.
       const yards: Polygon[] = [];
+      const asPlots: { poly: Polygon; side: number }[] = [];
       {
         const left0 = backs.filter((p) => polygonArea(p) > 0.5);
         const leftovers = left0.flatMap((pc) => {
@@ -442,6 +443,13 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
             }
             if (bj >= 0 && bu !== null) { alive[bj]!.poly = bu; alive[bj]!.bb = bbox(bu); stats.backJoined++; continue; }
           }
+          // Block conservation (Amendment 22): a block whose frontage strips came out empty (a crescent round a churchyard,
+          // where one side's territory swallows the block) still gets lots: leftover pieces touching a street become plots.
+          if (alive.length === 0) {
+            let bs = -1, bd = 2;
+            sides.forEach((sd, j) => { const d = Math.min(...piece.outer.map((v) => distPointSegment(v, sd.a, sd.b))); if (d <= bd) { bd = d; bs = j; } });
+            if (bs >= 0) { asPlots.push({ poly: piece, side: bs }); continue; }
+          }
           yards.push(piece);
         }
       }
@@ -453,6 +461,10 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
         const g0 = geo[l.side]!;
         const chord = xSeen.get(xKey(l)) === 1 ? { chord: { run: pi * 1000 + l.side, x0: l.x0, x1: l.x1 } } : {};
         out.push({ ...base, id: `${pre}.p${q}`, polygon: l.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sides[l.side]!.si]!.role === "plaza", frontSi: sides[l.side]!.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: l.w, frontM: frontage(l.poly, inp.streets[sides[l.side]!.si]!), side: l.side, ...chord });
+      });
+      asPlots.forEach((c, q) => {
+        const g0 = geo[c.side]!, sd = sides[c.side]!;
+        out.push({ ...base, id: `${pre}.f${q}`, polygon: c.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sd.si]!.role === "plaza", frontSi: sd.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: Math.sqrt(polygonArea(c.poly)), frontM: frontage(c.poly, inp.streets[sd.si]!), side: c.side });
       });
       yards.forEach((p, q) => { stats.yards++; out.push({ ...base, id: `${pre}.y${q}`, polygon: p, kind: "yard" }); });
     }

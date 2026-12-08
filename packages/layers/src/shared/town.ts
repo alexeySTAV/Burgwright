@@ -7,8 +7,8 @@
 import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, Wall } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { intersectionArea } from "../geom2/boolean.ts";
-import { grow } from "../geom2/buffer.ts";
+import { difference, intersectionArea } from "../geom2/boolean.ts";
+import { bufferPolyline, grow } from "../geom2/buffer.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
@@ -163,10 +163,24 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     // Spines, bridges and gates split edges: every lot is re-fronted on a live edge; a lot the wall crosses, or with no
     // street left, is dropped (logged).
     const wallPaths = walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path));
-    let lost = 0, refronted = 0;
+    let lost = 0, refronted = 0, trimmed = 0;
     const orphans: LotOut[] = [];
+    const wallBands = wallPaths.flatMap((wp) => bufferPolyline(wp, 3.5));
     lots = lots.filter((l) => {
-      if (wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5)) { lost++; return false; }
+      if (wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5)) {
+        // Block conservation (Amendment 22): a lot the wall corridor touches is trimmed to its largest piece clear of the wall,
+        // not dropped (the whole block's land would otherwise end as gap yards in no district).
+        const old = l.poly, A0 = polygonArea(old);
+        let best: Polygon | null = null;
+        for (const pc of difference(old, ...wallBands)) if (pc.holes === undefined || pc.holes.length === 0) if (isSimplePolygon(pc) && (best === null || polygonArea(pc) > polygonArea(best))) best = pc;
+        if (best === null || polygonArea(best) < Math.max(40, 0.25 * A0)) { lost++; return false; }
+        const kd = LF.wired.kind.get(old), ch = LF.wired.church.get(old);
+        if (kd !== undefined) LF.wired.kind.set(best, kd);
+        if (ch !== undefined) LF.wired.church.set(best, ch);
+        l.poly = best;
+        l.at = best.outer[0]!;
+        trimmed++;
+      }
       const e = g.edges[l.edge]!;
       if (e.alive && frontsOn(e, l.poly)) return true;
       let alt: GEdge | null = null;
@@ -185,7 +199,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       return true;
     });
     const absorbed = absorbOrphans(orphans, lots);
-    phase(ctx, "land-first lots", { lots: lots.length, lost, refronted, walls: walls.length, orphans: orphans.length, absorbed });
+    phase(ctx, "land-first lots", { lots: lots.length, lost, trimmed, refronted, walls: walls.length, orphans: orphans.length, absorbed });
     const kindOf = (l: LotOut) => LF.wired.kind.get(l.poly);
     kept = lots.map((_, i) => i).filter((i) => lots[i]!.kind === "strip" && kindOf(lots[i]!) !== "shanty");
     yards = lots.map((_, i) => i).filter((i) => lots[i]!.kind === "yard");
@@ -670,7 +684,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const addUse = (use: string, p: Polygon, block: string): void => void (lotsByUse.get(use) ?? lotsByUse.set(use, []).get(use)!).push({ poly: p, block });
   a.lots.forEach((lot) => {
     if (!firstLot.has(lot.block)) firstLot.set(lot.block, lot.area);
-    if (lot.use === "yard") return;
+    // Yards (gardens, orchards, back land) form `green` districts where no built use covers them (INV-T3, Amendment 22).
+    if (lot.use === "yard") { addUse("green", lot.area, lot.block); return; }
     const src = srcOf.get(lot.id);
     if (src === undefined) return;
     const c = areaCentroid(lot.area);

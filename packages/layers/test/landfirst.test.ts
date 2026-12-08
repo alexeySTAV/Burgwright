@@ -10,6 +10,7 @@ import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@bu
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { intersection } from "../src/geom2/boolean.ts";
 import { genCached, run } from "./landfirst-input.ts";
+import { undistrictedLots } from "../src/invariants/holes.ts";
 import { MARKET_MAINS_MAX } from "../src/tuning.ts";
 import { junctionAngles, splitBlocks } from "../src/shared/landfirst/split.ts";
 import type { SplitResult } from "../src/shared/landfirst/split.ts";
@@ -146,4 +147,21 @@ test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel",
   assert.ok(seen.bridgeMains > 0, "a bridge main");
   assert.ok(seen.citadels > 0, "a citadel");
   assert.ok(seen.tracks > 0, "a track (28g: tracks are produced, not all cut back)");
+});
+
+// Step 28o (Amendment 22, INV-T3): blocks never vanish. Old code: town s1's crescent block round a churchyard at (10,93) came out of
+// the partition as 17 yards in no district; city s0's block at (-464,582) lost its one lot to the wall corridor (dropped, land back-filled).
+test("landfirst: block conservation (INV-T3; the old-code losses keep lots of their use)", () => {
+  const nonYard = (m: ReturnType<typeof genCached>, at: Vec, r: number): number => Object.values(m.lots).filter((l) => l.demolishedBy === undefined && l.use !== "yard" && l.use !== "orchard" && l.area.outer.some((v) => Math.hypot(v[0] - at[0], v[1] - at[1]) < r)).length;
+  let districted = 0;
+  for (const [preset, seed] of [["town", "s1"], ["town", "s0"], ["city", "s0"]] as const) {
+    const m = genCached(preset, seed);
+    assert.deepEqual(undistrictedLots(m, "town"), [], `${preset} ${seed}: lots in no district`);
+    for (const b of Object.values(m.blocks)) if (b.demolishedBy === undefined && polygonArea(b.area as Polygon) >= 200) { assert.ok(b.district !== undefined, `${preset} ${seed}: block ${b.id} in no district`); districted++; }
+  }
+  assert.ok(districted > 50, "blocks were checked");
+  const t1 = genCached("town", "s1");
+  const crescent = Object.values(t1.blocks).filter((b) => b.area.outer.some((v) => Math.hypot(v[0] - 10, v[1] - 93) < 2));
+  assert.ok(crescent.length >= 1 && crescent.every((b) => Object.values(t1.lots).some((l) => l.block === b.id && l.use !== "yard")), "town s1's crescent block at (10,93) has plotted lots (exercised)");
+  assert.ok(nonYard(genCached("city", "s0"), [-464, 582], 40) >= 1, "city s0's wall-trimmed block at (-464,582) keeps a plotted lot (exercised)");
 });

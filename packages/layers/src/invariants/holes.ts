@@ -9,7 +9,7 @@
 // edge so the disk lies inside the town outline.
 import type { Invariant, ReadonlyModel, Violation } from "@burgwright/core";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { distPointSegment, pointInPolygon } from "@burgwright/core/geom";
+import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import { slopeAt } from "../water/terrain.ts";
 import { INF, coreLotPolygons, edt2, fillPolys, townOutlineMask } from "../shared/outline.ts";
 import type { Grid } from "../shared/outline.ts";
@@ -195,6 +195,38 @@ export const INVT2: Invariant = {
     const out: Violation[] = [];
     for (const layer of townLayerIds(m)) for (const c of measureCastles(m, layer)) {
       if (c.reachedShare < 0.5) out.push({ invariant: "INV-T2", message: `castle ${c.id}: only ${(c.reachedShare * 100).toFixed(0)}% of its perimeter is within 20 m of the town`, entities: [{ kind: "landmarks", id: c.id }] });
+    }
+    return out;
+  },
+};
+
+/** INV-T3's measure: live lots of the layer whose centroid lies inside the town outline and whose block has no district. */
+export function undistrictedLots(m: ReadonlyModel, layerId: string, step = HOLE_GRID_M): { id: string; at: Vec; area: number }[] {
+  const o = townOutlineMask(m, layerId, step);
+  if (o === null) return [];
+  const { g, mask } = o;
+  const out: { id: string; at: Vec; area: number }[] = [];
+  for (const id of Object.keys(m.lots).sort()) {
+    const l = m.lots[id]!;
+    if (l.layer !== layerId || l.demolishedBy !== undefined) continue;
+    const b = m.blocks[l.block];
+    if (b !== undefined && b.district !== undefined) continue;
+    const c = areaCentroid(l.area as Polygon);
+    const i = Math.floor((c[0] - g.x0) / g.s), j = Math.floor((c[1] - g.y0) / g.s);
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.ny || mask[j * g.nx + i] === 0) continue;
+    out.push({ id, at: c, area: polygonArea(l.area as Polygon) });
+  }
+  return out;
+}
+
+export const INVT3: Invariant = {
+  id: "INV-T3",
+  summary: "Districted land: every live lot inside the town outline belongs to a district.",
+  kinds: ["lots", "blocks", "districts", "streetEdges", "walls"],
+  check(m) {
+    const out: Violation[] = [];
+    for (const layer of townLayerIds(m)) for (const u of undistrictedLots(m, layer)) {
+      out.push({ invariant: "INV-T3", message: `lot ${u.id} (${u.area.toFixed(0)} m2 at ${u.at[0].toFixed(0)}, ${u.at[1].toFixed(0)}) is in no district`, entities: [{ kind: "lots", id: u.id }] });
     }
     return out;
   },
