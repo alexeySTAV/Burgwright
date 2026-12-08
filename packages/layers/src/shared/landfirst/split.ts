@@ -459,7 +459,10 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const phi = field(o.c);
     const rng = cell.rng;
     const cands: { score: number; pa: Vec; pb: Vec; ends: End[] }[] = [];
-    for (const base of [phi, phi + Math.PI / 2]) for (const t0 of [0, 0.15, -0.15, 0.3, -0.3]) {
+    // A ring cell around a reserve has no line through its centre: when no cut was found, retry further out from it.
+    for (const t0s of [[0, 0.15, -0.15, 0.3, -0.3], [0.45, -0.45, 0.6, -0.6, 0.75, -0.75]]) {
+    if (cands.length > 0) break;
+    for (const base of [phi, phi + Math.PI / 2]) for (const t0 of t0s) {
       const ang = base + rng.float(-0.1, 0.1);
       const dir: Vec = [cos(ang), sin(ang)], nn = perp(dir);
       let n0 = Infinity, n1 = -Infinity, d0 = Infinity, d1 = -Infinity;
@@ -483,6 +486,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         score += (1 - sn) * 90 + (sn < 0.9 ? 300 : 0);
       }
       cands.push({ score, pa, pb, ends: near.map((x) => (x ? { si: x.si, q: x.q } : null)) });
+    }
     }
     cands.sort((a, b) => a.score - b.score);
     let done = false;

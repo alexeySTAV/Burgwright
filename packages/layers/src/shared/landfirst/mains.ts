@@ -11,6 +11,7 @@
 //  - a field main continues as a track (class path) of TRACK_LEN_M that ends on an approach route, the frame or
 //    a farm lot; otherwise it is cut back to the outline.
 import type { Rng } from "@burgwright/core";
+import { pointInPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { atan2, cos, sin } from "@burgwright/core/math";
 import { chaikin } from "../../geom2/chaikin.ts";
@@ -301,9 +302,19 @@ export function mains(inp: MainsInput): MainsResult {
       const k = cellAt(g, p);
       if (k >= 0 && fp.mask[k] === 1) { last = p; continue; }
       if (last === null) continue;
-      return { p: last, land: k >= 0 && fp.wet[k] === 0 && fp.wet[cellAt(g, [p[0] + d[0] * 12, p[1] + d[1] * 12])] !== 1 };
+      return { p: onOutline(last, d), land: k >= 0 && fp.wet[k] === 0 && fp.wet[cellAt(g, [p[0] + d[0] * 12, p[1] + d[1] * 12])] !== 1 };
     }
-    return last === null ? null : { p: last, land: false };
+    return last === null ? null : { p: onOutline(last, d), land: false };
+  };
+  /** The mask edge lies up to a few metres inside the smoothed outline; a field main (and its track) starts on the outline. */
+  const onOutline = (p: Vec, d: Vec): Vec => {
+    let q = p;
+    for (let i = 1; i <= 12; i++) {
+      const n: Vec = [p[0] + d[0] * i, p[1] + d[1] * i];
+      if (!fp.polygon.some((pc) => pointInPolygon(n, pc))) break;
+      q = n;
+    }
+    return q;
   };
   const tried = new Set<number>();
   for (let guard = 0; out.length < want && guard < 2 * want; guard++) {
