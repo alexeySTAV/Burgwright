@@ -22,7 +22,7 @@ import { genCached, inputs } from "./landfirst-input.ts";
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = ["s0", "s1", "s2"];
-const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0 };
+const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0, green: 0 };
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
 const bbox = (p: Polygon): [number, number, number, number] => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -97,7 +97,7 @@ for (const preset of PRESETS) {
       // No hole over HOLE_MAX_R_M, greens counted as empty.
       const hole = largestEmptyDisk(r, inp.plaza, inp.citadel);
       assert.ok(hole.r <= HOLE_MAX_R_M, `${tag}: empty disk r ${hole.r.toFixed(1)} m at ${hole.at.map((x) => x.toFixed(0))}`);
-      // Green share 3–8% of the footprint.
+      // Green share at most the upper bound of GREEN_SHARE (no lower bound, Amendment 23 C1).
       const green = r.greenM2 / r.fpAreaM2;
       // Every churchyard one piece, inside the outline; greens are labelled.
       const cys = r.plots.filter((p) => p.kind === "churchyard");
@@ -141,8 +141,9 @@ for (const preset of PRESETS) {
       seen.vApex += r.plots.filter((p) => p.vApex === true).length;
       seen.crofts += r.plots.filter((p) => p.croft === true).length;
       seen.informal += r.plots.filter((p) => p.informal === true).length;
-      // Green share 3–8% of the footprint (checked last: doc §13 says 3–8%, §6.5.1 step 7 says no lower bound).
-      assert.ok(green >= GREEN_SHARE[0] && green <= GREEN_SHARE[2], `${tag}: green share ${(100 * green).toFixed(1)}%`);
+      // Green share: upper bound only (§6.5.1 step 7).
+      assert.ok(green <= GREEN_SHARE[2], `${tag}: green share ${(100 * green).toFixed(2)}% > ${100 * GREEN_SHARE[2]}%`);
+      seen.green += green;
       // Deterministic (the cheaper cases: the full calibration twice).
       if (preset !== "city") {
         const again = landFirst(lfIn);
@@ -168,5 +169,5 @@ for (const preset of PRESETS) {
 test("landfirst: exercised market rows, back lanes, garden belts, parks, both churchyard forms, merges, ribbons", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);
   assert.equal(seen.cases, PRESETS.length * SEEDS.length);
-  for (const k of ["marketRow", "backLanes", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
+  for (const k of ["marketRow", "backLanes", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
 });
