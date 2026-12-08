@@ -52,8 +52,7 @@ export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
   ["town", (m) => assert.equal(Object.keys(m.walls).length, 0, "unwalled by default")],
   ["walled-town", (m) => {
     assert.ok(Object.values(m.walls).some((w) => w.tags?.["role"] === "town"), "town wall");
-    // Amendment 22 C3 (28r): a field main without a farm lot is cut back at the outline, so a town with one approach route has one gate.
-    assert.ok(Object.keys(m.gates).length >= 1, `gates ${Object.keys(m.gates).length}`);
+    assert.ok(Object.keys(m.gates).length >= 2, `gates ${Object.keys(m.gates).length}`);
     assert.ok(Object.values(m.walls).some((w) => w.tags?.["role"] === "citadel" && w.closed) && Object.values(m.landmarks).some((l) => l.type === "castle"), "citadel");
   }],
   ["river-town", (m) => assert.ok(edges(m).some((e) => e.crossing?.type === "bridge"), "≥ 1 bridge")],

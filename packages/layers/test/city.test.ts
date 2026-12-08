@@ -22,8 +22,7 @@ test(`city × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, cathed
     assert.ok(Object.values(m.landmarks).some((l) => l.type === "cathedral" && l.tags?.["rank"] === "cathedral"), "cathedral");
     assert.ok(Object.values(m.districts).some((d) => d.use === "shanty"), "shanty district");
     assert.ok(Object.values(m.lots).some((l) => l.tags?.["informal"] === "1"), "informal lots");
-    // Amendment 22 C3 (28r): a field main without a farm lot is cut back at the outline, so a town with one approach route has one gate.
-    assert.ok(Object.keys(m.gates).length >= 1, "gates");
+    assert.ok(Object.keys(m.gates).length >= 2, "gates");
   }
   assert.ok(median(rec.core) >= CORE_MEDIAN_MIN && median(rec.overall) >= OVERALL_MEDIAN_MIN, `median compactness ${median(rec.core).toFixed(2)} / ${median(rec.overall).toFixed(2)}`);
 });
