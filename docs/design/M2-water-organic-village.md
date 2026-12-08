@@ -2563,6 +2563,16 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each case validates clean alone; castle and culture at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: target-only checks (lot count, deciles, quay-lot share, gates, crossings count; held for Alexey's gallery verdict); repair.ts; M3a code.
 
+**Step 28n2 — Castle ring lane leaves no hole.**  model: sonnet · parallel-ok: no · depends: Step 28n · Doc fix 2026-12-09 (orchestrator, from CI 48001216941, 20 seeds at 5b739a9)
+Goal: 28n's castleLane keeps INV-T2 without opening holes: city s0 and walled-town s11 validate clean, and every city seed still has a citadel.
+Read: §6.5.1 steps 2–3 and 8, §6.5.7, §7.4 (INV-T1, INV-T2); 28n's progress entry
+Files: packages/layers/src/shared/landfirst/{reserves,calibrate}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence (new since 28n c318b1b): city s0 INV-T1 empty disk of radius 29.1 m at (396, 1027) in layer town (fails city, civic, markets, spines, streetnet, wealth, landfirst, landfirst-plots); walled-town s11 INV-T2 castle town.0.m3 only 36% of its perimeter within 20 m of the town; city.test "a citadel" (a city seed without a citadel) and city "served/bridge checks exercised 0" (the same seed fails early).
+- Likely: the ring lane's clearance (≥ 8 m + lane from the plaza, ≥ 3 m from water, inside the footprint) leaves land between lane and castle or lane and plaza that no block claims; or the lane blocks the citadel's site. Make the land the lane cuts off part of the adjacent blocks (or skip lane segments that would isolate land), and keep the castle's site.
+Done-check: typecheck rc 0; detlint rc 0; city s0, walled-town s11, walled-town s14 (central and auto), city s10, fx9 validate clean alone; castle at 3 seeds (hand back runs over 120 s); culture: compute s1 hashes with a probe, re-pin and list.
+Out of scope: target-only checks; repair.ts; M3a code.
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
