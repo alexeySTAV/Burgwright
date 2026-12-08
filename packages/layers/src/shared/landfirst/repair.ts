@@ -147,6 +147,7 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   const fronts = (l: Lot, id: string): boolean => { const w = edgeW.get(id), p = edgePath.get(id); return w === undefined || p === undefined || distPathRing(p, (l.area as Polygon).outer) <= w / 2 + FRONTAGE_TOL_M; };
   const dropLots = new Set<Lot>();
 
+  const stage1 = new Set<string>();
   // 1. Blocks: fixed ownership order, each loses what an earlier block holds.
   {
     const order = [...inp.blocks].map((b) => ({ b, a: polygonArea(b.area as Polygon) }))
@@ -163,7 +164,14 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
       for (const k of grid.query(bb)) { const w = done[Number(k)]!; if (overlap(bp, w.area as Polygon) > REPAIR_OVERLAP_M2) win.push(w); }
       if (win.length > 0) {
         st.blockOverlaps++;
-        const ps = byAreaDesc(differencePieces(bp, grow(win.map((w) => w.area as Polygon), REPAIR_CLEAR_M)).filter(simple));
+        // Cut exactly; only when rounding leaves a piece meeting a winner (Step 28f4b) cut a little clear of it, the
+        // least clearance (of REPAIR_CLEAR_M's ladder) that ends clear: a wider strip is land no lot covers (INV-L3).
+        const winP = win.map((w) => w.area as Polygon);
+        let ps: Polygon[] = [];
+        for (const f of [0, 0.3, 1]) {
+          ps = byAreaDesc(differencePieces(bp, f === 0 ? winP : grow(winP, REPAIR_CLEAR_M * f)).filter(simple));
+          if (!ps.some((p) => winP.some((w) => overlap(p, w) > REPAIR_OVERLAP_M2))) break;
+        }
         const mine = lotsOf.get(b.id) ?? [];
         // Each lot goes to the piece (or winning block) holding most of it.
         const owners: { area: Polygon; blk: Block | null }[] = [...ps.map((p) => ({ area: p, blk: null as Block | null })), ...win.map((w) => ({ area: w.area as Polygon, blk: w }))];
@@ -179,12 +187,15 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
         const main = pieceLots.findIndex((x) => x.length > 0);
         if (main < 0) { dropped.add(b); continue; }
         b.area = ps[main]!;
+        stage1.add(b.id);
+        for (const w of win) stage1.add(w.id);
         for (let k = 0; k < ps.length; k++) {
           if (k === main || pieceLots[k]!.length === 0) continue;
           const nb: Block = { id: inp.newBlockId(), layer: b.layer, origin: b.origin, area: ps[k]! };
           for (const l of pieceLots[k]!) l.block = nb.id;
           lotsOf.set(nb.id, pieceLots[k]!);
           added.push(nb);
+          stage1.add(nb.id);
           blockById.set(nb.id, nb);
           grid.insert(String(done.length), boxOf(ps[k]!));
           done.push(nb);
@@ -240,6 +251,7 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   let dirty: Set<string> | null = null;
   let nextDirty = new Set<string>();
   const touched = new Set<string>();
+  for (const b of inp.blocks) if (stage1.has(b.id)) touched.add(b.id);
   for (let round = 0; round < REPAIR_ROUNDS; round++) {
     st.rounds = round + 1;
     let changed = 0;
@@ -307,10 +319,14 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
       }
       // 5. Free block land joins the lots along it.
       const mine = live.filter((l) => !dropLots.has(l));
-      if (mine.length === 0) continue;
+      if (mine.length === 0) { if (changed > changed0) nextDirty.add(b.id); continue; }
       const gap = polygonArea(bp) - area(mine.map((l) => l.area as Polygon));
-      if (gap <= REPAIR_GAP_M2) continue;
-      const free = differencePieces(scale(bp, 10), mine.map((l) => scale(l.area as Polygon, 10))).map((p) => scale(p, 0.1)).filter((p) => polygonArea(p) >= REPAIR_PIECE_M2 && 2 * polygonArea(p) / perimeter(p.outer) >= REPAIR_THIN_M);
+      if (gap <= REPAIR_GAP_M2) { if (changed > changed0) nextDirty.add(b.id); continue; }
+      // A second pass takes thin free land too (a sliver between two lots) when the first leaves the block uncovered
+      // beyond what INV-L3 allows (cutToLots cannot help: it closes the sliver, the block stays whole).
+      for (const strict of [true, false]) {
+      if (!strict && polygonArea(bp) - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon)) <= Math.max(L3_MIN_M2, L3_SHARE * polygonArea(bp))) break;
+      const free = differencePieces(scale(bp, 10), mine.map((l) => scale(l.area as Polygon, 10))).map((p) => scale(p, 0.1)).filter((p) => polygonArea(p) >= REPAIR_PIECE_M2 && (!strict || 2 * polygonArea(p) / perimeter(p.outer) >= REPAIR_THIN_M));
       for (const P of free) {
         const pb = boxOf(P);
         const near = mine.filter((l) => !dropLots.has(l) && rectsIntersect(boxOf(l.area as Polygon), { minX: pb.minX - 0.2, minY: pb.minY - 0.2, maxX: pb.maxX + 0.2, maxY: pb.maxY + 0.2 }));
@@ -346,6 +362,7 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
         }
         if (!placed) for (const x of nb) if (giveTo(x.l, P, bp)) { placed = true; break; }
         if (placed) { st.uncovered++; changed++; }
+      }
       }
       const A = polygonArea(bp), left = A - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon));
       if (left > REPAIR_CUT_SHARE * Math.max(L3_MIN_M2, L3_SHARE * A) && cutToLots(b, mine.filter((l) => !dropLots.has(l)))) changed++;
