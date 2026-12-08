@@ -846,3 +846,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: typecheck rc 0; detlint rc 0; core derive.test 3 pass (new rotated-lot test: 12/40 courtyards before, 40/40 after); 3 seeds: wealth 4 pass, built-cover 1 pass, culture 4 pass (no re-pin needed: hashes unchanged). Courtyard count (rich lots, city) s0/s1/s2: 0/0/0 -> 1/1/0.
 - fix: rules.ts courtyard side ranges inset JOINT = 0.2 m from the front and rear ranges (quantization error <= 0.07 m). No constants changed. DECISIONS entry added.
 - note: a lot only 34.5 m deep sometimes fails the courtyard by random wing depths (total > D-1), at spec values; the new test uses D = 42.
+
+## 28f4a — Port-town regressions: quays, customhouse, unserved edges — done (streetnet median fails, pre-existing) — see commit
+- done-check: typecheck rc 0; detlint rc 0; 3 seeds: town 7 pass, civic port-town pass, landfirst 6 pass, culture 4 pass (no re-pin, hashes unchanged). streetnet 4 of 5 pass: "median share under 60 deg" 0.105 (0.103 without my change, so already red at 50fbef8); left to 28f4b.
+- causes: (1) 74d757f moved port-town s2's layout so its two quay lines touched no street within 10 m; the quay was an island and gatesAndCuts' removeIsland dropped it. Fix split.ts: an otherwise isolated quay (no crossing, no street within 10 m of either end) links its ends to the nearest street within QUAY_LINK_M = 80. s2 now has 4 quay edges. (2) unserved: the 36 were tracks (class path, no tags.role; 3-4 per town settlement); test/served.ts now skips class path (§6.5.1 step 4: tracks lead to routes/farms, no frontage). (3) customhouse passed once the quay existed.
+- no DECISIONS entry. No stubs.

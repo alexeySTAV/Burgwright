@@ -34,6 +34,8 @@ export function served(m: Settlement): { edges: number; badEdges: string[]; brid
   const out = { edges: 0, badEdges: [] as string[], bridges: 0, badBridges: [] as string[] };
   for (const e of Object.values(m.streetEdges)) {
     if (e.tags?.["role"] === "approach") continue;
+    // Tracks (class path, outside the outline, M2 §6.5.1 step 4) lead to farms and routes; they have no frontage by design.
+    if (e.class === "path") continue;
     if (e.crossing !== undefined) {
       out.bridges++;
       if (!near(m.streetNodes[e.from]!.at) || !near(m.streetNodes[e.to]!.at)) out.badBridges.push(e.id);

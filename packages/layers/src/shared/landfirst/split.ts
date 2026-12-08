@@ -33,6 +33,9 @@ export type SplitClass = "street" | "lane" | "path";
 /** main: a main street (§6.5.1 step 4); plaza: the plaza's edge; cut: a split street/lane; through: the
  *  continuation of a cut across the street it landed on; track: a field main's track outside the outline;
  *  back: the market back lane (§6.5.1 step 7, Step 28d). */
+/** Reach (m) of an otherwise isolated quay's ends to the nearest street. */
+const QUAY_LINK_M = 80;
+
 export type SplitRole = "main" | "plaza" | "cut" | "through" | "track" | "back" | "quay";
 
 export interface SplitStreet {
@@ -259,9 +262,12 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         ts.push(at); streets[si]!.ts.push(at);
       }
     }
+    // A quay that crosses nothing and has no street within 10 m of an end would be an island (removed later with its
+    // lots): its ends reach out to the nearest street instead.
+    const isolated = quay && ts.length === 0 && [pl[0]!, pl[pl.length - 1]!].every((e) => sg.nearest(e, 10) === null);
     for (const k of [0, 1]) {
       const end = k === 0 ? pl[0]! : pl[pl.length - 1]!;
-      const nb = sg.nearest(end, 10);
+      const nb = sg.nearest(end, isolated ? QUAY_LINK_M : 10);
       if (nb !== null && dst(nb.q, end) > 0.1) {
         const at = nodes.attach(nb.q, 3);
         // An end within 3 m of its snap point is replaced by it (no 1 m stub doubling back across the host).
