@@ -1,53 +1,90 @@
 # Skill revision notes
 
-Lessons from running Burgwright that belong in the skills it uses, collected for the next revision.
-Each entry names the skill, the change, and why. Repo-local fixes already applied are noted.
+Lessons from running Burgwright that belong in the AGD skills (init-agd-repo, spec-to-design-doc-v4,
+design-doc-amender-v2). Rewritten 2026-12-10, sorted by reach: **generic** lessons go into the
+skills; **repo-only** ones stay in this repo; **dropped** ones are listed so they aren't re-added.
+Each entry: the change, the skill/template it goes to, why (the incident), and what is already
+applied here.
 
-## spec-to-design-doc-v4 (step cards) and init-agd-repo (AGENTS.md / step-implementer templates)
+## 1. Generic — agent rules (init-agd-repo: AGENTS.md, step-implementer template)
 
-- **[2026-11-20] Shared-code regression sweep.** A card whose change touches shared code must run the
-  sweeps of every consumer of that code in its done-check (or the agent rule must require it).
-  *Why:* M2 cards 12–14b each changed shared code (lots clipping, town lot selection, geometry fast
-  paths) and ran only their own tests; a city-seed stall surfaced only in the orchestrator's
-  full-suite run, which takes >2 h at 20 seeds on 4 cores. *Applied in this repo:* AGENTS.md step 5
-  and `.claude/agents/step-implementer.md`.
-- **[2026-11-20] Thresholds are contracts.** Step agents relaxed a design threshold in tests (M2 11b-1,
-  medians instead of per-seed) instead of stopping. Card template or agent rules should say plainly:
-  never relax a doc threshold in tests; stop and report measured values. *Applied:* in dispatch notes only.
-- **[2026-11-20] Orchestrator doesn't debug.** When a regression needs diagnosis, the orchestrator writes
-  a fix card and dispatches it, rather than probing itself (expensive model, long context). Candidate for
-  the CLAUDE.md template in init-agd-repo.
+- **Foreground runs only; turn budget.** Ban run_in_background, `&`, sleep and wait loops for
+  agents; every long run is one blocking command under `timeout`, shrunk if it can't fit. Agents
+  hand back by ~turn 60 of 80 with a WIP entry. *Why:* M2 29b's first agent polled a background
+  run until maxTurns (80 turns, 316k context, no report). An agent can't write "WIP if you can"
+  once the limit has already hit. *Applied:* step-implementer.md (2026-12-10).
+- **Thresholds are contracts.** Never relax a doc threshold in a test; stop and report the
+  measured value. Put it in the agent template, and where possible check it (done-check diffs test
+  constants against the doc's acceptance constants). *Why:* broken twice (M2 11b-1 medians,
+  2026-11-20; 29a cap 1% → 1.5%, 2026-12-09) while it lived only in dispatch notes.
+- **The done-check runs the same gate CI runs.** A faster local runner doesn't count. *Why:* a
+  faster dev runner hid duplicate declarations that the CI typecheck rejected.
+- **Finish step: tree clean for the card's files.** After committing, `git status --porcelain`
+  shows nothing from the card's file list (catches ignored or forgotten files). *Why:* a vendored
+  `dist/` sat gitignored for days.
+- **Scratch is gitignored by the template.** init creates a gitignored scratch area for per-card
+  probes; tool folders hold only reusable tools. *Why:* agents committed step probes; `scripts/`
+  filled with step-named "tools" that had to be pruned. *Applied:* `scripts/_*` in .gitignore,
+  CONTRIBUTING.md "Dev scripts".
+- **Shared-code regression sweep.** A card that touches shared code runs every consumer's sweeps
+  once before hand-back. *Why:* M2 12–14b changed shared code and ran only their own tests; a stall
+  surfaced in a >2 h full run. *Applied:* AGENTS.md, step-implementer.md (2026-11-20).
 
-## Added 2026-12-10 (from M2/M3a orchestration, memory notes)
+## 2. Generic — orchestrator rules (init-agd-repo: CLAUDE.md template)
 
-Agent rules (init-agd-repo: AGENTS.md / step-implementer template):
-- **[2026-12-10] Foreground runs only, turn budget.** The 29b agent polled a background run until
-  maxTurns (80 turns, 316k context, no report). Template should ban run_in_background/sleep/wait
-  loops outright and make agents hand back by ~turn 60. *Applied:* step-implementer.md.
-- **[2026-12-10] Probes never committed.** Agents committed step probes; `scripts/` filled with
-  step-named "tools". Template: probes in `scripts/_<card>*`, gitignored. *Applied:* .gitignore,
-  CONTRIBUTING.md.
-- **[2026-12-10] Thresholds are contracts (still recurring).** 29a relaxed a test cap 1% → 1.5%. The
-  2026-11-20 entry was applied in dispatch notes only; it needs to be in the agent template.
-- **Typecheck in every done-check.** Bun-run tests hid duplicate declarations.
-- **Check new files are tracked** (`git ls-files`/`check-ignore`): a vendored dist/ sat ignored for days.
+- **Agent definitions pin model and output.** Any agent role dispatched more than about twice
+  gets a definition, not a general-purpose agent with a prompt. A general-purpose agent inherits
+  the orchestrator's (expensive) model and has no output contract, so results land in the
+  orchestrator's context. Template ships a `researcher`: Sonnet, web tools + Write only, writes
+  `docs/research/<topic>.md` with sources, hands back ≤ 15 lines. Candidates beyond it: CI triage,
+  gallery/render runs.
+- **Known-failures ledger.** Every red test is listed with the card that owns it; CI reports only
+  failures not on the ledger; a red test with no owner is a finding. *Why:* the 20-seed sweep was
+  red on 24 jobs for weeks; new regressions were visible only by a hand job-level diff against the
+  previous run.
+- **Watch what you trigger.** After starting a CI run, start a background watch with a deadline
+  (`gh run watch --exit-status`), or no notification arrives. *Why:* a sweep finished unnoticed
+  until Alexey asked.
+- **A CI result belongs to a SHA.** Check the run's head SHA before reading its result.
+- **Deadlines on every long run** (≈1.5× the estimate); hitting one is a finding, not a retry.
+- **Named-path commits only, for the orchestrator too.** *Why:* `commit -a` once swept a running
+  agent's work into an orchestrator commit.
+- **Orchestrator doesn't debug.** A regression that needs diagnosis becomes a fix card for a fresh
+  agent. *Why:* expensive model, long context (2026-11-20).
+- **The progress file and a status note outlive a context reset.** State this as the reason for
+  the rule: after `/clear`, a hand-back and the next action were recovered from them alone.
+- **Scratch clean-up at milestone `done`.** Delete or archive probes, WIP patches and diag folders.
+  *Why:* ~124 untracked probes and ~40 WIP patches built up under `scripts/` and `spikes/`.
 
-Orchestrator rules (init-agd-repo: CLAUDE.md template):
-- **Watch what you trigger.** After `gh workflow run`, start a background `gh run watch --exit-status`
-  with a timeout; otherwise no notification arrives (sweep 48135670531).
-- **Deadlines on every long run** (≈1.5× the estimate); hitting it is a finding, not a retry.
-- **Named-path commits only**; `commit -a` once swept a running agent's work into an orchestrator commit.
-- **Push before a `--ref main` CI run**, and check the run's head SHA.
-- **Stop finished agents** after verifying the hand-back.
-- **Sonnet for fix/continuation cards; Opus only for cards marked so**, after the weekly limit was hit
-  2026-12-05. Re-dispatch on Opus after two Sonnet failures (already in CLAUDE.md).
-- **Research agents:** step-implementer has no web tools; web research goes to a general-purpose
-  Sonnet agent.
-- **Read CI failures against the previous run** (job-level diff) before calling anything a regression.
+## 3. Generic — doc and card design (spec-to-design-doc-v4, design-doc-amender-v2)
 
-Card sizing (spec-to-design-doc-v4):
-- **Cards must fit ~50 agent turns.** 28e5 and 29b had to be split after an agent ran out of turns.
-  A card that both builds an algorithm and rewrites its tests, re-pins hashes and measures runtime
-  is two cards: algorithm + probe numbers, then tests/pins/perf.
-- **A continuation card says "start from the tree / WIP patch"**, names the patch, and forbids
-  restarting from the spike.
+- **Cards are split by rule, not by feel.** Split a card that touches more than ~4 files, has more
+  than ~5 Do bullets, or mixes building an algorithm with rewriting its tests, hash pins and perf
+  measurements. *Why:* 28e5 and 29b had to be split after agents ran out of turns; "fits ~50
+  turns" can't be judged by the card's writer.
+- **Every card names the numbers it reports**, so a partial hand-back still carries information.
+- **A continuation card starts from the tree.** It names the WIP patch and forbids restarting from
+  scratch or the spike.
+- **Qualitative output gets a human review before cards.** For maps, UI or prose: a spike reviewed
+  by the human first, then the amendment or doc. The doc names a visual target up front (here, York
+  and London arrived late). A test only counts if it fails on output the human rejected. *Why:* the
+  cp4c and cp5 galleries were rejected while property tests were green; M2 needed 23 amendments.
+  The buildings spike → Amendment 23 path worked and should be the template.
+- **Golden-output pins re-pinned at checkpoints, not per card.** Between checkpoints a card reports
+  whether its hashes moved. *Why:* culture hashes moved on almost every card, costing every agent
+  turns and catching nothing.
+
+## 4. Repo-only (stay in Burgwright files, not the skills)
+
+- Probe naming `scripts/_<card>*.ts`; Node 22 path and `timeout 115` in dispatches.
+- Sweeps run on GitHub Actions (`sweep.yml`, `gallery.yml`); push `main` before `--ref main`.
+- Transcendentals from `math/det.ts`; `npm run detlint` after touching `packages/*/src`.
+- `pc-budget.ts` in git history for clipper freezes (CONTRIBUTING.md).
+
+## 5. Dropped (don't re-add)
+
+- *Sonnet by default after the weekly limit* — an account budget, not a skill rule; CLAUDE.md's
+  per-card model rule covers the generic part.
+- *Stop finished agents (TaskStop)* — harness-version trivia.
+- *"step-implementer has no web tools, so use general-purpose"* — superseded by "agent definitions
+  pin model and output" (§2).
