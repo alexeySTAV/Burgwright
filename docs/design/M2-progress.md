@@ -942,3 +942,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - NOT mine: walled-town s14 castleSite=central INV-T2 (39%) fails at HEAD without these changes too (castle lane was reverted in 45b4f85); auto site is not affected as far as checked. Needs its own card.
 - stubs: none. DECISIONS: none.
 - CI to run: 20-seed all town/city presets (district hull margin can differ by 0.03 m on retried seeds), town.test, castle.test, culture.test.
+
+## 28p — Castle ring lane only where needed — done (CI left) — 80d58d4
+- done-check: typecheck rc 0; detlint rc 0; walled-town s11, s14 (auto, central, edge), s0 central; city s0, s10, s6; town s1; fx9, fx36 all validate clean alone (0 violations); castle.test 3 seeds pass (4). culture re-pinned from probe (s1): walled-town b56b07848d92a833, city 9711e3e9a31b0c73; town, river-town, confluence-town, port-town unchanged; culture.test itself not run.
+- change: reserves.ts castleLane (28n code) gated: ring only if citadel centre is within CASTLE_CENTRAL_R (0.35) x footprint equivalent radius of the plaza, or no main within CASTLE_LANE_STREET_M (20 m) of the citadel outline (gate sees mains paths, not later split streets). split.ts: 28n2 ringIsland link (one end, within QUAY_LINK_FAR_M). calibrate.ts passes mains paths (not in card's file list; needed to call it). Constants are local to reserves.ts, not in tuning.ts.
+- stubs/DECISIONS: none.
+- CI to run: 20-seed walled-town, city, castle (both sites), cityparams fixtures, culture. Probe scripts _28p*.ts untracked.
