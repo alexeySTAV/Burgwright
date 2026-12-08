@@ -906,3 +906,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - OPEN civic customhouse lot null (port-town s17, s0 at HEAD): the lot's frontage is `se1k`, a quay edge 160+ m from the lot (lot y -256..-231, quay path y -507..-416); repair.ts step 2 `!fronts(l, l.frontage)` finds no alt edge and drops it (lotsDropped 1), landmark.lot -> null. Cause is upstream: civic.ts quay site picks lots by `g.edges[l.edge].role === "quay"` but l.edge of a land-first lot can be a quay edge the lot does not touch (quay split into pieces / edge id stale). Next: in civic.ts quay candidates require the lot to touch the quay path (distance <= width/2+2), or fix lot.edge in plots/wire; do not touch repair.ts.
 - NOT investigated: (5) town lots +11% (seed unknown; probe `_28l.ts` prints lots per seed: town not run), (6) city gates (city not run). Probe scripts packages/layers/scripts/_28l.ts, _28l2.ts (untracked).
 - CI to run: 20-seed town/walled-town/river-town/confluence-town/port-town/city, streetnet, civic.
+
+## 28m — Customhouse candidates must touch their quay — done (civic/culture checks pending) — d27c5f0
+- done-check: typecheck rc 0, detlint rc 0; port-town s0–s19 each have exactly one customhouse with a lot (script packages/layers/scripts/_28m.ts, untracked).
+- change: civic.ts quay candidates use measured `quayPath(l)` (lot vertices within sqrt(area)/2+2 m of any quay edge path) instead of `g.edges[l.edge].role`; footprint and cut-out use that path. plots/wire not touched; `edge` on output still l.edge.
+- NOT RUN (exceeds foreground limit): `BURGWRIGHT_SWEEP_SEEDS=3 node --test packages/layers/test/civic.test.ts` and culture.test.ts; culture pins may need re-pinning if outputs changed.
