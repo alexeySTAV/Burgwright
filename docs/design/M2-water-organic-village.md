@@ -2543,6 +2543,16 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each failing seed passes its check alone; town, streetnet, civic at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: repair.ts (28k); M3a code.
 
+**Step 28m — Customhouse candidates must touch their quay.**  model: sonnet · parallel-ok: no · depends: Step 28l · Doc fix 2026-12-09 (orchestrator, from 28l's hand-back)
+Goal: port-town has a customhouse with a lot in every seed s0–s19.
+Read: §6.5 civic set (customhouse: site quay), FR-42; 28e5d's, 28f5b's and 28l's progress entries
+Files: packages/layers/src/shared/civic.ts, src/shared/landfirst/{plots,wire}.ts (only if lot.edge is set wrong there), src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence (28l, 447c421): port-town s17 (and s0 at HEAD) customhouse `landmark.lot` null. The chosen lot's frontage edge is a quay edge ~160 m away; repair step 2 (`!fronts`) finds no other edge and drops the lot. civic.ts picks quay-site lots by `g.edges[l.edge].role === "quay"`, but a land-first lot's `l.edge` can name a quay edge it doesn't touch.
+- Fix: a quay candidate must lie within lot-width/2 + 2 m of the quay path (measure distance, don't trust l.edge); if lot.edge is wrong at its source (plots/wire), fix it there too and say so. Don't touch repair.ts.
+Done-check: typecheck rc 0; detlint rc 0; port-town s0–s19 each have a customhouse with a lot (script, seeds in batches ≤ 170 s; hand back what doesn't fit); civic at 3 seeds (hand back if over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: repair.ts; M3a code.
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
