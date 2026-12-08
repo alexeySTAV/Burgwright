@@ -870,3 +870,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - why not the worst case: courtyard wings need depth 40-48 m at 20-25 m frontage (court share rule), no block offers it. So replot.ts courtyardPlots merges the richest lot with up to 2 neighbours into >= 24 m width and trims to a frontage rectangle of courtyardDepth(w) (wings ~85% of ranges, so dice can still fail a plot; 6 plots per town). Rest becomes yard. LotOut.courtyard keeps them from civic and parish use (town.ts, civic.ts): civic had been taking them.
 - customhouse: civic.ts fallback cuts a mid-area rectangle from a quay lot (CivicPlacement.rest -> yard in town.ts). DECISIONS entry added.
 - CI to run: built-cover, full wealth/civic/town/city sweeps (courtyard plots touch every town-family preset; INV-L1/L2/L3 on the new yards unchecked beyond city s0-s2 and port-town s0-s2 generating).
+
+## 28h — Register INV-T1/INV-T2; sweeps; gallery — done (CI runs left) — see commit
+- done-check: typecheck rc 0; detlint rc 0; 3 seeds s0-s2 of m2-smoke, hamlet, village, river-village, town, walled-town, river-town, confluence-town, port-town, city: 0 violations (INV-T1/T2 included). planned-city s0, s1 ok (s2 not reached in the time limit). holes.test and culture (4 pass, no re-pin needed: registration does not change the model) pass.
+- registered in packages/layers/src/index.ts; holes.test.ts now asserts INV-T1/T2 hold on walled-town s0 and are registered. No deviations, no stubs.
+- CI to run: 20-seed sweeps of every M2 preset (npm run sweep), the M3a presets (not run here), the gallery.

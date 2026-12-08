@@ -13,6 +13,7 @@ import { plannedExtension } from "./planned/strategy.ts";
 import { WATER_INVARIANTS } from "./water/invariants.ts";
 import { LOT_INVARIANTS } from "./shared/invariants.ts";
 import { PLANNED_INVARIANTS } from "./planned/invariants.ts";
+import { INVT1, INVT2 } from "./invariants/holes.ts";
 
 export { setLayersClock } from "./robust.ts";
 export { setLayersProbe } from "./probe.ts";
@@ -37,5 +38,5 @@ export function registerLayers(reg: Registries = defaultRegistries): void {
   for (const p of M2_PRESETS) registerPreset(p, reg);
   registerPreset(PRESET_PLANNED_CITY, reg);
   for (const p of M3A_PRESETS) registerPreset(p, reg);
-  for (const inv of [...WATER_INVARIANTS, ...LOT_INVARIANTS, ...PLANNED_INVARIANTS]) registerInvariant(inv, reg);
+  for (const inv of [...WATER_INVARIANTS, ...LOT_INVARIANTS, ...PLANNED_INVARIANTS, INVT1, INVT2]) registerInvariant(inv, reg);
 }

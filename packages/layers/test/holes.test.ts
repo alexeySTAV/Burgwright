@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gen } from "./sweep.ts";
-import { INVT1, INVT2, measureCastles, measureHoles } from "../src/invariants/holes.ts";
+import { fullRegistries } from "./helpers.ts";
+import { HOLE_MAX_R_M, INVT1, INVT2, measureCastles, measureHoles } from "../src/invariants/holes.ts";
 
 test("holes: measure reports radius, centre and outline area on a walled town (report only)", () => {
   const m = gen("walled-town", "s0");
@@ -17,6 +18,9 @@ test("holes: measure reports radius, centre and outline area on a walled town (r
   const c = measureCastles(m, "town");
   assert.ok(c.length === 1 && c[0]!.samples > 10, "a castle exercised");
   console.log(`holes walled-town s0: r ${h.r.toFixed(1)} m at ${h.at.map((x) => x.toFixed(0))}, castle reach ${(c[0]!.reachedShare * 100).toFixed(0)}%`);
-  // The invariant objects run (their verdict is reported, not asserted).
-  console.log(`INV-T1 ${INVT1.check(m, "all").length} violations, INV-T2 ${INVT2.check(m, "all").length} (report only)`);
+  // Registered (§7.4, §13 Holes): both hold on the generated town.
+  assert.ok(h.r <= HOLE_MAX_R_M, `largest hole ${h.r}`);
+  assert.deepEqual(INVT1.check(m, "all"), []);
+  assert.deepEqual(INVT2.check(m, "all"), []);
+  assert.ok(fullRegistries().invariants.has("INV-T1") && fullRegistries().invariants.has("INV-T2"), "registered");
 });
