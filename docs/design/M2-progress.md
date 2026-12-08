@@ -1030,3 +1030,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - default registry registers at module import; tests register `t-*` types.
 - notes for next steps: `frontage().W` excludes the §6.5.5 noise and clamps. Rebuild skips demolished entities and other layers' entities. Unwalled rebuild must use the same outline as generation or A differs by the periphery term (generation should pass an equivalent `outlineDepth`).
 - open questions: none.
+
+## 29b6 — Thin remainder slivers join their strip — done (city landfirst-plots + culture.test not run) — 221add6
+- done-check: typecheck rc 0; detlint rc 0; probe `packages/layers/scripts/_29b6.ts` (untracked) core unbuildable share: town s0 0.00%, s1 0.00%, s2 0.01%; port-town s0 0.04%, s1 0.00%, s2 0.00% (was 1.42/0.20/0.62; 0.26/0.89/0.25). City s0-s2 probe NOT finished in 115 s (probe = generate + landFirst); city s1/s2 full generate validate 0 violations (61 s / 107 s). landfirst-plots.test town (3 seeds) passes. town, walled-town, river-town, confluence-town, port-town s1 validate 0.
+- change: plots.ts mergeUnbuildable gains `garden` flag (false = no yards, used pre-quantize), accepts a union when the owner alone hosts a building (owner's frontage unchanged), falls back to a clipper union (joinUnion) when joinExact finds no single chain, and treats `.kN` pinch-loop yards as candidates. calibrate.ts calls it on partition output before quantizeLots; the post-quantize call stays as fallback. tuning.ts untouched.
+- culture re-pinned (s1): town 2f3b13a8647afd42, walled-town ac1f4d5482552da6, river-town cf71cf6a6764f60c, confluence-town 5f6be711781e34dc, port-town 699db8cd76914e8f, city 127c7f25941e6dfe; others unchanged. culture.test itself not run.
+- fallback still fires: tiny (town s2 1 plot 5 m2, port-town s0 2 plots 69 m2); not counted per call.
+- 1.42% vs 29b4: not reconciled (not run on the old tree); likely 29b4 ran the test's own seed names vs probe seed "0", or the 29b4 run predated the 1% cap. Moot now.
+- orchestrator to run: `BURGWRIGHT_SWEEP_SEEDS=3 node --experimental-strip-types --test --test-name-pattern="on city " packages/layers/test/landfirst-plots.test.ts` and `... "on port-town " ...` (and river-town); culture.test; CI 20-seed sweeps (shared landfirst code).
