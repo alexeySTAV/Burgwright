@@ -44,17 +44,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // hamlet, village, river-village, town, walled-town re-pinned in Step 28r (tracks need a farm-lot destination; cross/well clear of buildings).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28q3 (28q2's `unbuildable` lot tag; a quay chain across a basin links round it).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b4 (footprint closing 60 m: no outline notch wider than the hole limit; no-frontage block yard is an unbuildable garden).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b6 (thin remainder slivers join their strip plot before quantize).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "7cf1df4c54baf9ef",
-  "walled-town": "eee91191a6b7a6fb",
-  "river-town": "141140298bce1dd3",
-  "confluence-town": "3c11978849396b12",
-  "port-town": "4fa22b13d9528602",
-  "city": "b5de28b41a4a6f00",
+  "town": "2f3b13a8647afd42",
+  "walled-town": "ac1f4d5482552da6",
+  "river-town": "cf71cf6a6764f60c",
+  "confluence-town": "5f6be711781e34dc",
+  "port-town": "699db8cd76914e8f",
+  "city": "127c7f25941e6dfe",
 };
 
 const hash = (preset: string, params?: object): string => {

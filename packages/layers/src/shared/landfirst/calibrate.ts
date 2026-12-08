@@ -90,7 +90,9 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
   const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer });
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
-  const qz = quantizeLots(part.plots, reserves.blocks);
+  // Step 29b6: a sliver that cannot host a building joins its strip plot before rounding; the rest is merged below.
+  const pre = mergeUnbuildable(part.plots, split.streets, false);
+  const qz = quantizeLots(pre.plots, reserves.blocks);
   const mg = mergeUnbuildable([...qz.plots, ...rib], split.streets);
   qz.plots = mg.plots.filter((p) => !p.ribbon);
   const ribM = mg.plots.filter((p) => p.ribbon);

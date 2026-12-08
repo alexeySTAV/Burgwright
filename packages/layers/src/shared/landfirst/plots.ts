@@ -266,13 +266,22 @@ export function joinExact(pa: Polygon, pb: Polygon): Polygon | null {
 
 const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
 
+/** The union of two touching plots as one simple ring without holes, by the clipper; null otherwise (Step 29b6). */
+function joinUnion(a: Polygon, b: Polygon): Polygon | null {
+  const u = union({ outer: a.outer }, { outer: b.outer });
+  if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
+  const r = ccw(u[0]!.outer);
+  if (!isSimpleRing(r) || Math.abs(polygonArea({ outer: r }) - polygonArea(a) - polygonArea(b)) > 0.5) return null;
+  return { outer: r };
+}
+
 /**
  * Unbuildable lots (§6.6, Amendment 22): a plot that cannot hold a sound footprint (core `canHostBuilding`) is merged into the
  * same-block plot with which it shares the longest boundary, when the union is a simple polygon that passes; the union keeps
  * that neighbour's id, kind and frontage. With no such neighbour it becomes a garden yard. Ribbon plots have no block, so
  * they only become gardens.
  */
-export function mergeUnbuildable(plots: readonly Plot[], streets: readonly SplitStreet[]): { plots: Plot[]; merged: number; gardens: number } {
+export function mergeUnbuildable(plots: readonly Plot[], streets: readonly SplitStreet[], garden = true): { plots: Plot[]; merged: number; gardens: number } {
   const out: (Plot | null)[] = plots.map((p) => p);
   const path = (p: Plot): Vec[] => (p.frontSi >= 0 && p.frontSi < streets.length ? streets[p.frontSi]!.pl : []);
   const byBlock = new Map<string, number[]>();
@@ -280,15 +289,20 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
   let merged = 0, gardens = 0;
   for (let i = 0; i < out.length; i++) {
     const p = out[i];
-    if (p === null || p === undefined || p.kind !== "plot" || canHostBuilding(p.polygon, path(p))) continue;
+    if (p === null || p === undefined) continue;
+    // A pinch loop (`.kN`, Step 29b6) is a candidate too: it rejoins the lot it was cut from.
+    const loop = p.kind === "yard" && p.unbuildable === true && p.block !== null && /\.k\d+$/.test(p.id);
+    if (!loop && (p.kind !== "plot" || canHostBuilding(p.polygon, path(p)))) continue;
     let best: { j: number; poly: Polygon; shared: number } | null = null;
     for (const j of p.block === null ? [] : byBlock.get(p.block) ?? []) {
       const q = out[j];
       if (j === i || q === null || q === undefined || q.kind !== "plot") continue;
-      const u = joinExact(q.polygon, p.polygon);
+      const u = joinExact(q.polygon, p.polygon) ?? joinUnion(q.polygon, p.polygon);
       if (u === null) continue;
       const shared = (ringLen(p.polygon.outer) + ringLen(q.polygon.outer) - ringLen(u.outer)) / 2;
-      if ((best === null || shared > best.shared + 1e-9) && canHostBuilding(u, path(q))) best = { j, poly: u, shared };
+      // The owner keeps its lot when it hosts a building alone (Step 29b6): the sliver is its back land, so the union
+      // need not pass again on its own.
+      if ((best === null || shared > best.shared + 1e-9) && (canHostBuilding(u, path(q)) || canHostBuilding(q.polygon, path(q)))) best = { j, poly: u, shared };
     }
     if (best !== null) {
       const q = out[best.j]!;
@@ -299,7 +313,7 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
       out[best.j] = m;
       out[i] = null;
       merged++;
-    } else {
+    } else if (garden) {
       out[i] = { ...p, kind: "yard", garden: true, unbuildable: true, marketRow: false };
       gardens++;
     }
