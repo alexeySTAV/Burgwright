@@ -444,7 +444,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const parishCount = Math.min(nonResSlots, Math.max(0, Math.floor(plan.population / PARISH_POPULATION) - 1));
   const parishFoot = new Map<LotOut, Polygon>();
   const churchPts: Vec[] = [plan.temple !== null ? areaCentroid(plan.temple.poly) : plan.market];
-  const cand = rng("parish").shuffle(keptLots.filter((l) => l.frontM >= 8 && polygonArea(l.poly) >= 260));
+  const cand = rng("parish").shuffle(keptLots.filter((l) => l.courtyard !== true && l.frontM >= 8 && polygonArea(l.poly) >= 260));
   // Land-first: the churchyards of §6.5.1 step 7 are the parish churches; no lot is picked for one.
   if (LF !== undefined) for (const l of keptLots) {
     if (!LF.wired.church.has(l.poly)) continue;
@@ -474,7 +474,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   let civicLeft = Math.min(slots, Math.max(1, Math.round(nonResNow * 0.15)));
   for (const l of byMarket) {
     if (civicLeft <= 0 || slots <= 0 || eqLeft <= eqOf(l) / 2) break;
-    if (!lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; eqLeft -= eqOf(l); }
+    if (l.courtyard !== true && !lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; eqLeft -= eqOf(l); }
   }
   const mains = byMarket.filter((l) => !lotUse.has(l) && ["main", "approach", "quay"].includes(g.edges[l.edge]!.role));
   const others = byMarket.filter((l) => !lotUse.has(l) && !mains.includes(l));
@@ -533,11 +533,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     });
     for (const pl of placed) {
       const base = pl.from[0]!;
-      const merged: LotOut = pl.from.length === 1 ? base : { poly: pl.poly, block: pl.block, edge: pl.edge, kind: "strip", frontM: pl.from.reduce((a, l) => a + l.frontM, 0), at: base.at, wealth: Math.max(...pl.from.map((l) => l.wealth ?? 0)) };
+      const merged: LotOut = pl.from.length === 1 && pl.rest === undefined ? base : { poly: pl.poly, block: pl.block, edge: pl.edge, kind: "strip", frontM: pl.from.reduce((a, l) => a + l.frontM, 0), at: base.at, wealth: Math.max(...pl.from.map((l) => l.wealth ?? 0)) };
       // The cover pass keeps it within the size the rule allows (civic lot area, §6.5.6).
       merged.maxM2 = pl.rule.areaM2[1] * CIVIC_COVER_CAP;
       const gone = new Set(pl.from);
-      allLots = [...allLots.filter((l) => !gone.has(l)), merged];
+      allLots = [...allLots.filter((l) => !gone.has(l)), merged, ...(pl.rest ?? []).map((p): LotOut => ({ poly: p, block: pl.block, edge: pl.edge, kind: "yard", frontM: 0, at: p.outer[0]! }))];
       civicLot.set(merged, pl);
     }
     phase(ctx, "civic", { placed: placed.length });

@@ -43,6 +43,8 @@ export interface LotOut {
   chord?: { run: number; o: Vec; u: Vec; x0: number; x1: number };
   /** Largest area (m²) the cover pass may grow the lot to (civic lots: their rule's size cap, §6.5.6). */
   maxM2?: number;
+  /** A courtyard plot (replot.ts): reserved for a merchant or courtyard house, never a civic site (FR-40). */
+  courtyard?: true;
 }
 
 /** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */

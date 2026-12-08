@@ -162,6 +162,11 @@ export const LOT_NECK_SIDE_M2 = 1;
 /** Rich frontage (wealth >= WEALTH_MERCHANT) is re-cut this much wider than wealthWidth, so lots reach the courtyard area (FR-40, 600 m2). */
 export const REPLOT_RICH_WIDEN = 1.7;
 export const REPLOT_MIN_SHARE = 0.25;
+/** Courtyard plots (FR-40): per town, the richest lots (wealth >= WEALTH_MERCHANT, area >= COURTYARD_PLOT_MIN_M2) are
+ *  trimmed to a frontage-aligned rectangle deep enough for the courtyard house's worst-case wings (rules.ts ranges:
+ *  front 6.5-9, rear 5.5-8, side 4.5-6, extra court 0-4 m; mirrored in courtyardDepth, replot.ts), the rest becomes yard. */
+export const COURTYARD_PLOTS = 6;
+export const COURTYARD_PLOT_MIN_M2 = 600;
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
 /** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots

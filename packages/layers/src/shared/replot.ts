@@ -12,7 +12,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, despike, difference, intersectConvex, intersection, intersectionArea, union } from "../geom2/boolean.ts";
 import { add, perp } from "../geom2/util.ts";
 import type { GEdge } from "./graph.ts";
-import { REPLOT_MIN_SHARE, REPLOT_RICH_WIDEN, WEALTH_MERCHANT } from "../tuning.ts";
+import { COURTYARD_PLOTS, COURTYARD_PLOT_MIN_M2, REPLOT_MIN_SHARE, REPLOT_RICH_WIDEN, WEALTH_MERCHANT } from "../tuning.ts";
 import { clashesConformed as clashes, conformLots, fitInside, snapInside, touches, wealthWidth } from "./lots.ts";
 import type { LotOut } from "./lots.ts";
 
@@ -86,7 +86,65 @@ export function replot(lots: readonly LotOut[], idx: readonly number[], c: Replo
       res.push({ ...l, wealth: c.wealthAt(areaCentroid(l.poly), c.edges[l.edge]!, 0) });
     }
   }
-  return res;
+  return courtyardPlots(res, c);
+}
+
+/** Depth (m) a courtyard house of frontage `w` needs whatever the dice give: mirrors rules.ts (k = 0 attempt; wings at ~85% of their ranges: front 8.5, rear 7.5, extra court 3, so most dice fit). */
+export function courtyardDepth(w: number): number {
+  const mk = w - 1, ts = Math.min(6, Math.max(3.5, 0.3 * mk)), cw = mk - 2 * ts;
+  if (cw < 5 || cw <= 0.25 * mk) return Infinity;
+  const chMin = (0.25 * mk * 16 * 1.05) / (cw - 0.25 * mk);
+  return 0.5 + 16 + Math.max(6, chMin) + 3 + 1 + 0.5;
+}
+
+/** Trims the richest lots, with up to two neighbours on their frontage run, to a courtyard-deep rectangle on the chord; the rest
+ *  of the land becomes yard (FR-40, FR-32). Frontages are 20-25 m, which no depth the blocks offer suits, so a plot is
+ *  merged to the width its depth needs (courtyardDepth). */
+function courtyardPlots(res: LotOut[], c: ReplotCtx): LotOut[] {
+  const cand = res.filter((l) => l.kind === "strip" && l.chord !== undefined && (l.wealth ?? 0) >= WEALTH_MERCHANT && polygonArea(l.poly) >= COURTYARD_PLOT_MIN_M2)
+    .sort((a, b) => polygonArea(b.poly) - polygonArea(a.poly));
+  const gone = new Set<LotOut>();
+  const made = new Map<LotOut, LotOut[]>();
+  const nextTo = (l: LotOut, dir: 1 | -1): LotOut | undefined => res.find((m) => !gone.has(m) && m.kind === "strip" && m.chord !== undefined && m.block === l.block && m.edge === l.edge
+    && m.chord.run === l.chord!.run && m.chord.o === l.chord!.o && Math.abs(dir === 1 ? m.chord.x0 - l.chord!.x1 : m.chord.x1 - l.chord!.x0) < 1e-6);
+  for (const l of cand) {
+    if (made.size >= COURTYARD_PLOTS) break;
+    if (gone.has(l)) continue;
+    const ch = l.chord!;
+    const left = nextTo(l, -1), right = nextTo(l, 1);
+    const groups: LotOut[][] = [[l], ...(left !== undefined ? [[left, l]] : []), ...(right !== undefined ? [[l, right]] : []), ...(left !== undefined && right !== undefined ? [[left, l, right]] : [])];
+    const n = perp(ch.u);
+    const sgn = (() => { const m = areaCentroid(l.poly); return (m[0] - ch.o[0]) * n[0] + (m[1] - ch.o[1]) * n[1] >= 0 ? 1 : -1; })();
+    let hit: { grp: LotOut[]; rect: Polygon; un: Polygon; x0: number; x1: number } | undefined;
+    for (const grp of groups) {
+      const un = grp.length === 1 ? [grp[0]!.poly] : union(...grp.map((g) => g.poly));
+      if (un.length !== 1 || un[0]!.holes !== undefined) continue;
+      const X0 = grp[0]!.chord!.x0, X1 = grp[grp.length - 1]!.chord!.x1;
+      for (let w = X1 - X0; w >= 24 && hit === undefined; w -= 2) {
+        const dd = courtyardDepth(w);
+        if (!Number.isFinite(dd)) continue;
+        for (let off = 0; off <= X1 - X0 - w + 1e-9 && hit === undefined; off += 2) for (const y0 of [0, 0.3]) {
+          const a = X0 + off, b = a + w;
+          const q = (x: number, y: number): Vec => add(add(ch.o, ch.u, x), n, sgn * y);
+          const rect = qPolygon({ outer: sgn > 0 ? [q(a, y0), q(b, y0), q(b, y0 + dd), q(a, y0 + dd)] : [q(a, y0), q(a, y0 + dd), q(b, y0 + dd), q(b, y0)] });
+          if (contained(rect, un[0]!)) { hit = { grp, rect, un: un[0]!, x0: a, x1: b }; break; }
+        }
+      }
+      if (hit !== undefined) break;
+    }
+    if (hit === undefined) continue;
+    const rest = difference(hit.un, hit.rect).filter((p) => polygonArea(p) >= 1);
+    for (const g of hit.grp) gone.add(g);
+    made.set(l, [{ ...l, courtyard: true, poly: hit.rect, frontM: hit.x1 - hit.x0, at: add(ch.o, ch.u, hit.x0 + 0.1), wealth: Math.max(...hit.grp.map((g) => g.wealth ?? 0)), chord: { ...ch, x0: hit.x0, x1: hit.x1 } },
+      ...rest.map((p): LotOut => ({ poly: p, block: l.block, edge: l.edge, kind: "yard", frontM: 0, at: p.outer[0]!, wealth: l.wealth ?? 0 }))]);
+  }
+  return made.size === 0 ? res : res.flatMap((l) => made.get(l) ?? (gone.has(l) ? [] : [l]));
+}
+
+export function segDist(p: Vec, a: Vec, b: Vec): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+  const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+  return dist(p, [a[0] + t * dx, a[1] + t * dy]);
 }
 
 function replotRun(lots: readonly LotOut[], run: number[], c: ReplotCtx, byBlock: Map<number, LotOut[]>): LotOut[] {
