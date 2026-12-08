@@ -13,6 +13,7 @@ import { townOutlineMask } from "../src/shared/outline.ts";
 import { MARKET_MAINS_MAX } from "../src/tuning.ts";
 import { genCached, run } from "./landfirst-input.ts";
 import { deadEnds } from "./served.ts";
+import { classDips } from "./classdip.ts";
 
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const SEEDS = Array.from({ length: Number(process.env["BURGWRIGHT_SWEEP_SEEDS"] ?? 20) }, (_, i) => `s${i}`);
@@ -63,14 +64,15 @@ function net(m: Settlement): { degMax: number; fourWay: number; junctions: numbe
       const nd = m.streetNodes[n]!;
       const f = m.frame, a = nd.at as Vec;
       const onFrame = Math.min(Math.abs(a[0] - f.minX), Math.abs(a[0] - f.maxX), Math.abs(a[1] - f.minY), Math.abs(a[1] - f.maxY)) <= 1;
-      if (onFrame || ["frameEdge", "gate", "landing", "bridgeHead"].includes(nd.type ?? "") || inside(nd.at as Vec) || nearLot(nd.at as Vec)) continue;
+      if (onFrame) { nowhere.push(`${e.id}@${n} (frame)`); continue; }
+      if (["frameEdge", "gate", "landing", "bridgeHead"].includes(nd.type ?? "") || inside(nd.at as Vec) || nearLot(nd.at as Vec)) continue;
       nowhere.push(`${e.id}@${n}`);
     }
   }
   return { degMax, fourWay, junctions, sharp, tracks, nowhere };
 }
 
-let totalTracks = 0;
+let totalTracks = 0, routeCrossings = 0, routesWalked = 0, cutBackTracks = 0;
 const allShares: number[] = [];
 for (const preset of PRESETS) {
   test(`streetnet: ${preset}`, () => {
@@ -83,7 +85,12 @@ for (const preset of PRESETS) {
       assert.ok(r.degMax <= 4, `${tag}: junction of degree ${r.degMax}`);
       assert.deepEqual(r.nowhere, [], `${tag}: track ends on nothing`);
       assert.deepEqual(deadEnds(m).into, [], `${tag}: dead-end chain into empty land`);
+      const dip = classDips(m);
+      assert.deepEqual(dip.dips, [], `${tag}: class dip on an approach route`);
+      routesWalked += dip.routes; routeCrossings += dip.crossingRoutes;
       const ms = run(m).ms.mains;
+      cutBackTracks += ms.filter((mn) => mn.kind === "field" && mn.track === null).length;
+      for (const mn of ms) if (mn.track != null) assert.equal(mn.track.endsOn, "farm", `${tag}: track ends on ${mn.track.endsOn}`);
       const onPlaza = ms.filter((mn) => mn.end === "plaza").length;
       assert.ok(onPlaza <= MARKET_MAINS_MAX, `${tag}: ${onPlaza} mains on the plaza`);
       shares.push(r.junctions === 0 ? 0 : r.sharp / r.junctions);
@@ -96,7 +103,9 @@ for (const preset of PRESETS) {
 }
 
 test("streetnet: tracks and dead-end rules were exercised", () => {
-  assert.ok(totalTracks > 0, "no track outside the outline in any preset");
+  assert.ok(totalTracks > 0 || cutBackTracks > 0, "no track outside the outline in any preset");
+  assert.ok(cutBackTracks > 0, "no cut-back track exercised");
+  assert.ok(routesWalked > 0 && routeCrossings > 0, `class dip: walked ${routesWalked} routes, ${routeCrossings} with a crossing`);
   // The sweep median over all town presets and city (§13), not per preset.
   allShares.sort((a, b) => a - b);
   const med = allShares[Math.floor(allShares.length / 2)]!;

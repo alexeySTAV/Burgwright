@@ -41,13 +41,14 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // all organic town/city presets re-pinned in Step 28j (secondary markets fall back to free lots when there are fewer gate sites than markets; a lot fronts the edge it borders most).
 // walled-town, city re-pinned in Step 28p (castle ring lane only for a central citadel or one with no street within 20 m).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28q (sound footprints: Shape rule, bestFit; unbuildable lots merge or become gardens).
+// hamlet, village, river-village, town, walled-town re-pinned in Step 28r (tracks need a farm-lot destination; cross/well clear of buildings).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
-  "hamlet": "b67c9566ee735f8c",
-  "village": "4ce9095325658091",
-  "river-village": "8d271d6ec20d21bc",
-  "town": "0d9781042400c864",
-  "walled-town": "07d6537420f30fc4",
+  "hamlet": "2cf453f9c6f00bf1",
+  "village": "dc3e997fdda507c4",
+  "river-village": "3f40999f430bd59e",
+  "town": "8a97bc4fc7c15ba3",
+  "walled-town": "68915b7bc35742bc",
   "river-town": "720d6560a5d14c30",
   "confluence-town": "07c8163bca3db27e",
   "port-town": "0d813e23dea3ed6e",

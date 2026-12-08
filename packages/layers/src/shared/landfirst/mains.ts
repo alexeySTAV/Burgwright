@@ -8,8 +8,8 @@
 //  - bridge mains: one per footprint piece no main reaches;
 //  - field mains: from the outline in the largest angular gap, up to MAINS_TOWN / MAINS_CITY;
 //  - at most MARKET_MAINS_MAX end on the plaza; the others end on a main ≥ MARKET_ROW_M from it;
-//  - a field main continues as a track (class path) of TRACK_LEN_M that ends on an approach route, the frame or
-//    a farm lot; otherwise it is cut back to the outline.
+//  - a field main continues as a track (class path) of TRACK_LEN_M only if it ends at a farm lot (never the frame or
+//    a route); otherwise it is cut back to the outline.
 import type { Rng } from "@burgwright/core";
 import { pointInPolygon, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
@@ -22,7 +22,7 @@ import { edt2, fillPolys, INF } from "../outline.ts";
 import type { Site } from "../site.ts";
 import {
   MAIN_CONFLUENCE_COST, MAIN_JOIN_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
-  TRACK_FAN, TRACK_FRAME_MAX_M, TRACK_LEN_M, TRACK_MAX_TURN, TRACK_WIGGLE_M,
+  TRACK_LEN_M, TRACK_MAX_TURN, TRACK_WIGGLE_M,
 } from "../../tuning.ts";
 import { cellAt, cellCentre, CellHeap, NB8 } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
@@ -31,7 +31,7 @@ export type MainKind = "approach" | "bridge" | "field";
 
 export interface Track {
   path: Vec[];
-  endsOn: "route" | "frame" | "farm";
+  endsOn: "farm";
 }
 
 export interface Main {
@@ -356,37 +356,21 @@ export function mains(inp: MainsInput): MainsResult {
     m.track = track(m);
   }
 
-  // 4. Tracks: candidates on approach routes outside the footprint, the frame, farm lots.
+  // 4. Tracks (Amendment 22): only village/farm-lot ends; no frame or route end, otherwise cut back.
   function track(m: Main): Track | null {
     const a = m.path[0]!;
     const outward = bearing(a);
     const ends: { p: Vec; on: Track["endsOn"] }[] = [];
-    for (const rt of inp.approaches) for (let q = 1; q < rt.length; q++) {
-      const u = rt[q - 1]!, v = rt[q]!, n = Math.max(1, Math.ceil(dst(u, v) / 10));
-      for (let t = 0; t < n; t++) {
-        const p: Vec = [u[0] + ((v[0] - u[0]) * t) / n, u[1] + ((v[1] - u[1]) * t) / n];
-        const k = cellAt(g, p);
-        if (k < 0 || fp.mask[k] === 0) ends.push({ p, on: "route" });
-      }
-    }
-    // The frame: along the outward bearing, then fanned out to either side (a river may block the straight line).
-    for (const f of TRACK_FAN) {
-      const d: Vec = [cos(outward + f), sin(outward + f)];
-      const tx = d[0] > 0 ? (fr.maxX - a[0]) / d[0] : d[0] < 0 ? (fr.minX - a[0]) / d[0] : Infinity;
-      const ty = d[1] > 0 ? (fr.maxY - a[1]) / d[1] : d[1] < 0 ? (fr.minY - a[1]) / d[1] : Infinity;
-      const tf = Math.min(tx, ty);
-      if (Number.isFinite(tf)) ends.push({ p: [a[0] + d[0] * tf, a[1] + d[1] * tf], on: "frame" });
-    }
     for (const lot of inp.farmLots ?? []) {
       const c = closestOnPolyline(a, [...lot.outer, lot.outer[0]!]).pt;
       ends.push({ p: c, on: "farm" });
     }
     const ok = ends.map((e) => ({ e, L: dst(a, e.p) })).filter(({ e, L }) => {
-      if (L < TRACK_LEN_M[0] || L > (e.on === "frame" ? TRACK_FRAME_MAX_M : TRACK_LEN_M[1])) return false;
+      if (L < TRACK_LEN_M[0] || L > TRACK_LEN_M[1]) return false;
       let turn = Math.abs(bearing2(a, e.p) - outward) % TAU;
       if (turn > Math.PI) turn = TAU - turn;
       return turn <= TRACK_MAX_TURN;
-    }).sort((x, y) => (x.e.on === "frame" ? (y.e.on === "frame" ? 0 : 1) : y.e.on === "frame" ? -1 : x.L - y.L));
+    }).sort((x, y) => x.L - y.L);
     const ph = rng.float(0, TAU);
     for (const { e, L } of ok) {
       const u: Vec = [(e.p[0] - a[0]) / L, (e.p[1] - a[1]) / L], nn: Vec = [-u[1], u[0]];

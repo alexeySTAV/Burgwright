@@ -4,9 +4,10 @@
 // M2 build Step 9: village.forms sweeps, per form × 20 seeds, with form-specific kind assertions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generate, validate } from "@burgwright/core";
+import { deriveBuildings, generate, validate } from "@burgwright/core";
 import type { Json, Settlement } from "@burgwright/core";
-import { areaCentroid, dist } from "@burgwright/core/geom";
+import { areaCentroid, dist, distPointSegment, pointInPolygon } from "@burgwright/core/geom";
+import type { Vec } from "@burgwright/core/geom";
 import { fullRegistries } from "./helpers.ts";
 import { sizePlan } from "../src/size/model.ts";
 import { assertBridgeTally, assertBridges, newBridgeTally } from "./bridges.ts";
@@ -135,3 +136,21 @@ test("presets hamlet, village, river-village × s0…s19 (river-village exercise
 });
 
 test("bridges: villages obey the demand rules (a village of P >= 300 may bridge a small river)", () => assertBridgeTally(btally, "river-village", false));
+
+// Step 28r (§6.5.3): the hamlet cross and the village well stand at least 2 m from every building footprint.
+test("hamlet cross and village well are >= 2 m from every footprint (hamlet and village x s0-s5)", () => {
+  let crosses = 0, wells = 0;
+  for (const preset of ["hamlet", "village"]) for (let i = 0; i < 6; i++) {
+    const m = gen(preset, `s${i}`);
+    const lm = Object.values(m.landmarks).find((l) => l.type === "cross" || l.type === "well");
+    if (lm === undefined) continue;
+    if (lm.type === "cross") crosses++; else wells++;
+    const at = lm.at as Vec;
+    for (const id of Object.keys(m.lots)) for (const b of deriveBuildings(m, id)) {
+      const r = b.footprint.outer;
+      assert.ok(!pointInPolygon(at, b.footprint), `${preset} s${i}: ${lm.type} inside a building`);
+      for (let k = 0; k < r.length; k++) assert.ok(distPointSegment(at, r[k]! as Vec, r[(k + 1) % r.length]! as Vec) >= 2, `${preset} s${i}: ${lm.type} within 2 m of a building`);
+    }
+  }
+  assert.ok(crosses > 0 && wells > 0, `exercised ${crosses} crosses, ${wells} wells`);
+});

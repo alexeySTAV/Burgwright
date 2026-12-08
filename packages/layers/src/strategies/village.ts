@@ -270,7 +270,8 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
       name: nameRng.pick(worship.names), at: qVec(areaCentroid(churchFoot)), footprint: churchFoot, lot: lotId, tags: { rank: "parish" },
     });
   }
-  const wellAt = findDry(site, b.focus, g, b.green?.pond != null ? [b.green.pond] : []);
+  // Amendment 22: dry, at least 2 m from every building (so outside every non-open lot) and not on a carriageway.
+  const wellAt = findDry(site, b.focus, g, [...(b.green?.pond != null ? [b.green.pond] : []), ...lotList.map((l) => l.poly)]);
   if (wellAt !== null) landmarks.push({ id: ctx.ids.next("landmarks"), layer: ctx.layer.id, origin: "generated", type: form === "hamlet" ? "cross" : "well", at: wellAt, lot: null });
   // Pond on the green (a village-layer water body).
   const water2: WaterBody[] = [];
@@ -290,11 +291,11 @@ function buildVillage(ctx: LayerContext, site: Site, p: Params, form: VillageFor
   return { entities: { water: water2, streetNodes: a.nodes, streetEdges: a.edges, blocks: a.blocks, lots: a.lots, landmarks, districts }, demolish: [] };
 }
 
-/** A dry point near p, off the streets (for a well or cross). */
+/** A dry point near p on a street verge or the green: off the carriageway, outside every avoided polygon by 3 m (>= 2 m from a building). */
 function findDry(site: Site, p: Vec, g: StreetGraph, avoid: readonly Polygon[]): Vec | null {
-  for (let r = 10; r < 120; r += 10) for (let k = 0; k < 8; k++) {
-    const x = qVec(add(p, dirOf((k * Math.PI) / 4), r));
-    if (site.waterDist(x, 5) >= 5 && g.nearestEdge(x, 6) === null && !avoid.some((a) => pointInPolygon(x, a) || distToRing(x, a.outer) < 5)) return x;
+  for (let r = 4; r <= 30; r += 2) for (let k = 0; k < 16; k++) {
+    const x = qVec(add(p, dirOf((k * Math.PI) / 8), r));
+    if (site.waterDist(x, 5) >= 5 && g.nearestEdge(x, 3) === null && g.nearestEdge(x, 14) !== null && !avoid.some((a) => pointInPolygon(x, a) || distToRing(x, a.outer) < 3)) return x;
   }
   return null;
 }
