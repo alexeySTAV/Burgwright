@@ -35,6 +35,8 @@ export type SplitClass = "street" | "lane" | "path";
  *  back: the market back lane (§6.5.1 step 7, Step 28d). */
 /** Reach (m) of an otherwise isolated quay's ends to the nearest street. */
 const QUAY_LINK_M = 80;
+/** Reach (m) of an isolated quay chain's nearer end when nothing is within QUAY_LINK_M. */
+const QUAY_LINK_FAR_M = 300;
 
 export type SplitRole = "main" | "plaza" | "cut" | "through" | "track" | "back" | "quay";
 
@@ -138,6 +140,19 @@ export class SegGrid {
     }
     return false;
   }
+  /** The street (not `skip`) first crossed by the segment a→b, and the crossing (Step 28l). */
+  firstHit(a: Vec, b: Vec, skip: number): { si: number; pt: Vec } | null {
+    let best: { si: number; pt: Vec; t: number } | null = null;
+    const i0 = Math.floor(Math.min(a[0], b[0]) / this.cell), i1 = Math.floor(Math.max(a[0], b[0]) / this.cell);
+    const j0 = Math.floor(Math.min(a[1], b[1]) / this.cell), j1 = Math.floor(Math.max(a[1], b[1]) / this.cell);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const [si, m] of this.map.get(i + "," + j) ?? []) {
+      const s = this.streets[si]!;
+      if (si === skip || s.role === "track" || m >= s.pl.length) continue;
+      const x = segIntersect(a, b, s.pl[m - 1]!, s.pl[m]!);
+      if (x !== null && x.t > 1e-6 && x.t < 1 - 1e-6 && (best === null || x.t < best.t || (x.t === best.t && si < best.si))) best = { si, pt: x.pt, t: x.t };
+    }
+    return best;
+  }
   /** Nearest frontage street centreline point within its half-width + slack. */
   nearest(p: Vec, slack: number): { si: number; q: Vec; tan: Vec } | null {
     let best: { si: number; q: Vec; tan: Vec; e: number } | null = null;
@@ -236,6 +251,11 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       nodes.attach(st.pl[0]!, 1);
     }
   }
+  /** A crossing that snapped to a node up to a few metres off both lines: both pass through the node (a junction, Step 28l). */
+  const thread = (poly: Vec[], j: number, at: Vec): void => {
+    if (dst(poly[j - 1]!, at) < 0.05 || dst(poly[j]!, at) < 0.05) return;
+    poly.splice(j, 0, at);
+  };
   const mainPls = mainSi.filter((x) => x !== undefined).map((si) => streets[si]!.pl);
   const laneSi: number[] = [];
   const laneIn = [...(inp.lanes ?? []).map((pl) => ({ pl, quay: false })), ...(inp.quays ?? []).map((pl) => ({ pl, quay: true }))];
@@ -249,6 +269,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         const x = segIntersect(pl[i - 1]!, pl[i]!, mp[j - 1]!, mp[j]!);
         if (x === null) continue;
         const at = nodes.attach(x.pt, 4);
+        if (dst(at, x.pt) > 0.05) { thread(pl, i, at); thread(mp, j, at); }
         ts.push(at); streets[si]!.ts.push(at);
       }
     }
@@ -259,21 +280,41 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         const x = segIntersect(pl[i - 1]!, pl[i]!, lp[j - 1]!, lp[j]!);
         if (x === null) continue;
         const at = nodes.attach(x.pt, 4);
+        if (dst(at, x.pt) > 0.05) { thread(pl, i, at); thread(lp, j, at); }
         ts.push(at); streets[si]!.ts.push(at);
       }
     }
     // A quay that crosses nothing and has no street within 10 m of an end would be an island (removed later with its
     // lots): its ends reach out to the nearest street instead.
     const isolated = quay && ts.length === 0 && [pl[0]!, pl[pl.length - 1]!].every((e) => sg.nearest(e, 10) === null);
-    for (const k of [0, 1]) {
-      const end = k === 0 ? pl[0]! : pl[pl.length - 1]!;
-      let nb = sg.nearest(end, isolated ? QUAY_LINK_M : 10);
+    const pick = (end: Vec, slack: number): ReturnType<SegGrid["nearest"]> => {
+      let nb = sg.nearest(end, slack);
       // The link never runs through water or a reserve (Step 28i: it cut the corner of a harbour basin).
       if (nb !== null && (inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior([end, nb!.q], r))) nb = null;
+      // Nor across another street: a link that would cross one ends on it, at the first crossing (Step 28l: a 52 m
+      // quay link crossed a main near its start without a junction).
+      if (nb !== null) { const hit = sg.firstHit(end, nb.q, nb.si); if (hit !== null) nb = { si: hit.si, q: hit.pt, tan: nb.tan }; }
+      return nb;
+    };
+    const ends: Vec[] = [pl[0]!, pl[pl.length - 1]!];
+    const nbs = ends.map((e) => pick(e, isolated ? QUAY_LINK_M : 10));
+    // A quay chain with no street within QUAY_LINK_M would be removed as an island and the port would have no quay
+    // (Step 28l): its nearer end reaches out farther, to the nearest street a link can reach.
+    if (isolated && nbs[0] === null && nbs[1] === null) {
+      const far = ends.map((e) => pick(e, QUAY_LINK_FAR_M));
+      const d = far.map((f, k) => (f === null ? Infinity : dst(f.q, ends[k]!)));
+      if (d[0]! < Infinity || d[1]! < Infinity) { const k = d[0]! <= d[1]! ? 0 : 1; nbs[k] = far[k]!; }
+    }
+    for (const k of [0, 1]) {
+      const end = ends[k]!, nb = nbs[k]!;
       if (nb !== null && dst(nb.q, end) > 0.1) {
         const at = nodes.attach(nb.q, 3);
         // An end within 3 m of its snap point is replaced by it (no 1 m stub doubling back across the host).
-        const near = dst(at, end) < 3 && pl.length > 2;
+        // Nor does the link double back: a lane that already runs through the snap point (Step 28l: a hook of 4 m
+        // that crossed the host) starts there.
+        const nx = k === 0 ? pl[1]! : pl[pl.length - 2]!;
+        const hooks = pl.length > 2 && distPointSegment(at, end, nx) < 0.5 && (end[0] - at[0]) * (nx[0] - end[0]) + (end[1] - at[1]) * (nx[1] - end[1]) < 0;
+        const near = (dst(at, end) < 3 || hooks) && pl.length > 2;
         if (k === 0) { if (near) pl[0] = at; else pl.unshift(at); } else if (near) pl[pl.length - 1] = at; else pl.push(at);
         streets[nb.si]!.ts.push(at);
       } else nodes.attach(end, 1);
@@ -378,6 +419,17 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         out.push([pa[0] + (pb[0] - pa[0]) * f + nrm[0] * off, pa[1] + (pb[1] - pa[1]) * f + nrm[1] * off]);
       }
       if (snapped[1] !== null) out.push(snapped[1]);
+      // A cut point within 1 m of a snapped end, or one the line doubles back over, makes a hook across the host
+      // street (Step 28l: a 1 cm stub past a junction crossed it): the end replaces it.
+      for (const k of [0, 1]) {
+        if (snapped[k as 0 | 1] === null) continue;
+        const idx = (i: number): number => (k === 0 ? i : out.length - 1 - i);
+        while (out.length > 3) {
+          const s = out[idx(0)]!, a = out[idx(1)]!, b = out[idx(2)]!;
+          if (dst(s, a) >= 1 && (a[0] - s[0]) * (b[0] - a[0]) + (a[1] - s[1]) * (b[1] - a[1]) >= 0) break;
+          out.splice(idx(1), 1);
+        }
+      }
       return squareEnds(out);
     };
     // An end on a street that would meet it under LANE_JOIN_MIN_DEG bends square to it over LANE_JOIN_BEND_M (Step 28f4b).

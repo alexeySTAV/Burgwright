@@ -21,6 +21,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
+// walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28l (hook-free cut ends, quay links, far quay link).
 // all but m2-smoke re-pinned in Step 23e1 (freed block land goes to neighbours or gardens; blocks cut to their lots; Amendment 12).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23i (yards drop hair-thin arms).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23j
@@ -42,11 +43,11 @@ const BEFORE: Record<string, string> = {
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
   "town": "d02aa5ca47956813",
-  "walled-town": "6e7bdc614087ea10",
-  "river-town": "dccf9b85a8cc75c7",
-  "confluence-town": "584e7c6dff23cc9e",
-  "port-town": "7cad9497f3d3d091",
-  "city": "1a8b28f0a6ea11d8",
+  "walled-town": "7bbb5b1d221d9a81",
+  "river-town": "6797e920d6c433ef",
+  "confluence-town": "dde2b43ddb1e9eab",
+  "port-town": "3ac960a283b0a85a",
+  "city": "f85e95fa108678b7",
 };
 
 const hash = (preset: string, params?: object): string => {
