@@ -24,7 +24,7 @@ import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } fro
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
-  THROUGH_CUT_SHARE,
+  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
 import type { Main } from "./mains.ts";
@@ -376,7 +376,27 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         out.push([pa[0] + (pb[0] - pa[0]) * f + nrm[0] * off, pa[1] + (pb[1] - pa[1]) * f + nrm[1] * off]);
       }
       if (snapped[1] !== null) out.push(snapped[1]);
-      return out;
+      return squareEnds(out);
+    };
+    // An end on a street that would meet it under LANE_JOIN_MIN_DEG bends square to it over LANE_JOIN_BEND_M (Step 28f4b).
+    const squareEnds = (o: Vec[]): Vec[] => {
+      for (const k of [0, 1]) {
+        const sn = snapped[k as 0 | 1];
+        if (sn === null || o.length < 3 || nodes.find(sn, 12) >= 0) continue;
+        const host = sg.nearest(sn, 0.5);
+        if (host === null) continue;
+        const idx = (i: number): number => (k === 0 ? i : o.length - 1 - i);
+        let j = 1;
+        while (j < o.length - 1 && dst(o[idx(j)]!, sn) < LANE_JOIN_BEND_M) j++;
+        if (j >= o.length - 1 || dst(o[idx(j)]!, sn) < LANE_JOIN_BEND_M + 2) continue;
+        const v = norm(sub(o[idx(j)]!, sn));
+        if (Math.abs(v[0] * host.tan[0] + v[1] * host.tan[1]) <= cos((LANE_JOIN_MIN_DEG * Math.PI) / 180)) continue;
+        const sd = v[0] * host.tan[1] - v[1] * host.tan[0] >= 0 ? 1 : -1;
+        const bend: Vec = [sn[0] - sd * host.tan[1] * LANE_JOIN_BEND_M, sn[1] + sd * host.tan[0] * LANE_JOIN_BEND_M];
+        const rest = k === 0 ? o.slice(j) : o.slice(0, o.length - j);
+        o = k === 0 ? [sn, bend, ...rest] : [...rest, bend, sn];
+      }
+      return o;
     };
     // A bent cut may leave a non-convex cell, and a snapped end may graze a corner (the plaza edge): the line must
     // not cross a street except at its own ends (FR-32, Step 28e). Bent first, then straight; else refused.

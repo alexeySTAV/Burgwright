@@ -919,7 +919,7 @@ export function ribbons(inp: RibbonInput): Plot[] {
         const c = areaCentroid(qp);
         if (c[0] < fr.minX || c[0] > fr.maxX || c[1] < fr.minY || c[1] > fr.maxY || site.slope(c) > FOOTPRINT_MAX_SLOPE) continue;
         if (fp.polygon.some((q) => pointInPolygon(c, q) || intersection(qp, q).some((x) => polygonArea(x) > 0.05))) continue;
-        if (water.length > 0 && site.waterDist(c, 60) < dp / 2 + 4 && intersection(qp, ...water).some((q) => polygonArea(q) > 0.5)) continue;
+        if (water.length > 0 && site.waterDist(c, 60) < dp / 2 + 4 && water.some((wp) => polygonsOverlap(qp, wp))) continue;
         // Clear of every route's carriageway (other arms may run alongside).
         if (routes.some((rt) => ring.some((v) => closestOnPolyline(v, rt as Vec[]).d < inp.roadW / 2) || closestOnPolyline(c, rt as Vec[]).d < inp.roadW / 2 + 2)) continue;
         const bb = bbox(qp);

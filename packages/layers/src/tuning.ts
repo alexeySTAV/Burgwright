@@ -310,6 +310,8 @@ export const CALIB_STALL = 0.03;
 // --- Land-first repair pass (§6.5.1, INV-L1/L2/L3, Step 28e3c) ----------------------------------------------
 /** Overlap (m²) between blocks, between lots, or of a lot outside its block, that the repair pass removes. */
 export const REPAIR_OVERLAP_M2 = 0.02;
+/** A block losing an overlap is cut this far (m) clear of the winner: the difference's 0.1 m rounding must not re-open it (INV-L2, Step 28f4b). */
+export const REPAIR_CLEAR_M = 0.1;
 /** Uncovered block land (m², block minus its lots) above which free pieces are looked for. */
 export const REPAIR_GAP_M2 = 0.2;
 /** Smallest free piece (m²) handed to a lot. */
@@ -324,3 +326,7 @@ export const REPAIR_SHARED_M = 0.06;
 export const REPAIR_THIN_M = 0.75;
 /** A block is cut to its lots' land when free land no lot can take exceeds this share of INV-L3's tolerance. */
 export const REPAIR_CUT_SHARE = 0.5;
+
+/** A lane or quay ending on a street under this angle (deg) bends square to it over LANE_JOIN_BEND_M (street-net criterion, Step 28f4b). */
+export const LANE_JOIN_MIN_DEG = 62;
+export const LANE_JOIN_BEND_M = 12.5;

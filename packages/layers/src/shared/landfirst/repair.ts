@@ -16,9 +16,10 @@
 import type { Block, Lot, StreetEdge } from "@burgwright/core";
 import { SpatialGrid, areaCentroid, bboxOfPolygon, distPointSegment, isSimplePolygon, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
+import { grow } from "../../geom2/buffer.ts";
 import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE, L_TOLERANCE_M2 } from "../invariants.ts";
-import { REPAIR_CUT_SHARE, REPAIR_FRONT_TIE_M, REPAIR_THIN_M, REPAIR_GAP_M2, REPAIR_OVERLAP_M2, REPAIR_PIECE_M2, REPAIR_ROUNDS, REPAIR_SHARED_M } from "../../tuning.ts";
+import { REPAIR_CUT_SHARE, REPAIR_FRONT_TIE_M, REPAIR_THIN_M, REPAIR_GAP_M2, REPAIR_OVERLAP_M2, REPAIR_CLEAR_M, REPAIR_PIECE_M2, REPAIR_ROUNDS, REPAIR_SHARED_M } from "../../tuning.ts";
 
 export interface RepairInput {
   blocks: Block[];
@@ -162,7 +163,7 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
       for (const k of grid.query(bb)) { const w = done[Number(k)]!; if (overlap(bp, w.area as Polygon) > REPAIR_OVERLAP_M2) win.push(w); }
       if (win.length > 0) {
         st.blockOverlaps++;
-        const ps = byAreaDesc(differencePieces(bp, win.map((w) => w.area as Polygon)).filter(simple));
+        const ps = byAreaDesc(differencePieces(bp, grow(win.map((w) => w.area as Polygon), REPAIR_CLEAR_M)).filter(simple));
         const mine = lotsOf.get(b.id) ?? [];
         // Each lot goes to the piece (or winning block) holding most of it.
         const owners: { area: Polygon; blk: Block | null }[] = [...ps.map((p) => ({ area: p, blk: null as Block | null })), ...win.map((w) => ({ area: w.area as Polygon, blk: w }))];
@@ -209,7 +210,14 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   // A block whose free land no lot can take becomes its lots' land (FR-32: such land is cut out of the block; the
   // block is its lots' reach); pieces of it that hold lots apart become blocks of their own.
   const cutToLots = (b: Block, mine: readonly Lot[]): boolean => {
-    const ps = byAreaDesc(unionValid(mine.map((l) => l.area as Polygon)));
+    let ps = byAreaDesc(unionValid(mine.map((l) => l.area as Polygon)));
+    if (ps.length === 0) return false;
+    // Lots stick out of their block by rounding: the cut block must not take that into a neighbour (INV-L2, Step 28f4b).
+    ps = byAreaDesc(ps.flatMap((p) => {
+      const pb = boxOf(p);
+      const nb = inp.blocks.filter((o) => o !== b && boxesMeet(pb, boxOf(o.area as Polygon)) && overlap(p, o.area as Polygon) > REPAIR_OVERLAP_M2).map((o) => o.area as Polygon);
+      return nb.length === 0 ? [p] : differencePieces(p, nb).filter(simple);
+    }));
     if (ps.length === 0) return false;
     const owner = mine.map((l) => { let best = 0, bestA = -1; ps.forEach((p, k) => { const a = contained(l.area as Polygon, p) ? polygonArea(l.area as Polygon) : overlap(l.area as Polygon, p); if (a > bestA) { bestA = a; best = k; } }); return best; });
     const main = owner.length > 0 ? Math.min(...owner) : 0;
