@@ -956,7 +956,10 @@ that stream.
   plots lots (organic, village, planned) merges a residential/commercial lot that fails it into the
   neighbouring lot of the same block with which it shares the longest boundary, if the union is a
   simple polygon that passes; the union keeps that neighbour's id, use and frontage. If no neighbour
-  can take it, the lot becomes a `yard` lot tagged `garden=1`. Merges count toward FR-21's lot count
+  can take it, the lot becomes a `yard` lot tagged `garden=1, unbuildable=1`; these are exempt from
+  the edge-blocks-only rule for garden belts (they are not belts) but stay rare: over core blocks
+  (g < 0.6) their area is ≤ 1% of lot area (doc fix 2026-12-08, from CI 48072181650). Neighbours are
+  tried in order of shared boundary length, not only the longest. Merges count toward FR-21's lot count
   like any other lot; calibration (§6.5.1 step 9) sees the merged count.
 
 ### 6.7 CityParams v1 → SettlementRequest
@@ -2686,6 +2689,20 @@ Do:
 - Cross/well per §6.5.3; village.test asserts ≥ 2 m from every footprint on hamlet and village × s0–s5 and that it exercised a hamlet cross (hamlet s0 had it inside a building).
 Done-check: typecheck rc 0; detlint rc 0; streetnet.test and village.test at 3 seeds pass; hamlet s0 validates clean; culture re-pin and list.
 Out of scope: fields layer; M3a code.
+
+**Step 28q2 — 28q regressions: unbuildable gardens in core blocks, crescent block, quay edges.**  model: sonnet · parallel-ok: no · depends: Step 28r · Doc fix 2026-12-08 (orchestrator, from CI 48072181650, 20 seeds at f780829)
+Goal: the failures 28q introduced are gone; the Shape rule and the merge stay.
+Read: §6.6 (Shape, Unbuildable lots), §6.5.1 steps 6–9 (garden belts, Block conservation), §6.5.1 step 5 (quays); 28q's and 28o's progress entries
+Files: packages/layers/src/shared/landfirst/{plots,calibrate}.ts, src/shared/assemble.ts, test/landfirst-plots.test.ts, test/landfirst.test.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence (CI 48072181650 vs 48065230716):
+  - landfirst-plots: "garden … in a block of g 0.05" on town s0 (c0.0.1.0.p0), river-town s0 (c1.0.1.1.0.p29), port-town s0 (c0.0.0.0.1.1.0.0.p0), city s0 (c0.1.1.1.0.0.0.1.1.p6), plus an "Expected values to be strictly equal" at landfirst-plots.test.ts:138 (find what it compares). These are 28q's unbuildable→garden conversions in core blocks.
+  - landfirst: "town s1's crescent block at (10,93) has plotted lots (exercised)" now fails (28o's conservation case; its plots were merged or turned to gardens).
+  - town.test "quay edges" fails (find the preset/seed; probably a quay lot merged away or gardened so the quay is unserved).
+- Per §6.6 (doc fix today): try every same-block neighbour by shared boundary length; tag leftover gardens `unbuildable=1`; landfirst-plots exempts them from the belt rule and asserts their core share ≤ 1% of lot area. A lot on a quay or at a block-conservation site is merged, never gardened, when any neighbour can take it.
+- Keep: 0 unsound footprints; built-cover in range; 28r's track/cross changes.
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test and landfirst.test at 3 seeds (split by preset under timeout 115, or hand back the command); town s1, town s0, river-town s0, port-town s0, city s0 validate clean alone; the quay-edge seed passes; culture: probe s1 hashes, re-pin only if moved, list.
+Out of scope: building-rule constants (awaiting Alexey); M3a code; target-only checks.
 
 **Step 28s — High-contrast gallery legend.**  model: sonnet · parallel-ok: yes · depends: Step 28n2 · Amendment 22 (C6)
 Goal: every lot-use fill, garden/yard and the bare block background are distinguishable at a glance.
