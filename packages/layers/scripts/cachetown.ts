@@ -5,6 +5,7 @@
 // Runs generate() with the town layer (organic.streets) memoized on disk, so the planned layer of a slow
 // preset can be studied run after run without re-generating the town. First run writes the cache (and
 // stops after the town when BW_TOWN_ONLY=1). Prints warnings with timestamps, then hash and time.
+// BW_DUMP=<file.json> also writes {violations, model} for offline diagnosis.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRegistries, defaultRegistries, generate, serialize } from "@burgwright/core";
@@ -51,3 +52,4 @@ try { r = generate({ preset, seed }, { registries: reg, signal, logger: { debug(
 const h = r.ok ? createHash("sha256").update(serialize(r.model)).digest("hex").slice(0, 16) : "refused " + JSON.stringify(r.refusals).slice(0, 200);
 if (process.env.BW_C) console.log(JSON.stringify((globalThis as any).__c));
 console.log(`${preset}\t${seed}\t${h}\t${r.ok ? r.violations.length : "-"}v\t${((performance.now() - t0) / 1000).toFixed(1)}s`);
+if (process.env.BW_DUMP && r.ok) writeFileSync(process.env.BW_DUMP, JSON.stringify({ violations: r.violations, model: r.model }));

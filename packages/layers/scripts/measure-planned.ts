@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M3a Step 27a (dev only): node scripts/planned-holes.ts --preset <id> --seeds s0,s1,... [--out file.tsv]
+// M3a Step 27a (dev only): node scripts/measure-planned.ts --preset <id> --seeds s0,s1,... [--out file.tsv]
 // Appends one TSV row per seed: burst share (+ would-burst at 0.85), E opening keep share (+ at 0.9), largest empty disk
 // in the settlement outline (INV-P8 measure) with its centre, unbuilt-block drops, M2 INV-T1 radius, gen time.
 // Reports; never fails. E is approximated by the planned footprint (see eOpenKeep).

@@ -179,6 +179,18 @@ amendments first.
 
 `node scripts/inspect.ts <preset> <seed> [--at x,y|market] [--r metres] [--out file.png] [--json]` (from `packages/layers`) renders a cropped debug map with overlays (largest empty disks, junctions of degree 5+ or under 60 degrees, dead-end chains, unserved streets, tracks into nothing) and prints a diagnostics table. The model is cached next to the PNG (`--model file.burg.json` reads one), so repeat calls are fast. Use it instead of writing a throwaway debug script. Needs `rsvg-convert` for the PNG.
 
+## Dev scripts
+
+`packages/layers/scripts/` holds reusable tools only: `gallery`, `debug-svg`, `inspect`, `hash`,
+`dethash`, `timings`, `cover`, `cachetown` (town layer cached on disk; `BW_DUMP=<file>` dumps
+`{violations, model}`), `planned-probe`, `measure-holes` (INV-T1/T2), `measure-planned` (burst share,
+INV-P8). A probe for one step card goes in `scripts/_<card>*.ts`, which git ignores; never commit it.
+
+If polygon-clipping freezes again (a call that never returns), `scripts/pc-budget.ts` in git
+history (`git show 7ab2bfa:packages/layers/scripts/pc-budget.ts`, M2 Step 21) prints, per seed, the
+largest step count of every budgeted clipper loop via the vendored build's count hook. Restore it
+as `_pc-budget.ts` to use it.
+
 ## Testing conventions
 
 Plain `node:test` + `node:assert/strict`; files are `packages/<pkg>/test/*.test.ts`, run by

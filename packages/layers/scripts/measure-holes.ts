@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M2 Step 26b (dev only): node scripts/holes.ts <preset> <seed>... — INV-T1/INV-T2 measure per seed:
+// M2 Step 26b (dev only): node scripts/measure-holes.ts <preset> <seed>... — INV-T1/INV-T2 measure per seed:
 // outline area, largest empty disk (radius, centre), castle reach. Reports; never fails.
 import { writeFileSync } from "node:fs";
 import { createRegistries, defaultRegistries, generate } from "@burgwright/core";
