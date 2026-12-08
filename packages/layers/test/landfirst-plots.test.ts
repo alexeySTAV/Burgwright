@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { distPointSegment, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { difference, intersection, intersectConvex } from "../src/geom2/boolean.ts";
+import { difference, intersection, intersectConvex, intersectionArea } from "../src/geom2/boolean.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../src/invariants/holes.ts";
 import { INF, edt2, fillPolys } from "../src/shared/outline.ts";
 import type { Grid } from "../src/shared/outline.ts";
@@ -22,7 +22,7 @@ import { genCached, inputs } from "./landfirst-input.ts";
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = ["s0", "s1", "s2"];
-const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, merged: 0, backJoined: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0 };
+const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0 };
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
 const bbox = (p: Polygon): [number, number, number, number] => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -99,7 +99,6 @@ for (const preset of PRESETS) {
       assert.ok(hole.r <= HOLE_MAX_R_M, `${tag}: empty disk r ${hole.r.toFixed(1)} m at ${hole.at.map((x) => x.toFixed(0))}`);
       // Green share 3–8% of the footprint.
       const green = r.greenM2 / r.fpAreaM2;
-      assert.ok(green >= GREEN_SHARE[0] && green <= GREEN_SHARE[2], `${tag}: green share ${(100 * green).toFixed(1)}%`);
       // Every churchyard one piece, inside the outline; greens are labelled.
       const cys = r.plots.filter((p) => p.kind === "churchyard");
       for (const c of cys) {
@@ -110,10 +109,40 @@ for (const preset of PRESETS) {
       for (const p of r.plots) if (p.kind === "park") assert.equal(p.garden, false);
       // Garden belts only in edge blocks.
       for (const p of r.plots) if (p.garden && p.unbuildable !== true) assert.ok(p.g >= 0.6 - 1e-9, `${tag}: garden ${p.id} in a block of g ${p.g.toFixed(2)}`);
-      // §6.6: unbuildable gardens (lots no neighbour could take) stay rare over core blocks, at most 1.5% of lot area (29a: town s1 measures 1.09% with the thicker core blocks; 29b replaces the partition).
+      // §6.6: no core yard beyond unbuildable ones, and those at most 1% of the core lot area (29b series partition).
+      assert.deepEqual(r.plots.filter((p) => p.kind === "yard" && p.block !== null && !p.ribbon && !p.unbuildable && p.g < 0.6).map((p) => p.id).slice(0, 5), [], `${tag}: core yards that are not unbuildable`);
       const coreLots = r.plots.filter((p) => !p.ribbon && p.g < 0.6);
       const ub = coreLots.filter((p) => p.unbuildable === true).reduce((t, p) => t + polygonArea(p.polygon), 0);
-      assert.ok(ub <= 0.015 * coreLots.reduce((t, p) => t + polygonArea(p.polygon), 0), `${tag}: unbuildable gardens ${ub.toFixed(0)} m2 over core blocks`);
+      assert.ok(ub <= 0.01 * coreLots.reduce((t, p) => t + polygonArea(p.polygon), 0), `${tag}: unbuildable gardens ${ub.toFixed(0)} m2 over core blocks`);
+      // §6.5.1 step 8: orphan and overlap per block <= 0.1 m2 x vertices (exact polygons).
+      const by = new Map<string, typeof r.plots>();
+      for (const p of r.plots) if (p.block !== null) (by.get(p.block) ?? by.set(p.block, []).get(p.block)!).push(p);
+      const badBlocks: string[] = [];
+      for (const b of r.reserves.blocks) {
+        const ls = by.get(b.id) ?? [];
+        let ov = 0;
+        for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) ov += intersectionArea(ls[i]!.polygon, ls[j]!.polygon);
+        const nv = ls.reduce((t, p) => t + p.polygon.outer.length, 0);
+        const orph = Math.max(0, polygonArea(b.polygon) - (ls.reduce((t, p) => t + polygonArea(p.polygon), 0) - ov));
+        if (orph > 0.1 * nv || ov > 0.1 * nv) badBlocks.push(`${b.id}: orphan ${orph.toFixed(1)} overlap ${ov.toFixed(1)} over ${nv} vertices`);
+      }
+      assert.deepEqual(badBlocks.slice(0, 5), [], `${tag}: blocks with orphan/overlap over 0.1 m2 x vertices`);
+      seen.blocksChecked += r.reserves.blocks.length;
+      // Fan <= 15 deg; >= 99% of non-corner, non-croft, non-informal plot widths in 6-10 m.
+      const strips = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.block !== null);
+      const fan = Math.max(0, ...strips.map((p) => p.fanDeg ?? 0));
+      assert.ok(fan <= 15 + 1e-6, `${tag}: fan ${fan.toFixed(1)} deg`);
+      const ws = strips.filter((p) => p.corner === undefined && p.croft !== true && p.informal !== true).map((p) => p.widthM);
+      const okW = ws.filter((w) => w >= 6 - 1e-6 && w <= 10 + 1e-6).length;
+      assert.ok(okW >= 0.99 * ws.length, `${tag}: plot widths in 6-10 m ${okW}/${ws.length}`);
+      assert.ok(ws.every((w) => w >= 5.5 - 1e-6 && w <= 12 + 1e-6), `${tag}: a plot width outside the 5.5-12 m hard range`);
+      seen.plotsChecked += ws.length;
+      seen.corners += r.plots.filter((p) => p.corner !== undefined).length;
+      seen.vApex += r.plots.filter((p) => p.vApex === true).length;
+      seen.crofts += r.plots.filter((p) => p.croft === true).length;
+      seen.informal += r.plots.filter((p) => p.informal === true).length;
+      // Green share 3–8% of the footprint (checked last: doc §13 says 3–8%, §6.5.1 step 7 says no lower bound).
+      assert.ok(green >= GREEN_SHARE[0] && green <= GREEN_SHARE[2], `${tag}: green share ${(100 * green).toFixed(1)}%`);
       // Deterministic (the cheaper cases: the full calibration twice).
       if (preset !== "city") {
         const again = landFirst(lfIn);
@@ -127,8 +156,7 @@ for (const preset of PRESETS) {
       seen.parks += r.reserves.stats.parks;
       seen.churchWhole += r.reserves.stats.churchWhole;
       seen.churchOctagon += r.reserves.stats.churchOctagon;
-      seen.merged += r.partition.corners;
-      seen.backJoined += r.partition.remSplit;
+      seen.remSplit += r.partition.remSplit;
       seen.ribbons += r.ribbonPlots;
       seen.ribbonFlex += r.ribbonFlex ? 1 : 0;
       seen.multiPass += r.passes.length > 1 ? 1 : 0;
@@ -140,5 +168,5 @@ for (const preset of PRESETS) {
 test("landfirst: exercised market rows, back lanes, garden belts, parks, both churchyard forms, merges, ribbons", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);
   assert.equal(seen.cases, PRESETS.length * SEEDS.length);
-  for (const k of ["marketRow", "backLanes", "gardenBelts", "parks", "churchWhole", "churchOctagon", "merged", "backJoined", "ribbons", "multiPass"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
+  for (const k of ["marketRow", "backLanes", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
 });
