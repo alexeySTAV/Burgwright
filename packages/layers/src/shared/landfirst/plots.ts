@@ -678,7 +678,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   });
   if (plots.length === 0) {
     stats.noFrontBlocks++; stats.yards++;
-    return [{ id: `${pre}.y0`, polygon: B, kind: "yard", garden: false, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }];
+    return [{ id: `${pre}.y0`, polygon: B, kind: "yard", garden: true, unbuildable: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }];
   }
   stats.strips += plots.length;
   // Ownership: a point belongs to the plot whose street line is nearer (other series: the bisector of the chord lines);

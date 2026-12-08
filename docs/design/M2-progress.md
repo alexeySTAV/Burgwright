@@ -1008,3 +1008,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 ## 29b3 — Green share has no lower bound in the test — done — see git log
 - done-check: typecheck rc 0; landfirst-plots.test town, river-town, port-town (s0–s2) pass.
 - landfirst-plots.test: green asserted <= GREEN_SHARE[2] (measured share in message); `seen.green` added to the exercised-kinds list (summed share > 0). Measured town 0.3–1.9%.
+
+## 29b4 — 29b leftovers: core yard, new holes — done (CI left) — see git log
+- done-check: typecheck rc 0; detlint rc 0; cityparams fx9 and river-town s10 validate clean alone; town s1, walled-town s1, port-town s1, confluence-town s1 clean; landfirst-plots.test town and river-town (s0-s2) pass. port-town (and city) landfirst-plots NOT confirmed in 115 s: orchestrator to run `BURGWRIGHT_SWEEP_SEEDS=3 node --experimental-strip-types --test --test-name-pattern="on port-town " packages/layers/test/landfirst-plots.test.ts` (and `on city `).
+- yard `c5.h1.y0`: the only non-unbuildable yard source was plots.ts partition's no-frontage block (garden:false, id `<block>.y0`). Now garden=1, unbuildable=1 (counts toward the 1% cap). Case (city/port-town) not reproduced locally: port-town s1/s2 had 0 such yards before the change.
+- INV-T1 (fx9 28.8 m at (60,262), river-town s10): cause was a notch in the land-first footprint (outside fp, FPIN false) that the outline's 60 m morphological closing fills. Fix: tuning.ts FOOTPRINT_CLOSE_M 16 -> 60 (footprint = outline closing; wet cells still removed after). Moves all town/city hashes.
+- culture re-pinned (s1): town 7cf1df4c54baf9ef, walled-town eee91191a6b7a6fb, river-town 141140298bce1dd3, confluence-town 3c11978849396b12, port-town 4fa22b13d9528602, city b5de28b41a4a6f00; others unchanged. culture.test itself not run.
+- CI to run: 20-seed all town/city presets (footprint area grows, so FR-21 +-5%, green share, spines, landfirst tests may move), cityparams, culture.test.

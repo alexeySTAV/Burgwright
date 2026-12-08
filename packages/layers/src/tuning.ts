@@ -196,7 +196,7 @@ export const FOOTPRINT_NOISE = { scaleM: 300, amp: 2.2, octaves: 3 } as const;
 /** Cells within routeM of an approach route cost × factor, so growth leans along the roads. [VERIFY] */
 export const FOOTPRINT_ROUTE = { routeM: 40, factor: 0.45 } as const;
 /** Morphological closing radius (m) that rounds the grown raster before holes are filled. [VERIFY-free, geometry] */
-export const FOOTPRINT_CLOSE_M = 16;
+export const FOOTPRINT_CLOSE_M = 60;
 /** Pieces (per bank, other than the largest, or under this share of A_core) are dropped and their area regrown. */
 export const MIN_PIECE_SHARE = 0.05;
 /** Outline: RDP tolerance (m) of the traced raster boundary, then Chaikin rounds. */
