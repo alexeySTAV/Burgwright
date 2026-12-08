@@ -98,3 +98,19 @@ test("merchant and courtyard houses (wealth ≥ WEALTH_MERCHANT): valid footprin
   }
   assert.ok(rich > 200 && merchant > 100 && courtyard >= 3, `rich ${rich} merchant ${merchant} courtyard ${courtyard}`);
 });
+
+test("courtyard house on a rotated rectangular lot gets all four wings (quantization never refuses a joint)", () => {
+  let four = 0, n = 0;
+  for (const deg of [17, 31, 53, 77, 103]) for (let k = 0; k < 8; k++) {
+    const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const ox = 100 + 3.37 * k, oy = 50 + 1.91 * k;
+    const to = (x: number, y: number): Vec => qVec([ox + x * c - y * s, oy + x * s + y * c]);
+    const W = 25.7, D = 42; // deep enough that the random wing depths always fit
+    const area: Polygon = { outer: [to(0, 0), to(W, 0), to(W, D), to(0, D)] };
+    const input = { area, use: "residential", density: 0.5, frontage: [to(0, 0), to(W, 0)], wealth: 0.8 };
+    const fs = deriveFootprints(input, streamFor("seed", "buildings", `rot${deg}-${k}`));
+    n++;
+    if (fs.length === 4) four++;
+  }
+  assert.equal(four, n, `courtyard on ${four}/${n} rotated lots`);
+});

@@ -373,11 +373,12 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
               if (cw < 5 || t0 + total > D - 1) break;
         const mark = placed.length;
         const st = Math.max(1, storeys - 1);
+        const JOINT = 0.2; // each rect is quantized alone; a gap > the 0.1 m grid error keeps side and front/rear ranges from overlapping
         const ok = [
           accept(rect(f, s0, s0 + mk, t0, t0 + df), storeys, lot.use),
           accept(rect(f, s0, s0 + mk, t0 + total - dr, t0 + total), st, lot.use),
-          accept(rect(f, s0, s0 + ts, t0 + df, t0 + total - dr), st, lot.use),
-          accept(rect(f, s0 + mk - ts, s0 + mk, t0 + df, t0 + total - dr), st, lot.use),
+          accept(rect(f, s0, s0 + ts, t0 + df + JOINT, t0 + total - dr - JOINT), st, lot.use),
+          accept(rect(f, s0 + mk - ts, s0 + mk, t0 + df + JOINT, t0 + total - dr - JOINT), st, lot.use),
         ];
         if (ok.every(Boolean)) return out;
         placed.length = mark;

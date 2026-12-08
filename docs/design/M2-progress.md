@@ -841,3 +841,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: not run; no source change kept (replot.ts local-normal side cuts tried: 0 courtyards, reverted).
 - cause: city s0–s2 have 3–4 rich lots >= 600 m2, several near-rectangular (e.g. 885 m2, 25.7 x 34.5, sides square to frontage within 2 deg). deriveFootprints' courtyard attempt places all four rects `inside` the lot, but `accept` rejects the side rect as overlapping the front/rear rect: the side rect's inner corner (s0+ts, t0+df) is quantized separately and lies ~0.04 m inside the front rect's quantized edge in any non-axis-aligned frame (e.g. [134.2,44.6] vs edge (153.8,41.2)-(129.3,45.5)). polygonsOverlap is exact, so each of the 4 joints passes only by luck (~1/16 per attempt). No lot shape can fix this except an axis-aligned frontage.
 - proposed fix (rules.ts, needs your OK since the card forbids touching it): inset the side rects 0.1 m (or 0.2) from the front/rear ranges (t0+df+0.1 .. t0+total-dr-0.1), or build the courtyard as one ring/with shared quantized vertices. Constants stay at spec values.
+
+## 28f3b — Courtyard wings fit on the 0.1 m grid — done — see commit
+- done-check: typecheck rc 0; detlint rc 0; core derive.test 3 pass (new rotated-lot test: 12/40 courtyards before, 40/40 after); 3 seeds: wealth 4 pass, built-cover 1 pass, culture 4 pass (no re-pin needed: hashes unchanged). Courtyard count (rich lots, city) s0/s1/s2: 0/0/0 -> 1/1/0.
+- fix: rules.ts courtyard side ranges inset JOINT = 0.2 m from the front and rear ranges (quantization error <= 0.07 m). No constants changed. DECISIONS entry added.
+- note: a lot only 34.5 m deep sometimes fails the courtyard by random wing depths (total > D-1), at spec values; the new test uses D = 42.
