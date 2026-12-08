@@ -2442,6 +2442,27 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; core derive tests pass; at 3 seeds: wealth, built-cover pass (each alone; hand back any run over 170 s); courtyard count on city s0–s2 before → after; culture re-pinned and listed.
 Out of scope: rules.ts constants; replot.ts; lot geometry.
 
+**Step 28f4a — Port-town regressions: quays, customhouse, unserved edges.**  model: sonnet · parallel-ok: no · depends: Step 28f3b · Doc fix 2026-12-08 (orchestrator, from CI 47954764965)
+Goal: town.test and civic.test pass at 3 seeds again.
+Read: §6.5.1 steps 4 and 9 (tracks, quays), §6.5 civic set (customhouse), §13 (Served streets); 28g's, 28f2's and 28e5d's progress entries
+Files: packages/layers/src/shared/landfirst/** (quays, mains), src/shared/{served,civic}.ts, src/tuning.ts, test/served.ts, test/town.test.ts (only if a check miscounts by the doc's rules), test/culture.test.ts (pins only)
+Do:
+- Evidence: CI 47954764965 at 50fbef8 (Node, 3 seeds). All three passed at e356aec (after 28e5d); they broke between 28g (ddc1671) and 28f2 (74d757f). (1) town.test "port-town × s0…s2: valid, on target, kinds present": assertion "quay edges" false (a port-town seed has no quay edge). (2) town.test "served streets and bridges": 36 of 1961 edges unserved (limit 1%). (3) civic.test: port-town customhouse in 2/3 seeds.
+- First find the failing seed(s) and list the 36 unserved edges by role. Suspects: 28g exempted role=track from served pruning, so tracks may now count as unserved in the test's tally (if §13 exempts tracks, exclude them from the tally; otherwise give tracks the frontage rule §13 gives them); 28f2's `onOutline`/`exitAlong` change in mains.ts moved field mains and may have taken the quay's waterfront or the customhouse's quay lot.
+- Fix by construction; don't relax any limit.
+Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: town, civic, streetnet, landfirst pass (each alone; hand back any run over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: M3a code; ribbon geometry (28f4b).
+
+**Step 28f4b — Geometry regressions: ribbon lot in water, block overlap, acute junctions.**  model: sonnet · parallel-ok: no · depends: Step 28f4a · Doc fix 2026-12-08 (orchestrator, from CI 47954764965)
+Goal: landfirst-repair, cityparams and streetnet pass at 3 seeds again.
+Read: §6.5.1 steps 5–8, §7.4 (INV-L rows), §13 (street-net criterion); 28c2b's and 28f2's progress entries
+Files: packages/layers/src/shared/landfirst/{split,plots,repair}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: CI 47954764965 at 50fbef8 (Node, 3 seeds); re-check them after 28f4a first, as outputs may have moved. (1) landfirst-repair corners test "narrow-shallow river-town s1": lot town.0.lpl overlaps water base.0.wa1. (2) cityparams fixture fx36: INV-L2 block town.0.b13 overlaps block town.0.b20. (3) streetnet: median share of junctions under 60° = 0.103 over 12 settlements (limit 0.10); port-town's quay lane junctions are the main contributor (28g).
+- (1) and (2): fix by construction (clip ribbon lots to dry land; find where the two blocks are made and why they overlap, likely 28f2's second-pass split anchors at ±0.45–0.75). (3): reduce acute lane junctions at quays (a lane meeting a quay or lane under 60° bends to meet it at ≥ 60° or ends on the nearest node), not the limit.
+Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: landfirst-repair (corners: `BURGWRIGHT_REPAIR_SEEDS=s1 node --test --test-name-pattern=corners packages/layers/test/landfirst-repair.test.ts`), streetnet, landfirst, town pass; cityparams fx36 alone validates clean (hand back the full cityparams run); culture re-pinned and listed if outputs change.
+Out of scope: M3a code.
+
 **Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
