@@ -2431,6 +2431,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: wealth, built-cover, landfirst, markets pass (each alone; hand back any run over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: rules.ts; lot split geometry outside the re-plot.
 
+**Step 28f3b — Courtyard wings fit on the 0.1 m grid.**  model: sonnet · parallel-ok: no · depends: Step 28f3 · Doc fix 2026-12-08 (orchestrator; a geometry bug fix in rules.ts, its constants stay at spec values per Alexey 2026-12-07)
+Goal: wealth.test "city: rich lots carry merchant and courtyard houses (FR-40)" passes at 3 seeds, because a courtyard that fits its lot is never refused by rounding.
+Read: §6.6 (courtyard house), FR-40; 28f3's progress entry
+Files: packages/core/src/derive/rules.ts (courtyard construction only, around lines 361–390), packages/core/test (derive tests), packages/layers/test/culture.test.ts (pins only), DECISIONS.md
+Do:
+- Cause (28f3, 81e95a3): on rich lots that fit (e.g. 885 m², 25.7 × 34.5 m, square within 2°), all four rects pass insideLot, but accept() refuses a side rect as overlapping the front or rear rect: each rect is quantized on its own, so in a non-axis-aligned frame the side rect's inner corner lands ~0.04 m inside the front rect's quantized edge (e.g. [134.2,44.6] vs edge (153.8,41.2)–(129.3,45.5)); polygonsOverlap is exact, so each joint passes ~1 in 16.
+- Fix: build the four rects so they meet without overlap after quantization: shared quantized vertices (preferred), or inset the side rects 0.1–0.2 m from the front and rear ranges. No constant changes. Add a core unit test: a courtyard on a lot rotated by a non-axis angle (e.g. 17°) gets all four wings.
+- Log the fix in DECISIONS.md (rules.ts touched for a rounding bug, constants unchanged).
+Done-check: typecheck rc 0; detlint rc 0; core derive tests pass; at 3 seeds: wealth, built-cover pass (each alone; hand back any run over 170 s); courtyard count on city s0–s2 before → after; culture re-pinned and listed.
+Out of scope: rules.ts constants; replot.ts; lot geometry.
+
 **Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
