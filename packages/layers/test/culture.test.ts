@@ -42,17 +42,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // walled-town, city re-pinned in Step 28p (castle ring lane only for a central citadel or one with no street within 20 m).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28q (sound footprints: Shape rule, bestFit; unbuildable lots merge or become gardens).
 // hamlet, village, river-village, town, walled-town re-pinned in Step 28r (tracks need a farm-lot destination; cross/well clear of buildings).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28q3 (28q2's `unbuildable` lot tag; a quay chain across a basin links round it).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "8a97bc4fc7c15ba3",
-  "walled-town": "68915b7bc35742bc",
-  "river-town": "720d6560a5d14c30",
-  "confluence-town": "07c8163bca3db27e",
-  "port-town": "0d813e23dea3ed6e",
-  "city": "7484d13d220d3250",
+  "town": "3656018aa47c3131",
+  "walled-town": "73c347f95607ff9c",
+  "river-town": "fd0e278ba692998b",
+  "confluence-town": "5c5fa9db0ee1fd75",
+  "port-town": "a6a10eb047eb32fe",
+  "city": "83096d22e8dc188c",
 };
 
 const hash = (preset: string, params?: object): string => {

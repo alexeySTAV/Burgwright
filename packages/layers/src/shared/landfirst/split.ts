@@ -305,6 +305,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       if (bi > 0) { const body = pl.slice(0, -1); pl.length = 0; pl.push(...body.slice(bi), ...body.slice(0, bi), body[bi]!); }
     }
     const ends: Vec[] = [pl[0]!, pl[pl.length - 1]!];
+    const via: (Vec | null)[] = [null, null];
     const nbs = ends.map((e, k) => (ringIsland ? (k === 0 ? pick(e, QUAY_LINK_FAR_M) : null) : pick(e, isolated ? QUAY_LINK_M : 10)));
     // A quay chain with no street within QUAY_LINK_M would be removed as an island and the port would have no quay
     // (Step 28l): its nearer end reaches out farther, to the nearest street a link can reach.
@@ -312,6 +313,49 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       const far = ends.map((e) => pick(e, QUAY_LINK_FAR_M));
       const d = far.map((f, k) => (f === null ? Infinity : dst(f.q, ends[k]!)));
       if (d[0]! < Infinity || d[1]! < Infinity) { const k = d[0]! <= d[1]! ? 0 : 1; nbs[k] = far[k]!; }
+    }
+    // Still nothing (water or a reserve lies on the straight way to the nearest street): look for any street a clear
+    // link reaches, probing from points around the end (Step 28q3, port-town s15: a quay across the harbour basin).
+    if (isolated && nbs[0] === null && nbs[1] === null) {
+      let best: { k: number; nb: NonNullable<ReturnType<SegGrid["nearest"]>>; d: number } | null = null;
+      for (const k of [0, 1]) {
+        const end = ends[k]!;
+        for (const R of [60, 120, 200]) for (let b = 0; b < 16; b++) {
+          const th = (b * 2 * Math.PI) / 16, probe: Vec = [end[0] + R * cos(th), end[1] + R * sin(th)];
+          const nb = sg.nearest(probe, QUAY_LINK_FAR_M);
+          if (nb === null) continue;
+          const d = dst(nb.q, end);
+          if (d > QUAY_LINK_FAR_M || (best !== null && d >= best.d)) continue;
+          // The quay end itself may sit inside the water cut (its bank margin): test the link from 10 m along it.
+          const t0 = Math.min(0.5, 10 / Math.max(d, 1e-9)), from: Vec = [end[0] + (nb.q[0] - end[0]) * t0, end[1] + (nb.q[1] - end[1]) * t0];
+          if ((inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior([from, nb.q], r))) continue;
+          const hit = sg.firstHit(end, nb.q, nb.si);
+          if (hit !== null) continue;
+          best = { k, nb, d };
+        }
+      }
+      if (best !== null) nbs[best.k] = best.nb;
+      else {
+        // The basin lies between the quay and every street: a link with one bend round it, clear of water and streets.
+        const clear = (a: Vec, b: Vec, skip: number): boolean => {
+          const d = dst(a, b), t0 = Math.min(0.5, 10 / Math.max(d, 1e-9)), from: Vec = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+          return !(inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior([from, b], r)) && sg.firstHit(a, b, skip) === null;
+        };
+        let bestV: { k: number; via: Vec; nb: NonNullable<ReturnType<SegGrid["nearest"]>>; len: number } | null = null;
+        for (const k of [0, 1]) {
+          const end = ends[k]!;
+          for (const R of [60, 100, 150, 220]) for (let b = 0; b < 24; b++) {
+            const th = (b * 2 * Math.PI) / 24, v: Vec = [end[0] + R * cos(th), end[1] + R * sin(th)];
+            if (!clear(end, v, -1)) continue;
+            const nb = sg.nearest(v, QUAY_LINK_FAR_M);
+            if (nb === null) continue;
+            const len = R + dst(v, nb.q);
+            if (len > 2 * QUAY_LINK_FAR_M || (bestV !== null && len >= bestV.len) || !clear(v, nb.q, nb.si)) continue;
+            bestV = { k, via: v, nb, len };
+          }
+        }
+        if (bestV !== null) { nbs[bestV.k] = bestV.nb; via[bestV.k] = bestV.via; }
+      }
     }
     for (const k of [0, 1]) {
       const end = ends[k]!, nb = nbs[k]!;
@@ -322,8 +366,9 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         // that crossed the host) starts there.
         const nx = k === 0 ? pl[1]! : pl[pl.length - 2]!;
         const hooks = pl.length > 2 && distPointSegment(at, end, nx) < 0.5 && (end[0] - at[0]) * (nx[0] - end[0]) + (end[1] - at[1]) * (nx[1] - end[1]) < 0;
-        const near = (dst(at, end) < 3 || hooks) && pl.length > 2;
-        if (k === 0) { if (near) pl[0] = at; else pl.unshift(at); } else if (near) pl[pl.length - 1] = at; else pl.push(at);
+        const v = via[k] ?? null;
+        const near = v === null && (dst(at, end) < 3 || hooks) && pl.length > 2;
+        if (k === 0) { if (near) pl[0] = at; else if (v !== null) pl.unshift(at, v); else pl.unshift(at); } else if (near) pl[pl.length - 1] = at; else if (v !== null) pl.push(v, at); else pl.push(at);
         streets[nb.si]!.ts.push(at);
       } else nodes.attach(end, 1);
     }

@@ -66,8 +66,8 @@ for (const preset of PRESETS) {
         const e = mn.track.path[mn.track.path.length - 1]!;
         const f = m.frame;
         const onFrame = Math.min(Math.abs(e[0] - f.minX), Math.abs(e[0] - f.maxX), Math.abs(e[1] - f.minY), Math.abs(e[1] - f.maxY)) <= 1;
-        const onRoute = r.routes.some((rt) => distToPl(e, rt) <= 1);
-        assert.ok(onFrame || onRoute, `${tag}: track of main ${mn.id} ends on nothing`);
+        // Amendment 22 C3 / §13: a track ends only at a farm lot, never on the frame or a route.
+        assert.ok(mn.track.endsOn === "farm" && !onFrame, `${tag}: track of main ${mn.id} ends on nothing (${mn.track.endsOn})`);
       }
       seen.tracksCut += r.ms.tracksCut;
       if (new Set(fp.pieces.map((p) => p.bank)).size >= 2) seen.multiBank++;
@@ -146,7 +146,8 @@ test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel",
   assert.ok(seen.multiBank > 0, "a multi-bank footprint");
   assert.ok(seen.bridgeMains > 0, "a bridge main");
   assert.ok(seen.citadels > 0, "a citadel");
-  assert.ok(seen.tracks > 0, "a track (28g: tracks are produced, not all cut back)");
+  // Amendment 22 C3: towns usually have no farm lot in reach, so tracks are mostly cut back; one of the two cases is exercised.
+  assert.ok(seen.tracks + seen.tracksCut > 0, "a track, or a cut-back track, was exercised");
 });
 
 // Step 28o (Amendment 22, INV-T3): blocks never vanish. Old code: town s1's crescent block round a churchyard at (10,93) came out of
