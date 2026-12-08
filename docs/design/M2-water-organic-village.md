@@ -2533,14 +2533,14 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; landfirst-repair synthetic tests pass; city s2, walled-town s9, port-town s13, walled-town s7 validate clean alone with residual 0; town, river-town, port-town, walled-town, confluence-town, city × s0–s5 residual 0 (run seeds in batches ≤ 170 s; hand back what doesn't fit); culture re-pinned and listed.
 Out of scope: changes to earlier land-first steps (split, plots, assemble) except to stop them depending on the old residual behaviour; M3a code.
 
-**Step 28l — Leftover 20-seed target failures after 28k.**  model: sonnet · parallel-ok: no · depends: Step 28k · Doc fix 2026-12-09 (orchestrator, from CI 47983382800)
-Goal: town, landfirst-plots and streetnet pass at 20 seeds.
-Read: §6.5.1 steps 4–9, §13 (street-net, lot count); 28f4a's and 28i's progress entries
-Files: packages/layers/src/shared/landfirst/{split,calibrate}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+**Step 28l — Leftover 20-seed target failures after 28k.**  model: sonnet · parallel-ok: no · depends: Step 28k · Doc fix 2026-12-09 (orchestrator, from CI 47988979790, 20 seeds at 241be07; 0 INV violations after 28k)
+Goal: town, city, civic and streetnet pass at 20 seeds.
+Read: §6.5.1 steps 4–9, §6.5.7 (walls, gates), §6.5 civic set (customhouse), §13 (street-net, served streets, lot count); 28f4a's, 28g's, 28i's and 28e5d's progress entries
+Files: packages/layers/src/shared/landfirst/{split,calibrate,mains}.ts, src/shared/{civic,served,walls}.ts, src/tuning.ts, test/culture.test.ts (pins only)
 Do:
-- Evidence at d458b8c (re-check after 28k first; drop what 28k fixed): town.test port-town "quay edges" (a port-town seed with no quay edge again; 28f4a linked isolated quays, 28i dropped links through water); town.test town "lots 658 vs target 593" (+11%); confluence-town s5 "town streets crossing without a junction"; landfirst-plots "exercised market rows, back lanes, garden belts, parks, both churchyards" strictly-equal failure.
-- Find the seed of each, fix by construction; don't relax limits.
-Done-check: typecheck rc 0; detlint rc 0; each failing seed passes its check alone; town, landfirst-plots, streetnet at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+- Evidence (each is one seed; find the seed where not named): (1) walled-town s16 and confluence-town s5: "town streets crossing without a junction". (2) town.test port-town "quay edges" (a port-town seed with no quay edge; 28f4a linked isolated quays within 80 m, 28i drops links through water). (3) civic port-town s17 "customhouse footprint/lot". (4) streetnet port-town s13 "dead-end chain into empty land". (5) town.test town "lots 658 vs target 593" (+11%). (6) city.test "gates".
+- One at a time: name the seed and the step that makes the offending edge/lot; fix by construction there; don't relax limits.
+Done-check: typecheck rc 0; detlint rc 0; each failing seed passes its check alone; town, streetnet, civic at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: repair.ts (28k); M3a code.
 
 ## Section 11 — Extensibility Notes
