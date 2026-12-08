@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in) Section 0 C4, C6, C8 updated for M2 Amendment 23 (2026-12-09, household plots and buildings).
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in) Section 0 C4, C6, C8 updated for M2 Amendment 23 (2026-12-09, household plots and buildings). Section 0 C7, C8 updated and C10 added for M2 Amendment 24 (2026-12-09, land-value field; contract only, no M3a cards).
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -475,9 +475,12 @@ interface CultureProfile {
   streets: { bridge: string[]; castle: string[]; worship: string[] };   // spine names, §6.5.7 [Amendment 5]
   marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
   civic: { type: string; use: "civic" | "religious"; minPopulation: number;
-           site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
+           minYear?: number;                                   // [M2 Amendment 24] vs era.to
+           site: "market" | "cathedral" | "gate" | "quay" | "main-street" | "edge" | "core";
            requires?: ("port" | "major-worship" | "mint")[];
            areaM2: [number, number]; name: string }[];
+  noxious: { kind: string; minPopulation: number;              // [M2 Amendment 24]
+             site: "downstream" | "gate"; name: string }[];
 }
 function cultureProfile(id: string): CultureProfile | undefined;   // registry, sorted ids
 ```
@@ -495,8 +498,12 @@ fish/cattle/hay/corn. Civic set [all VERIFY]:
 | `bishops-palace` | religious | — | cathedral | major-worship | Bishop's Palace |
 | `hospital` | civic | 3 000 | gate | | St X's Hospital |
 | `customhouse` | civic | — | quay | port | Custom House |
+| `exchange` | civic | 25 000 | main-street | | The Exchange (minYear 1550) [M2 Amendment 24] |
 | `almshouse` | civic | 5 000 | edge | | Almshouses |
 | `mint` | civic | — | core | mint | The Mint |
+
+Noxious trades [M2 Amendment 24]: `tannery` (P ≥ 1 500, downstream, "Tan Yard"), `dyehouse`
+(P ≥ 6 000, downstream, "Dye House"), `slaughterhouse` (P ≥ 4 000, gate, "Slaughterhouse").
 
 Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
 profiles (e.g. by district) are roadmap OQ-2, not M2. No school building in M2: pre-modern grammar
@@ -518,10 +525,13 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
   - buildings: `use` per M2 §6.6 (`house`, `wing`, `outbuilding`, `warehouse`, `inn-wing`, `barn`),
     tag `pend=1` [M2 Amendment 23];
   - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
+  - any entity: `attractor=<type>` (an M2 §6.5.8 registry type) [M2 Amendment 24];
+  - lots: `trade=tannery|dyehouse|slaughterhouse` [M2 Amendment 24];
   - layer params echo: `farms=requested`.
 - Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
   [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
-  `mint`, plus whatever a culture profile names.
+  `mint`; [M2 Amendment 24] `exchange`, `tannery`, `dyehouse`, `slaughterhouse`; plus whatever a
+  culture profile names.
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
   `agricultural`, `religious`, `civic`, `open`, `yard`. In organic towns `commercial` is not used.
   Commercial use is the `shop=1` tag on a residential plot [M2 Amendment 23].
@@ -552,6 +562,100 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
   per-hole value.
 - `intersectConvex(subject, convex)` returns exactly `subject ∩ convex` for any subject, including
   holes that cross or touch the convex boundary.
+
+### C10 — Land-value field (M2 §6.5.8, FR-45) [M2 Amendment 24; restated verbatim 2026-12-09]
+
+- FR-45 [REQUIRED] — Land-value field [Amendment 24] (§6.5.8): town layers build a commercial
+  field C and an amenity field A from registered attractor sites, before plots. Street rank,
+  wealth, household and plot width follow from it (§6.5.1 step 8, §6.5.5). Every attractor
+  source entity carries tag `attractor=<type>`. `landValueFromModel` rebuilds the field from the
+  model. Villages have no field.
+
+Idea sources: `docs/research/land-value.md`: Lesger 2013 (Amsterdam 1832, two fields and a quiet
+ring), Hull 1347 rental (peak at the main-street × quay junction, decay d^-0.43), London 1693/4
+(street : lane : court ≈ 1 : 0.7 : 0.6; wards 4–7 : 1), Deneweth (Bruges). The field does not
+move streets. It is built in step 7b, after the reserves and before the plots, and evaluated at
+each slot of each series (step 8), at infill and ribbon plots (step 9) and at shanty lots.
+
+- **Two fields.** For a point p:
+  - commercial value `C(p) = 1 − Π_i (1 − c_i(p))` over the commercial terms (saturating: the
+    strongest attractor dominates, a second adds with diminishing returns);
+  - residential amenity `A(p) = clamp(Σ_j a_j(p), −1, 1)` over the amenity terms.
+
+  A term is `w × falloff(d)`, with d the distance to its source (point, polyline or polygon
+  edge; 0 inside a polygon) and w × the source's `weight` (default 1).
+- **Falloffs.** `power`: (1 + d/d0)^−k. `half`: 2^(−d/halfM). `band`: 1 within fullM, linear to
+  0 at zeroM.
+- **Registry** (`registerAttractor`; the type is the `attractor=` tag value). All weights and
+  radii are [VERIFY] against the invariants of §13 (Wealth, Land value):
+
+  | type | C term | A term | min year | placed in | source entity |
+  |---|---|---|---|---|---|
+  | `market-main` | 1.0, power d0 40 k 0.43 | −0.3, band 60/150 | — | step 2 | market landmark |
+  | `quay-head` | 0.8, power d0 40 k 0.43 | — | — | 5b | street node |
+  | `market-secondary` | 0.45, half 80 | −0.2, band 40/100 (goods `fish`, `cattle` only) | — | 5b | market landmark |
+  | `gate` | 0.45, half 80 | — | — | 5 | gate, or street node where an approach enters the footprint |
+  | `bridgehead` | 0.5, half 80 | — | — | 5 | bridgeHead node |
+  | `quay` | 0.5, half 80 | −0.4, band 30/100 | — | 5 | quay edge (polyline) |
+  | `customhouse` | 0.7, half 100 | +0.4, band 0/100 (cancels the working-quay penalty) | — | 5b | landmark |
+  | `exchange` | 0.9, half 150 | −0.5, band 80/150 | 1550 | 5b | landmark |
+  | `townhall`, `guildhall` | — | +0.4, half 250 | — | 5b | landmark |
+  | `cathedral` | — | +0.5, half 300 | — | 7 | landmark (major worship) |
+  | `castle` | — | +0.4, half 250 | — | 2 | landmark |
+  | `park` | — | +0.2, half 100 | — | 7 | park lot (area) |
+  | `tannery`, `dyehouse`, `slaughterhouse` | — | −0.8, band 100/250 | — | 5b | landmark |
+  | `planned-frontage` | — | +0.6, band 0/40 | 1600 | (M3a) | street edge (polyline); M2 never places it |
+
+  Implicit terms (no source entity): **periphery** A −0.3 × (1 − min(1, d_in/150 m)), with d_in
+  the distance inside the town outline (−0.3 outside it); **floodplain** A −0.4 on land less than
+  2 m above the nearest river's surface within 150 m of it; **wind** a stub (`STUBS.md`; resolved
+  by M3b, coal smoke): M2 never supplies a wind source, and a call with one fails loudly naming
+  the stub.
+- **Street factor** s (London 1693/4): plaza frontage and role `main`/spine 1.0; other
+  `street`-or-wider 0.85; `quay` 0.85; `lane` 0.7; `path` 0.5. The **frontage value** of a slot
+  is V = C(p) × s(edge) at the slot's frontage point p.
+- **Wealth base.** `W(p) = clamp(LV_W0 + LV_WA·A(p) + LV_WC·h(V), 0, 1)` with LV_W0 0.1, LV_WA
+  0.3, LV_WC 0.8 [VERIFY], and the hump h:
+  - h(V) = V for V ≤ `LV_RING_V` (0.75);
+  - above it, h falls linearly to h(1) = LV_RING_V × (1 − drop);
+  - drop = lerp(0.10, 0.35) over `era.to` 1600 → 1800 (clamped; 1800 if `era.to` is absent).
+    Before 1600 the busiest frontage is still nearly the richest (Hull 1347); by 1800 the rich
+    live in a ring just off it (Lesger).
+
+  §6.5.5 adds the noise and the suburb/shanty clamps.
+- **Rebuild from the model.** `landValueFromModel(model, layer)` collects the layer's entities
+  tagged `attractor=<type>` (position: landmark `at`, node `at`, gate `at`, edge `path`, lot
+  `area`), the town outline (§8.1), terrain and rivers, and `era.to`. For every plot frontage
+  point, it returns the same C and A as the field used during generation (paired contract,
+  §13 Land value).
+- **Interface** (`packages/layers/src/shared/landvalue/`, exported from the layers package):
+
+  ```ts
+  type Falloff = { kind: "power"; d0: number; k: number }
+               | { kind: "half"; halfM: number }
+               | { kind: "band"; fullM: number; zeroM: number };
+  interface AttractorSpec { type: string; c?: { w: number; falloff: Falloff };
+                            a?: { w: number; falloff: Falloff }; minYear?: number;
+                            onlyIfGoods?: string[] }
+  function registerAttractor(spec: AttractorSpec): void;   // refuses a duplicate type
+  function attractorSpec(type: string): AttractorSpec | undefined;
+  interface AttractorSource { type: string; at?: Vec; line?: Polyline; area?: Polygon;
+                              weight?: number; goods?: string }
+  interface FieldContext { sources: AttractorSource[]; outline: Polygon[];
+                           terrain?: Terrain; rivers: WaterBody[]; year: number }
+  interface LandValueField {
+    at(p: Vec): { C: number; A: number };
+    frontage(p: Vec, edge: StreetEdge): { C: number; A: number; V: number; W: number };
+  }
+  function buildLandValueField(ctx: FieldContext): LandValueField;
+  function landValueFromModel(model: Settlement, layer: LayerId): LandValueField;
+  function streetFactor(edge: StreetEdge): number;
+  function hump(V: number, year: number): number;
+  ```
+
+  Pure, deterministic arithmetic: powers come from `math/det.ts`. Sources are evaluated in a
+  fixed order (type, then entity id). A source whose type is unregistered is refused, naming the
+  type.
 
 ---
 

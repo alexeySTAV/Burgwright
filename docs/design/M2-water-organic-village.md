@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in); [23](M2-water-organic-village-amendment-23.md) (2026-12-09, household plots and buildings from spike spikes/M2/buildings: series strip plots, households and amalgamation (re-plot retired), household buildings, cover 35–50% / 20–35%, bigger core blocks, wharf and through plots, shanty paths, ≥ 2 gates; cards 29a–29j; approved, folded in). Doc fix 2026-12-10: card 29b split into 29b1 (partition, from the first attempt's WIP) and 29b2 (tests, served pass, runtime, pins); card 29b3 (green share test follows §6.5.1 step 7: no lower bound); card 29e2 (performance review after 29e, measure only; Alexey); card 29b4 (core yard, INV-T1 holes from CI 48162921550); card 29b5 (no block without a street, from CI 48177208972). 29c–29j on hold for Amendment 24 (land-value field; Alexey 2026-12-10).
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in); [23](M2-water-organic-village-amendment-23.md) (2026-12-09, household plots and buildings from spike spikes/M2/buildings: series strip plots, households and amalgamation (re-plot retired), household buildings, cover 35–50% / 20–35%, bigger core blocks, wharf and through plots, shanty paths, ≥ 2 gates; cards 29a–29j; approved, folded in). Doc fix 2026-12-10: card 29b split into 29b1 (partition, from the first attempt's WIP) and 29b2 (tests, served pass, runtime, pins); card 29b3 (green share test follows §6.5.1 step 7: no lower bound); card 29e2 (performance review after 29e, measure only; Alexey); card 29b4 (core yard, INV-T1 holes from CI 48162921550); card 29b5 (no block without a street, from CI 48177208972). 29c–29j on hold for Amendment 24 (land-value field; Alexey 2026-12-10). [24](M2-water-organic-village-amendment-24.md) (2026-12-09, land-value field before plots: attractor sites, commercial/amenity field, rank, wealth and households per slot, planned wide plots, noxious trades, exchange; cards 30a, 30b, 29c1, 29c2, changed 29e, 29e2, 29h, 29i, 29j; approved, folded in). Doc fix 2026-12-09: card 29b6 (thin remainder slivers join their strip; from the 29b5 probe; Alexey option b).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -410,13 +410,14 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
 - FR-35 [REQUIRED] — Markets and worship [Amendment 4]. The main market (plaza) is an `open` lot with
   a `market` landmark (§6.5.1 step 2). Secondary markets: `extraMarkets = floor(P /
   MARKET_EXTRA_POPULATION)`, each an `open` lot of 600–1 500 m² with a `market` landmark tagged
-  `goods=<g>`, sited per §6.5.4. Worship comes from the culture profile (§6.8): a principal place of
+  `goods=<g>`, sited and reserved before the split per §6.5.4 [Amendment 24]. Worship comes from the culture profile (§6.8): a principal place of
   worship at the main market; a major one at P ≥ `CATHEDRAL_POPULATION`; minor ones at about one per
   `PARISH_POPULATION`. Landmark `type` and `name` come from the profile.
 - FR-36 [REQUIRED] — Quays: for ports, `quay` street edges along the bank near the market, with
   length scaled by population and lots fronting them. If a harbour basin exists, quays line its
-  landward sides. Quay frontage is street rank 1 within 150 m of the main market and rank 2
-  beyond. Wharf plots and through plots follow §6.5.1 step 8 (Waterfront). [Amendment 23]
+  landward sides. Quay frontage takes its street rank from the land-value field like any
+  frontage (§6.5.1 step 8) [Amendment 24]; quay edges are `quay` attractors and the quay head
+  (§6.5.1 step 5b) is the commercial peak of a port. Wharf plots and through plots follow §6.5.1 step 8 (Waterfront). [Amendment 23]
 - FR-37 [REQUIRED] — Shantytown (optional): small irregular lots along approach roads, starting just
   outside the envelope [Amendment 2], as district `shanty`, lots with tag `informal=1`, at `SHANTY_SHARE` of population.
   [Amendment 23] An informal lot fronts a street or a `path` (a footway of ≥ 1.5 m, `StreetEdge`
@@ -430,10 +431,14 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
   `SettlementRequest.era`.
 - FR-41 [REQUIRED] — Wealth [Amendment 4] (§6.5.5): every town lot carries tag `wealth=<0.00–1.00>`;
-  every town district gets `District.wealth` = mean of its lots. Wealth drives the household type and amalgamation (§6.5.5) and `lot.storeys`. [Amendment 23] Villages: no wealth tags (unchanged).
+  every town district gets `District.wealth` = mean of its lots. Wealth comes from the land-value
+  field at the plot's slot, before the plot is cut (FR-45) [Amendment 24], and drives the
+  household type, the planned wide plots (§6.5.5) and `lot.storeys`. Villages: no wealth tags
+  (unchanged).
 - FR-42 [REQUIRED] — Civic buildings [Amendment 4] (§6.5.6): the culture profile's civic set is
-  placed by population, site and preconditions, each as a `civic` (or `religious`) lot with a landmark
-  and footprint.
+  placed by population, year, site and preconditions, each as a `civic` (or `religious`) lot with a landmark
+  and footprint. Site points are fixed before the split and claimed after the partition, and
+  they act as land-value attractors (§6.5.8) [Amendment 24].
 - FR-43 [REQUIRED] — Culture profiles [Amendment 4] (§6.8): param `culture` (town and village
   layers; default `western-european`). An unknown culture is refused (`invalid-params`, message lists
   the known profiles).
@@ -441,6 +446,11 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   bridge, the citadel and an off-market major place of worship are joined to the main market by
   main streets, named from the culture profile.
 
+- FR-45 [REQUIRED] — Land-value field [Amendment 24] (§6.5.8): town layers build a commercial
+  field C and an amenity field A from registered attractor sites, before plots. Street rank,
+  wealth, household and plot width follow from it (§6.5.1 step 8, §6.5.5). Every attractor
+  source entity carries tag `attractor=<type>`. `landValueFromModel` rebuilds the field from the
+  model. Villages have no field.
 ### Building derivation
 - FR-40 [REQUIRED] — Building derivation (§6.6). Town lots tagged `household=<type>` [Amendment 23]
   get the household's buildings:
@@ -728,9 +738,28 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 5. **Walls, gates, citadel, quays, crossings** (FR-31…36). The wall ring follows FR-33, drawn from
    the footprint.
 
+5b. **Attractor sites** [Amendment 24]. After walls, gates, quays and crossings, and before the
+   split, every attractor that is a site (§6.5.8 registry, column "placed in") is fixed. All
+   sites lie on mains, quays or the plaza boundary, because no other street exists yet.
+   - **Secondary markets** (§6.5.4): each reserves an irregular convex polygon of 600–1 500 m²
+     (scaled by P like the plaza), fronting a main at its site. The split treats it like the plaza.
+   - **Civic sites** (§6.5.6): each civic rule that fires gets a site point on a frontage of its
+     site kind. Points are ≥ 25 m apart. Nothing is reserved yet; the point is claimed after the
+     partition (step 10).
+   - **Noxious trades** (§6.8 `noxious`): each kind that fires gets a site point: on the
+     downstream bank where the river leaves the town outline (within 80 m inside it, on the
+     frontage of the nearest main or quay), or, without a river or for `site: gate`, on the
+     street just inside a gate (unwalled: where an approach enters the footprint). Kinds of one
+     town may share a site area; their points are ≥ 30 m apart.
+   - **Quay head** (ports): the street node where the main street nearest the market meets a
+     quay.
+   - Every source entity gets the tag `attractor=<type>` (§8.1) when it is emitted, so
+     `landValueFromModel` (§6.5.8) finds it. A site that finds no place is skipped and logged at
+     INFO, as a civic rule is today.
+
 6. **Blocks: recursive split** [Amendment 20].
-   - **What gets split.** The footprint minus streets, water, plaza and reserves (step 7) forms
-     cells. Each cell larger than its maximum block area, or longer than its maximum block length,
+   - **What gets split.** The footprint minus streets, water, plaza, secondary-market reserves (step 5b) and reserves
+     (step 7) forms cells. Each cell larger than its maximum block area, or longer than its maximum block length,
      is split by a new street.
    - **Density gradient.** Let g = smoothstep of d / R_core over the range 0.3 → 0.95, with d the
      distance to the plaza. Max block area runs `BLOCK_AREA_CORE` (8 000 m² [VERIFY], Amendment 23; was 5 500) →
@@ -771,16 +800,25 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      no lower bound. `GARDEN_BELT_M` and `GARDEN_BELT_FRAC` are removed.
    - **Holes rule.** Every green is labelled, and its empty-disk radius is at most `HOLE_MAX_R_M`.
 
+7b. **Land-value field** [Amendment 24]. Build the §6.5.8 field from the sources placed so far
+   (steps 2, 5, 5b, 7) and the footprint outline. It runs once per calibration pass, and the last
+   pass's field is kept for steps 9–10.
+
 8. **Plots: series strips** [Amendment 23; replaces the Amendment 20 partition]. Idea source: Conzen,
    *Alnwick* (1960), plot series and burgage plots; spike `spikes/M2/buildings` (it3).
-   - **Street rank.** Each frontage gets a rank:
-     - 1: the main plaza, a main street (role `main` or spine) within 0.4 × R_core [VERIFY] of the
-       market, or quay frontage within 150 m of the main market;
-     - 2: any other `street`-class-or-wider edge, or quay frontage beyond 150 m;
-     - 3: a `lane`;
-     - 4: frontage with g ≥ 0.8, suburb ribbons, and edges outside the outline.
+   - **Street rank** [Amendment 24; replaces the distance and g bands]. Each slot gets a rank from
+     its frontage value V (§6.5.8) and its edge class:
+     - 1: plaza frontage, or a `street`-class-or-wider or quay edge with V ≥ `RANK1_V` (0.55
+       [VERIFY]);
+     - 2: any other `street`-class-or-wider or quay edge with V ≥ `RANK4_V`;
+     - 3: a `lane` with V ≥ `RANK4_V`;
+     - 4: V < `RANK4_V` (0.22 [VERIFY]), suburb ribbons, and edges outside the outline.
 
-     Shanty plots are rank 4 and `informal=1`.
+     Shanty plots are rank 4 and `informal=1`. A series takes the rank of its first slot for its
+     module draw. Each plot's `rank` tag is its own slot's rank. Invariants (tune the constants,
+     not the bands): rank 1 is 8–20% of core frontage, all of it within 0.6 R_core of the
+     `market-main` or `quay-head` source; rank 4 is 10–25% of plots inside the outline, ≥ 80% of
+     them beyond 0.6 R_core.
    - **Series.** A plot series is one street side of one block, ended at bends over 13° and at block
      corners. Each series draws a module m in [6, 10] m from stream
      `[seed, layer, "series", blockId, sideIdx]`. Ranks 1–2 lean toward 7.5–10 m, and ranks 3–4
@@ -838,8 +876,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    - **No parcels without a street.** Every plot touches a street, lane, quay or, if informal, a path.
      There are no `yard` or `open` interior lots in organic towns. `yard` lots remain only for the
      safety rules (FR-32, FR-33 orchards inside the wall, and unbuildable gardens of §6.6).
-   - **Households.** After the partition, §6.5.5 assigns each plot its household, wealth, storeys
-     and amalgamation.
+   - **Households** [Amendment 24]. The series walk draws each slot's wealth and household before
+     it cuts the plot (§6.5.5). The plot's width then follows the household: a module plot
+     (above) for ordinary types, a planned wide plot for merchant houses and inns.
 
 9. **Calibration, ribbons, served pass** [Amendment 20].
    - **Calibration.** The lot count is set by the footprint area, never by removing lots. Run steps
@@ -861,7 +900,7 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    - **Served pass.** The served-street rules below run unchanged, as a safety pass, once: after the
      last calibration pass and the plot partition (step 8), never inside the calibration loop. Nothing
      loops between street removal and plot cutting [Amendment 23]. They are expected to find almost
-     nothing. A lot is never removed to fix an invariant (the no-delete
+     nothing. They never remove an edge or node tagged `attractor` [Amendment 24]. A lot is never removed to fix an invariant (the no-delete
      rule of Amendment 19). The rules, kept verbatim from the streets-first text:
 
      [Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
@@ -887,8 +926,16 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    edges still get infill); approach routes are kept. Town bridges are then
    checked per §6.4. [Amendments 5, 7]
    - **Bridges.** Town bridges are then checked per §6.4.
-10. **Wealth, markets, civic, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-41,
-    FR-42), in that order: wealth is final before markets and civic sites take lots. [Amendment 4]
+10. **Claims, landmarks, districts, shantytown** (FR-35, FR-37, FR-38, FR-42), in that order
+    [Amendment 24]. Wealth and households are already set per slot (step 8, §6.5.5), and
+    secondary markets are already reserves (step 5b). Claims:
+    - each civic site point takes the 1–3 plots whose frontage lies within 15 m of it, merged
+      (§6.5.6);
+    - each noxious site point takes the 2–6 plots whose frontage midpoint lies within 40 m of
+      it. They become `household=workshop`, tag `trade=<kind>`, with the kind's landmark
+      (`lot` = the nearest plot) at the site point.
+    - A claim never takes a plot already claimed, a merchant or inn plot, or a corner plot of
+      another claim. Claimed plots keep their field wealth.
 
 #### 6.5.2 `organic.wards` — Watabou-style cells (ideas from TownGeneratorOS)
 Removed by Amendment 19. The code, its presets (`ward-town`, `ward-city`) and its tests are deleted;
@@ -940,18 +987,25 @@ The village church's `type` and name come from the culture profile's `village` w
   for `fish` if the town has water; just inside a gate (walled) or where an approach road enters the
   envelope (unwalled) for `cattle`, `hay`, `corn`, cycling through the profile's goods list; never
   within 250 m of another market.
-- Each takes the lots of one frontage run (merged into one `open` lot, 600–1 500 m²) and gets a
-  `market` landmark, tag `goods`, name from the profile (e.g. "Fish Market", "Haymarket").
+- Each is sited in §6.5.1 step 5b, before the split [Amendment 24]. It reserves a polygon of
+  600–1 500 m² fronting a main, which becomes one `open` lot with a `market` landmark (tags
+  `goods`, `attractor=market-secondary`) and a name from the profile (e.g. "Fish Market",
+  "Haymarket"). Candidate sites are as above, on mains: the waterfront main or quay nearest the
+  bank for `fish`, the main just inside a gate (or where an approach enters the footprint) for
+  the others.
 
 #### 6.5.5 Wealth [Amendment 4]
-- For a frontage point p: `w = clamp((1 − d/R_core)^1.5, 0, 1)` with d the Euclidean distance to the
-  main market, plus bonuses: +0.20 facing a market, +0.15 on an approach/main street, +0.10 on the
-  waterfront of a port, then noise ±0.05 from stream `[seed, layer, "wealth", segmentId]`, clamped to
-  [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots: `min(w, 0.1)`. Quantized to 0.01.
-- **Households** [Amendment 23; replaces re-plotting, Amendments 6 and 20]. Wealth tags are
-  evaluated at each plot's frontage midpoint. Each plot then gets a household type. The draw comes
-  from stream `[seed, layer, "household", lotId]` and is weighted by rank (table below), with these
-  adjustments:
+- [Amendment 24; replaces the distance formula] For a slot with frontage point p on edge e:
+  `w = W(p)` from the land-value field (§6.5.8, `frontage(p, e).W`), plus noise ±0.05 from stream
+  `[seed, layer, "wealth", blockId, sideIdx, slotIdx]` (infill and ribbon slots: the edge id in
+  place of blockId), clamped to [0, 1]. Suburb lots: `min(w × 0.6, 0.5)`. Shanty lots:
+  `min(w, 0.1)`. Quantized to 0.01. The plot's `wealth` tag is its slot's w; an amalgamated plot
+  takes its first slot's w.
+- **Households** [Amendment 23; Amendment 24: per slot]. The series walk takes the slots of a
+  series in order. For each slot it evaluates w and the rank (§6.5.1 step 8) at the slot's
+  frontage point, one module along from the previous plot's end. It then draws the household from
+  stream `[seed, layer, "household", blockId, sideIdx, slotIdx]` (infill and ribbons: the edge id
+  in place of blockId), weighted by rank (table below), with these adjustments:
   - `merchant` only with wealth ≥ `WEALTH_MERCHANT`;
   - inns and shop houses are weighted ×2 on corner plots;
   - `smithy` is weighted ×2 within 60 m of a gate or where an approach enters the footprint.
@@ -965,11 +1019,17 @@ The village church's `type` and name come from the culture profile's `village` w
 
   (Spike weights [VERIFY]; the invariant is the frequencies of RESEARCH §3: cottages and row houses
   are the majority; merchant houses ≈ 5% and inns ≈ 3% of town households.)
-- **Amalgamation.** A type with a minimum frontage (merchant house 10–16 m, inn 12–22 m) takes the
-  next plots of its series until its frontage reaches the minimum, without passing the maximum.
-  The union keeps the first plot's id, and the absorbed plots' ids are not reused. If the minimum
-  cannot be reached, the type falls back to `shop-house`. A courtyard house is a merchant house on a
-  plot of ≥ 600 m² (§6.6).
+- **Planned wide plots** [Amendment 24; replaces post-partition amalgamation]. A slot drawn as a
+  type with a frontage range (merchant house 10–16 m, inn 12–22 m) is cut as one strip of that
+  width, drawn in the range from the household stream as a whole number of module fractions. The
+  next slot starts after it.
+  - A merchant slot with w ≥ `WEALTH_COURTYARD` (0.85 [VERIFY]) aims for a plot of ≥ 600 m²:
+    width ≥ 600 m² ÷ the strip's depth, up to 22 m.
+  - If the series' remaining length cannot take the minimum, the slot falls back to
+    `shop-house` (counted in the progress entry; invariant: ≤ 20% of merchant and inn draws).
+  - A courtyard house is a merchant house on a plot of ≥ 600 m² (§6.6). Invariant: the city has
+    ≥ 1 courtyard house in every seed.
+  - Plot ids follow cutting order, as for every plot.
 - **Uses.**
   - A household plot has `use: residential`. Shop houses, merchant houses, inns, smithies and hall
     houses also carry `shop=1`: commercial use is a ground-floor tag, never its own lot in a town.
@@ -977,20 +1037,32 @@ The village church's `type` and name come from the culture profile's `village` w
     civic sites take 1–3 adjacent plots and merge them.
   - The non-residential quota counts civic, religious and open lots only.
 - Storeys (core): w < 0.3 → 2; 0.3–0.7 → 2–3; ≥ 0.7 → 3–4. Suburbs: 1–2. Shanty: 1. (unchanged)
-- Invariant: the mean wealth of lots within 0.3 R_core exceeds that beyond 0.7 R_core by ≥ 0.3, and
-  the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile. Amalgamation
-  carries the second part.
+- Invariants (§13 Wealth) [Amendment 24]:
+  - the mean wealth of lots within 0.3 R_core of the `market-main` source exceeds that beyond
+    0.7 R_core by ≥ 0.3;
+  - the mean frontage of the top wealth decile is ≥ 1.5 × that of the bottom decile (planned wide
+    plots carry it);
+  - rank 1–2 plots are richer than rank 3 plots of the same blocks;
+  - plots near a noxious trade are poorer;
+  - after 1750, the richest decile does not sit at the busiest frontage.
 
 #### 6.5.6 Civic buildings [Amendment 4]
-- The profile's civic set is a list of rules `{ type, use, minPopulation, site, requires? }`, applied
-  in list order. Site kinds: `market` (a lot facing the main market), `cathedral` (adjacent to the
-  major place of worship), `gate` (just inside a gate, or where an approach enters the envelope),
-  `quay` (fronting a quay), `edge` (a core lot near the envelope edge), `core` (any core lot).
+- The profile's civic set is a list of rules `{ type, use, minPopulation, minYear?, site,
+  requires? }`, applied in list order. A rule with `minYear` fires only when the layer's
+  `era.to` (1800 if absent) ≥ `minYear` [Amendment 24]. Site kinds, each resolved to a site
+  point in §6.5.1 step 5b and claimed in step 10 [Amendment 24]: `market` (the plaza frontage),
+  `cathedral` (the frontage next to the major place of worship's reserve, step 7; its point is
+  fixed when the reserve is placed), `gate` (the main just inside a gate, or where an approach
+  enters the footprint), `quay` (quay frontage nearest the quay head), `main-street` (a main
+  60–200 m from the plaza edge, not facing it), `edge` (a main within 60 m of the outline),
+  `core` (a main within 0.4 R_core of the market).
 - Preconditions: `port` (the layer is a port), `major-worship` (a major place of worship exists),
   `mint` (layer param `mint` is true).
-- Each takes 1–3 adjacent lots on one frontage (merged; the area per type is in the profile), with
-  lot `use` from the rule, a landmark of the rule's `type` with a footprint (no derived buildings
-  under it) and a name from the profile. A rule with no free site is skipped and logged at INFO.
+- Each claims the 1–3 adjacent plots at its site point (§6.5.1 step 10; merged; the area per type
+  is in the profile), with lot `use` from the rule, a landmark of the rule's `type` (tag
+  `attractor=<type>` when the type is in the §6.5.8 registry) with a footprint (no derived
+  buildings under it) and a name from the profile. The landmark's `at` is the site point. A rule
+  with no site point or no free plot there is skipped and logged at INFO.
 
 #### 6.5.7 Main-street spines [Amendment 5]
 The town strategy, not villages. [Amendment 19] A spine joins a landmark that draws traffic to the main market
@@ -1015,6 +1087,93 @@ as a main street.
   `streets.<kind>[k]`, where k is the 0-based index of the spine among targets of that kind. Past
   the end of the list they stay unnamed.
 - A target with no path (unreachable) is skipped and logged at DEBUG.
+
+#### 6.5.8 Land-value field [Amendment 24]
+Idea sources: `docs/research/land-value.md`: Lesger 2013 (Amsterdam 1832, two fields and a quiet
+ring), Hull 1347 rental (peak at the main-street × quay junction, decay d^-0.43), London 1693/4
+(street : lane : court ≈ 1 : 0.7 : 0.6; wards 4–7 : 1), Deneweth (Bruges). The field does not
+move streets. It is built in step 7b, after the reserves and before the plots, and evaluated at
+each slot of each series (step 8), at infill and ribbon plots (step 9) and at shanty lots.
+
+- **Two fields.** For a point p:
+  - commercial value `C(p) = 1 − Π_i (1 − c_i(p))` over the commercial terms (saturating: the
+    strongest attractor dominates, a second adds with diminishing returns);
+  - residential amenity `A(p) = clamp(Σ_j a_j(p), −1, 1)` over the amenity terms.
+
+  A term is `w × falloff(d)`, with d the distance to its source (point, polyline or polygon
+  edge; 0 inside a polygon) and w × the source's `weight` (default 1).
+- **Falloffs.** `power`: (1 + d/d0)^−k. `half`: 2^(−d/halfM). `band`: 1 within fullM, linear to
+  0 at zeroM.
+- **Registry** (`registerAttractor`; the type is the `attractor=` tag value). All weights and
+  radii are [VERIFY] against the invariants of §13 (Wealth, Land value):
+
+  | type | C term | A term | min year | placed in | source entity |
+  |---|---|---|---|---|---|
+  | `market-main` | 1.0, power d0 40 k 0.43 | −0.3, band 60/150 | — | step 2 | market landmark |
+  | `quay-head` | 0.8, power d0 40 k 0.43 | — | — | 5b | street node |
+  | `market-secondary` | 0.45, half 80 | −0.2, band 40/100 (goods `fish`, `cattle` only) | — | 5b | market landmark |
+  | `gate` | 0.45, half 80 | — | — | 5 | gate, or street node where an approach enters the footprint |
+  | `bridgehead` | 0.5, half 80 | — | — | 5 | bridgeHead node |
+  | `quay` | 0.5, half 80 | −0.4, band 30/100 | — | 5 | quay edge (polyline) |
+  | `customhouse` | 0.7, half 100 | +0.4, band 0/100 (cancels the working-quay penalty) | — | 5b | landmark |
+  | `exchange` | 0.9, half 150 | −0.5, band 80/150 | 1550 | 5b | landmark |
+  | `townhall`, `guildhall` | — | +0.4, half 250 | — | 5b | landmark |
+  | `cathedral` | — | +0.5, half 300 | — | 7 | landmark (major worship) |
+  | `castle` | — | +0.4, half 250 | — | 2 | landmark |
+  | `park` | — | +0.2, half 100 | — | 7 | park lot (area) |
+  | `tannery`, `dyehouse`, `slaughterhouse` | — | −0.8, band 100/250 | — | 5b | landmark |
+  | `planned-frontage` | — | +0.6, band 0/40 | 1600 | (M3a) | street edge (polyline); M2 never places it |
+
+  Implicit terms (no source entity): **periphery** A −0.3 × (1 − min(1, d_in/150 m)), with d_in
+  the distance inside the town outline (−0.3 outside it); **floodplain** A −0.4 on land less than
+  2 m above the nearest river's surface within 150 m of it; **wind** a stub (`STUBS.md`; resolved
+  by M3b, coal smoke): M2 never supplies a wind source, and a call with one fails loudly naming
+  the stub.
+- **Street factor** s (London 1693/4): plaza frontage and role `main`/spine 1.0; other
+  `street`-or-wider 0.85; `quay` 0.85; `lane` 0.7; `path` 0.5. The **frontage value** of a slot
+  is V = C(p) × s(edge) at the slot's frontage point p.
+- **Wealth base.** `W(p) = clamp(LV_W0 + LV_WA·A(p) + LV_WC·h(V), 0, 1)` with LV_W0 0.1, LV_WA
+  0.3, LV_WC 0.8 [VERIFY], and the hump h:
+  - h(V) = V for V ≤ `LV_RING_V` (0.75);
+  - above it, h falls linearly to h(1) = LV_RING_V × (1 − drop);
+  - drop = lerp(0.10, 0.35) over `era.to` 1600 → 1800 (clamped; 1800 if `era.to` is absent).
+    Before 1600 the busiest frontage is still nearly the richest (Hull 1347); by 1800 the rich
+    live in a ring just off it (Lesger).
+
+  §6.5.5 adds the noise and the suburb/shanty clamps.
+- **Rebuild from the model.** `landValueFromModel(model, layer)` collects the layer's entities
+  tagged `attractor=<type>` (position: landmark `at`, node `at`, gate `at`, edge `path`, lot
+  `area`), the town outline (§8.1), terrain and rivers, and `era.to`. For every plot frontage
+  point, it returns the same C and A as the field used during generation (paired contract,
+  §13 Land value).
+- **Interface** (`packages/layers/src/shared/landvalue/`, exported from the layers package):
+
+  ```ts
+  type Falloff = { kind: "power"; d0: number; k: number }
+               | { kind: "half"; halfM: number }
+               | { kind: "band"; fullM: number; zeroM: number };
+  interface AttractorSpec { type: string; c?: { w: number; falloff: Falloff };
+                            a?: { w: number; falloff: Falloff }; minYear?: number;
+                            onlyIfGoods?: string[] }
+  function registerAttractor(spec: AttractorSpec): void;   // refuses a duplicate type
+  function attractorSpec(type: string): AttractorSpec | undefined;
+  interface AttractorSource { type: string; at?: Vec; line?: Polyline; area?: Polygon;
+                              weight?: number; goods?: string }
+  interface FieldContext { sources: AttractorSource[]; outline: Polygon[];
+                           terrain?: Terrain; rivers: WaterBody[]; year: number }
+  interface LandValueField {
+    at(p: Vec): { C: number; A: number };
+    frontage(p: Vec, edge: StreetEdge): { C: number; A: number; V: number; W: number };
+  }
+  function buildLandValueField(ctx: FieldContext): LandValueField;
+  function landValueFromModel(model: Settlement, layer: LayerId): LandValueField;
+  function streetFactor(edge: StreetEdge): number;
+  function hump(V: number, year: number): number;
+  ```
+
+  Pure, deterministic arithmetic: powers come from `math/det.ts`. Sources are evaluated in a
+  fixed order (type, then entity id). A source whose type is unregistered is refused, naming the
+  type.
 
 ### 6.6 Building derivation (core `derive/`)
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
@@ -1156,9 +1315,13 @@ interface CultureProfile {
   streets: { bridge: string[]; castle: string[]; worship: string[] };   // spine names, §6.5.7 [Amendment 5]
   marketGoods: { goods: string; name: string }[];          // order = siting priority after `fish`
   civic: { type: string; use: "civic" | "religious"; minPopulation: number;
-           site: "market" | "cathedral" | "gate" | "quay" | "edge" | "core";
+           minYear?: number;                                   // [Amendment 24] vs era.to
+           site: "market" | "cathedral" | "gate" | "quay" | "main-street" | "edge" | "core";
            requires?: ("port" | "major-worship" | "mint")[];
            areaM2: [number, number]; name: string }[];
+  noxious: { kind: string; minPopulation: number;              // [Amendment 24] §6.5.1 step 5b
+             site: "downstream" | "gate";                     // downstream falls back to gate without a river
+             name: string }[];
 }
 function cultureProfile(id: string): CultureProfile | undefined;   // registry, sorted ids
 ```
@@ -1176,8 +1339,14 @@ fish/cattle/hay/corn. Civic set [all VERIFY]:
 | `bishops-palace` | religious | — | cathedral | major-worship | Bishop's Palace |
 | `hospital` | civic | 3 000 | gate | | St X's Hospital |
 | `customhouse` | civic | — | quay | port | Custom House |
+| `exchange` | civic | 25 000 | main-street | | The Exchange (minYear 1550) [Amendment 24] |
 | `almshouse` | civic | 5 000 | edge | | Almshouses |
 | `mint` | civic | — | core | mint | The Mint |
+
+Noxious trades [Amendment 24; all VERIFY; each kind at most once per town]: `tannery` (P ≥ 1 500,
+downstream, "Tan Yard"), `dyehouse` (P ≥ 6 000, downstream, "Dye House"), `slaughterhouse`
+(P ≥ 4 000, gate, "Slaughterhouse"). Invariant: a town of P ≥ 4 000 has at least one noxious site,
+and every downstream site lies within 80 m inside the outline on the river's downstream side.
 
 Profile ids and landmark types are open strings; adding a profile is adding a module. Mixed
 profiles (e.g. by district) are roadmap OQ-2, not M2. No school building in M2: pre-modern grammar
@@ -1329,10 +1498,14 @@ M2 adds **no** schema fields. It uses M1's v1 model as amended. The M2 conventio
   - buildings: `use` per §6.6 (`house`, `wing`, `outbuilding`, `warehouse`, `inn-wing`, `barn`),
     tag `pend=1` [Amendment 23];
   - landmarks: `rank=cathedral|parish` (major/minor worship in the profile), `goods=fish|cattle|hay|corn` [Amendment 4];
+  - any entity: `attractor=<type>` (a §6.5.8 registry type; landmarks, gates, street nodes, quay
+    edges, park lots) [Amendment 24];
+  - lots: `trade=tannery|dyehouse|slaughterhouse` (noxious-trade workshop) [Amendment 24];
   - layer params echo: `farms=requested`.
 - Landmark `type` values: `market`, `church`, `cathedral`, `castle`, `tower`, `well`, `cross`;
   [Amendment 4] `townhall`, `guildhall`, `bishops-palace`, `hospital`, `customhouse`, `almshouse`,
-  `mint`, plus whatever a culture profile names.
+  `mint`; [Amendment 24] `exchange`, `tannery`, `dyehouse`, `slaughterhouse`; plus whatever a
+  culture profile names.
   District `use` values as in FR-38. Lot `use` values: `residential`, `commercial`,
   `agricultural`, `religious`, `civic`, `open`, `yard`. In organic towns `commercial` is not used.
   Commercial use is the `shop=1` tag on a residential plot [Amendment 23].
@@ -2967,19 +3140,71 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; probe shows 0 no-frontage blocks on all listed cases (or names the rest with cause); town s1, city s2 validate clean alone; landfirst-plots.test town alone passes; hand back the city/port landfirst-plots command; culture re-pin if hashes move.
 Out of scope: wealth, households, land-value field (next amendment); quays; M3a.
 
-**Step 29c — Households, amalgamation; re-plot retired.**  model: sonnet · parallel-ok: no · depends: Step 29b · Amendment 23 (C2, C3, C8)
-Goal: every town residential plot carries `household`, `rank`, `wealth`, storeys and `shop=1` where due; merchant houses and inns amalgamate; replot.ts is gone; §6.5.5's invariants hold.
-Read: §6.5.5 (all), §6.5.4, §6.5.6, FR-21, FR-35, FR-41, §8.1, §8.2, §13 (Wealth, Households)
+**Step 29b6 — Thin remainder slivers join their strip.**  model: sonnet · parallel-ok: yes (with 30a) · depends: Step 29b5 · Amendment 23 (C1, C8); Alexey 2026-12-09 (option b)
+Goal: core unbuildable gardens are ≤ 1% of core lot area in every case, because thin remainder slivers join the strip plot that owns them before quantize and never become plots of their own.
+Read: §6.5.1 step 8 (Strips, Depth, Remainders, No parcels without a street), §6.6 (Unbuildable lots), §13 (Households: unbuildable ≤ 1%)
+Files: packages/layers/src/shared/landfirst/plots.ts, src/tuning.ts, test/landfirst-plots.test.ts, test/culture.test.ts (pins only)
+Evidence (29b5 probe, f9799fa; probe packages/layers/scripts/_29b5.ts, untracked): unbuildable share town s0 1.42%, city s2 1.24% (77 `.pNN` slivers with frontage ≈ 4 880 m², 32 `.kN` pinch loops ≈ 154 m²); others 0.2–0.9%. `mergeUnbuildable` (plots.ts ~275) leaves a plot a garden when no neighbour union is simple and passes canHostBuilding (≈ 463 of 650 joins succeed but fail canHostBuilding; 186 null joins). No-frontage blocks are 2 tiny cells (≈ 0.03%); the 29b4 tag stays as fallback. 29b4 reported landfirst-plots town passing at the 1% cap while the probe shows town s0 1.42%: reconcile.
+Do:
+- Before quantize, a remainder piece or sliver that could not host a building on its own (canHostBuilding false, or narrower than the 6 m minimum plot width) joins the strip plot that owns its longest shared side in the same block, so it never becomes a `.pNN` plot. The owner's frontage is unchanged. Pinch loops (`.kN`) likewise rejoin their owner where the union is simple.
+- mergeUnbuildable stays as fallback; report how often it still fires.
+- Reconcile town s0 1.42% with 29b4's pass (name the command and seed set that differ).
+Done-check: typecheck rc 0; detlint rc 0; probe shows core unbuildable ≤ 1% on town, port-town, city s0–s2 (one case per call under `timeout 115`); landfirst-plots.test town alone passes; town s1, city s2 validate clean; hand back the city/port-town landfirst-plots commands; culture re-pin if hashes move.
+Out of scope: rank, wealth, households (Amendment 24 cards); the block split.
+
+**Step 30a — Land-value field module.**  model: sonnet · parallel-ok: yes · depends: Step 29b4 · Amendment 24 (C2)
+Goal: a pure, tested `landvalue` module: registry, field, hump, street factor, rebuild from the model; nothing calls it yet.
+Read: §6.5.8 (all), §8.1 (tags), FR-45
+Files: packages/layers/src/shared/landvalue/{registry,field,model,index}.ts (new; constants in landvalue/constants.ts, not tuning.ts), packages/layers/test/landvalue.test.ts (new), STUBS.md (wind row), PROVENANCE.md
+Do:
+- Registry with the §6.5.8 table; duplicate type refused; unregistered source type refused naming it.
+- buildLandValueField: C by probabilistic OR, A additive clamped; falloffs power/half/band; point/polyline/polygon distance; periphery, floodplain; wind stub fails loudly naming itself; sources sorted by (type, id).
+- streetFactor, hump (era 1600 → 1800), frontage(p, edge) → {C, A, V, W}.
+- landValueFromModel: collect `attractor=`-tagged entities of the layer + outline + terrain + rivers + era.to.
+- landvalue.test (synthetic sources, no generation): saturation (two C = 1 sources give 1, two 0.5 give 0.75); A clamp; power falloff × 0.74 per doubling ± 0.01; hump h(1)/h(LV_RING_V) = 0.90 at 1600 and 0.65 at 1800; minYear gating; goods-gated term; a model built by hand with tagged entities rebuilds the same field (≤ 1e-12).
+Done-check: typecheck rc 0; detlint rc 0; `node --experimental-strip-types --test packages/layers/test/landvalue.test.ts` passes; no other file under packages/*/src changed.
+Out of scope: calling the field from generation (30b, 29c1); tuning.ts.
+
+**Step 30b — Attractor sites before the split; claims after the partition.**  model: sonnet · parallel-ok: no · depends: Steps 29b6, 30a · Amendment 24 (C1, C5, C6)
+Goal: towns place secondary-market reserves, civic and noxious site points and the quay head before the split, tag every attractor source, build the field in step 7b, and claim civic and noxious plots in step 10.
+Read: §6.5.1 steps 5b, 6 (What gets split), 7b, 9 (Served pass, last sentence), 10; §6.5.4; §6.5.6; §6.5.8 (Registry, Rebuild from the model); §6.8 (interface, civic table, noxious); FR-35, FR-42, FR-45; §8.1
+Files: packages/layers/src/shared/landfirst/{sites (new),index,split}.ts, src/shared/{markets,civic,town,quays,walls}.ts (tags and claims only), src/culture/{types,western-european}.ts, src/tuning.ts, test/markets.test.ts, test/civic.test.ts, test/culture.test.ts (pins only)
+Do:
+- Step 5b sites per §6.5.1; secondary markets as reserves the split excludes; replace the lot-merge path in markets.ts.
+- Tag sources `attractor=<type>` (market landmarks, gates or approach-entry nodes, bridgeHead nodes, quay edges, quay head node, civic and noxious landmarks, castle, cathedral, park lots).
+- Step 7b: build the field per pass, keep the last; served pass keeps attractor-tagged entities.
+- Step 10 claims (civic 1–3 plots within 15 m; noxious 2–6 within 40 m → workshop + `trade=`); claim exclusions per step 10.
+- Profile: `minYear`, `main-street`, `exchange` row, `noxious` list.
+- civic.test: exchange on city s0–s2, none on town; markets.test: spacing ≥ 250 m, counts unchanged; a noxious site on river-town and city seeds.
+Done-check: typecheck rc 0; detlint rc 0; markets.test, civic.test at 3 seeds pass; town s1, river-town s1, port-town s1, city s0 validate clean; per case the sources by type in the progress entry; culture re-pin and list.
+Out of scope: rank, wealth and households (29c1/29c2); building shapes.
+
+**Step 29c** is replaced by 29c1 and 29c2 (Amendment 24). Cards that depend on Step 29c depend on 29c2.
+
+**Step 29c1 — Field rank and per-slot wealth (delta on 29b1).**  model: sonnet · parallel-ok: no · depends: Step 30b · Amendment 24 (C3, C4)
+Goal: the series walk evaluates the field at each slot; rank and wealth come from it; nothing else in the partition changes.
+Read: §6.5.1 step 8 (Street rank, Series, Households), §6.5.5 (first bullet), §6.5.8 (Street factor, Wealth base), FR-36, FR-41
+Files: packages/layers/src/shared/landfirst/{plots,wire}.ts, src/shared/{town,infill}.ts (rank/wealth calls only), src/tuning.ts (RANK1_V, RANK4_V), test/landfirst-plots.test.ts, test/culture.test.ts (pins only)
+Do:
+- Replace rankOf (distance/g) with the V rule; series module from its first slot's rank; plot `rank` and `wealth` tags from its slot; wealth noise stream per §6.5.5; infill/ribbon/shanty slots too.
+- Remove the old wealth formula's call for town plots (wealth.ts keeps only what villages or M3a need; report what remains).
+- landfirst-plots.test: rank bands per §6.5.1 step 8 (report shares per seed; assert exercised ranks 1–4).
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test town and river-town (s0–s2) pass; town s1 and city s0 validate clean; rank shares and wealth core/edge gap per case in the progress entry; hand back the city/port landfirst-plots command; culture re-pin and list.
+Out of scope: household draw and wide plots (29c2); constants other than RANK1_V/RANK4_V.
+
+**Step 29c2 — Per-slot households and planned wide plots; re-plot retired.**  model: sonnet · parallel-ok: no · depends: Step 29c1 · Amendment 23 (C2, C3, C8), Amendment 24 (C4)
+Goal: every town residential plot carries `household`, `rank`, `wealth`, storeys and `shop=1` where due; merchant houses and inns are cut as planned wide plots; replot.ts is gone; §13 Wealth holds.
+Read: §6.5.5 (all), §6.5.1 step 8 (Plot widths, Households), §6.5.4, §6.5.6, FR-21, FR-35, FR-41, §8.1, §8.2, §13 (Wealth, Households)
 Files: packages/layers/src/shared/{replot (delete),town,civic,markets,lots,assemble}.ts, src/shared/landfirst/{plots,wire}.ts, src/size/model.ts, src/tuning.ts, test/wealth.test.ts, test/size.test.ts, test/culture.test.ts (pins only)
 Do:
-- Household draw per §6.5.5 table and stream; amalgamation (merchant 10–16 m, inn 12–22 m; fallback shop-house); courtyard eligibility; `shop=1`; no `commercial` lots in towns; non-residential quota civic/religious/open 4%.
-- Remove replot.ts and its call sites; markets and civic merge 1–3 plots as before; customhouse quay site (29e refines).
+- Household draw per slot (§6.5.5 table, adjustments, stream); planned wide plots (merchant 10–16 m, inn 12–22 m, courtyard aim at w ≥ WEALTH_COURTYARD); fallback count; `shop=1`; no `commercial` lots in towns; non-residential quota civic/religious/open 4%.
+- Remove replot.ts and its call sites; claims (30b) keep working on household plots.
 - FR-21 counting with LOT_DIMS core width = mean series width; size model built-area estimate per §8.2.
-- wealth.test: frontage deciles and core/edge wealth gap; city ≥ 1 courtyard house; type frequencies reported (merchant, inn shares) and asserted non-zero.
-Done-check: typecheck rc 0; detlint rc 0; wealth.test, size.test, landfirst.test at 3 seeds pass; town s1 and city s0 validate clean; household counts per type in the progress entry; culture re-pin and list.
-Out of scope: building shapes (29d); quays (29e).
+- wealth.test per §13 Wealth (every bullet, numbers per seed; exercised noxious site, courtyard, merchant, inn).
+Done-check: typecheck rc 0; detlint rc 0; wealth.test, size.test, landfirst.test at 3 seeds pass; town s1 and city s0 validate clean; household counts per type and fallback count in the progress entry; culture re-pin and list.
+Out of scope: building shapes (29d); quays (29e); tuning the §6.5.8 weights beyond LV_W0/LV_WA/LV_WC (report if the registry needs changing).
 
-**Step 29d — Household buildings in core derive.**  model: sonnet · parallel-ok: no · depends: Step 29c · Amendment 23 (C4, C5)
+**Step 29d — Household buildings in core derive.**  model: sonnet · parallel-ok: no · depends: Step 29c2 · Amendment 23 (C4, C5)
 Goal: household-tagged lots derive §6.6 household buildings; untagged lots are byte-identical to before.
 Read: §6.6 (Households, Built cover, Shape, Properties, Unbuildable lots), FR-40, §8.1
 Files: packages/core/src/derive/{buildings,rules}.ts (new households.ts allowed), packages/core/test/derive.test.ts, packages/layers/test/built-cover.test.ts, packages/layers/test/unbuildable.test.ts, test/culture.test.ts (pins only), PROVENANCE.md
@@ -2991,28 +3216,28 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; derive.test, derive-planned.test, built-cover.test (5 seeds), unbuildable.test pass; town s1, city s0 validate clean; wing share and built frontage on rank 1–3 for town s1 and city s0 in the progress entry; one rendered zoom of town s1 core; culture re-pin and list.
 Out of scope: plot geometry; warehouses on through plots (29e); renderer (29h); M3a cases.
 
-**Step 29e — Waterfront: wharf and through plots.**  model: sonnet · parallel-ok: no · depends: Step 29d · Amendment 23 (C7)
+**Step 29e — Waterfront: wharf and through plots.**  model: sonnet · parallel-ok: no · depends: Step 29d · Amendment 23 (C7), Amendment 24 (C1, C3)
 Goal: port quays are lined with merchant houses and warehouses; blocks between a street and a quay are through plots with warehouses at the quay end.
-Read: FR-36, §6.5.1 step 8 (Waterfront, Street rank), §6.5.5 (Households), §6.5.6 (`quay` site), §6.6 (Households: Waterfront, Types), §13 (Households)
+Read: FR-36, §6.5.1 step 8 (Waterfront, Street rank), §6.5.1 step 5b (Quay head, Civic sites), §6.5.5 (Households), §6.5.6 (`quay` site), §6.6 (Households: Waterfront, Types), §13 (Households)
 Files: packages/layers/src/shared/landfirst/plots.ts, src/shared/{quays,civic}.ts, packages/core/src/derive/ (warehouse part only), src/tuning.ts, test/town.test.ts (port checks), test/civic.test.ts, test/culture.test.ts (pins only)
 Do:
-- Quay rank 1/2 by distance; wharf mix; through-plot series with `back=` tag; warehouse range at the quay end; customhouse takes 1–3 wharf plots.
+- Quay rank from the field (29c1's rule; check quay plots are rank 1–2 near the quay head); wharf mix; through-plot series with `back=` tag; warehouse range at the quay end; the customhouse claims 1–3 wharf plots at its reserved quay point.
 - town.test port-town: ≥ 1 through plot with a warehouse and ≥ 1 wharf merchant house over 3 seeds; quay edges still fronted.
 Done-check: typecheck rc 0; detlint rc 0; town.test (port parts) and civic.test at 3 seeds pass; port-town s0, s15 and city s0 validate clean; culture re-pin and list.
 Out of scope: harbour basin geometry; quay siting.
 
-**Step 29e2 — Performance review (measure only).**  model: sonnet · parallel-ok: no · depends: Step 29e · Alexey 2026-12-10
-Goal: a measured runtime picture after the plot and household rework, for Alexey to decide on a perf card. City s0 was 32.1 s before 29b and 37.2 s after it (§13 target 25 s); landFirst dominates with 3–4 calibration passes.
-Read: §13 (Performance); the 29b2 progress entry
+**Step 29e2 — Performance review (measure only).**  model: sonnet · parallel-ok: no · depends: Step 29e · Alexey 2026-12-10, Amendment 24 (C2)
+Goal: a measured runtime picture after the plot, field and household rework, for Alexey to decide on a perf card. City s0 was 32.1 s before 29b and 37.2 s after it (§13 target 25 s); landFirst dominates with 3–4 calibration passes.
+Read: §13 (Performance, Land value: field cost); the 29b2 progress entry
 Files: none in src; probe under packages/layers/scripts/_29e2*.ts (untracked); `docs/design/M2-progress.md`
 Do:
 - Full generate, median of 3, run alone (report `uptime`): city s0, s1; town s0; port-town s0; walled-town s0 (`scripts/timings.ts` where it fits).
-- Phase split for city s0: landFirst per calibration pass and its sub-phases (split, partition, served pass), households, buildings, the rest; share of total each.
+- Phase split for city s0: landFirst per calibration pass and its sub-phases (sites 5b, split, field 7b and per-slot evaluation, partition, served pass), claims, buildings, the rest; share of total each.
 - Name the top three costs with a concrete, behaviour-preserving way to cut each, and the expected saving. Change no code.
-Done-check: a table in the progress entry (case × seconds, phase × seconds/share) and the three proposals; one run per call under `timeout 115` (hand back any that can't fit).
+Done-check: a table in the progress entry (case × seconds, phase × seconds/share) and the three proposals; field share on town s0 vs the 5% bound; one run per call under `timeout 115` (hand back any that can't fit).
 Out of scope: any code change; tuning.
 
-**Step 29f — Infill, ribbons and shanty paths.**  model: sonnet · parallel-ok: no · depends: Step 29c · Amendment 23 (C1 infill, C8)
+**Step 29f — Infill, ribbons and shanty paths.**  model: sonnet · parallel-ok: no · depends: Step 29c2 · Amendment 23 (C1 infill, C8)
 Goal: infill and suburb ribbons are series plots with households; every informal plot fronts a street or a path.
 Read: §6.5.1 step 9 (Suburb ribbons, Served pass incl. Infill), FR-37, §6.5.1 step 8 (Series, Strips), §6.5.5 (Households)
 Files: packages/layers/src/shared/{infill,town}.ts, src/shared/landfirst/{plots,calibrate}.ts, src/tuning.ts, test/landfirst.test.ts, test/city.test.ts (shanty checks), test/culture.test.ts (pins only)
@@ -3033,31 +3258,37 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; walled-town s16 and s0, city s0 validate clean and pass the gate checks; town.test at 3 seeds; culture re-pin and list.
 Out of scope: wall line; plots.
 
-**Step 29h — Gallery legend by household; zooms.**  model: sonnet · parallel-ok: yes · depends: Step 29d · Amendment 23 (C10)
-Goal: gallery images show building types by household with wings in a darker shade, a legend, and core/water/port zooms.
-Read: FR-82 (incl. Amendments 22, 23), §6.6 (Building `use`), §8.1 (lot tags)
+**Step 29h — Gallery legend by household; zooms; land-value pane.**  model: sonnet · parallel-ok: yes · depends: Step 29d · Amendment 23 (C10), Amendment 24 (C2, C5)
+Goal: gallery images show building types by household with wings in a darker shade, a legend, core/water/port zooms, and one land-value pane per city/town image for the cp6 review.
+Read: FR-82 (incl. Amendments 22, 23), §6.6 (Building `use`), §8.1 (lot tags, `attractor`, `trade`), §6.5.8 (Interface)
 Files: packages/layers/scripts/{debug-svg,gallery}.ts, .github/workflows/gallery.yml (only if zoom args are needed)
 Do:
-- Household hues (pairwise ΔE ≥ 15, also vs lot fills and block background, asserted at start as in 28s); wing/outbuilding/warehouse = the same hue darker; legend entries per household present in the image.
+- Household hues (pairwise ΔE ≥ 15, also vs lot fills and block background, asserted at start as in 28s); wing/outbuilding/warehouse = the same hue darker; legend entries per household present in the image; noxious-trade landmarks marked.
 - Zooms ~150 m: town core, city core, city waterfront, port-town quay; same scale in each pane.
-Done-check: typecheck rc 0; detlint rc 0; render town s1 and port-town s0 with zooms once each and check visually (one PNG each).
+- Land-value pane: lots filled by `wealth` (sequential ramp, legend), attractor sources marked by type (via `landValueFromModel`).
+Done-check: typecheck rc 0; detlint rc 0; render town s1 and port-town s0 with zooms and the land-value pane once each and check visually (one PNG each).
 Out of scope: generator code; M4 renderer.
 
-**Step 29i — Households test; cover test; culture pins.**  model: sonnet · parallel-ok: no · depends: Steps 29e, 29f, 29g, 29h · Amendment 23 (§13)
-Goal: the §13 Households criterion and the new cover band are tested on every town preset, and the sweep is green at 3 seeds.
-Read: §13 (Built cover, Households, Wealth), §6.6 (Households), §6.5.1 step 8
-Files: packages/layers/test/households.test.ts (new), test/sweep.ts (wire the new kind checks), test/built-cover.test.ts, test/culture.test.ts (pins only)
+**Step 29i — Households, land value and cover tests; culture pins.**  model: sonnet · parallel-ok: no · depends: Steps 29e, 29f, 29g, 29h · Amendment 23 (§13), Amendment 24 (C7)
+Goal: the §13 Households, Land value and cover criteria are tested on every town preset, and the sweep is green at 3 seeds.
+Read: §13 (Built cover, Households, Wealth, Land value), §6.6 (Households), §6.5.1 step 8, §6.5.8 (Rebuild from the model)
+Files: packages/layers/test/households.test.ts (new), test/landvalue-town.test.ts (new), test/sweep.ts (wire the new kind checks), test/built-cover.test.ts, test/culture.test.ts (pins only)
 Do:
 - households.test per §13 (town, walled-town, port-town, city; 5 seeds), each number reported per seed, asserting exercised corner, amalgamated, through and shallow-retyped plots.
+- landvalue-town.test per §13 Land value (fromModel equality, rank bands, exercised attractor types, field-cost share).
 - Run every town/city sweep at 3 seeds (BURGWRIGHT_SWEEP_SEEDS=3) and the M3a 3-seed sweeps (shared code changed); fix only test wiring here, and report real regressions with seeds.
-Done-check: typecheck rc 0; detlint rc 0; households.test, built-cover.test pass; 3-seed sweeps listed with results; culture pins current.
+Done-check: typecheck rc 0; detlint rc 0; households.test, landvalue-town.test, built-cover.test pass; 3-seed sweeps listed with results; culture pins current.
 Out of scope: generator changes (report them).
 
-**Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48094236660 (parked reds: confluence ≥ 2 crossings, port s19 dead end, town s0 frontage deciles, M3a baroque s1); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) for Alexey's review (checkpoint cp6).
+**Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48177208972 (expected to clear: wealth deciles/courtyard, markets city s17 spacing; parked: gates, confluence ≥ 2 crossings, port-town s19 dead end and quay-fronting lots, city s19 degree-5 junction, M3a sweeps); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) with land-value panes for Alexey's review (checkpoint cp6).
 
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
+- The attractor registry (§6.5.8) is the extension point for land value: M3a registers planned
+  squares, boulevards and parks (`planned-frontage`, its own types), and M3b registers stations,
+  industry and the wind source. A new attractor is a registry entry plus a tagged source entity;
+  no consumer changes [Amendment 24].
 
 - M3 adds `planned.*`, `rail.*`, `industry.*` strategies and their presets to `@burgwright/layers`.
   The shared machinery (routing, crossings, lots, walls) is written for reuse. M3's ring boulevards
@@ -3120,7 +3351,25 @@ the orchestrator.
 - `planFromCityParams` + `planSettlement` + `generate` succeed for all 40 fixtures.
 - [Amendment 4; thresholds VERIFY] Culture: the culture refactor alone (Step 17a) leaves every
   preset's output hash unchanged; an unknown culture is refused naming the known ones.
-- Wealth (towns and city, 20 seeds): the §6.5.5 invariants hold; the city has ≥ 1 courtyard house.
+- Wealth [Amendment 24] (towns and city, 20 seeds; each number reported per seed):
+  - core/edge gap ≥ 0.3 and frontage deciles ≥ 1.5 (§6.5.5);
+  - in blocks with both, mean wealth of rank 1–2 plots ≥ that of rank 3 plots + 0.05;
+  - mean wealth of plots within 150 m of a noxious site ≤ the layer median − 0.1, asserting it
+    exercised a noxious site;
+  - when `era.to` ≥ 1750, the median V of the top wealth decile is below the 90th percentile of V
+    over all plots;
+  - merchant houses 3–8% and inns 1.5–5% of town households;
+  - the city has ≥ 1 courtyard house.
+- Land value [Amendment 24] (`town`, `river-town`, `port-town`, `city`; 3 seeds in the test, 20
+  in the sweep):
+  - `landValueFromModel` equals the generation field at every plot frontage point (|ΔC|, |ΔA|
+    ≤ 1e-9);
+  - rank bands per §6.5.1 step 8 (rank 1 8–20% of core frontage; rank 4 10–25%, ≥ 80% beyond
+    0.6 R_core);
+  - attractor types exercised: `market-main` and `gate` everywhere, `bridgehead` (river-town),
+    `quay`, `quay-head` and `customhouse` (port-town), `exchange` and `market-secondary` (city),
+    ≥ 1 noxious type (river-town, city);
+  - field build and evaluation take ≤ 5% of town s0 generation time.
 - Households [Amendment 23] (`town`, `walled-town`, `port-town`, `city`; 5 seeds in the test, 20 in
   the sweep):
   - plot widths: ≥ 99% of non-amalgamated, non-corner, formal plots are 6–10 m;
