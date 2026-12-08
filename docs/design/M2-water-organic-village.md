@@ -2704,6 +2704,19 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; landfirst-plots.test and landfirst.test at 3 seeds (split by preset under timeout 115, or hand back the command); town s1, town s0, river-town s0, port-town s0, city s0 validate clean alone; the quay-edge seed passes; culture: probe s1 hashes, re-pin only if moved, list.
 Out of scope: building-rule constants (awaiting Alexey); M3a code; target-only checks.
 
+**Step 28q3 — Leftovers after 28q2/28r: cut-off quay, gate count, stale track check, culture pins.**  model: sonnet · parallel-ok: no · depends: Step 28q2 · Doc fix 2026-12-08 (orchestrator, from CI 48082725242, 20 seeds at 8600b9a)
+Goal: the sweep has no failure introduced by 28q, 28q2 or 28r.
+Read: FR-33 (walls, gates, cut-back lanes), §6.5.1 step 4 (Tracks, Amendment 22) and step 5 (quays), §13 (Street net); 28q2's and 28r's progress entries
+Files: packages/layers/src/shared/walls.ts, src/shared/town.ts, src/shared/landfirst/mains.ts, test/landfirst.test.ts, test/town.test.ts (only if an assertion is stale), test/culture.test.ts (pins only)
+Do:
+- Evidence (CI 48082725242):
+  - town.test "quay edges": port-town s15 — all three quay edges (62–64) are removed by `removeIsland` (walls.ts ~408, called from gatesAndCuts, town.ts ~160): after the wall cuts the quay component reaches neither the market nor the frame. Reconnect a cut-off quay through a gate (or a water gate/postern on the wall) before removeIsland, as other cuts are reconnected. A quay is never removed while quay lots front it.
+  - town.test "gates 1" in walled-town × s0…s19 (find the seed): a walled town now has one gate; likely 28r cut field-main tracks back, so fewer streets cross the wall. A walled town keeps a gate on every approach route and every field main that leaves the outline (FR-33); check which is missing. Also check whether city.test "gates" (≥ 2) is the same cause.
+  - landfirst.test "a track (28g: tracks are produced, not all cut back)" is stale under Amendment 22 C3 (tracks only to farm/village lots; towns usually have none): replace it with the §13 assertion (no track into nowhere or to the frame) and assert a cut-back case was exercised, or tracks where a farm lot is in reach.
+  - culture.test: pins stale since 28q2's `unbuildable` tag; probe s1 hashes for every preset and re-pin.
+Done-check: typecheck rc 0; detlint rc 0; port-town s15 and the "gates 1" seed validate clean and pass their town.test checks alone; landfirst.test track test passes at 3 seeds; culture re-pinned (list all).
+Out of scope: target-only checks (frontage deciles, confluence crossings, port-town s19 dead end); house constants; M3a code.
+
 **Step 28s — High-contrast gallery legend.**  model: sonnet · parallel-ok: yes · depends: Step 28n2 · Amendment 22 (C6)
 Goal: every lot-use fill, garden/yard and the bare block background are distinguishable at a glance.
 Read: FR-82 (incl. Amendment 22 legend contrast)
