@@ -1004,3 +1004,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - served pass: confirmed it runs once, in shared/town.ts (pruneUnserved), after the single landFirst call (organic-streets.ts:334) and never inside calibration. No change. The wealth re-plot still runs after it (29c retires it).
 - runtime city s0 (full generate): before (29b1 parent, worktree) 31.9/32.2/32.1 s, median 32.1; after 37.2/35.1/37.5, median 37.2 (+16%). Over 25 s. Split: landFirst alone 42.5 s in the probe (3–4 calibration passes, 204 blocks, ~6.6k plots); the rest of generation is a small share. Machine noise is large (landFirst probe 58 s earlier).
 - culture re-pinned (s1): town 624fc9dcc6046b05, walled-town c14704d46f8645e9, river-town 0ef6bf60938d3703, confluence-town fb367352bedbc6e9, port-town ece6db8415fd00ff, city af342cfebcac622e; hamlet, village, river-village, m2-smoke unchanged. culture.test itself not run.
+
+## 29b3 — Green share has no lower bound in the test — done — see git log
+- done-check: typecheck rc 0; landfirst-plots.test town, river-town, port-town (s0–s2) pass.
+- landfirst-plots.test: green asserted <= GREEN_SHARE[2] (measured share in message); `seen.green` added to the exercised-kinds list (summed share > 0). Measured town 0.3–1.9%.
