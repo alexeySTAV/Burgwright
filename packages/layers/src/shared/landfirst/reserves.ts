@@ -78,6 +78,35 @@ export function backLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null)
   return runs.filter((r) => plLen(r) >= 30).map((r) => rdp(r, 0.5));
 }
 
+/**
+ * The castle ring lane (Step 28n, INV-T2): a lane round the citadel (its 4 m reserve plus half a lane and 0.5 m), kept
+ * where it lies inside the footprint (≥ 6 m from its edge), clear of the plaza (8 m + a lane) and of `avoid` (water).
+ * Without it a central castle can sit in one frontless block, walled by yards (walled-town s14: 39 % reached).
+ */
+export function castleLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null, avoid: readonly Polygon[]): Vec[][] {
+  if (citadel === null) return [];
+  const ring = offsetConvex(convexHull(citadel.outer), 4 + LF_WIDTH.lane / 2 + 0.5);
+  const pts: Vec[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!, n = Math.max(1, Math.ceil(dst(a, b) / 3));
+    for (let t = 0; t < n; t++) pts.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
+  }
+  const ok = pts.map((p) => fp.polygon.some((q) => pointInPolygon(p, q)) && distToPolys(p, fp.polygon) >= 6 && distToPolys(p, [plaza]) >= 8 + LF_WIDTH.lane && (avoid.length === 0 || distToPolys(p, avoid) >= 3));
+  const runs: Vec[][] = [];
+  if (ok.every((x) => x)) runs.push([...pts, pts[0]!]);
+  else {
+    const st0 = ok.findIndex((x) => !x);
+    let cur: Vec[] = [];
+    for (let q = 1; q <= pts.length; q++) {
+      const i = (st0 + q) % pts.length;
+      if (ok[i]) cur.push(pts[i]!);
+      else { if (cur.length > 0) runs.push(cur); cur = []; }
+    }
+    if (cur.length > 0) runs.push(cur);
+  }
+  return runs.filter((r) => plLen(r) >= 30).map((r) => rdp(r, 0.5));
+}
+
 export type ReserveKind = "plots" | "church" | "park";
 
 export interface ResBlock extends Block {
