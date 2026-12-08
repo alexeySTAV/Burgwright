@@ -611,7 +611,7 @@ each slot of each series (step 8), at infill and ribbon plots (step 9) and at sh
   2 m above the nearest river's surface within 150 m of it; **wind** a stub (`STUBS.md`; resolved
   by M3b, coal smoke): M2 never supplies a wind source, and a call with one fails loudly naming
   the stub.
-- **Street factor** s (London 1693/4): plaza frontage and role `main`/spine 1.0; other
+- **Street factor** s (London 1693/4): plaza frontage and role `main`/spine 1.0 (edge tag `role=main|spine|plaza` or `plaza=1`; generation writes `role`); other
   `street`-or-wider 0.85; `quay` 0.85; `lane` 0.7; `path` 0.5. The **frontage value** of a slot
   is V = C(p) × s(edge) at the slot's frontage point p.
 - **Wealth base.** `W(p) = clamp(LV_W0 + LV_WA·A(p) + LV_WC·h(V), 0, 1)` with LV_W0 0.1, LV_WA
@@ -636,12 +636,13 @@ each slot of each series (step 8), at infill and ribbon plots (step 9) and at sh
                | { kind: "band"; fullM: number; zeroM: number };
   interface AttractorSpec { type: string; c?: { w: number; falloff: Falloff };
                             a?: { w: number; falloff: Falloff }; minYear?: number;
-                            onlyIfGoods?: string[] }
+                            onlyIfGoods?: string[] /* gates the A term only */ }
   function registerAttractor(spec: AttractorSpec): void;   // refuses a duplicate type
   function attractorSpec(type: string): AttractorSpec | undefined;
-  interface AttractorSource { type: string; at?: Vec; line?: Polyline; area?: Polygon;
-                              weight?: number; goods?: string }
+  interface AttractorSource { type: string; id?: string /* sort key */; at?: Vec; line?: Polyline;
+                              area?: Polygon; weight?: number; goods?: string }
   interface FieldContext { sources: AttractorSource[]; outline: Polygon[];
+                           outlineDepth?: (p: Vec) => number;  // signed depth inside the outline, m (< 0 outside); used when the outline has no polygon form (unwalled raster outline)
                            terrain?: Terrain; rivers: WaterBody[]; year: number }
   interface LandValueField {
     at(p: Vec): { C: number; A: number };
