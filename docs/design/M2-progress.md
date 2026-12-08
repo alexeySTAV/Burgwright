@@ -925,6 +925,6 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - next: find why those blocks have no final lots in city s0 (probe with DBG after partition, quantizeLots, assemble), or take a different approach: apply castleLane only when the citadel is central/needs it. Probes _28n5x/6x/7x/8x.ts untracked.
 
 ## 28s — High-contrast gallery legend — done — 93170e1
-- done-check: typecheck rc 0, detlint rc 0; gallery town s1 + hamlet s0 rendered, legend checked visually; assertPalette() passes (all pairs incl. garden, informal, block dE2000 >= 15).
+- done-check: typecheck rc 1 (only error: layers/src/shared/landfirst/calibrate.ts(105), the parallel agent's in-progress src, none in my scripts), detlint rc 0; gallery town s1 + hamlet s0 rendered, legend checked visually; assertPalette() passes (all pairs incl. garden, informal, block dE2000 >= 15).
 - palette in debug-svg.ts (exports deltaE2000, assertPalette; gallery.ts calls it at start, throws naming the pair). Bare block = magenta hatched (pattern blockhatch); lot outlines darker; district dashes get a white halo.
 - no deviations, no stubs.
