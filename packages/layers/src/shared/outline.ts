@@ -17,11 +17,11 @@ export const OUTLINE_CLOSE_M = 60;
  * shanty lots 0.6 with `informal=1`; civic, market and religious lots count as core wherever they stand;
  * yards (gardens) and farmland do not. [Step 26b: a zone tag on lots would make this exact.]
  */
-export function coreLotPolygons(m: ReadonlyModel, layerId: string): Polygon[] {
+export function coreLotPolygons(m: ReadonlyModel, layerId: string, ignoreBy?: string): Polygon[] {
   const out: Polygon[] = [];
   for (const id of Object.keys(m.lots).sort()) {
     const l = m.lots[id]!;
-    if (l.layer !== layerId || l.demolishedBy !== undefined || l.use === "agricultural" || l.use === "yard" || l.tags?.informal === "1") continue;
+    if (l.layer !== layerId || (l.demolishedBy !== undefined && l.demolishedBy !== ignoreBy) || l.use === "agricultural" || l.use === "yard" || l.tags?.informal === "1") continue;
     if (l.density >= 0.75 || l.use === "civic" || l.use === "open" || l.use === "religious") out.push(l.area as Polygon);
   }
   return out;
@@ -49,11 +49,11 @@ export function closeMask(mask: Uint8Array, g: Grid, r: number): Uint8Array {
  * The area inside the town wall of a layer: a closed ring, or the open wall paths chained (nearest end first,
  * water gaps closed by chords) into one ring; null if the layer has no town wall.
  */
-export function wallInterior(m: ReadonlyModel, layerId: string): Polygon | null {
+export function wallInterior(m: ReadonlyModel, layerId: string, ignoreBy?: string): Polygon | null {
   const paths: Vec[][] = [];
   for (const id of Object.keys(m.walls).sort()) {
     const w = m.walls[id]!;
-    if (w.layer !== layerId || w.demolishedBy !== undefined || w.tags?.role !== "town" || w.path.length < 2) continue;
+    if (w.layer !== layerId || (w.demolishedBy !== undefined && w.demolishedBy !== ignoreBy) || w.tags?.role !== "town" || w.path.length < 2) continue;
     if (w.closed && w.path.length >= 3) return { outer: w.path.map((v): Vec => [v[0], v[1]]) };
     paths.push(w.path.map((v): Vec => [v[0], v[1]]));
   }
@@ -80,9 +80,9 @@ export function wallInterior(m: ReadonlyModel, layerId: string): Polygon | null 
  * else the closing of the core lots by OUTLINE_CLOSE_M. (A polygon form of the unwalled outline is left to Step 26c,
  * which needs it for the wall: trace this mask.)
  */
-export function townOutlineMask(m: ReadonlyModel, layerId: string, step: number): { mask: Uint8Array; g: Grid; walled: boolean; area: number } | null {
-  const wall = wallInterior(m, layerId);
-  const polys: Polygon[] = wall !== null ? [wall] : coreLotPolygons(m, layerId);
+export function townOutlineMask(m: ReadonlyModel, layerId: string, step: number, ignoreBy?: string): { mask: Uint8Array; g: Grid; walled: boolean; area: number } | null {
+  const wall = wallInterior(m, layerId, ignoreBy);
+  const polys: Polygon[] = wall !== null ? [wall] : coreLotPolygons(m, layerId, ignoreBy);
   if (polys.length === 0) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of polys) for (const v of p.outer) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }

@@ -81,13 +81,14 @@ export function measureHoleDisks(m: ReadonlyModel, layerId: string, n: number, s
 }
 
 /** Squared distance (in cells) from each empty in-outline cell to the nearest covered or outside cell; -1 elsewhere. */
-function holeField(m: ReadonlyModel, layerId: string, step: number): { g: Grid; inside: Uint8Array; d2f: Float64Array; area: number; walled: boolean } | null {
-  const o = townOutlineMask(m, layerId, step);
+export interface HoleScope { outline: { mask: Uint8Array; g: Grid; walled: boolean; area: number }; /** Lots of every layer count (INV-P8). */ allLayers: boolean }
+export function holeField(m: ReadonlyModel, layerId: string, step: number, scope?: HoleScope): { g: Grid; inside: Uint8Array; d2f: Float64Array; area: number; walled: boolean } | null {
+  const o = scope !== undefined ? scope.outline : townOutlineMask(m, layerId, step);
   if (o === null) return null;
   const { g, walled } = o;
   const area = o.area, inside = o.mask, N = g.nx * g.ny;
   const cov = new Uint8Array(N);
-  const live = <T extends { layer: string; demolishedBy?: string }>(e: T): boolean => e.layer === layerId && e.demolishedBy === undefined;
+  const live = <T extends { layer: string; demolishedBy?: string }>(e: T): boolean => (scope?.allLayers === true || e.layer === layerId) && e.demolishedBy === undefined;
   for (const id of Object.keys(m.lots).sort()) { const l = m.lots[id]!; if (live(l)) fillPolys(cov, g, [l.area as Polygon]); }
   for (const id of Object.keys(m.streetEdges).sort()) {
     const e = m.streetEdges[id]!;
