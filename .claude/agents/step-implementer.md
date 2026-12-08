@@ -31,9 +31,15 @@ try to rebuild the history of the milestone.
 - If you changed anything under `packages/*/src`, run `npm run detlint` before committing, whatever
   the done-check says (it takes seconds). No inline transcendental `Math.*`: import from
   `packages/core/src/math/det.ts`, or use exact arithmetic / `Math.sqrt`.
-- For a long run, use a single blocking command with a timeout
-  (`timeout 1200 npm run sweep > /tmp/s.log 2>&1; tail -20 /tmp/s.log`), not a background task
-  plus polling.
+- **Every command runs in the foreground and blocks until it is done.** Never use
+  `run_in_background`, `&`, `nohup`, `sleep`, `until`/`while` wait loops, `Monitor` or `TaskStop`
+  to wait on a run. Each poll is a full-context turn: 29b's first attempt spent its 80 turns that way
+  and handed back nothing. Wrap the run in `timeout` below your tool's foreground limit
+  (`timeout 115 node --test … > /tmp/s.log 2>&1; tail -20 /tmp/s.log`). If it can't finish in
+  time, make it smaller (fewer seeds, one preset per call, cached input) or hand the exact command
+  back to the orchestrator.
+- Budget your turns: by turn ~60, stop developing, commit what works (or leave the tree), write
+  the progress entry and hand back, so a limit never ends the step without a report.
 - At most one small rendered image per thing you check, per iteration.
 - If the card's contracts are wrong or missing, or the step needs a decision that belongs to
   Alexey, **stop** and hand back with the question. Don't read other milestones' docs to fill
