@@ -42,6 +42,8 @@ export interface Plot {
   kind: PlotKind;
   /** Yard tagged garden=1 (garden belt or edge back land): a green. */
   garden: boolean;
+  /** A garden that is a lot no sound footprint fits and no same-block neighbour could take (§6.6): exempt from the belt rule. */
+  unbuildable?: boolean;
   /** Fronts the plaza (market row). */
   marketRow: boolean;
   /** Ribbon plot along an approach route (suburb zone). */
@@ -282,7 +284,7 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
       out[i] = null;
       merged++;
     } else {
-      out[i] = { ...p, kind: "yard", garden: true, marketRow: false };
+      out[i] = { ...p, kind: "yard", garden: true, unbuildable: true, marketRow: false };
       gardens++;
     }
   }

@@ -160,8 +160,18 @@ test("landfirst: block conservation (INV-T3; the old-code losses keep lots of th
     for (const b of Object.values(m.blocks)) if (b.demolishedBy === undefined && polygonArea(b.area as Polygon) >= 200) { assert.ok(b.district !== undefined, `${preset} ${seed}: block ${b.id} in no district`); districted++; }
   }
   assert.ok(districted > 50, "blocks were checked");
-  const t1 = genCached("town", "s1");
-  const crescent = Object.values(t1.blocks).filter((b) => b.area.outer.some((v) => Math.hypot(v[0] - 10, v[1] - 93) < 2));
-  assert.ok(crescent.length >= 1 && crescent.every((b) => Object.values(t1.lots).some((l) => l.block === b.id && l.use !== "yard")), "town s1's crescent block at (10,93) has plotted lots (exercised)");
+  // The crescent block of town s1 moved when 28q's merges changed the calibration: the rule is now position-free (a block is never
+  // left with unbuildable gardens only), exercised on the blocks that hold such a garden (28q2).
+  let withUnbuildable = 0;
+  for (const [preset, seed] of [["town", "s1"], ["town", "s0"], ["city", "s0"]] as const) {
+    const m = genCached(preset, seed);
+    for (const b of Object.values(m.blocks)) {
+      const ls = Object.values(m.lots).filter((l) => l.block === b.id && l.demolishedBy === undefined);
+      if (!ls.some((l) => l.tags?.["unbuildable"] === "1")) continue;
+      withUnbuildable++;
+      assert.ok(ls.some((l) => l.tags?.["unbuildable"] !== "1"), `${preset} ${seed}: block ${b.id} is only unbuildable gardens`);
+    }
+  }
+  assert.ok(withUnbuildable >= 1, "blocks with an unbuildable garden were checked (exercised)");
   assert.ok(nonYard(genCached("city", "s0"), [-464, 582], 40) >= 1, "city s0's wall-trimmed block at (-464,582) keeps a plotted lot (exercised)");
 });

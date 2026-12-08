@@ -494,7 +494,7 @@ export function assemble(
     const a0 = attrs(l, i);
     // §6.6 Unbuildable lots (Amendment 22): a residential or commercial lot no sound footprint fits is a garden.
     const unbuildable = (a0.use === "residential" || a0.use === "commercial") && !canHostBuilding(lotPoly[i]!, g.edges[fe]?.path ?? []);
-    const a = unbuildable ? { ...a0, use: "yard", density: 0, tags: { ...(a0.tags ?? {}), garden: "1" } } : a0;
+    const a = unbuildable ? { ...a0, use: "yard", density: 0, tags: { ...(a0.tags ?? {}), garden: "1", unbuildable: "1" } } : a0;
     const id = ids.next("lots");
     lotId.set(i, id);
     const lot: Lot = { id, layer, origin: "generated", area: lotPoly[i]!, block: lotBlock[i]!, frontage: front, use: a.use, buildings: "derived", density: Math.round(a.density * 100) / 100 };

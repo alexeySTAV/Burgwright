@@ -608,7 +608,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (l.kind === "yard") {
       const lk = LF?.wired.kind.get(l.poly);
       if (lk === "park") return { use: "open", density: 0, tags: { park: "1" } };
-      return lk === "garden" ? { use: "yard", density: 0, tags: { garden: "1" } } : { use: "yard", density: 0 };
+      return lk === "unbuildable" ? { use: "yard", density: 0, tags: { garden: "1", unbuildable: "1" } } : lk === "garden" ? { use: "yard", density: 0, tags: { garden: "1" } } : { use: "yard", density: 0 };
     }
     const mk = marketLot.get(l);
     if (mk !== undefined) return { use: "open", density: 0, name: mk.name, tags: { wealth: wealthTag(l.wealth ?? 0) } };

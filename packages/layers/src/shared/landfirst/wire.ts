@@ -249,7 +249,7 @@ export function frontEdge(g: StreetGraph, poly: Polygon, pts: readonly Vec[], r 
   return null;
 }
 
-export type LfKind = Plot["kind"] | "garden" | "ribbon" | "shanty";
+export type LfKind = Plot["kind"] | "garden" | "unbuildable" | "ribbon" | "shanty";
 
 export interface WiredLots {
   blocks: Polygon[];
@@ -338,7 +338,7 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
       l.chord = { run: p.chord.run, o: p.front.a, u: p.front.u, x0: p.chord.x0, x1: p.chord.x1 };
     }
     lots.push(l);
-    kind.set(poly, sh ? "shanty" : p.ribbon ? "ribbon" : p.garden ? "garden" : p.kind);
+    kind.set(poly, sh ? "shanty" : p.ribbon ? "ribbon" : p.unbuildable === true ? "unbuildable" : p.garden ? "garden" : p.kind);
     if (p.kind === "churchyard") church.set(poly, p.church ?? "church");
   }
   return { blocks, lots, kind, church, noFront, joined: merged.size, slivers };
