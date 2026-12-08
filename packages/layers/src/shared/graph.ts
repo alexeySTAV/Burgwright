@@ -439,7 +439,7 @@ export class StreetGraph {
     for (const e of live) {
       const id = ids.next("streetEdges");
       edgeId.set(e.id, id);
-      const se: StreetEdge = { id, layer, origin: "generated", from: nodeId.get(e.a)!, to: nodeId.get(e.b)!, class: e.cls, path: e.path, widthM: q(e.width) };
+      const se: StreetEdge = { id, layer, origin: "generated", from: nodeId.get(e.a)!, to: nodeId.get(e.b)!, class: e.cls, path: unhooked(e.path), widthM: q(e.width) };
       if (e.name !== undefined) se.name = e.name;
       if (e.crossing !== undefined) se.crossing = e.crossing;
       const isApproach = this.tagApproach && (e.crossing !== undefined ? e.depth === 0 : e.route !== undefined && (e.role === "approach" || e.role === "main"));
@@ -491,3 +491,21 @@ export function cleanPath(pts: readonly Vec[]): Vec[] {
 }
 
 export const nearestOnPath = closestOnPolyline;
+
+/**
+ * The path as emitted (quantized): a vertex that rounds onto its neighbour, or sits within 0.5 m of it with the
+ * path doubling back over itself (a 0.1 m hook beside a node), is dropped, so no edge folds onto a street that
+ * leaves the same node (INV planarity, port-town s0).
+ */
+function unhooked(path: readonly Vec[]): Vec[] {
+  const out: Vec[] = path.map((p) => [q(p[0]), q(p[1])]);
+  for (let changed = true; changed && out.length > 2;) {
+    changed = false;
+    for (let k = 1; k + 1 < out.length; k++) {
+      const a = out[k - 1]!, v = out[k]!, c = out[k + 1]!;
+      const near = Math.min(Math.sqrt((v[0] - a[0]) ** 2 + (v[1] - a[1]) ** 2), Math.sqrt((c[0] - v[0]) ** 2 + (c[1] - v[1]) ** 2)) < 0.5;
+      if (near && ((v[0] - a[0]) * (c[0] - v[0]) + (v[1] - a[1]) * (c[1] - v[1]) <= 0 || (v[0] === a[0] && v[1] === a[1]))) { out.splice(k, 1); changed = true; break; }
+    }
+  }
+  return out;
+}

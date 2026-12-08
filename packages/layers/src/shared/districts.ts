@@ -7,7 +7,7 @@
 import type { Block, District, IdAllocator } from "@burgwright/core";
 import { areaCentroid, pointInPolygon } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { difference, intersection, union } from "../geom2/boolean.ts";
+import { booleanStats, difference, intersection, union } from "../geom2/boolean.ts";
 import { capsules, shrink } from "../geom2/buffer.ts";
 import { convexHull } from "../geom2/util.ts";
 import { cos, sin } from "@burgwright/core/math";
@@ -66,9 +66,16 @@ export function districtsFromLots(
     const lots = lotsByUse.get(use) ?? [];
     if (lots.length === 0) continue;
     // +4 m around each lot (closes street gaps up to 8 m); see DECISIONS for why not +8 / −4.
-    let area = union(clusterHulls(lots, 25).map((pts) => grown(pts, 4)));
-    area = intersection(area, inset);
-    if (taken.length > 0) area = difference(area, taken);
+    // A big union (hundreds of hulls, many holes) can come out with rings that touch after rounding; the boolean layer then
+    // drops that piece, and a whole town ends in no district (INV-T3, city s6, walled-town s0). Retry with the margin a hair wider.
+    const clusters = clusterHulls(lots, 25);
+    let area: Polygon[] = [];
+    for (const r of [4, 4.03, 4.07, 4.13, 4.2]) {
+      const dropped = booleanStats.dropped;
+      area = intersection(union(clusters.map((pts) => grown(pts, r))), inset);
+      if (taken.length > 0) area = difference(area, taken);
+      if (booleanStats.dropped === dropped) break;
+    }
     for (const poly of area) out.push({ id: ids.next("districts"), layer, origin: "generated", area: poly, use });
     taken = union([...taken, ...area]);
   }

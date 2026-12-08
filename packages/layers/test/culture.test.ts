@@ -37,6 +37,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5b (rich frontage re-cut REPLOT_RICH_WIDEN wider for courtyard lots).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5c2b (ribbons [10,14]x[40,56]; street junctions at lane/quay crossings; plaza ring keeps a link to a wide street).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28o (block conservation: crescent blocks keep plots, wall-touched lots are trimmed not dropped, green districts for yards).
+// port-town re-pinned in Step 28o2 (edge paths drop 0.1 m hooks at nodes).
 // all organic town/city presets re-pinned in Step 28j (secondary markets fall back to free lots when there are fewer gate sites than markets; a lot fronts the edge it borders most).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
@@ -47,7 +48,7 @@ const BEFORE: Record<string, string> = {
   "walled-town": "7219976130db2c64",
   "river-town": "738c6adc0f28d885",
   "confluence-town": "7c7a161319a9f443",
-  "port-town": "fac55266d2a56681",
+  "port-town": "d87af65d0735cd1b",
   "city": "818394991225147d",
 };
 

@@ -441,6 +441,31 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     }
     const bare = [...new Set(r.guardedEdges)].filter((id) => g.edges[id]!.alive && !filled.includes(id));
     if (r.guardedEdges.length > 0) ctx.log.debug("served: citadel-spine guard", { layer: ctx.layer.id, guarded: new Set(r.guardedEdges).size, noInfill: bare.length });
+    // A dead-end street whose last vertex lies in the water (a spine stub the bank cuts, kept now that wall-trimmed lots front it)
+    // is cut back to the bank (INV-05, river-town s19).
+    {
+      const wet = (p: Vec): boolean => waterCut.some((w) => pointInPolygon(p, w));
+      const deg = g.degrees();
+      for (const e of g.live()) {
+        if (e.crossing !== undefined || e.path.length < 2) continue;
+        for (const end of [0, 1]) {
+          const nodeIdx = end === 0 ? e.a : e.b;
+          if (deg.get(nodeIdx) !== 1) continue;
+          const path = end === 0 ? [...e.path] : [...e.path].reverse();
+          if (!wet(path[0]!)) continue;
+          let k = 0;
+          while (k < path.length && wet(path[k]!)) k++;
+          if (k >= path.length) continue;
+          let wp = path[k - 1]!, dp = path[k]!;
+          for (let it = 0; it < 14; it++) { const mid: Vec = [(wp[0] + dp[0]) / 2, (wp[1] + dp[1]) / 2]; if (wet(mid)) wp = mid; else dp = mid; }
+          const np = [dp, ...path.slice(k)];
+          if (np.length < 2 || dist(np[0]!, np[1]!) < 0.5) continue;
+          const out = end === 0 ? np : np.reverse();
+          e.path = out;
+          g.nodes[nodeIdx]!.at = dp;
+        }
+      }
+    }
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
       allLots = allLots.filter((l) => g.edges[l.edge]!.alive);
