@@ -2628,7 +2628,21 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; town s1, city s0, city s10, fx9 validate clean alone; landfirst.test at 3 seeds passes; culture: compute s1 hashes with a probe, re-pin and list.
 Out of scope: building shapes; castle lane; M3a code.
 
-**Step 28p — Castle ring lane only where needed.**  model: sonnet · parallel-ok: no · depends: Step 28o · Amendment 22 (C7)
+**Step 28o2 — 28o regressions: undistricted towns, river-town s19, port-town s0.**  model: sonnet · parallel-ok: no · depends: Step 28o · Doc fix 2026-12-08 (orchestrator, from CI 48045979719, 20 seeds at edc0b89)
+Goal: the 20-seed sweep has no failure that 28o introduced; INV-T3 holds on every town seed.
+Read: §6.5.1 steps 6–9 (incl. Block conservation), FR-32, FR-33, §7.4 (INV-05, INV-T3); 28o's progress entry
+Files: packages/layers/src/shared/landfirst/plots.ts, src/shared/town.ts, src/invariants/holes.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence, new since 28o (CI 48045979719 vs 48006968760):
+  - INV-T3 fires on whole towns: city s6 (lots l100… at (229,-169) and many more, every lot in no district), walled-town s0 with castleSite central (castle.test; l1 1465 m² at (-140,103)), cityparams fx36 (l1 66 m² at (-379,-28)). It looks like district assignment fails for the whole layer on these seeds, not a few yard lots; find why (e.g. the re-keyed kind/church maps after the wall trim, or the new `.fN` plots / green districts upsetting the district pass).
+  - river-town s19: INV-05 street edge town.0.se16 enters water base.0.wa1 without a crossing (new).
+  - port-town s0: town.test "town streets crossing without a junction" (new).
+- Cleared by 28o, keep them clear: city s10 INV-05, walled-town s14 INV-T2, fx9 INV-T1, town lot count, city s1 deciles, city gates, port-town quay lots.
+- Fix at the cause; no-delete rule holds; don't weaken INV-T3.
+Done-check: typecheck rc 0; detlint rc 0; city s6, walled-town s0 (castleSite central and auto), fx36, river-town s19, port-town s0 validate clean alone, and town s1, city s0 still clean; culture: compute s1 hashes with a probe, re-pin only if they moved, and list.
+Out of scope: target-only checks (town s2 frontage deciles, confluence ≥ 2 crossings, port-town s19 dead end); M3a code; castle lane.
+
+**Step 28p — Castle ring lane only where needed.**  model: sonnet · parallel-ok: no · depends: Step 28o2 · Amendment 22 (C7)
 Goal: walled-town s11/s14 and fx9 keep INV-T2 with a castle lane added only for a citadel that is central or has no street within 20 m; no INV-T1 holes anywhere.
 Read: §6.5.1 steps 2–3 and 8, §6.5.7, §7.4 (INV-T1, INV-T2); 28n2's progress entry
 Files: packages/layers/src/shared/landfirst/{reserves,split}.ts, src/tuning.ts, test/culture.test.ts (pins only)
