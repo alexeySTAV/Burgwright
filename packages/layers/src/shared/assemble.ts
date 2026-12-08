@@ -5,7 +5,7 @@
 // order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots, then
 // the garden lots that cover freed block land (FR-32, amendment 12).
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
-import { distPolylineRing, isSimplePolygon, pointStrictlyInPolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
+import { dist, distPolylineRing, isSimplePolygon, pointStrictlyInPolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
@@ -15,6 +15,9 @@ import { grow, sausage, shrink } from "../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "./outline.ts";
 import type { Grid } from "./outline.ts";
 import type { LotOut } from "./lots.ts";
+import { segDist } from "./replot.ts";
+
+const FRONT_TOL_M = 1.2, FRONT_MIN_M = 3;
 
 /** Area (m²) a lot may stick out of its cut-down block after quantization (INV-L2 allows 0.5). */
 const HOLD_M2 = 0.3;
@@ -456,8 +459,35 @@ export function assemble(
     for (const [j, l] of gd.sh) { all += l; if (informal.has(j)) inf += l; }
     return all > 0 ? inf > all / 2 : informal.has(gd.nb);
   };
+  // A lot cut or merged away from its street (plaza civic sites, wedges beside a market) may touch another edge
+  // far more than the one it was cut on: its frontage is the edge it borders most (kerb + 1.2 m, as the wealth
+  // checks measure it), so frontage-based figures see what the lot really fronts (Step 28j).
+  const liveEdges = g.live();
+  const frontLen = (poly: Polygon, e: { path: readonly Vec[]; width: number }): number => {
+    const lim = e.width / 2 + FRONT_TOL_M;
+    const near = (p: Vec): boolean => {
+      for (let k = 0; k + 1 < e.path.length; k++) if (segDist(p, e.path[k]!, e.path[k + 1]!) <= lim) return true;
+      return false;
+    };
+    const r = poly.outer;
+    let sum = 0;
+    for (let k = 0; k < r.length; k++) { const a = r[k]!, b = r[(k + 1) % r.length]!; if (near(a) && near(b)) sum += dist(a, b); }
+    return sum;
+  };
+  const frontEdge = (l: LotOut, poly: Polygon): number => {
+    const own = g.edges[l.edge];
+    const have = own === undefined ? 0 : frontLen(poly, own);
+    if (have >= FRONT_MIN_M) return l.edge;
+    let best = l.edge, bestLen = have;
+    for (const e of liveEdges) {
+      if (e.id === l.edge) continue;
+      const len = frontLen(poly, e);
+      if (len > bestLen + 1e-6) { best = e.id; bestLen = len; }
+    }
+    return best;
+  };
   lots.forEach((l, i) => {
-    const front = edgeId.get(l.edge);
+    const front = edgeId.get(frontEdge(l, lotPoly[i]!));
     if (front === undefined) throw new Error(`assemble: lot ${i} fronts a dead edge ${l.edge}`);
     const a = attrs(l, i);
     const id = ids.next("lots");

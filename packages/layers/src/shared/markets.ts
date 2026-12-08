@@ -102,9 +102,17 @@ export function placeMarkets(inp: MarketInput): MarketPlacement[] {
       const pt = inp.sites[si]!;
       const cands = inp.free.filter((l) => dist(cent.get(l)!, pt) <= 120).sort((a, b) => dist(cent.get(a)!, pt) - dist(cent.get(b)!, pt));
       const goods = rest[cycle % rest.length]!;
-      if (tryLots(cands, goods)) { usedSites.add(si); cycle++; remaining--; placed = true; }
+          if (tryLots(cands, goods)) { usedSites.add(si); cycle++; remaining--; placed = true; }
     }
     if (!placed) break;
+  }
+  // Fewer gate / entry sites than markets (one approach, a castle on the axis): fill the rest with the free lots
+  // nearest the main market that keep MARKET_SPACING from every market placed.
+  while (remaining > 0 && rest.length > 0) {
+    const cands = inp.free.filter((l) => !taken.has(l)).sort((a, b) => dist(cent.get(a)!, inp.market) - dist(cent.get(b)!, inp.market));
+    if (!tryLots(cands, rest[cycle % rest.length]!)) break;
+    cycle++;
+    remaining--;
   }
   return out;
 }

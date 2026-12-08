@@ -35,17 +35,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5a (wealth re-plot re-cuts land-first strip plots by chord).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5b (rich frontage re-cut REPLOT_RICH_WIDEN wider for courtyard lots).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5c2b (ribbons [10,14]x[40,56]; street junctions at lane/quay crossings; plaza ring keeps a link to a wide street).
+// all organic town/city presets re-pinned in Step 28j (secondary markets fall back to free lots when there are fewer gate sites than markets; a lot fronts the edge it borders most).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
-  "town": "3a5af65c30674008",
-  "walled-town": "72edaf37a29c7381",
-  "river-town": "2a1f0dadb80c41d5",
-  "confluence-town": "2f072b3d9cc756e9",
-  "port-town": "f4a1f4de6d49cc21",
-  "city": "701a6c832c0d6122",
+  "town": "d02aa5ca47956813",
+  "walled-town": "6e7bdc614087ea10",
+  "river-town": "dccf9b85a8cc75c7",
+  "confluence-town": "584e7c6dff23cc9e",
+  "port-town": "7cad9497f3d3d091",
+  "city": "1a8b28f0a6ea11d8",
 };
 
 const hash = (preset: string, params?: object): string => {
