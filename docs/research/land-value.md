@@ -321,3 +321,189 @@ wards of a walled town about 1 km across. Per-exchange or per-cathedral quarter 
 - Alnwick Civic Society (2020), "Rods, poles and perches"; Northumberland CC, Alnwick Conservation
   Area Appraisal. Conzen, M.R.G. (1960). *Alnwick, Northumberland: A Study in Town-Plan Analysis*.
 - Brown University, Online Catasto of 1427. https://cds.library.brown.edu/projects/catasto/
+
+## Second pass: numbers (2026-12-10)
+
+Method: full texts fetched and grepped (Lesger 2013 PDF, Deneweth PDF, Robinson thesis, Leiden 2025 open-access
+HTML incl. figure long-descriptions, Hull rent paper, Scottish burgage paper, Hungerford/Whitchurch pages), and the
+BHO "Four Shillings in the Pound Aid 1693/4" City pages (830 pages, ~21,000 assessed properties with rental
+value) downloaded and aggregated by me with a script (marked [computed]). [read] = seen in text; [recall] = memory;
+[web] = search-engine summary only, not opened. Not reached: Conzen 1960, Slater 1981 (not online), London 1332
+subsidy (BHO page 404), Walbrook study (empty file), Lesger/van Leeuwen 2012 JIH.
+
+### A. Street-level value gradient (item 1): obtained, partial for "ratio main street : side street : court"
+
+**A1. Hull, 1347 fee-farm rental, 204 rents, hedonic regression** [read: "Property
+rents in medieval English towns: Hull in the fourteenth century", Urban History 46(3), centaur.reading.ac.uk/78564,
+Tables 2-5 and section 7-8]. Dependent: log rent. R2 0.78 (street dummies + frontage explain most). Rent
+multipliers = exp(coefficient) vs control Marketgate South (regression 1):
+
+| street (Hull 1347) | coeff | rent multiplier |
+|---|---|---|
+| Munkegate East (meets Hullstrete near the quay) | +1.10 | 3.0x |
+| Hullstrete South (cross-roads end) | +1.07 | 2.9x |
+| Aldegate East | +0.70 | 2.0x |
+| Hullstrete North Central | +0.57 | 1.8x |
+| Marketgate North (market place side) | +0.43 (n.s.) | 1.5x |
+| Aldegate Central/West, Beverleygate, Kyrkelane | -0.17 to +0.10 | 0.85-1.1x |
+| Lylestrete + Chaimpaynstrete | -0.40 | 0.67x |
+| Munkegate West | -0.47 | 0.63x |
+| Halestrete (west edge) | -0.92 | 0.40x |
+
+Best-to-worst street ratio: exp(1.10+0.92) = 7.5:1 within a walled town about 1 km across. Plot effects: elasticity
+of rent to frontage 0.365 (regr. 1; 2^0.365 = 1.29, i.e. doubling frontage +29%; the paper's text says "about 36%"),
+depth not significant; corner plot +18% (regr. 1), +25% (regr. 2); River Humber frontage -0.43 to -0.49 (x0.6),
+River Hull frontage not significant (but smaller plots, higher rent per plot). **Distance decay (regr. 2):** log
+rent falls by 0.426 per unit log distance from the Hullstrete/Munkegate cross-roads (p<0.001), i.e. rent ~ d^-0.43;
+doubling the distance gives 2^-0.426 = 0.74x. Distance from the market place (west door of Holy Trinity) was NOT
+significant (-0.07). The paper states the economic centre was the cross-roads between market and quay, and decay
+was asymmetric: steeper westwards than northwards. Distance unit not stated in the text I read (assume metres).
+Street-hierarchy test used by the author: a street is "main" if side-street plots back or corner onto it; side
+streets Kyrkelane/Halestrete had smaller frontages than main streets (no numbers).
+
+**A2. Amsterdam 1832, 23,000 geocoded rents** [read: Lesger et al. 2013, pp. 83-87, 97-98]. No rent ratio is
+published. What is given:
+- Table 2, mean as-the-crow-flies distance (m) from a house in rent quartile X to the nearest house in quartile Y.
+  Same quartile: 6.5 / 7.2 / 8.5 / 7.8 m, which the authors equate to one facade width (neighbours are alike).
+  Q1 to nearest Q4: 94.9 m; Q2 to Q4: 62.0 m; Q3 to Q4: 25.1 m; Q4 to Q1: 54.3 m; Q4 to Q2: 37.2 m. Rent of a
+  house vs its nearest neighbour's: correlation 0.83 (n about 22,900). So the rich-poor step is typically 50-100 m.
+- Meso-segregation text (p. 84): on the canal ring, main canals high, "cross streets considerably to very
+  considerably lower"; Kerkstraat (between Keizers- and Prinsengracht) and Reguliersdwarsstraat acted as back
+  streets with sharply lower rents; inner-court houses (sloppen/stegen) behind canal fronts only on the
+  Prinsengracht east side of the western ring. No Gulden figures. Fig. 4 uses 50 x 50 m cells for the
+  coefficient of variation of rents: lowest mixing on the islands, canal ring and south edge; highest in the
+  Jordaan, along the Amstel in the centre, round Rembrandtplein.
+- Retail (pp. 95-97, Fig. 5): high rents along IJ, through-streets on both sides of the Amstel and radial
+  streets are explained by shop potential; shopkeepers were a well-off middle group living next to richer canal
+  residents and poorer side-street/back-street Jordaan residents. A side street "just round the corner" had
+  little passing trade and little commercial potential.
+
+**A3. Leiden** [read: van Steensel et al. 2025, Figs 2-4 long descriptions, scale bars 200 m].
+- 1561 (tenth-penny rental values, pennies/yr), legend breaks: Q1 0-1170, 1170-1680, 1680-2880, 2880-50,640.
+  Top-category cut is 2.5x the lowest-class cut and the maximum is 43x the Q1 break. Highest values on "the
+  central N-S corridor and main thoroughfares", mid-low "in secondary streets and transitional areas", lowest in
+  the NW and SE periphery.
+- 1606 (hearth tax assessed value, pennies): breaks 312 / 768 / 1356 / 12,000 (top-class floor 4.3x the lowest
+  class ceiling). Dark (top) values follow main thoroughfares and central canal banks, fading to white toward
+  N, W and S edges. Hearths per house 1606: mean 2.6; 58.9% have 2 or fewer; 1% have 10+; houses with 4-18
+  hearths lie along the primary NW-SE and SW-NE thoroughfares; 0-2 hearths on side streets and the edges.
+  Rental income distribution: Gini 0.45 (1561). Quote: "location was a more decisive determinant" than hearths.
+
+**A4. London 1693/4 Four Shillings Aid, per-ward and per-street rental values** [computed from BHO; each record is
+one assessed property, rental value in pounds; zeros dropped; 21,013 records over 25 wards]. Within a ward I
+classed pages whose last name component contains Alley/Court/Yard/Rents/Passage/Buildings/Row etc. as court/alley;
+other named streets and the unnamed precinct page as "street".
+
+| ward (type) | mean | median |
+|---|---|---|
+| Cheap (market) | 45.5 | 40 |
+| Cornhill (market/Exchange) | 45.1 | 40 |
+| Langbourne | 42.0 | 32 |
+| Walbrook | 34.2 | 30 |
+| Bridge (bridgehead) | 33.3 | 28 |
+| Billingsgate (waterfront) | 36.6 | 26 |
+| Tower (waterfront, mixed: Beare Quay 123 mean) | 33.9 | 20 |
+| Broad Street / Bassishaw | 30.7 / 27.6 | 20 / 20 |
+| Farringdon Within (Paul's) | 23.4 | 16 |
+| Vintry / Queenhithe / Dowgate (waterfront trades) | 18.9 / 17.0 / 20.9 | 13 / 11 / 13.5 |
+| Castle Baynard | 23.3 | 12 |
+| Farringdon Without (Holborn side, 4,094 recs) | 19.0 | 12 |
+| Aldgate / Bishopsgate (gates, outer divisions) | 17.4 / 16.1 | 11 / 8 |
+| Cripplegate | 12.8 | 8 |
+| Portsoken (eastern outer edge) | 11.3 | 6 |
+
+City-wide mean 21.7, median 14. **Ratios:** best (Cheap/Cornhill) : worst (Portsoken) = 6.7:1 on medians, 4.0:1 on
+means; p90 of Cornhill 86 vs Portsoken 24. Core ring (Cheap+Cornhill+Langbourne+Walbrook+Bridge) mean about 40
+vs edge wards (Portsoken, Cripplegate, Aldgate, Bishopsgate, Aldersgate) about 15: 2.7:1 on means, 3.3:1 on
+medians. The three working-waterfront wards Vintry/Queenhithe/Dowgate were poor (median 11-13.5) despite
+frontage; Billingsgate and Tower, with the customs quays, were rich (mean 34-37), so "waterfront" splits by what
+trade runs there.
+**Within-ward, court/alley vs street** (mean rental, ratio court/street; medians in brackets): Tower 24.2/39.5 =
+0.61 (0.47); Portsoken 6.7/13.1 = 0.51 (0.62); Farringdon Without 15.5/23.2 = 0.67 (0.62); Farringdon Within
+20.1/24.3 = 0.83 (0.75); Cripplegate 6.8/17.2 = 0.39 (0.42); Bishopsgate 13.2/21.2 = 0.62 (0.37); Aldgate 13.4/20.6
+= 0.65 (0.57); Aldersgate 13.9/16.3 = 0.85 (0.83). Range 0.4-0.85, typical about 0.6. "Lane" pages (Lane in name)
+were 0.4-0.9 of street (Cripplegate 0.37, Bishopsgate 0.44, Aldgate 0.70, Billingsgate 0.68, Tower 0.67).
+Caveat: classification is by page title; "street" pages include side streets; assessments are per property (not
+per plot), and the poorest sub-tenants of courts are not individually listed, so the true court:main-street
+gradient per unit floor/land is steeper than 0.6.
+Top street-level means (>=8 properties): Tower Ward Beare Key precinct 123 (n=48); Gloucester Court (Petty
+Wales) 79; Cornhill first precinct 69; Cheap Ward All Hallows Honey Lane 68; Billingsgate St Botolph 66. Bottom:
+Grub Street/Fore Street courts in Cripplegate Without 1.9-3. The street-level spread is therefore about 40-60:1
+from best quay/market precinct to worst edge court.
+
+**A5. Bruges (Deneweth 1550-1670)** [read]: only quintile-level statements. Riddersstraat central block: elite,
+35 houses -> 25 by 1667 through joining; Eekhoutstraat (main entrance road near centre): upper-middle; Sint-Clarastraat
+(peripheral): 2nd-lowest value quintile, 53 -> 33. Values are tax at 6.25% (1583) and 5% (1667) of market price;
+median house value rose 480 -> ? (text truncated), CV of values 1.55 -> 0.95. No numeric street ratio.
+
+**A6. Newcastle (Robinson ch. 4)** [read, p. 97-100]: Sandhill, the quayside market place with the guildhall, "this
+market place is many shops and stately houses for merchants" (Gray 1649), together with The Close and The Side
+held the merchant houses; poor keelmen in Sandgate (east, 1.2 hearths/house vs Pink Tower 6.8). Confirms the
+Hull finding: the commercial peak is the market-quay junction and the richest ward touches, but is not,
+the working quay.
+
+### B. Plot frontage by street rank (item 2): partial, no street-rank breakdown found in open sources
+
+No source reached gives frontage distributions split by market / high street / lane. Numbers that exist:
+- Alnwick (Conzen 1960): burgage widths mostly about 28 ft or simple fractions/multiples (28 ft = 8.53 m; 1 perch
+  = 16.5 ft = 5.03 m; 28 ft = 1.7 perch); other sources quote about 30 ft = 9.1 m. Burton-upon-Trent about 70 ft
+  = 21.3 m. [web: Deveson, Hampshire Studies 53, citing Conzen 1960, opened and read at lines 438-445.]
+- Scottish burghs (Edinburgh, Canongate, St Andrews, Perth), unit plot width by street block/sector [read: Proc. Soc.
+  Antiq. Scot. 138 (2008), Tables 1-4, "Burgage plot patterns and dimensions in four Scottish burghs"]: overall
+  5.8 to 12.8 m; Edinburgh Royal Mile sectors 6.5-7.7 m; Canongate 7.7-9.6 m; St Andrews blocks 6.0-12.8 m, most
+  7.5-9.1 m; Perth 7.7-9.6 m. Within a block plots come in quarter-multiples (3/4, 1, 1.25, 1.5, 2 units) from
+  later exchange or planned subdivision. No evidence of perch/fall modules; foot likely.
+- Hungerford High Street (centre) [read, hungerfordvirtualmuseum]: plots mostly 11 yards wide (= 2 rods = 10.06 m)
+  by about 110 yards deep (20 rods = 100.6 m). Ludlow [web]: plots usually 2 perches wide (33 ft = 10.1 m) by 18
+  perches deep (90.5 m); Slater is cited for wide width variation over the planned town. Salisbury primary plots
+  3 poles x 7 deep (15.1 x 35.2 m); Stratford-upon-Avon original 3.5 poles (17.6 m), average about 15 m [web].
+  Thame (New Thame, 1150-1340) standard width about 4 perches = 20.1 m; about 40% of measured frontages equal a
+  perch or multiple; the 18 market-centre shops mid-High Street were narrow [read: Oxoniensia 2002, Spavold &
+  Gilman, OCR-garbled]. Whitchurch (Hants): market-place corner plots awkward, widest plots on Newbury St [read].
+- Winchester (Keene) [web, OCR-garbled thesis quoting Keene 1985 p.155]: commonest house width 16.5 ft (5.0 m),
+  range 15-20 ft (4.6-6.1 m); shop/solar/passage widths 5, 8 or 10 ft (1.5, 2.4, 3.0 m); burgages up to 60 ft (18.3
+  m) holding several buildings. London (Keene, Walbrook study) [web]: by 1200 common frontage 40-50 ft (12.2-15.2
+  m); a Poultry property of twelve shops had mean frontage 7 ft 6 in = 2.29 m; Pantin: a 2-3-part house plan needs
+  30-50 ft (9.1-15.2 m).
+- Amalgamation (rich plots): Bruges Riddersstraat 35 -> 25 houses (-29%) and Sint-Clarastraat 53 -> 33 (-38%) by
+  1667, so amalgamation was not only elite; Eekhoutstraat 42 -> 37 (-12%) [read, Deneweth]. Hull: frontage raises rent
+  elasticity 0.37 and corner plots tend to be larger (frontage x corner correlation 0.33).
+- Interpretation [inference]: market/high-street plots are narrow (2-8 m) at retail frontage but deep (burgage
+  90-100 m) and subdivided into shop strips; low-rank streets and edges have the planned module (8-20 m). Rich
+  houses amalgamate to 12-20 m on residential streets, not on the shopping street. Still need Conzen/Slater tables.
+
+### C. Rich:poor ratios between wards (item 3): obtained (London 1693/4 computed, Newcastle 1665 read)
+
+London table in A4. Newcastle 1665 hearths/house (already in Section 3): Pink Tower 6.8 : Sandgate 1.2 = 5.7:1.
+Leiden 1561 to 1606 owner-occupancy Table 5 already listed. 1332 lay subsidy: BHO page returned 404 [not reached].
+London 1693/4 shows the **richest wards are the market ones (Cheap, Cornhill, Langbourne), then bridgehead and
+quay-customs wards**; edge wards (Portsoken, Cripplegate, Bishopsgate Without, Aldgate) lowest; the Paul's ward
+(Farringdon Within) middling (median 16) and the Holborn/Fleet side (Farringdon Without) poor (median 12, 4,094
+records, the largest). Median-to-median top:bottom is 6.7:1, similar to Newcastle's 5.7:1.
+
+### D. Where the numbers change the first pass
+
+| row | first pass | now | why |
+|---|---|---|---|
+| main street frontage -> side lane -> court | 0.8 -> 0.4 -> 0.2 (ratios 1:0.5:0.25) | 1.0 -> 0.7 -> 0.6 typical; range lane 0.4-0.9, court 0.4-0.85 (London 1693); allow a "worst court" step down to 0.3 on Amsterdam-style inner courts [inference] | London per-property rentals measured; first pass was inference. Per-unit-floor ratio is lower than per-property |
+| main market | C 1.0 at 120 m half-value, isotropic | Peak at the junction of the main street and the quay/second main street; market place itself shows no significant premium over distance (Hull); decay ~ d^-0.43 (x0.74 per doubling) from that junction | Hull regression 2; Newcastle Sandhill; Amsterdam Dam is a spine node |
+| distance decay | exponential-like, half-value 120 m | power law: rent ~ d^-0.43, +/- asymmetric by direction (steeper to the poorer side) | Hull. Use d0 of about 30-50 m to avoid the singularity [inference] |
+| street hierarchy | 0.8 main | per-street multipliers 0.4-3.0x of a control street (7.5:1 total) in a 1 km walled town | Hull coefficients; use main street class as random-effect plus smooth distance term |
+| ward spread | typical 2-3x on mean-to-top | 4.0:1 on means, 6.7:1 on medians, best-worst ward (London); 5.7:1 (Newcastle) | London 1693 [computed] |
+| waterfront | C 0.7, A -0.4 if working | split: customs/quay wards rich (Billingsgate 36.6, Tower 33.9, Bridge 33.3 means); craft/wharf wards poor (Vintry 18.9, Queenhithe 17.0, Dowgate 20.9) | London 1693 |
+| wall edge / periphery | -0.3 per 500 m | roughly 0.35-0.4x of core rent at edge wards (15 vs 40 means), about 800-1000 m from Cornhill to Portsoken/Cripplegate in a 3 km long city [inference on distance] | London 1693 ward means |
+| amalgamation / plot width | unspecified | rich plots 12-20 m, shop strips 2-5 m, planned module 8-10 m; Bruges elite blocks lost 12-38% of house count | see B |
+
+### E. Open questions
+1. Conzen 1960 and Slater 1981 are not online; a physical/library plot-width-by-street-rank table is needed. Candidates:
+   Ludlow (Lloyd 2008), Winchester Studies 2 (Keene 1985), Thame/Stratford burgage surveys (Slater). Library access
+   or Internet Archive loan would settle it.
+2. London 1693/4 is the only large per-property rental set; to get per-street ratios by distance, add geocoding
+   (Locating London's Past street map) or use the BHO precinct names with a gazetteer. The distance unit in the
+   Hull paper regression 2 is unstated; ask the author or check the underlying Rutledge/Hull replication data.
+3. Hull coefficients are for a 1347 royal rental in a small port; do they transfer to 5-20 km cities? Probably
+   only the shape (junction-centred, power-law decay, big street effect) does.
+4. 1332 London subsidy per ward (Cheap vs Cornhill vs Vintry): BHO url unreachable; Keene/Harding's gazetteer
+   may hold the figures via ward pages.
+5. Deneweth text truncated for median house values; the Sint-Clarastraat to Riddersstraat ratio is not in the
+   chapter text I read (probably in Deneweth 2020).
