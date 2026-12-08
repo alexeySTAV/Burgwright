@@ -1,27 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Provenance: idea — ref:vanegas2012
-// Promoted from spike M2/land-first (landfirst2.ts steps 4b and the roadside ribbons); the rules are original.
+// Provenance: idea — ref:vanegas2012; ref:conzen1960
+// Plot series and burgage widths from Conzen; strips, mid-line ownership and corners from the repo's own spike
+// spikes/M2/buildings (it3). The code is written fresh here; the rules are §6.5.1 step 8 (Amendment 23).
 //
-// Land-first plots (M2 §6.5.1 steps 7–9, Amendment 20, Step 28d):
-//  - full partition: each block's street-fronting boundary is cut into frontage sides (split where it turns by more
-//    than FRONTAGE_TURN_DEG); each side owns the land nearer to it (distance weighted by side length) up to the plot
-//    depth cap (PLOT_DEPTH_M along g), cut into strips perpendicular to the side, of relative area LOT_REL_AREA
-//    along g; slivers and corner wedges merge into the neighbour giving the most rectangular union; back land joins
-//    the plot it touches, else becomes a yard. No land of a block is left without a lot.
-//  - garden belts: in edge blocks (g ≥ GARDEN_G) the back of each deep plot (≤ GARDEN_BELT_M) becomes one contiguous
-//    yard tagged garden per block side, until the green budget is met; a garden inside an empty disk over the hole
-//    limit (greens counted as empty) goes back to a plain yard (capGreenHoles).
+// Land-first plots (M2 §6.5.1 steps 7–9):
+//  - series strip plots (Step 29b): each block's street frontage is cut into series (one street side, ended at bends
+//    over FRONTAGE_TURN_DEG); each series draws a module and cuts plots of module × Conzen fraction (6–10 m); a plot is a
+//    strip along relaxed street normals; a point belongs to the plot whose street line is nearer (bisector at corners,
+//    mid-line between opposite series); shallow corner wedges merge into corner plots (V apices one plot); land no strip
+//    reaches is split among the plots whose backs touch it; land past the depth cap on a street no series fronts is a
+//    croft. Exact: all rings of a block on one vertex table, remainders traced from unmatched edges (no raster).
 //  - suburb ribbons: plots along the approach routes just outside the footprint, each arm ≤ RIBBON_ARM_RCORE × R_core.
 import { canHostBuilding, streamFor } from "@burgwright/core";
 import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { cos } from "@burgwright/core/math";
-import { intersection, intersectConvex, union } from "../../geom2/boolean.ts";
+import { acos, cos, sin } from "@burgwright/core/math";
+import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
-  FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, GARDEN_BELT_FRAC, GARDEN_BELT_M, GARDEN_G, GARDEN_HOUSE_M, GARDEN_MIN_M, LOT_DIMS,
-  LOT_REL_AREA, PLOT_CUT_JITTER, PLOT_SIDE_MIN_M, PLOT_DEPTH_M, PLOT_W_MAX_M, PLOT_W_MIN_M, RIBBON_ARM_RCORE, ribbonRange,
-  SLIVER_AREA, SLIVER_RECT,
+  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, PLOT_FAN_MAX_DEG,
+  RANK1_QUAY_M, RANK1_RCORE, RANK4_G, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
+  SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
 import type { Grid } from "../outline.ts";
@@ -40,7 +39,7 @@ export interface Plot {
   block: string | null;
   polygon: Polygon;
   kind: PlotKind;
-  /** Yard tagged garden=1 (garden belt or edge back land): a green. */
+  /** Yard tagged garden=1 (an unbuildable garden, or land the series partition could give no plot): a green. */
   garden: boolean;
   /** A garden that is a lot no sound footprint fits and no same-block neighbour could take (§6.6): exempt from the belt rule. */
   unbuildable?: boolean;
@@ -62,6 +61,23 @@ export interface Plot {
   /** Strip plots: the frontage run the plot was cut on (§6.5.5): run id within the block, x range (m) along front.u
    *  from front.a. Adjacent strips of one run share their x bound exactly, so the wealth re-plot can re-cut the run. */
   chord?: { run: number; x0: number; x1: number };
+  /** Street rank of the frontage (§6.5.1 step 8): 1 plaza/main near the market … 4 edge, lanes outside, ribbons. */
+  rank?: number;
+  /** Corner plot: the second frontage's street index and a point on it (§6.5.1 step 8, `corner=` tag). */
+  corner?: number;
+  cornerAt?: Vec;
+  /** Corner plot at a V apex (sides converging past V_APEX_DEG). */
+  vApex?: boolean;
+  /** Croft: land past the depth cap fronting a street no series fronts (rank 4). */
+  croft?: boolean;
+  /** A series of 10–12 m cut as one plot. */
+  relaxed?: boolean;
+  /** A shallow plot merged with a neighbour of its own series (no second frontage). */
+  residual?: boolean;
+  /** Largest angle (°) between the side lines of the strips the plot was cut from. */
+  fanDeg?: number;
+  /** Shanty plot (§6.5.1 step 8): rank 4, 4–6 m wide, no module; `informal=1`. */
+  informal?: boolean;
 }
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
@@ -301,222 +317,720 @@ export function frontage(p: Polygon, st: SplitStreet): number {
   return L;
 }
 
-/** Plot area at relative area 1 (LOT_REL_AREA scales it along g): LOT_DIMS.core's mid lot. Calibration does not change it. */
-export const PLOT_BASE_M2 = mid(LOT_DIMS.core.width) * mid(LOT_DIMS.core.depth);
+// ---- Series strip plots (§6.5.1 step 8, Amendment 23) ------------------------------------------------------------
 
 export interface PartitionInput {
   blocks: readonly ResBlock[];
   streets: readonly SplitStreet[];
-  /** Streams [seed, layer, "plots", blockId]. */
+  /** Main market and R_core (street rank, §6.5.1 step 8). */
+  market: Vec;
+  rCore: number;
+  /** Streams [seed, layer, "series", blockId, sideIdx]. */
   seed: string;
   layer: string;
 }
 
-export interface PartitionStats { quantKept: number; quantPinched?: number; clipFallback: number; strips: number; merged: number; mergedSmall: number; backJoined: number; yards: number; noFrontBlocks: number }
+export interface PartitionStats {
+  quantKept: number; quantPinched?: number; clipFallback: number;
+  /** Series cut, plots cut, series with a relaxed width (one plot of 10–12 m). */
+  series: number; strips: number; relaxed: number;
+  /** Corner plots (two frontages), V apices among them, crofts, merges of a shallow plot into a same-series neighbour. */
+  corners: number; vApex: number; crofts: number; residual: number;
+  /** Remainder pieces split among ≥ 2 plots, given whole to one plot, left with no plot (yards). */
+  remSplit: number; remWhole: number; noOwner: number;
+  /** Block parts whose exact trace failed (remainder by the quantized clipper instead). */
+  traceFallback: number;
+  yards: number; noFrontBlocks: number;
+  /** Largest angle (°) between a plot's two side lines. */
+  maxFanDeg: number;
+}
 
-/** Full partition of every block into lots (§6.5.1 step 8); churchyard and park blocks become one lot each. */
+const lerpT = (lo: number, hi: number, t: number): number => lo + (hi - lo) * t;
+const deg = (d: number): number => (d * Math.PI) / 180;
+const COS_RELAX = cos(deg(SIDE_RELAX_DEG));
+const HALF_FAN = deg(PLOT_FAN_MAX_DEG / 2);
+const COS_HALF_FAN = cos(HALF_FAN), SIN_HALF_FAN = sin(HALF_FAN);
+const COS_FAN = cos(deg(PLOT_FAN_MAX_DEG));
+const COS_V = cos(deg(180 - V_APEX_DEG));
+
+/** Plot frontage widths of a series of length L (§6.5.1 step 8): module m × Conzen fraction, clamped to the module range;
+ *  the last plot absorbs the remainder (re-spread when it cannot). */
+export function seriesWidths(L: number, rank: number, r: () => number): { w: number[]; relaxed: boolean } {
+  const [lo, hi] = SERIES_W_M;
+  if (L < lo) return { w: [], relaxed: false };
+  if (L <= hi + 1e-9) return { w: [L], relaxed: false };
+  if (L < 2 * lo) return { w: [L], relaxed: true };
+  const m = rank <= 2 ? lerpT(SERIES_MODULE_SPLIT_M, hi, r()) : lerpT(lo, SERIES_MODULE_SPLIT_M, r());
+  const tot = SERIES_FRACTIONS.reduce((t, [, x]) => t + x, 0);
+  const pick = (): number => { let x = r() * tot; for (const [f, wt] of SERIES_FRACTIONS) { x -= wt; if (x < 0) return f; } return SERIES_FRACTIONS[SERIES_FRACTIONS.length - 1]![0]; };
+  const w: number[] = [];
+  let s = 0;
+  for (;;) {
+    const x = Math.min(hi, Math.max(lo, m * pick()));
+    if (s + x > L - lo + 1e-9) break;
+    w.push(x); s += x;
+  }
+  const rem = L - s;
+  if (rem <= hi + 1e-9) { w.push(rem); return { w, relaxed: false }; }
+  if (rem >= 2 * lo - 1e-9) { w.push(rem / 2, rem / 2); return { w, relaxed: false }; }
+  // rem in (hi, 2·lo): the excess goes to plots with room, else two last plots take land from plots with slack.
+  const room = w.reduce((t, x) => t + (hi - x), 0), ex = rem - hi;
+  if (room >= ex - 1e-9 && room > 0) { const k = ex / room; for (let i = 0; i < w.length; i++) w[i]! += (hi - w[i]!) * k; w.push(hi); return { w, relaxed: false }; }
+  const slack = w.reduce((t, x) => t + (x - lo), 0), need = 2 * lo - rem;
+  if (slack >= need - 1e-9 && slack > 0) { const k = need / slack; for (let i = 0; i < w.length; i++) w[i]! -= (w[i]! - lo) * k; w.push(lo, lo); return { w, relaxed: false }; }
+  const n = Math.max(Math.ceil(L / hi - 1e-9), Math.min(Math.floor(L / lo + 1e-9), w.length + 1));
+  return { w: Array.from({ length: n }, () => L / n), relaxed: false };
+}
+
+/** Unit vector v pulled into the cone of half-angle HALF_FAN round c (both unit). */
+function intoCone(v: Vec, c: Vec): Vec {
+  if (dot(v, c) >= COS_HALF_FAN) return v;
+  const w = sub(v, [c[0] * dot(v, c), c[1] * dot(v, c)]), l = Math.sqrt(dot(w, w));
+  if (l < 1e-12) return c;
+  return [c[0] * COS_HALF_FAN + (w[0] / l) * SIN_HALF_FAN, c[1] * COS_HALF_FAN + (w[1] / l) * SIN_HALF_FAN];
+}
+
+/** Inward unit normal of a CCW polyline at arc position u (the mean of both edges at a vertex). */
+function normalAtArc(pl: readonly Vec[], cum: readonly number[], u: number): Vec {
+  for (let i = 1; i < pl.length; i++) {
+    if (u > cum[i]! + 1e-6 && i + 1 < pl.length) continue;
+    const n = perp(norm(sub(pl[i]!, pl[i - 1]!)));
+    if (Math.abs(u - cum[i]!) <= 1e-6 && i + 1 < pl.length) { const m = perp(norm(sub(pl[i + 1]!, pl[i]!))); return norm([n[0] + m[0], n[1] + m[1]]); }
+    if (Math.abs(u - cum[i - 1]!) <= 1e-6 && i >= 2) { const m = perp(norm(sub(pl[i - 1]!, pl[i - 2]!))); return norm([n[0] + m[0], n[1] + m[1]]); }
+    return n;
+  }
+  return perp(norm(sub(pl[pl.length - 1]!, pl[0]!)));
+}
+
+/** Sub-polyline between arc positions s0..s1. */
+function cutPl(pl: readonly Vec[], cum: readonly number[], s0: number, s1: number): Vec[] {
+  const out: Vec[] = [pointAt(pl, s0, cum).pt];
+  for (let i = 1; i + 1 < pl.length; i++) if (cum[i]! > s0 + 1e-9 && cum[i]! < s1 - 1e-9) out.push(pl[i]!);
+  out.push(pointAt(pl, s1, cum).pt);
+  return out;
+}
+
+/** A convex ring without near-duplicate vertices (an edge of a few nm has no reliable direction for the exact clip). */
+function cleanCell(c: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  for (const v of c) if (out.length === 0 || dst(out[out.length - 1]!, v) > 1e-6) out.push(v);
+  while (out.length >= 2 && dst(out[0]!, out[out.length - 1]!) <= 1e-6) out.pop();
+  return out;
+}
+
+/** Separating-axis overlap of two convex rings (interiors meet by more than `m`). */
+function satMeet(A: readonly Vec[], B: readonly Vec[], m: number): boolean {
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const a = P[i]!, b = P[(i + 1) % P.length]!, nx = b[1] - a[1], ny = a[0] - b[0], l = Math.sqrt(nx * nx + ny * ny);
+    if (l < 1e-12) continue;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const q of A) { const d = (q[0] * nx + q[1] * ny) / l; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+    for (const q of B) { const d = (q[0] * nx + q[1] * ny) / l; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    if (a1 < b0 + m || b1 < a0 + m) return false;
+  }
+  return true;
+}
+
+// -- exact welding and tracing: every ring of a block part on one vertex table, shared boundaries as opposite edges --
+
+/** Vertices closer than this (m) are one vertex (float noise of cuts computed from one line). */
+const WELD_TOL = 1e-5;
+interface Welded { pts: Vec[]; rings: number[][]; /** Per ring edge: index of the input ring edge it came from. */ src: number[][] }
+function weldRings(rings: readonly (readonly Vec[])[]): Welded {
+  const pts: Vec[] = [], hash = new Map<string, number[]>();
+  const idOf = (p: Vec): number => {
+    const ix = Math.floor(p[0] / WELD_TOL), iy = Math.floor(p[1] / WELD_TOL);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const k of hash.get(`${ix + dx},${iy + dy}`) ?? []) if (Math.abs(pts[k]![0] - p[0]) <= WELD_TOL && Math.abs(pts[k]![1] - p[1]) <= WELD_TOL) return k;
+    pts.push(p);
+    const kk = `${ix},${iy}`;
+    let l = hash.get(kk); if (l === undefined) hash.set(kk, (l = [])); l.push(pts.length - 1);
+    return pts.length - 1;
+  };
+  const ids = rings.map((r) => r.map(idOf));
+  const C = 8, grid = new Map<string, number[]>();
+  pts.forEach((p, k) => { const kk = `${Math.floor(p[0] / C)},${Math.floor(p[1] / C)}`; let l = grid.get(kk); if (l === undefined) grid.set(kk, (l = [])); l.push(k); });
+  const outR: number[][] = [], outS: number[][] = [];
+  for (const r of ids) {
+    const o: number[] = [], s: number[] = [];
+    for (let e = 0; e < r.length; e++) {
+      const i = r[e]!, j = r[(e + 1) % r.length]!;
+      o.push(i); s.push(e);
+      if (i === j) continue;
+      const a = pts[i]!, b = pts[j]!, dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, l = Math.sqrt(l2);
+      const hits: { t: number; k: number }[] = [];
+      for (let gx = Math.floor((Math.min(a[0], b[0]) - WELD_TOL) / C); gx <= Math.floor((Math.max(a[0], b[0]) + WELD_TOL) / C); gx++)
+        for (let gy = Math.floor((Math.min(a[1], b[1]) - WELD_TOL) / C); gy <= Math.floor((Math.max(a[1], b[1]) + WELD_TOL) / C); gy++)
+          for (const k of grid.get(`${gx},${gy}`) ?? []) {
+            if (k === i || k === j) continue;
+            const v = pts[k]!, t = ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / l2;
+            if (t * l <= WELD_TOL || (1 - t) * l <= WELD_TOL) continue;
+            if (Math.abs((v[0] - a[0]) * dy - (v[1] - a[1]) * dx) / l > WELD_TOL) continue;
+            hits.push({ t, k });
+          }
+      hits.sort((x, y) => x.t - y.t || x.k - y.k);
+      for (const h of hits) { o.push(h.k); s.push(e); }
+    }
+    // Repeated vertices and A–B–A spikes go.
+    let rr = o.map((v, q) => [v, s[q]!] as [number, number]);
+    for (let changed = true; changed && rr.length >= 3; ) {
+      changed = false;
+      for (let q = 0; q < rr.length && rr.length >= 3; q++) {
+        const n = rr.length, cur = rr[q]![0], nx = rr[(q + 1) % n]![0], pv = rr[(q - 1 + n) % n]![0];
+        if (cur === nx) { rr.splice((q + 1) % n, 1); changed = true; break; }
+        if (pv === nx) { const pq = (q - 1 + n) % n, hi = Math.max(q, pq), lo = Math.min(q, pq); rr.splice(hi, 1); rr.splice(lo, 1); changed = true; break; }
+      }
+    }
+    outR.push(rr.length >= 3 ? rr.map((x) => x[0]) : []);
+    outS.push(rr.length >= 3 ? rr.map((x) => x[1]) : []);
+  }
+  return { pts, rings: outR, src: outS };
+}
+
+interface DEdge { a: number; b: number; tag: number }
+/** Closed rings of a set of directed edges, the leftmost turn at every vertex (minimal faces, interior on the left).
+ *  Null when an edge leads nowhere. */
+function traceEdges(pts: readonly Vec[], edges: readonly DEdge[]): { ring: number[]; tags: number[]; area: number }[] | null {
+  const out = new Map<number, number[]>();
+  edges.forEach((e, k) => { let l = out.get(e.a); if (l === undefined) out.set(e.a, (l = [])); l.push(k); });
+  const used = new Uint8Array(edges.length), res: { ring: number[]; tags: number[]; area: number }[] = [];
+  for (let e0 = 0; e0 < edges.length; e0++) {
+    if (used[e0]) continue;
+    const ring: number[] = [], tags: number[] = [];
+    let e = e0;
+    for (let guard = 0; ; guard++) {
+      if (guard > edges.length + 1) return null;
+      used[e] = 1; ring.push(edges[e]!.a); tags.push(edges[e]!.tag);
+      const u = edges[e]!.a, v = edges[e]!.b;
+      const din = sub(pts[v]!, pts[u]!);
+      let best = -1, bf = -Infinity;
+      for (const k of out.get(v) ?? []) {
+        if (used[k] && k !== e0) continue;
+        const dout = sub(pts[edges[k]!.b]!, pts[v]!);
+        const x = dot(din, dout), y = din[0] * dout[1] - din[1] * dout[0], s = Math.abs(x) + Math.abs(y);
+        let f = s === 0 ? -3 : y >= 0 ? 1 - x / s : -(1 - x / s);
+        if (edges[k]!.b === u) f = -2.5; // straight back: last resort
+        if (f > bf || (f === bf && k < best)) { bf = f; best = k; }
+      }
+      if (best < 0) return null;
+      if (best === e0) break;
+      e = best;
+    }
+    let A = 0;
+    for (let q = 0; q < ring.length; q++) { const p = pts[ring[q]!]!, w = pts[ring[(q + 1) % ring.length]!]!; A += p[0] * w[1] - w[0] * p[1]; }
+    res.push({ ring, tags, area: A / 2 });
+  }
+  return res;
+}
+const ekey = (a: number, b: number): string => `${a}>${b}`;
+/** Two plots of different series face each other when each frontage midpoint lies at most this far (m) behind the other's street line. */
+const FACING_M = 0.5;
+
+/** Plot of the series partition before emission. */
+interface SPlot {
+  series: number; sub: number; idx: number; rank: number; si: number;
+  /** Frontage piece (on the block ring), boundary points and side normals, chord normal and direction. */
+  pts: Vec[]; a: Vec; e: Vec; nA: Vec; nB: Vec; c: Vec; u: Vec; F: number;
+  quad: Vec[]; bb: BB; relaxed: boolean;
+  /** Frontage extension behind the street line (m); side normals before the junction bisector replaced them. */
+  ext: number; nA0: Vec; nB0: Vec;
+  /** Frontage midpoint. */
+  mid: Vec;
+  /** Junction (index of the series starting there) on the plot's start / end side, -1: none. */
+  jStart: number; jEnd: number;
+  piece: Polygon | null; frontLen: number;
+}
+
+/** Full partition of every block into series strip plots (§6.5.1 step 8); churchyard and park blocks become one lot each. */
 export function partition(inp: PartitionInput): { plots: Plot[]; stats: PartitionStats } {
   const sg = new SegGrid(inp.streets as SplitStreet[]);
   inp.streets.forEach((_, i) => sg.add(i));
   const fb0 = clipStats.fallback;
-  const stats: PartitionStats = { quantKept: 0, clipFallback: 0, strips: 0, mergedSmall: 0, merged: 0, backJoined: 0, yards: 0, noFrontBlocks: 0 };
+  const stats: PartitionStats = { quantKept: 0, clipFallback: 0, series: 0, strips: 0, relaxed: 0, corners: 0, vApex: 0, crofts: 0, residual: 0, remSplit: 0, remWhole: 0, noOwner: 0, traceFallback: 0, yards: 0, noFrontBlocks: 0, maxFanDeg: 0 };
   const out: Plot[] = [];
-  const cosTurn = cos((FRONTAGE_TURN_DEG * Math.PI) / 180);
+  const cosTurn = cos(deg(FRONTAGE_TURN_DEG));
+  const rankOf = (si: number, mid0: Vec, g: number): number => {
+    const st = inp.streets[si]!;
+    if (g >= RANK4_G) return 4;
+    if (st.role === "plaza") return 1;
+    if (st.role === "quay") return dst(mid0, inp.market) <= RANK1_QUAY_M ? 1 : 2;
+    if (st.role === "main" && dst(mid0, inp.market) <= RANK1_RCORE * inp.rCore) return 1;
+    if (st.cls === "street") return 2;
+    return st.cls === "lane" ? 3 : 4;
+  };
   for (const blk of inp.blocks) {
     const base = { block: blk.id, garden: false, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1, g: blk.g };
     if (blk.kind === "church") { out.push({ ...base, id: `${blk.id}.cy`, polygon: blk.polygon, kind: "churchyard", ...(blk.church !== undefined ? { church: blk.church } : {}) }); continue; }
     if (blk.kind === "park") { out.push({ ...base, id: `${blk.id}.park`, polygon: blk.polygon, kind: "park" }); continue; }
-    const rng = streamFor(inp.seed, inp.layer, "plots", blk.id);
-    // A block with holes is first cut into hole-free parts (the exact clips need simple rings).
     const parts = holeFree({ outer: ccw(blk.polygon.outer), ...(blk.polygon.holes !== undefined ? { holes: blk.polygon.holes } : {}) });
     for (const [pi, B0] of parts.entries()) {
-      const B: Polygon = { outer: ccw(B0.outer) };
       const pre = parts.length > 1 ? `${blk.id}.h${pi}` : blk.id;
-      const BA = polygonArea(B);
-      const gb = blk.g, cap = lerp2(PLOT_DEPTH_M, gb), lotA = PLOT_BASE_M2 * lerp2(LOT_REL_AREA, gb), wMax = lerp2(PLOT_W_MAX_M, gb);
-      const r = B.outer, n = r.length;
-      const front: number[] = [];
-      for (let i = 0; i < n; i++) {
-        const a = r[i]!, b = r[(i + 1) % n]!;
-        const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
-        // Market-row blocks front the plaza, not the back lane.
-        front.push(nb === null || (blk.marketRow && inp.streets[nb.si]!.role === "back") ? -1 : nb.si);
-      }
-      interface Side { a: Vec; b: Vec; len: number; si: number }
-      const sides: Side[] = [];
-      let start = front.findIndex((f, i) => f >= 0 && front[(i - 1 + n) % n]! < 0);
-      if (start < 0) start = 0;
-      let cur: { pts: Vec[]; dir: Vec; si: number } | null = null;
-      const flush = (): void => {
-        if (cur !== null) { const a = cur.pts[0]!, b = cur.pts[cur.pts.length - 1]!, len = dst(a, b); if (len >= PLOT_SIDE_MIN_M) sides.push({ a, b, len, si: cur.si }); }
-        cur = null;
-      };
-      for (let q = 0; q < n; q++) {
-        const i = (start + q) % n;
-        const a = r[i]!, b = r[(i + 1) % n]!;
-        if (front[i]! < 0) { flush(); continue; }
-        if (dst(a, b) < 1e-9) continue;
-        const d = norm(sub(b, a));
-        if (cur !== null && dot(d, cur.dir) < cosTurn) flush();
-        if (cur === null) cur = { pts: [a], dir: d, si: front[i]! };
-        cur.pts.push(b);
-        const chd = sub(b, cur.pts[0]!);
-        if (Math.sqrt(dot(chd, chd)) > 5) cur.dir = norm(chd);
-      }
-      flush();
-      if (sides.length === 0) { stats.noFrontBlocks++; stats.yards++; out.push({ ...base, id: `${pre}.y0`, polygon: B, kind: "yard" }); continue; }
-
-      interface Lot { poly: Polygon; w: number; side: number; bb: BB; mean: number; x0: number; x1: number }
-      const lots: Lot[] = [];
-      const [x0, y0, x1, y1] = bbox(B);
-      const D = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) + 50;
-      const sq: Vec[] = [[x0 - 50, y0 - 50], [x1 + 50, y0 - 50], [x1 + 50, y1 + 50], [x0 - 50, y1 + 50]];
-      const longest = Math.max(...sides.map((x) => x.len));
-      const geo = sides.map((sd) => { const u = norm(sub(sd.b, sd.a)); return { u, nn: perp(u), a: sd.a, w: Math.min(1, Math.max(0.35, sd.len / Math.max(1, longest))) }; });
-      const f = (i: number, p: Vec): number => dot(geo[i]!.nn, sub(p, geo[i]!.a)) / geo[i]!.w;
-      const fr0 = (i: number, p: Vec): number => dot(geo[i]!.nn, sub(p, geo[i]!.a));
-      // Side territories (argmin of the weighted distances) partition the plane; each is split at the depth cap into
-      // the strips' region and back land. Back land is collected directly (no multi-operand difference).
-      // Two sides on one line (a street edge broken by a notch) tie everywhere under the weighted distance, so both
-      // territories would cover the whole plane and their lots overlap: they are split at the middle of their gap.
-      const line1 = (i: number, j: number): boolean => dot(geo[i]!.nn, geo[j]!.nn) > SAME_LINE_COS && Math.abs(fr0(i, sides[j]!.a)) < SAME_LINE_M && Math.abs(fr0(i, sides[j]!.b)) < SAME_LINE_M;
-      const sameLine = (i: number, j: number): boolean => line1(i, j) && line1(j, i);
-      const along = (i: number, p: Vec): number => dot(geo[i]!.u, sub(p, geo[i]!.a));
-      // A same-line group is one side for the weighted distance (its lowest index's line, the group's largest weight),
-      // so the territories stay a partition; inside the group the tie lines split it.
-      const rep = sides.map((_, i) => i);
-      for (let i = 0; i < sides.length; i++) for (let j = 0; j < i; j++) if (rep[i] === i && sameLine(j, i)) rep[i] = rep[j]!;
-      sides.forEach((_, i) => { const r0 = geo[rep[i]!]!; r0.w = Math.max(r0.w, geo[i]!.w); });
-      /** The tie boundary of a same-line pair, in the frame of the lower index (so both sides clip at one line): <= 0 on i's side. */
-      const tie = (i: number, j: number): ((p: Vec) => number) => {
-        const o = Math.min(i, j), q = Math.max(i, j);
-        const oMax = along(o, sides[o]!.b), qa = along(o, sides[q]!.a), qb = along(o, sides[q]!.b);
-        const qMin = Math.min(qa, qb), qMax = Math.max(qa, qb);
-        // q after o along o's direction: boundary in the gap (oMax, qMin), else in (qMax, 0).
-        const after = qMin >= oMax - 1e-6, m = after ? (oMax + qMin) / 2 : qMax / 2;
-        const sgn = (after ? 1 : -1) * (i === o ? 1 : -1);
-        return (p) => sgn * (along(o, p) - m);
-      };
-      const territory = (i: number, ring: readonly Vec[], part: "front" | "back" = "front"): Vec[] => {
-        let K = [...ring];
-        for (let j = 0; j < sides.length && K.length >= 3; j++) {
-          if (j === i) continue;
-          if (rep[i] === rep[j]) { K = clipHalf(K, tie(i, j)); continue; }
-          K = clipHalf(K, (p) => f(rep[i]!, p) - f(rep[j]!, p));
-        }
-        return K.length >= 3 ? clipHalf(K, part === "front" ? (p) => fr0(i, p) - cap : (p) => cap - fr0(i, p)) : K;
-      };
-      const backs: Polygon[] = [];
-      sides.forEach((sd, i) => {
-        const Kb = territory(i, sq, "back");
-        if (Kb.length >= 3) backs.push(...clipConvexExact(B, Kb));
-        const K = territory(i, sq);
-        if (K.length < 3) return;
-        const R = clipConvexExact(B, K);
-        const Ra = R.reduce((t, p) => t + polygonArea(p), 0);
-        if (Ra < 1) return;
-        const { u, nn, a } = geo[i]!;
-        let s0 = Infinity, s1 = -Infinity;
-        for (const p of R) for (const v of p.outer) { const t = dot(u, sub(v, a)); s0 = Math.min(s0, t); s1 = Math.max(s1, t); }
-        const len = s1 - s0;
-        // Width-driven: the side's mean depth turns the plot area into a width, clamped to the zone's widths.
-        const wT = Math.max(LOT_DIMS.core.width[0], Math.min(wMax, lotA / Math.max(1, Ra / Math.max(1, len))));
-        const k = Math.max(1, Math.min(Math.floor(len / PLOT_W_MIN_M), Math.round(len / wT)));
-        const cuts: number[] = [s0 - 1];
-        for (let q = 1; q < k; q++) cuts.push(s0 + (q + rng.float(-PLOT_CUT_JITTER, PLOT_CUT_JITTER)) * (len / k));
-        cuts.push(s1 + 1);
-        for (let q = 0; q + 1 < cuts.length; q++) {
-          const slab = territory(i, quadAlong(a, u, nn, cuts[q]!, cuts[q + 1]!, -D, D));
-          if (slab.length < 3) continue;
-          // A strip piece not on the side's frontage is back land (handled below).
-          for (const piece of clipConvexExact(B, slab)) {
-            if (polygonArea(piece) <= 0.5) continue;
-            const onFront = piece.outer.some((v) => distPointSegment(v, sd.a, sd.b) <= 2);
-            if (onFront) lots.push({ poly: piece, w: Math.min(cuts[q + 1]!, s1) - Math.max(cuts[q]!, s0), side: i, bb: bbox(piece), mean: Ra / k, x0: Math.max(cuts[q]!, s0), x1: Math.min(cuts[q + 1]!, s1) });
-            else backs.push(piece);
-          }
-        }
-      });
-      stats.strips += lots.length;
-      // Slivers and corner wedges merge into the neighbour giving the most rectangular union.
-      const dead = new Set<number>();
-      for (let i = 0; i < lots.length; i++) {
-        const li = lots[i]!, ai = polygonArea(li.poly), ri = rectness(li.poly);
-        const small = ai < SLIVER_AREA * li.mean;
-        if (!(ri < SLIVER_RECT || small)) continue;
-        let bj = -1, br = -1, bu: Polygon | null = null;
-        for (let j = 0; j < lots.length; j++) {
-          if (j === i || dead.has(j) || !bbTouch(li.bb, lots[j]!.bb, 0.5)) continue;
-          const aj = polygonArea(lots[j]!.poly);
-          if (ai + aj > 2.6 * lotA) continue;
-          const u2 = joinExact(lots[j]!.poly, li.poly);
-          if (u2 === null) continue;
-          const ru = rectness(u2);
-          if (ru > br) { br = ru; bj = j; bu = u2; }
-        }
-        if (bj >= 0 && bu !== null && (small || br > ri + 0.05)) {
-          const lj = lots[bj]!;
-          lj.poly = bu; lj.bb = bbox(bu); if (li.side === lj.side) { lj.w += li.w; lj.x0 = Math.min(lj.x0, li.x0); lj.x1 = Math.max(lj.x1, li.x1); }
-          dead.add(i); stats.merged++; if (small) stats.mergedSmall++;
-        }
-      }
-      const alive = lots.filter((_, i) => !dead.has(i));
-      // Back land: what the strips left joins the plot it touches (large pieces sliced first), else a yard.
-      const yards: Polygon[] = [];
-      const asPlots: { poly: Polygon; side: number }[] = [];
-      {
-        const left0 = backs.filter((p) => polygonArea(p) > 0.5);
-        const leftovers = left0.flatMap((pc) => {
-          const A = polygonArea(pc);
-          if (A < 2.5 * lotA) return [pc];
-          const o = obb(pc.outer), k = Math.ceil(A / (1.5 * lotA)), v = perp(o.u), res: Polygon[] = [];
-          for (let q = 0; q < k; q++) {
-            const t0 = -o.halfLen + (2 * o.halfLen * q) / k - (q === 0 ? 1 : 0), t1 = -o.halfLen + (2 * o.halfLen * (q + 1)) / k + (q === k - 1 ? 1 : 0);
-            res.push(...clipConvexExact(pc, quadAlong(o.c, o.u, v, t0, t1, -(o.halfWid + 5), o.halfWid + 5)));
-          }
-          return res;
-        });
-        for (const piece of leftovers) {
-          if (polygonArea(piece) <= 0.5) continue;
-          if (polygonArea(piece) < 2.5 * lotA) {
-            const pb = bbox(piece);
-            let bj = -1, bu: Polygon | null = null;
-            for (let j = 0; j < alive.length; j++) {
-              if (!bbTouch(pb, alive[j]!.bb, 0.5)) continue;
-              const u2 = joinExact(alive[j]!.poly, piece);
-              if (u2 !== null && (bu === null || polygonArea(u2) < polygonArea(bu))) { bj = j; bu = u2; }
-            }
-            if (bj >= 0 && bu !== null) { alive[bj]!.poly = bu; alive[bj]!.bb = bbox(bu); stats.backJoined++; continue; }
-          }
-          // Block conservation (Amendment 22): a block whose frontage strips came out empty (a crescent round a churchyard,
-          // where one side's territory swallows the block) still gets lots: leftover pieces touching a street become plots.
-          if (alive.length === 0) {
-            let bs = -1, bd = 2;
-            sides.forEach((sd, j) => { const d = Math.min(...piece.outer.map((v) => distPointSegment(v, sd.a, sd.b))); if (d <= bd) { bd = d; bs = j; } });
-            if (bs >= 0) { asPlots.push({ poly: piece, side: bs }); continue; }
-          }
-          yards.push(piece);
-        }
-      }
-      // A slab cut into several frontage pieces gives them one x range: they get no run (§6.5.5 re-plot skips them).
-      const xKey = (l: Lot): string => `${l.side}:${l.x0}:${l.x1}`;
-      const xSeen = new Map<string, number>();
-      for (const l of alive) xSeen.set(xKey(l), (xSeen.get(xKey(l)) ?? 0) + 1);
-      alive.forEach((l, q) => {
-        const g0 = geo[l.side]!;
-        const chord = xSeen.get(xKey(l)) === 1 ? { chord: { run: pi * 1000 + l.side, x0: l.x0, x1: l.x1 } } : {};
-        out.push({ ...base, id: `${pre}.p${q}`, polygon: l.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sides[l.side]!.si]!.role === "plaza", frontSi: sides[l.side]!.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: l.w, frontM: frontage(l.poly, inp.streets[sides[l.side]!.si]!), side: l.side, ...chord });
-      });
-      asPlots.forEach((c, q) => {
-        const g0 = geo[c.side]!, sd = sides[c.side]!;
-        out.push({ ...base, id: `${pre}.f${q}`, polygon: c.poly, kind: "plot", marketRow: blk.marketRow && inp.streets[sd.si]!.role === "plaza", frontSi: sd.si, front: { a: g0.a, u: g0.u, nn: g0.nn }, widthM: Math.sqrt(polygonArea(c.poly)), frontM: frontage(c.poly, inp.streets[sd.si]!), side: c.side });
-      });
-      yards.forEach((p, q) => { stats.yards++; out.push({ ...base, id: `${pre}.y${q}`, polygon: p, kind: "yard" }); });
+      const res = partPlots({ outer: ccw(B0.outer) }, blk, pre, inp, sg, rankOf, cosTurn, stats);
+      out.push(...res.map((p) => ({ ...base, ...p })));
     }
   }
   stats.clipFallback = clipStats.fallback - fb0;
   return { plots: out.filter((p) => polygonArea(p.polygon) >= 4 || meanWidth(p.polygon) > SLIVER_MIN_W_M), stats };
 }
+
+type PartOut = Omit<Plot, "block" | "g">;
+
+function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, rankOf: (si: number, m: Vec, g: number) => number, cosTurn: number, stats: PartitionStats): PartOut[] {
+  const r = B.outer, n = r.length, g = blk.g;
+  const cap = lerp2(PLOT_DEPTH_MAX_M, g);
+  // Ring edges: the street each fronts (market-row blocks front the plaza, not the back lane), and the street each
+  // lies on at all (crofts may front a back lane).
+  const near: number[] = [], front: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = r[i]!, b = r[(i + 1) % n]!;
+    const nb = dst(a, b) < 1e-9 ? null : sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
+    near.push(nb === null ? -1 : nb.si);
+    front.push(nb === null || (blk.marketRow && inp.streets[nb.si]!.role === "back") ? -1 : nb.si);
+  }
+  // Series: runs of ring edges on one street, ended at bends over FRONTAGE_TURN_DEG (against the run's chord).
+  interface Ser { pts: Vec[]; edges: number[]; si: number }
+  const sers: Ser[] = [];
+  let start = front.findIndex((f, i) => f >= 0 && (front[(i - 1 + n) % n]! !== f));
+  if (start < 0) start = front.findIndex((f) => f >= 0);
+  if (start >= 0) {
+    let cur: (Ser & { dir: Vec }) | null = null;
+    for (let q = 0; q < n; q++) {
+      const i = (start + q) % n, a = r[i]!, b = r[(i + 1) % n]!;
+      if (front[i]! < 0) { if (cur !== null) sers.push(cur); cur = null; continue; }
+      if (dst(a, b) < 1e-9) { if (cur !== null) cur.edges.push(i); continue; }
+      const d = norm(sub(b, a));
+      if (cur !== null && (front[i] !== cur.si || dot(d, cur.dir) < cosTurn)) { sers.push(cur); cur = null; }
+      if (cur === null) cur = { pts: [a], edges: [], si: front[i]!, dir: d };
+      cur.pts.push(b); cur.edges.push(i);
+      const chd = sub(b, cur.pts[0]!);
+      if (Math.sqrt(dot(chd, chd)) > 5) cur.dir = norm(chd);
+    }
+    if (cur !== null) sers.push(cur);
+  }
+  const seriesOfEdge = new Array<number>(n).fill(-1);
+  const plots: SPlot[] = [];
+  const [x0, y0, x1, y1] = bbox(B);
+  const D = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) + 10;
+  const plans = sers.map((s, sidx) => {
+    const cum = arcLengths(s.pts), L = cum[cum.length - 1]!;
+    const rank = rankOf(s.si, pointAt(s.pts, L / 2, cum).pt, g);
+    const rng = streamFor(inp.seed, inp.layer, "series", pre, String(sidx));
+    return { cum, L, rank, pl: seriesWidths(L, rank, () => rng.float(0, 1)) };
+  });
+  // Junctions: where one planted series ends on the vertex the next starts, both end side lines run along the corner
+  // bisector (§6.5.1 step 8: the corner is cut by the bisector, not by a wedge).
+  const joinAt = new Map<number, Vec>();
+  if (sers.length > 1) sers.forEach((s, sidx) => {
+    const t = (sidx + 1) % sers.length, nx = sers[t]!;
+    if (plans[sidx]!.pl.w.length === 0 || plans[t]!.pl.w.length === 0 || (s.edges[s.edges.length - 1]! + 1) % n !== nx.edges[0]) return;
+    const dA = norm(sub(s.pts[s.pts.length - 1]!, s.pts[s.pts.length - 2]!)), dB = norm(sub(nx.pts[1]!, nx.pts[0]!));
+    const b: Vec = [-dA[1] - dB[1], dA[0] + dB[0]];
+    if (Math.sqrt(dot(b, b)) > 1e-3) joinAt.set(t, norm(b));
+  });
+  sers.forEach((s, sidx) => {
+    const { cum, L, rank, pl } = plans[sidx]!;
+    if (pl.w.length === 0) return;
+    for (const i of s.edges) seriesOfEdge[i] = sidx;
+    stats.series++;
+    if (pl.relaxed) stats.relaxed++;
+    const pos = [0];
+    for (const w of pl.w) pos.push(pos[pos.length - 1]! + w);
+    pos[pos.length - 1] = L;
+    const at = pos.map((u) => pointAt(s.pts, u, cum).pt);
+    const k = pl.w.length;
+    const chordN = Array.from({ length: k }, (_, q) => perp(norm(sub(at[q + 1]!, at[q]!))));
+    // Side lines along the local street normal, relaxed until neighbours differ by ≤ SIDE_RELAX_DEG.
+    let nl = pos.map((u) => normalAtArc(s.pts, cum, u));
+    for (let it = 0; it < 60; it++) {
+      let worst = 1;
+      for (let q = 0; q + 1 < nl.length; q++) worst = Math.min(worst, dot(nl[q]!, nl[q + 1]!));
+      if (worst >= COS_RELAX) break;
+      nl = nl.map((v, q) => { const p0 = nl[Math.max(0, q - 1)]!, p1 = nl[Math.min(nl.length - 1, q + 1)]!; return norm([p0[0] + 2 * v[0] + p1[0], p0[1] + 2 * v[1] + p1[1]]); });
+    }
+    // A plot's sides stay within PLOT_FAN_MAX_DEG: each side line lies within half of it of the chord normal of the
+    // plots on both sides; where two plots' chords differ by more, the series breaks (the bisector rule takes over).
+    let sub0 = 0;
+    const nA: Vec[] = [], nB: Vec[] = [], subOf: number[] = [];
+    for (let q = 0; q <= k; q++) {
+      const cPrev = q > 0 ? chordN[q - 1]! : null, cNext = q < k ? chordN[q]! : null;
+      if (cPrev !== null && cNext !== null && dot(cPrev, cNext) < COS_FAN) {
+        nB.push(intoCone(nl[q]!, cPrev)); nA.push(intoCone(nl[q]!, cNext)); sub0++;
+      } else if (cPrev !== null && cNext !== null) {
+        let v = nl[q]!;
+        if (dot(v, cPrev) < COS_HALF_FAN || dot(v, cNext) < COS_HALF_FAN) v = norm([cPrev[0] + cNext[0], cPrev[1] + cNext[1]]);
+        nB.push(v); nA.push(v);
+      } else if (cNext !== null) nA.push(intoCone(nl[q]!, cNext));
+      else nB.push(intoCone(nl[q]!, cPrev!));
+      if (q < k) subOf.push(sub0);
+    }
+    const jS = joinAt.get(sidx), jE = joinAt.get((sidx + 1) % sers.length);
+    const nA00 = nA[0]!, nB00 = nB[k - 1]!;
+    if (jS !== undefined) nA[0] = jS;
+    if (jE !== undefined) nB[k - 1] = jE;
+    for (let q = 0; q < k; q++) {
+      const a = at[q]!, e = at[q + 1]!, c = chordN[q]!, u: Vec = [c[1], -c[0]], F = pl.w[q]!;
+      const fpts = cutPl(s.pts, cum, pos[q]!, pos[q + 1]!);
+      let ext = 0.5;
+      for (const v of fpts) ext = Math.max(ext, 0.5 - dot(c, sub(v, a)));
+      const na = nA[q]!, nb = nB[q]!;
+      const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, Math.min(D, cap));
+      plots.push({ series: sidx, sub: subOf[q]!, idx: q, rank, si: s.si, pts: fpts, a, e, nA: na, nB: nb, c, u, F, quad, bb: qb, relaxed: pl.relaxed, ext, nA0: q === 0 ? nA00 : na, nB0: q === k - 1 ? nB00 : nb, mid: pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, piece: null, frontLen: 0, jStart: q === 0 && jS !== undefined ? sidx : -1, jEnd: q === k - 1 && jE !== undefined ? (sidx + 1) % sers.length : -1 });
+    }
+  });
+  if (plots.length === 0) {
+    stats.noFrontBlocks++; stats.yards++;
+    return [{ id: `${pre}.y0`, polygon: B, kind: "yard", garden: false, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }];
+  }
+  stats.strips += plots.length;
+  // Ownership: a point belongs to the plot whose street line is nearer (other series: the bisector of the chord lines);
+  // within one series, a strip stays between the side lines of the plots round it.
+  const dP = (p: SPlot, x: Vec): number => dot(p.c, sub(x, p.a));
+  const own = (): void => { for (const p of plots) {
+    let cell: Vec[] = ccw(p.quad);
+    for (const q of plots) {
+      if (q === p || cell.length < 3 || !bbTouch(p.bb, q.bb, 0) || !satMeet(p.quad, q.quad, 1e-9)) continue;
+      if ((p.jEnd >= 0 && p.jEnd === q.jStart) || (p.jStart >= 0 && p.jStart === q.jEnd)) continue;
+      if (q.series === p.series && q.sub === p.sub) {
+        if (Math.abs(q.idx - p.idx) <= 1) continue;
+        if (q.idx > p.idx) { const t: Vec = [q.nA[1], -q.nA[0]]; cell = clipHalf(cell, (x) => dot(t, sub(x, q.a))); }
+        else { const t: Vec = [q.nB[1], -q.nB[0]]; cell = clipHalf(cell, (x) => -dot(t, sub(x, q.e))); }
+      } else if (dP(q, p.mid) >= -FACING_M && dP(p, q.mid) >= -FACING_M) cell = clipHalf(cell, (x) => dP(p, x) - dP(q, x));
+      else {
+        // Not facing (a reflex corner: one frontage lies behind the other's street line): the lower plot's side line
+        // nearer the other plot separates them.
+        const [lo, hi] = q.series < p.series || (q.series === p.series && q.idx < p.idx) ? [q, p] : [p, q];
+        const tA: Vec = [lo.nA[1], -lo.nA[0]], tB: Vec = [lo.nB[1], -lo.nB[0]];
+        const useA = Math.abs(dot(tA, sub(hi.mid, lo.a))) < Math.abs(dot(tB, sub(hi.mid, lo.e)));
+        // Inside lo: along(tA) ≥ 0 from a, along(tB) ≤ 0 from e.
+        const f = useA ? (x: Vec): number => -dot(tA, sub(x, lo.a)) : (x: Vec): number => dot(tB, sub(x, lo.e));
+        if (hi === p) cell = clipHalf(cell, (x) => -f(x));
+        else cell = clipHalf(cell, f);
+      }
+    }
+    if (cell.length < 3 || Math.abs(polygonArea({ outer: cell })) < 1e-6) continue;
+    const pieces = clipConvexExact(B, cleanCell(cell));
+    // The piece on the plot's own frontage.
+    let best: Polygon | null = null, bl = 0.25;
+    for (const pc of pieces) {
+      let L = 0;
+      const o = pc.outer;
+      for (let i = 0; i < o.length; i++) {
+        const v = o[i]!, w = o[(i + 1) % o.length]!, m: Vec = [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2];
+        if (distPolyline(m, p.pts) < 0.01) L += dst(v, w);
+      }
+      if (L > bl) { bl = L; best = pc; }
+    }
+    p.piece = best; p.frontLen = bl;
+  } };
+  own();
+  // A junction pair whose pieces share no side (the street bends at the corner, so nearer-street-line ownership leaves
+  // remainder between them) is no corner plot: both get their own street normals back (a plot's sides stay within
+  // PLOT_FAN_MAX_DEG) and ownership runs again.
+  let rerun = false;
+  for (const p of plots) {
+    if (p.jEnd < 0) continue;
+    const q = plots.find((x) => x.jStart === p.jEnd);
+    if (q === undefined) continue;
+    if (p.piece !== null && q.piece !== null && sharedLen(p.piece.outer, q.piece.outer) >= 0.5) continue;
+    for (const [x, side] of [[p, "B"], [q, "A"]] as const) {
+      if (side === "A") { x.nA = x.nA0; x.jStart = -1; } else { x.nB = x.nB0; x.jEnd = -1; }
+      const sq = stripQuad(x.a, x.e, x.nA, x.nB, x.ext, Math.min(D, cap));
+      x.quad = sq.quad; x.bb = sq.bb;
+    }
+    rerun = true;
+  }
+  if (rerun) { for (const p of plots) p.piece = null; own(); }
+  const live = plots.filter((p) => p.piece !== null);
+  // Exact remainder: the part ring and the plot pieces on one vertex table; ring edges no plot covers and plot edges
+  // with no plot across them bound the remainder.
+  const W1 = weldRings([r, ...live.map((p) => ccw(p.piece!.outer))]);
+  const cntP = new Map<string, number>(), ownerOfEdge = new Map<string, number>();
+  live.forEach((_, k) => { const rr = W1.rings[k + 1]!; for (let q = 0; q < rr.length; q++) { const kk = ekey(rr[q]!, rr[(q + 1) % rr.length]!); cntP.set(kk, (cntP.get(kk) ?? 0) + 1); ownerOfEdge.set(kk, k); } });
+  const shared = new Map<string, number>();
+  const addShared = (x: number, y: number, l: number): void => { const kk = x < y ? `${x},${y}` : `${y},${x}`; shared.set(kk, (shared.get(kk) ?? 0) + l); };
+  const Bset = new Set<string>(), remE: DEdge[] = [];
+  const br = W1.rings[0]!;
+  for (let q = 0; q < br.length; q++) Bset.add(ekey(br[q]!, br[(q + 1) % br.length]!));
+  for (let q = 0; q < br.length; q++) { const a = br[q]!, b = br[(q + 1) % br.length]!; if (!cntP.has(ekey(a, b))) remE.push({ a, b, tag: -1 - W1.src[0]![q]! }); }
+  live.forEach((_, k) => {
+    const rr = W1.rings[k + 1]!;
+    for (let q = 0; q < rr.length; q++) {
+      const a = rr[q]!, b = rr[(q + 1) % rr.length]!;
+      const o = ownerOfEdge.get(ekey(b, a));
+      if (o !== undefined) { if (o > k) addShared(k, o, dst(W1.pts[a]!, W1.pts[b]!)); continue; }
+      if (!Bset.has(ekey(a, b))) remE.push({ a: b, b: a, tag: k });
+    }
+  });
+  let rem = traceEdges(W1.pts, remE);
+  const Btot = polygonArea(B), Ptot = live.reduce((t, p) => t + polygonArea(p.piece!), 0);
+  if (rem !== null && (rem.some((x) => x.area < -1e-9) || Math.abs(rem.reduce((t, x) => t + x.area, 0) - (Btot - Ptot)) > 1e-3 * Math.max(1, Btot))) rem = null;
+  // Corner plots (RESEARCH §4.1) and V apices: a shallow plot (mean depth under CORNER_SHALLOW_M) joins a touching plot,
+  // a shallow one of another series first; the owner is the higher rank, then the longer frontage.
+  const grp = live.map((_, k) => k);
+  const find = (k: number): number => { while (grp[k] !== k) k = grp[k] = grp[grp[k]!]!; return k; };
+  const gA = live.map((p) => polygonArea(p.piece!)), gF = live.map((p) => p.frontLen);
+  const gSeries = live.map((p) => new Set([p.series])), gFrontOf = live.map((p) => new Map([[p.series, p.F]]));
+  const gOwner = live.map((_, k) => k), gV = live.map(() => false), gCorner = live.map(() => false), gResid = live.map(() => false);
+  // A corner group's depth is taken against its longest frontage (a square corner plot is not shallow).
+  const shallow = (k: number): boolean => gA[k]! / Math.max(0.5, ...gFrontOf[k]!.values()) < CORNER_SHALLOW_M;
+  const pairs = [...shared.entries()].map(([kk, l]) => { const [x, y] = kk.split(",").map(Number); return { x: x!, y: y!, l }; });
+  const unite = (k: number, j: number, other: boolean): void => {
+    const oa = live[gOwner[k]!]!, ob = live[gOwner[j]!]!;
+    const fa = gFrontOf[k]!.get(oa.series)!, fb = gFrontOf[j]!.get(ob.series)!;
+    const ownK = oa.rank < ob.rank || (oa.rank === ob.rank && (fa > fb || (fa === fb && gOwner[k]! < gOwner[j]!)));
+    if (other && dot(oa.c, ob.c) < COS_V) gV[k] = gV[j] = true;
+    const root = Math.min(k, j), dead = Math.max(k, j);
+    grp[dead] = root;
+    gA[root] = gA[k]! + gA[j]!; gF[root] = gF[k]! + gF[j]!;
+    const fr = new Map(gFrontOf[k]!); for (const [s0, f] of gFrontOf[j]!) fr.set(s0, (fr.get(s0) ?? 0) + f);
+    gFrontOf[root] = fr; gSeries[root] = new Set([...gSeries[k]!, ...gSeries[j]!]);
+    gOwner[root] = ownK ? gOwner[k]! : gOwner[j]!;
+    gV[root] = gV[k]! || gV[j]!; gCorner[root] = gCorner[k]! || gCorner[j]! || other; gResid[root] = gResid[k]! || gResid[j]! || !other;
+  };
+  // Corner plots: the two plots on a street corner's bisector are one plot; on a bend of one street, only when a side
+  // would fan past PLOT_FAN_MAX_DEG.
+  const sharedOf = (x: number, y: number): number => shared.get(x < y ? `${x},${y}` : `${y},${x}`) ?? 0;
+  live.forEach((p, k) => {
+    if (p.jEnd < 0) return;
+    const j = live.findIndex((q) => q.jStart === p.jEnd);
+    if (j < 0 || sharedOf(k, j) < 0.5 || find(k) === find(j)) return;
+    const q = live[j]!;
+    if (p.si === q.si && dot(p.nA, p.nB) >= COS_FAN && dot(q.nA, q.nB) >= COS_FAN) return;
+    unite(find(k), find(j), true);
+  });
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let k0 = 0; k0 < live.length; k0++) {
+      const k = find(k0);
+      if (k !== k0 || !shallow(k)) continue;
+      const nb = new Map<number, number>();
+      for (const pr of pairs) { const a = find(pr.x), b = find(pr.y); if (a === b) continue; if (a === k) nb.set(b, (nb.get(b) ?? 0) + pr.l); else if (b === k) nb.set(a, (nb.get(a) ?? 0) + pr.l); }
+      let bj = -1, bs = -1;
+      for (const [j, l] of [...nb.entries()].sort((x, y) => x[0] - y[0])) {
+        if (l <= 1.5 || gF[j]! + gF[k]! > CORNER_MAX_FRONT_M) continue;
+        // Only a plot of another series makes a corner plot; a same-series merge would be a plot wider than the module
+        // (≥ 12 m) that is no corner. A shallow plot with no such neighbour stays (unbuildable ones merge in §6.6).
+        const other = [...gSeries[j]!].some((s) => !gSeries[k]!.has(s));
+        if (!other) continue;
+        const sc = 4 + (shallow(j) ? 2 : 0) + l / 1e4;
+        if (sc > bs) { bs = sc; bj = j; }
+      }
+      if (bj < 0) continue;
+      unite(k, bj, [...gSeries[bj]!].some((s0) => !gSeries[k]!.has(s0)));
+      changed = true;
+    }
+  }
+  // Regions: plot pieces, then the remainder split among the plots whose backs touch it (nearest back line).
+  interface Reg { ring: Vec[]; owner: number; plot: number }
+  const regs: Reg[] = live.map((p, k) => ({ ring: ccw(p.piece!.outer), owner: find(k), plot: k }));
+  const crofts: { ring: Vec[]; si: number; frontL: number; a: Vec; u: Vec }[] = [];
+  const yards: Polygon[] = [];
+  const croftSt = (bi: number): number => (near[bi]! >= 0 && seriesOfEdge[bi]! < 0 ? near[bi]! : -1);
+  if (rem === null) {
+    stats.traceFallback++;
+    for (const pc of difference(B, ...live.map((p) => p.piece!))) yards.push(pc);
+  } else for (const R of rem) {
+    const ring = R.ring.map((i) => W1.pts[i]!);
+    if (R.area < 1e-9) continue;
+    const by = new Map<number, number>(), cst = new Map<number, number>();
+    R.ring.forEach((v, q) => {
+      const w = R.ring[(q + 1) % R.ring.length]!, l = dst(W1.pts[v]!, W1.pts[w]!), t = R.tags[q]!;
+      if (t >= 0) { const o = find(t); by.set(o, (by.get(o) ?? 0) + l); }
+      else { const s = croftSt(-1 - t); if (s >= 0) cst.set(s, (cst.get(s) ?? 0) + l); }
+    });
+    // Remainder beyond the strips that touches a street no series fronts: a croft fronting it.
+    const cs = [...cst.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0];
+    // A croft no sound footprint fits (a wide field behind a narrow neck on the street) is split among the backs instead.
+    if (cs !== undefined && cs[1] >= CROFT_MIN_W_M && R.area >= CROFT_MIN_W_M * CROFT_MIN_W_M && isSimpleRing(ring) && canHostBuilding({ outer: ccw(ring) }, inp.streets[cs[0]]!.pl)) {
+      let a: Vec = ring[0]!, u: Vec = [1, 0], bl = 0;
+      R.ring.forEach((v, q) => { const t = R.tags[q]!; if (t < 0 && croftSt(-1 - t) === cs[0]) { const p0 = W1.pts[v]!, p1 = W1.pts[R.ring[(q + 1) % R.ring.length]!]!; if (dst(p0, p1) > bl) { bl = dst(p0, p1); a = p0; u = norm(sub(p1, p0)); } } });
+      crofts.push({ ring, si: cs[0], frontL: cs[1], a, u });
+      continue;
+    }
+    const owners = [...by.entries()].filter(([, l]) => l >= 0.5).sort((x, y) => x[0] - y[0]);
+    if (by.size === 0) { stats.noOwner++; yards.push({ outer: ring }); continue; }
+    // A ring the exact clip cannot take (it nearly touches itself) goes whole to one plot.
+    if (owners.length < 2 || R.area < 1 || !isSimpleRing(ring)) {
+      const o = [...by.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]![0];
+      regs.push({ ring, owner: o, plot: -1 }); stats.remWhole++; continue;
+    }
+    // Back line of each owner: its longest edge on the remainder; signed distance into the remainder.
+    const lines = owners.map(([o]) => {
+      let a: Vec = [0, 0], b: Vec = [1, 0], bl = -1;
+      R.ring.forEach((v, q) => { if (R.tags[q]! >= 0 && find(R.tags[q]!) === o) { const p0 = W1.pts[v]!, p1 = W1.pts[R.ring[(q + 1) % R.ring.length]!]!; if (dst(p0, p1) > bl) { bl = dst(p0, p1); a = p0; b = p1; } } });
+      const d = norm(sub(b, a));
+      return { o, a, nIn: perp(d), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Vec };
+    });
+    // Ties (two backs on one line) are broken by the backs' midpoints: owner i minimises its back distance plus
+    // TIE_W·|x − m_i|²/2, so every pairwise cut is the difference of two such functions (linear) and the cells tile R.
+    const TIE_W = 1e-4;
+    const big: Vec[] = [[x0 - 1e3, y0 - 1e3], [x1 + 1e3, y0 - 1e3], [x1 + 1e3, y1 + 1e3], [x0 - 1e3, y1 + 1e3]];
+    let got = 0;
+    for (const ln of lines) {
+      let cell = big;
+      for (const l2 of lines) {
+        if (l2 === ln) continue;
+        const mm: Vec = [(ln.m[0] + l2.m[0]) / 2, (ln.m[1] + l2.m[1]) / 2], dm = sub(l2.m, ln.m);
+        cell = clipHalf(cell, (x) => dot(ln.nIn, sub(x, ln.a)) - dot(l2.nIn, sub(x, l2.a)) + TIE_W * dot(dm, sub(x, mm)));
+      }
+      if (cell.length < 3) continue;
+      const pcs = clipConvexExact({ outer: ring }, cleanCell(cell)).filter((pc) => polygonArea(pc) > 1e-9);
+      for (const pc of pcs) regs.push({ ring: ccw(pc.outer), owner: ln.o, plot: -1 });
+      if (pcs.length > 0) got++;
+    }
+    if (got >= 2) stats.remSplit++; else stats.remWhole++;
+  }
+  // Each owner's land, traced from all its regions (shared edges cancel); a detached piece joins the neighbour it shares
+  // most boundary with, a hole's land joins the owner round it.
+  const ownerIds = [...new Set(regs.map((x) => x.owner))].sort((x, y) => x - y);
+  let result = new Map<number, Vec[]>();
+  for (let round = 0; ; round++) {
+    // Round 9 gives detached pieces no neighbour takes to yards; round 10 only traces (anything still detached: a yard).
+    const last = round >= 9, final = round >= 10;
+    const W2 = weldRings(regs.map((x) => x.ring));
+    const edgesOf = new Map<number, DEdge[]>();
+    regs.forEach((x, k) => { const rr = W2.rings[k]!; let l = edgesOf.get(x.owner); if (l === undefined) edgesOf.set(x.owner, (l = [])); for (let q = 0; q < rr.length; q++) l.push({ a: rr[q]!, b: rr[(q + 1) % rr.length]!, tag: k }); });
+    const moves = new Map<number, number>();
+    result = new Map();
+    // Phase 1: each owner's rings and its main ring (on the owner plot's frontage, else the largest).
+    const mainEdge = new Map<string, number>();
+    const detached: { o: number; ring: number[]; tags: number[] }[] = [];
+    for (const o of ownerIds) {
+      const es = edgesOf.get(o) ?? [];
+      const ks = new Set<string>();
+      for (const e of es) ks.add(ekey(e.a, e.b));
+      const keep = es.filter((e) => !ks.has(ekey(e.b, e.a)));
+      if (keep.length === 0) continue;
+      const rings = traceEdges(W2.pts, keep);
+      const fp = live[gOwner[o]!]!;
+      if (rings === null) {
+        // Cannot happen with consistent edges; the owner keeps its frontage piece, its other regions become yards.
+        stats.traceFallback++;
+        result.set(o, ccw(fp.piece!.outer));
+        regs.forEach((x, k) => { if (x.owner === o && x.plot !== gOwner[o]) moves.set(k, -1); });
+        continue;
+      }
+      const outer = rings.filter((x) => x.area > 1e-9), holes = rings.filter((x) => x.area < -1e-9);
+      if (outer.length === 0) continue;
+      const onFront = (x: { ring: number[] }): number => { let L = 0; for (let q = 0; q < x.ring.length; q++) { const v = W2.pts[x.ring[q]!]!, w = W2.pts[x.ring[(q + 1) % x.ring.length]!]!; if (distPolyline([(v[0] + w[0]) / 2, (v[1] + w[1]) / 2], fp.pts) < 0.01) L += dst(v, w); } return L; };
+      outer.sort((x, y) => onFront(y) - onFront(x) || y.area - x.area);
+      const main = outer[0]!;
+      result.set(o, main.ring.map((i) => W2.pts[i]!));
+      for (let q = 0; q < main.ring.length; q++) mainEdge.set(ekey(main.ring[q]!, main.ring[(q + 1) % main.ring.length]!), o);
+      for (const x of outer.slice(1)) detached.push({ o, ring: x.ring, tags: x.tags });
+      for (const h of holes) {
+        const hr = h.ring.map((i) => W2.pts[i]!);
+        regs.forEach((x, k) => { if (x.owner !== o && pointInPolygon(areaCentroid({ outer: W2.rings[k]!.map((i) => W2.pts[i]!) }), { outer: hr })) moves.set(k, o); });
+      }
+    }
+    // Phase 2: a detached piece joins the owner whose main ring it shares most boundary with (none on the last round: a yard).
+    const stuck: Vec[][] = [];
+    for (const x of detached) {
+      const cnt = new Map<number, number>();
+      x.ring.forEach((v, q) => { const w = x.ring[(q + 1) % x.ring.length]!, oo = mainEdge.get(ekey(w, v)); if (oo !== undefined && oo !== x.o) cnt.set(oo, (cnt.get(oo) ?? 0) + dst(W2.pts[v]!, W2.pts[w]!)); });
+      const to = [...cnt.entries()].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0];
+      if (final || (to === undefined && !last)) { stuck.push(x.ring.map((i) => W2.pts[i]!)); continue; }
+      for (const t of new Set(x.tags)) if (regs[t]!.owner === x.o) moves.set(t, to === undefined ? -1 : to[0]);
+    }
+    // Nothing moves any more: a detached piece no owner's main ring borders is a yard (never dropped).
+    if (moves.size === 0 || final) { for (const y of stuck) { yards.push({ outer: y }); stats.noOwner++; } break; }
+    for (const [k, o] of moves) {
+      if (o < 0) { yards.push({ outer: regs[k]!.ring }); stats.noOwner++; }
+      regs[k]!.owner = o;
+    }
+    for (let k = regs.length - 1; k >= 0; k--) if (regs[k]!.owner < 0) regs.splice(k, 1);
+  }
+  // Emission. Plots deeper than the cap whose back meets a street no series fronts give that back to a croft.
+  const res: PartOut[] = [];
+  let pk = 0;
+  for (const o of ownerIds) {
+    const ringV = result.get(o);
+    if (ringV === undefined) continue;
+    const p = live[gOwner[o]!]!;
+    let poly: Polygon = { outer: ringV };
+    const dmax = Math.max(...ringV.map((v) => dot(p.c, sub(v, p.a))));
+    if (dmax > cap + CROFT_MIN_W_M) {
+      const h = (x: Vec): number => cap - dot(p.c, sub(x, p.a));
+      const back = clipHalfPieces(ringV, h, p.u), frontP = clipHalfPieces(ringV, (x) => -h(x), [-p.u[0], -p.u[1]]);
+      if (back !== null && frontP !== null && back.length === 1 && frontP.length === 1) {
+        const bk = back[0]!;
+        const cst = new Map<number, { l: number; a: Vec; u: Vec }>();
+        for (let q = 0; q < bk.length; q++) {
+          const v = bk[q]!, w = bk[(q + 1) % bk.length]!, m: Vec = [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2];
+          for (let i = 0; i < n; i++) { const s = croftSt(i); if (s < 0 || distPointSegment(m, r[i]!, r[(i + 1) % n]!) > 1e-4) continue; const c0 = cst.get(s) ?? { l: 0, a: v, u: norm(sub(w, v)) }; c0.l += dst(v, w); cst.set(s, c0); break; }
+        }
+        const cs = [...cst.entries()].sort((x, y) => y[1].l - x[1].l || x[0] - y[0])[0];
+        if (cs !== undefined && cs[1].l >= CROFT_MIN_W_M && Math.abs(polygonArea({ outer: bk })) >= CROFT_MIN_W_M * CROFT_MIN_W_M && canHostBuilding({ outer: ccw(bk) }, inp.streets[cs[0]]!.pl)) {
+          crofts.push({ ring: ccw(bk), si: cs[0], frontL: cs[1].l, a: cs[1].a, u: cs[1].u });
+          poly = { outer: ccw(frontP[0]!) };
+        }
+      }
+    }
+    const fr = gFrontOf[o]!;
+    const corner = gCorner[o]!, owner = p;
+    let cornerSi: number | undefined, cornerAt: Vec | undefined;
+    if (corner) {
+      let bs = -1, bl = -1;
+      for (const [s, f] of fr) if (s !== owner.series && f > bl) { bl = f; bs = s; }
+      if (bs >= 0) {
+        const q = live.filter((x, k) => find(k) === o && x.series === bs).sort((x, y) => x.idx - y.idx)[0]!;
+        cornerSi = q.si; cornerAt = [(q.a[0] + q.e[0]) / 2, (q.a[1] + q.e[1]) / 2];
+        stats.corners++;
+        if (gV[o]) stats.vApex++;
+      }
+    } else if (gResid[o]) stats.residual++;
+    const members = live.filter((_, k) => find(k) === o);
+    const fan = Math.max(...members.map((x) => (acos(Math.max(-1, Math.min(1, dot(x.nA, x.nB)))) * 180) / Math.PI));
+    if (cornerSi === undefined) stats.maxFanDeg = Math.max(stats.maxFanDeg, fan);
+    res.push({
+      id: `${pre}.p${pk++}`, polygon: poly, kind: "plot", garden: false,
+      marketRow: blk.marketRow && inp.streets[owner.si]!.role === "plaza", ribbon: false, frontSi: owner.si,
+      front: { a: owner.a, u: owner.u, nn: owner.c }, widthM: fr.get(owner.series)!, frontM: frontage(poly, inp.streets[owner.si]!), side: owner.series,
+      rank: owner.rank, ...(cornerSi === undefined ? { fanDeg: fan } : {}), ...(owner.relaxed ? { relaxed: true } : {}),
+      ...(cornerSi !== undefined ? { corner: cornerSi, cornerAt: cornerAt! } : {}), ...(gV[o] && cornerSi !== undefined ? { vApex: true } : {}),
+      ...(!corner && gResid[o] ? { residual: true } : {}),
+    });
+  }
+  crofts.forEach((c, q) => {
+    stats.crofts++;
+    const poly: Polygon = { outer: c.ring };
+    res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, croft: true });
+  });
+  yards.forEach((y, q) => { stats.yards++; res.push({ id: `${pre}.y${q}`, polygon: y, kind: "yard", garden: true, unbuildable: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }); });
+  return res;
+}
+
+/** A strip from frontage chord a→e along side normals na, nb, extended `ext` behind the street line, at most T deep; it
+ *  ends where its converging sides narrow it below STRIP_NARROW of its frontage. */
+function stripQuad(a: Vec, e: Vec, na: Vec, nb: Vec, ext: number, T0: number): { quad: Vec[]; bb: BB } {
+  const v = sub(e, a), dn = sub(nb, na), A2 = dot(dn, dn), B2 = 2 * dot(v, dn), C2 = dot(v, v) * (1 - STRIP_NARROW * STRIP_NARROW);
+  let T = T0;
+  if (A2 > 1e-12) { const disc = B2 * B2 - 4 * A2 * C2; if (disc >= 0) { const t0 = (-B2 - Math.sqrt(disc)) / (2 * A2); if (t0 > 0) T = Math.min(T, t0); } }
+  const quad: Vec[] = [[a[0] - na[0] * ext, a[1] - na[1] * ext], [e[0] - nb[0] * ext, e[1] - nb[1] * ext], [e[0] + nb[0] * T, e[1] + nb[1] * T], [a[0] + na[0] * T, a[1] + na[1] * T]];
+  return { quad, bb: bbox({ outer: quad }) };
+}
+/** Length (m) of boundary two rings share (collinear edges running opposite ways, within 1e-4 m). */
+function sharedLen(A: readonly Vec[], B: readonly Vec[]): number {
+  let L = 0;
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i]!, b = A[(i + 1) % A.length]!, l = dst(a, b);
+    if (l < 1e-9) continue;
+    const d: Vec = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    for (let j = 0; j < B.length; j++) {
+      const c = B[j]!, e = B[(j + 1) % B.length]!;
+      if (Math.abs(d[0] * (c[1] - a[1]) - d[1] * (c[0] - a[0])) > 1e-4 || Math.abs(d[0] * (e[1] - a[1]) - d[1] * (e[0] - a[0])) > 1e-4) continue;
+      const tc = dot(d, sub(c, a)), te = dot(d, sub(e, a));
+      L += Math.max(0, Math.min(l, Math.max(tc, te)) - Math.max(0, Math.min(tc, te)));
+    }
+  }
+  return L;
+}
+/** Distance from p to a polyline. */
+function distPolyline(p: Vec, pl: readonly Vec[]): number {
+  let d = Infinity;
+  for (let i = 1; i < pl.length; i++) d = Math.min(d, distPointSegment(p, pl[i - 1]!, pl[i]!));
+  return d;
+}
+
 
 /** Plots under 4 m² thinner than this mean width (m) are not land: a hole touching its block's outer ring along an
  * edge leaves a zero-width corridor whose sliver plots lie outside the block (INV-L2, port-town s1, Step 28e3). */
@@ -542,66 +1056,6 @@ function holeFree(P: Polygon): Polygon[] {
   return out;
 }
 
-/**
- * Garden belts (§6.5.1 step 7): in edge blocks (g ≥ GARDEN_G), in priority order, the back of each deep plot becomes
- * garden; the gardens of one block side are joined into one yard (one per contiguous
- * piece). Stops once the garden area reaches `budgetM2`. Returns the new lot list.
- */
-export function gardenBelts(plots: readonly Plot[], blocks: readonly ResBlock[], budgetM2: number, seed: string, layer: string): { plots: Plot[]; gardenM2: number; belts: number } {
-  const rng = streamFor(seed, layer, "gardens");
-  let gardenM2 = 0;
-  const byBlock = new Map<string, number[]>();
-  plots.forEach((p, i) => { if (p.block !== null) { let l = byBlock.get(p.block); if (l === undefined) byBlock.set(p.block, (l = [])); l.push(i); } });
-  const pri = blocks.map((b) => ({ b, k: rng.float(0, 1) + b.g }));
-  pri.sort((x, y) => y.k - x.k || (x.b.id < y.b.id ? -1 : 1));
-  const replaced = new Map<number, Plot[]>();
-  let belts = 0;
-  for (const { b } of pri) {
-    if (gardenM2 >= budgetM2) break;
-    if (b.kind !== "plots" || b.g < GARDEN_G) continue;
-    const bySide = new Map<number, Polygon[]>();
-    for (const i of byBlock.get(b.id) ?? []) {
-      const p = plots[i]!;
-      if (p.kind !== "plot" || p.front === null || p.marketRow) continue;
-      const { a, u, nn } = p.front;
-      let dmax = 0;
-      for (const v of p.polygon.outer) dmax = Math.max(dmax, dot(nn, sub(v, a)));
-      if (dmax < GARDEN_HOUSE_M + GARDEN_MIN_M) continue;
-      const belt = Math.min(GARDEN_BELT_M, GARDEN_BELT_FRAC * dmax, dmax - GARDEN_HOUSE_M);
-      const cut = dmax - belt, big = 1e4;
-      const house = clipConvexExact(p.polygon, quadAlong(a, u, nn, -big, big, -big, cut));
-      const gard = clipConvexExact(p.polygon, quadAlong(a, u, nn, -big, big, cut, big)).filter((q) => polygonArea(q) > 0.5);
-      const A = polygonArea(p.polygon), Ah = house.reduce((t, q) => t + polygonArea(q), 0), Ag = gard.reduce((t, q) => t + polygonArea(q), 0);
-      if (house.length !== 1 || gard.length === 0 || Math.abs(Ah + Ag - A) > 0.5 || Ag < 20) continue;
-      replaced.set(i, [{ ...p, polygon: house[0]! }]);
-      let l = bySide.get(p.side);
-      if (l === undefined) bySide.set(p.side, (l = []));
-      l.push(...gard);
-    }
-    for (const side of [...bySide.keys()].sort((x, y) => x - y)) {
-      // Joined edge to edge (joinExact), repeatedly; pieces that share no single chain stay separate yards.
-      const flat = [...bySide.get(side)!];
-      for (let changed = true; changed; ) {
-        changed = false;
-        for (let x = 0; x < flat.length && !changed; x++) for (let y = x + 1; y < flat.length && !changed; y++) {
-          const j = joinExact(flat[x]!, flat[y]!);
-          if (j !== null) { flat[x] = j; flat.splice(y, 1); changed = true; }
-        }
-      }
-      flat.forEach((q, k) => {
-        gardenM2 += polygonArea(q);
-        belts++;
-        const host = byBlock.get(b.id)![0]!;
-        const list = replaced.get(host) ?? [plots[host]!];
-        list.push({ id: `${b.id}.g${side}.${k}`, block: b.id, polygon: q, kind: "yard", garden: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side, g: b.g });
-        replaced.set(host, list);
-      });
-    }
-  }
-  const res: Plot[] = [];
-  plots.forEach((p, i) => res.push(...(replaced.get(i) ?? [p])));
-  return { plots: res, gardenM2, belts };
-}
 
 const ringSigned = (r: readonly Vec[]): number => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 /** Drops repeated points and fold-backs (a vertex whose edges run back along one line) from a ring on the 0.1 m grid. */
@@ -688,13 +1142,15 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
       for (let e = 0; e < bn; e++) {
         const a = br[e]!, c = br[(e + 1) % bn]!;
         if (distPointSegment(v, a, c) > QWELD_M) continue;
-        // Inside = left of a→c (ccw ring). Of the four surrounding grid points, the nearest one on the inside.
-        const x0 = Math.floor(v[0] * 10) / 10, y0 = Math.floor(v[1] * 10) / 10;
+        // Inside = left of a→c (ccw ring). Of the four surrounding grid points on the inside, the one nearest the edge's
+        // line (the land lost to the block is the offset from the line, not the slide along it), then nearest v.
+        const x0 = Math.floor(v[0] * 10) / 10, y0 = Math.floor(v[1] * 10) / 10, el = dst(a, c);
         let best: Vec | null = null, bd = Infinity;
         for (const cand of [[x0, y0], [x0 + 0.1, y0], [x0, y0 + 0.1], [x0 + 0.1, y0 + 0.1]] as Vec[]) {
           const cg: Vec = [g(cand[0]), g(cand[1])];
-          if ((c[0] - a[0]) * (cg[1] - a[1]) - (c[1] - a[1]) * (cg[0] - a[0]) < 0) continue;
-          const d = dst(cg, v);
+          const side = (c[0] - a[0]) * (cg[1] - a[1]) - (c[1] - a[1]) * (cg[0] - a[0]);
+          if (side < 0) continue;
+          const d = side / el + 0.1 * dst(cg, v);
           if (d < bd) { bd = d; best = cg; }
         }
         return best ?? [g(v[0]), g(v[1])];
@@ -720,7 +1176,7 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
       if (loops.length > 0 && okA(tot)) {
         loops.sort((x, y) => ringSigned(y) - ringSigned(x));
         res[i] = { ...plots[i]!, polygon: { outer: loops[0]! } };
-        loops.slice(1).forEach((l, q) => extra.push({ ...plots[i]!, id: `${plots[i]!.id}.k${q}`, polygon: { outer: l }, kind: plots[i]!.kind === "plot" ? "yard" : plots[i]!.kind, frontSi: -1, front: null, widthM: 0, frontM: 0 }));
+        loops.slice(1).forEach((l, q) => extra.push({ ...plots[i]!, id: `${plots[i]!.id}.k${q}`, polygon: { outer: l }, kind: plots[i]!.kind === "plot" ? "yard" : plots[i]!.kind, ...(plots[i]!.kind === "plot" ? { garden: true, unbuildable: true } : {}), frontSi: -1, front: null, widthM: 0, frontM: 0 }));
         pinched++;
         return;
       }
@@ -959,7 +1415,8 @@ export function ribbons(inp: RibbonInput): Plot[] {
       if (x.done || out.length >= inp.target) continue;
       const { arm, rng, cum } = x, L = cum[cum.length - 1]!;
       if (x.s >= L - 6) { x.done = true; continue; }
-      const WR = inp.w ?? ribbonRange.w, DR = inp.d ?? ribbonRange.d;
+      // Shanty plots are informal: 4–6 m, no module (§6.5.1 step 8).
+      const W0 = inp.w ?? ribbonRange.w, WR = inp.key === "shanty" ? [Math.max(W0[0], INFORMAL_W_M[0]), Math.min(W0[1], INFORMAL_W_M[1])] as const : W0, DR = inp.d ?? ribbonRange.d;
       const wl = rng.float(WR[0], WR[1]), dp = rng.float(DR[0], DR[1]);
       const a = pointAt(arm.pl, x.s, cum).pt, b = pointAt(arm.pl, Math.min(L, x.s + wl), cum).pt;
       x.s += wl;
@@ -983,7 +1440,7 @@ export function ribbons(inp: RibbonInput): Plot[] {
         // Raw clipped area (no clean-up): intersectConvex drops thin slivers, which INV-L1 still counts (Step 28e).
         if (out.some((p, k) => bbTouch(bb, bbs[k]!, 0) && clipArea(p.polygon.outer, ring) > 0.05)) continue;
         if (avoidBB.some((ab, k) => bbTouch(bb, ab, 0) && clipArea(inp.avoid![k]!.outer, ring) > 0.05)) continue;
-        out.push({ id: `${inp.key === undefined ? "rb" : inp.key}${arm.ri}.${x.made}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1 });
+        out.push({ id: `${inp.key === undefined ? "rb" : inp.key}${arm.ri}.${x.made}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1, rank: 4, ...(inp.key === "shanty" ? { informal: true } : {}) });
         bbs.push(bb);
         x.made++;
       }

@@ -275,32 +275,39 @@ export const PARK_GAP_M = 250;
 export const PARK_MAX_HALF_W_M = 22;
 export const PARK_PER_M2 = 350_000;
 export const PARK_MIN_MARKET_M = 150;
-/** Greens (parks + garden belts) as a share of the footprint: [min, target, max]; parks take PARK_SHARE of it. [VERIFY] */
+/** Greens (parks; garden belts are gone, Amendment 23) as a share of the footprint: [min, target, max]; only the max
+ *  binds (parks take at most it, no lower bound); parks take PARK_SHARE of it. [VERIFY] */
 export const GREEN_SHARE: readonly [number, number, number] = [0.03, 0.05, 0.08];
 export const PARK_SHARE = 0.015;
-/** Garden belts: edge blocks only (g ≥ GARDEN_G); the back of a plot deeper than GARDEN_HOUSE_M + GARDEN_MIN_M,
- *  at most GARDEN_BELT_M and at most GARDEN_BELT_FRAC of the plot depth (back-to-back belts stay under the hole limit). [VERIFY] */
-export const GARDEN_BELT_M = 25;
-export const GARDEN_G = 0.6;
-export const GARDEN_HOUSE_M = 20;
-export const GARDEN_MIN_M = 8;
-export const GARDEN_BELT_FRAC = 0.45;
-/** Plot depth cap (m) along g (core → edge); deeper land is back land. [VERIFY] */
-export const PLOT_DEPTH_M: readonly [number, number] = [34, 62];
-/** Relative plot area along g (core → edge); 1 is LOT_DIMS.core's mid area. [VERIFY] */
-export const LOT_REL_AREA: readonly [number, number] = [0.7, 1.45];
-/** Plot widths (m): absolute minimum; the target width (plot area ÷ the side's mean depth) is clamped to
- *  [LOT_DIMS.core min, PLOT_W_MAX_M along g] (core max → suburb max); cut positions jitter by PLOT_CUT_JITTER of a strip. */
-export const PLOT_W_MIN_M = 4.5;
-export const PLOT_W_MAX_M: readonly [number, number] = [9, 12];
-export const PLOT_CUT_JITTER = 0.22;
-/** Frontage sides shorter than this (m) are not frontage; their land goes to the neighbouring sides. */
-export const PLOT_SIDE_MIN_M = 6;
-/** Frontage sides split where the boundary turns by more than this (degrees). */
+// --- Series strip plots (§6.5.1 step 8, Amendment 23) ------------------------------------------------------------
+/** Plot depth cap (m) along g (core → edge): land past it on a street no series fronts becomes a croft. [VERIFY] */
+export const PLOT_DEPTH_MAX_M: readonly [number, number] = [40, 60];
+/** Series plot widths (m): the module range, and the module split (ranks 1–2 draw above it, ranks 3–4 below). */
+export const SERIES_W_M: readonly [number, number] = [6, 10];
+export const SERIES_MODULE_SPLIT_M = 7.5;
+/** Plot width = module × fraction, weights from Conzen's Alnwick Table I (renormalised). */
+export const SERIES_FRACTIONS: readonly (readonly [number, number])[] = [[0.75, 10], [1, 38], [1.25, 15], [1.5, 13]];
+/** Neighbouring side lines are relaxed until they differ by at most this (°); a plot's two sides by at most PLOT_FAN_MAX_DEG. */
+export const SIDE_RELAX_DEG = 8;
+export const PLOT_FAN_MAX_DEG = 15;
+/** A strip ends where its converging sides narrow it below this share of its frontage. */
+export const STRIP_NARROW = 0.6;
+/** Corner plots: plots of mean depth under CORNER_SHALLOW_M (m) merge with a touching plot, up to CORNER_MAX_FRONT_M of
+ *  frontage in all; a corner whose sides meet at under V_APEX_DEG (°) is a V apex. [VERIFY] */
+export const CORNER_SHALLOW_M = 6.5;
+export const CORNER_MAX_FRONT_M = 32;
+export const V_APEX_DEG = 75;
+/** A croft needs this much frontage (m) on its street. */
+export const CROFT_MIN_W_M = 6;
+/** Street rank: quay frontage within RANK1_QUAY_M (m) of the market, mains within RANK1_RCORE × R_core are rank 1; blocks
+ *  with g ≥ RANK4_G are rank 4. [VERIFY] */
+export const RANK1_QUAY_M = 150;
+export const RANK1_RCORE = 0.4;
+export const RANK4_G = 0.8;
+/** Frontage series end where the boundary turns by more than this (degrees). */
 export const FRONTAGE_TURN_DEG = 13;
-/** Sliver / corner wedge: rectangularity under this, or area under this share of a plot, merges into a neighbour. */
-export const SLIVER_RECT = 0.62;
-export const SLIVER_AREA = 0.35;
+/** Informal (shanty) plot widths (m): no module (§6.5.1 step 8). */
+export const INFORMAL_W_M: readonly [number, number] = [4, 6];
 /** Suburb ribbons: share of the lot budget, arm length ≤ RIBBON_ARM_RCORE × R_core, plot width and depth (m). [VERIFY] */
 export const RIBBON_SHARE = 0.05;
 export const RIBBON_ARM_RCORE = 0.5;

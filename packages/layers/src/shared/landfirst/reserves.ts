@@ -8,7 +8,7 @@
 //  - churchyards: one piece each, a whole small block or an octagon cut from a block on its street side, so never
 //    across the outline; a rest piece left without frontage joins the churchyard, or the block is refused.
 //  - parks: whole small blocks of PARK_AREA_M2, PARK_GAP_M apart, up to PARK_SHARE of the footprint.
-// Garden belts are cut from plots (plots.ts `gardenBelts`).
+// There are no garden belts (Amendment 23): a plot's back is its own garden tail (plots.ts partition).
 import { streamFor } from "@burgwright/core";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";

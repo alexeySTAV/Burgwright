@@ -2,7 +2,7 @@
 // Provenance: original
 //
 // Land-first calibration (M2 §6.5.1 step 9, Amendment 20, Step 28d): the lot count is set by the footprint area,
-// never by removing lots. Steps 3–8 (footprint, mains, back lane, split, reserves, partition, gardens) and the suburb
+// never by removing lots. Steps 3–8 (footprint, mains, back lane, split, reserves, series partition) and the suburb
 // ribbons run once at A_core; A_core is then rescaled by (interior target ÷ interior count), at most CALIB_PASSES
 // times, stopping early within CALIB_TOL. The run closest to the target is kept.
 //
@@ -15,7 +15,7 @@ import { polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, GREEN_SHARE, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, ribbonRange, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, ribbonRange, SUBURB_SHARE } from "../../tuning.ts";
 
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
@@ -24,7 +24,7 @@ import type { Footprint } from "./footprint.ts";
 import { mains } from "./mains.ts";
 import type { MainsResult } from "./mains.ts";
 import { grow } from "../../geom2/buffer.ts";
-import { capGreenHoles, gardenBelts, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
+import { capGreenHoles, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
 import { backLane, castleLane, placeReserves } from "./reserves.ts";
@@ -88,10 +88,9 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut()], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
-  const part = partition({ blocks: reserves.blocks, streets: split.streets, seed, layer });
-  const gb = gardenBelts(part.plots, reserves.blocks, GREEN_SHARE[1] * fpAreaM2 - reserves.stats.parkM2, seed, layer);
+  const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer });
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
-  const qz = quantizeLots(gb.plots, reserves.blocks);
+  const qz = quantizeLots(part.plots, reserves.blocks);
   const mg = mergeUnbuildable([...qz.plots, ...rib], split.streets);
   qz.plots = mg.plots.filter((p) => !p.ribbon);
   const ribM = mg.plots.filter((p) => p.ribbon);
@@ -101,7 +100,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const inP = ch.plots.filter((p) => p.kind === "plot");
   const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
   const ribbon = ribbonEq(ribM);
-  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: gb.gardenM2 - ch.ungardenedM2 + reserves.stats.parkM2, fpAreaM2 };
+  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
 }
 
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */

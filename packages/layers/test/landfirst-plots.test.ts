@@ -127,8 +127,8 @@ for (const preset of PRESETS) {
       seen.parks += r.reserves.stats.parks;
       seen.churchWhole += r.reserves.stats.churchWhole;
       seen.churchOctagon += r.reserves.stats.churchOctagon;
-      seen.merged += r.partition.merged;
-      seen.backJoined += r.partition.backJoined;
+      seen.merged += r.partition.corners;
+      seen.backJoined += r.partition.remSplit;
       seen.ribbons += r.ribbonPlots;
       seen.ribbonFlex += r.ribbonFlex ? 1 : 0;
       seen.multiPass += r.passes.length > 1 ? 1 : 0;
