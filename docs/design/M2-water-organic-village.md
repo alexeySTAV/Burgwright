@@ -2463,6 +2463,27 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: landfirst-repair (corners: `BURGWRIGHT_REPAIR_SEEDS=s1 node --test --test-name-pattern=corners packages/layers/test/landfirst-repair.test.ts`), streetnet, landfirst, town pass; cityparams fx36 alone validates clean (hand back the full cityparams run); culture re-pinned and listed if outputs change.
 Out of scope: M3a code.
 
+**Step 28f5a — Repair clearance without gaps.**  model: sonnet · parallel-ok: no · depends: Step 28f4b · Doc fix 2026-12-08 (orchestrator, from CI 47961209886)
+Goal: landfirst-repair, castle and cityparams pass at 3 seeds: a block that loses an overlap ends clear of the winner and its lots still cover it and stay inside it.
+Read: §7.4 (INV-L1–L3 rows), §6.5.1 step 8; 28e3c's and 28f4b's progress entries
+Files: packages/layers/src/shared/landfirst/repair.ts, src/tuning.ts, test/landfirst-repair.test.ts (only if its synthetic expectation contradicts §7.4), test/culture.test.ts (pins only)
+Do:
+- Evidence: CI 47961209886 at a01085f, after 28f4b added REPAIR_CLEAR_M = 0.1 (the losing block is cut 0.1 m clear of the winner). New red: (1) landfirst-repair synthetic case "b2 loses the overlap to b1 (equal areas → id order)". (2) castle "castleSite central on a walled town": walled-town s0 INV-L2 lot town.0.lhv lies outside its block town.0.b2c. (3) cityparams fx19: INV-L3 block town.0.b5n not covered by its lots (10.1 of 715 m² uncovered).
+- Likely one cause: the loser block is cut back but its lots are not cut by the same polygon (lot outside block), or lots are cut and the block is not (uncovered strip), or the cut changes which block "loses" on equal area. Make block and lot cuts use the same clearance polygon, in the same order, with the same tie-break as before.
+Done-check: typecheck rc 0; detlint rc 0; landfirst-repair synthetic tests pass; castle at 3 seeds; fx36 and fx19 alone validate clean; landfirst at 3 seeds (each alone; hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: ribbon water rule and junction bends of 28f4b; M3a code.
+
+**Step 28f5b — Courtyards and the customhouse appear by construction.**  model: sonnet · parallel-ok: no · depends: Step 28f5a · Doc fix 2026-12-08 (orchestrator, from CI 47961209886)
+Goal: wealth "city: rich lots carry merchant and courtyard houses (FR-40)" and civic "port-town: customhouse" pass at 3 seeds and stay passing when unrelated geometry shifts.
+Read: §6.5.5 (wealth re-plot), §6.6 (courtyard house), FR-40, §6.5 civic set (customhouse: site quay), FR-42; 28e5b's, 28e5d's, 28f3's and 28f3b's progress entries
+Files: packages/layers/src/shared/{replot,civic}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: both have flipped red/green with every geometry change since 28e5 (courtyard 0 again at a01085f; customhouse 2/3 again). 28f3b: on city s0–s2 only 0–1 courtyards from 35–52 rich lots; courtyards fail on ~34.5 m deep lots because the random wing depths can sum past D − 1 (rules.ts stays as is, Alexey 2026-12-07). Customhouse: needs a quay-side lot that passes build() and footprintIn.
+- Courtyard: in the re-plot, give the richest lots (at least the top few per city, wealth ≥ WEALTH_MERCHANT, area ≥ 600 m²) a depth that fits rules.ts' worst-case courtyard (read its depth ranges; don't change rules.ts), so courtyards no longer depend on the dice. Report the courtyard count on city s0–s2 before → after.
+- Customhouse: when no quay-side lot qualifies, re-plot the best quay-side lot (merge neighbours or cut a regular lot on the quay frontage) so one does; never silently skip in a port. Report which seeds needed it.
+Done-check: typecheck rc 0; detlint rc 0; at 3 seeds: wealth, civic, built-cover pass (each alone; hand back runs over 170 s); culture re-pinned and listed.
+Out of scope: rules.ts; lot split geometry outside the re-plot.
+
 **Step 28h — Register INV-T1/INV-T2; 20-seed sweeps; gallery.**  model: sonnet · parallel-ok: no · depends: Step 28g · Amendment 20 (was 26g)
 Goal: INV-T1 and INV-T2 are registered and §13 Holes holds; the M2 gallery is ready for Alexey.
 Read: §7.4, §13
