@@ -2522,6 +2522,27 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; city s8 has 4 markets; town s10 passes the decile check; markets and wealth at 3 seeds pass (hand back runs over 170 s); culture re-pinned and listed if outputs change.
 Out of scope: M3a code; rules.ts.
 
+**Step 28k — Repair leaves no residual: INV-L1/L2/L3 by construction.**  model: opus · parallel-ok: no · depends: Step 28j · Doc fix 2026-12-09 (orchestrator; ten Sonnet fix cards since 28e3c each fixed their seeds and moved the failures to others)
+Goal: `repairLandFirst` ends with `residual` empty on every seed; INV-L1/L2/L3 can no longer fail on land-first towns, whatever earlier steps produce.
+Read: §6.5.1 step 8, §7.4 (INV-L1–L3, L_TOLERANCE, REPAIR_* constants); the progress entries of 28e3c, 28f4b, 28f5a and 28i2
+Files: packages/layers/src/shared/landfirst/repair.ts (+ a small geometry helper beside it if needed), src/shared/town.ts (only the call site), src/tuning.ts, test/landfirst-repair.test.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: CI 47983382800 (20 seeds at d458b8c): repair runs last (town.ts ~l.584) but logs `land-first repair left …` and moves on. Escaped INV-L1: city s2 l18g (orchard yard, 655 m²) × l3yl (residential, 14 442 m², 181 vertices) by 1.5 m²; walled-town s9 lej × lek; port-town s13 l11c × l11d; a castle-test walled-town seed l1i × l1t. Earlier rounds: walled-town s7 (degenerate orchard ring), fx36/fx19, river-town s1. Common causes seen: exact overlap tests vs 0.1 m quantization, degenerate rings (necks, 181-vertex lots), clipping that regrows on re-quantization.
+- Design a final pass that is total: every overlap pair is resolved (loser by a fixed rule, cut on the 0.1 m grid with the least clearance that makes the quantized result disjoint, re-checked after quantization), slivers and necks below REPAIR_THIN_M go to a neighbour or become yard, lots stay inside their block, blocks stay covered; it iterates to a fixed point with a bound, and if the bound is hit it falls back to a rule that cannot fail (e.g. merge the two lots, or turn the loser into yard of the winner) rather than leaving a residual. Determinism: order by stable ids only.
+- Assert `residual.length === 0` in landfirst-repair.test over every land-first preset at the sweep seeds, and keep a synthetic test per failure class (quantization overlap, neck, many-vertex lot).
+Done-check: typecheck rc 0; detlint rc 0; landfirst-repair synthetic tests pass; city s2, walled-town s9, port-town s13, walled-town s7 validate clean alone with residual 0; town, river-town, port-town, walled-town, confluence-town, city × s0–s5 residual 0 (run seeds in batches ≤ 170 s; hand back what doesn't fit); culture re-pinned and listed.
+Out of scope: changes to earlier land-first steps (split, plots, assemble) except to stop them depending on the old residual behaviour; M3a code.
+
+**Step 28l — Leftover 20-seed target failures after 28k.**  model: sonnet · parallel-ok: no · depends: Step 28k · Doc fix 2026-12-09 (orchestrator, from CI 47983382800)
+Goal: town, landfirst-plots and streetnet pass at 20 seeds.
+Read: §6.5.1 steps 4–9, §13 (street-net, lot count); 28f4a's and 28i's progress entries
+Files: packages/layers/src/shared/landfirst/{split,calibrate}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence at d458b8c (re-check after 28k first; drop what 28k fixed): town.test port-town "quay edges" (a port-town seed with no quay edge again; 28f4a linked isolated quays, 28i dropped links through water); town.test town "lots 658 vs target 593" (+11%); confluence-town s5 "town streets crossing without a junction"; landfirst-plots "exercised market rows, back lanes, garden belts, parks, both churchyards" strictly-equal failure.
+- Find the seed of each, fix by construction; don't relax limits.
+Done-check: typecheck rc 0; detlint rc 0; each failing seed passes its check alone; town, landfirst-plots, streetnet at 3 seeds (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: repair.ts (28k); M3a code.
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
