@@ -296,8 +296,16 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       if (nb !== null) { const hit = sg.firstHit(end, nb.q, nb.si); if (hit !== null) nb = { si: hit.si, q: hit.pt, tan: nb.tan }; }
       return nb;
     };
+    // A closed ring that crosses nothing (the castle ring lane, Step 28n2) would be an island: it starts at the vertex
+    // nearest a street, which it links to (within QUAY_LINK_FAR_M), and only that end is linked.
+    const ringIsland = !quay && ts.length === 0 && pl.length > 3 && dst(pl[0]!, pl[pl.length - 1]!) < 0.05;
+    if (ringIsland) {
+      let bi = -1, bd = Infinity;
+      for (let i = 0; i < pl.length - 1; i++) { const nb = pick(pl[i]!, QUAY_LINK_FAR_M); if (nb !== null && dst(nb.q, pl[i]!) < bd) { bd = dst(nb.q, pl[i]!); bi = i; } }
+      if (bi > 0) { const body = pl.slice(0, -1); pl.length = 0; pl.push(...body.slice(bi), ...body.slice(0, bi), body[bi]!); }
+    }
     const ends: Vec[] = [pl[0]!, pl[pl.length - 1]!];
-    const nbs = ends.map((e) => pick(e, isolated ? QUAY_LINK_M : 10));
+    const nbs = ends.map((e, k) => (ringIsland ? (k === 0 ? pick(e, QUAY_LINK_FAR_M) : null) : pick(e, isolated ? QUAY_LINK_M : 10)));
     // A quay chain with no street within QUAY_LINK_M would be removed as an island and the port would have no quay
     // (Step 28l): its nearer end reaches out farther, to the nearest street a link can reach.
     if (isolated && nbs[0] === null && nbs[1] === null) {

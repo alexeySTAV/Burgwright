@@ -27,7 +27,7 @@ import { grow } from "../../geom2/buffer.ts";
 import { capGreenHoles, gardenBelts, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
-import { backLane, placeReserves } from "./reserves.ts";
+import { backLane, castleLane, placeReserves } from "./reserves.ts";
 import type { Reserves } from "./reserves.ts";
 import { splitBlocks } from "./split.ts";
 import type { SplitResult } from "./split.ts";
@@ -84,7 +84,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const { site, plaza, market, citadel, approaches, population, seed, layer } = inp;
   const fp = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
   const ms = mains({ site, fp, plaza, market, approaches, population, citadel, rng: streamFor(seed, layer, "mains") });
-  const lanes = backLane(fp, plaza, citadel);
+  const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path))];
   const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut()], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });

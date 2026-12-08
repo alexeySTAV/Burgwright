@@ -25,6 +25,10 @@ import { SegGrid } from "./split.ts";
 import type { Block, SplitResult } from "./split.ts";
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
+/** A castle ring lane is added only for a citadel with no street within this many metres (or a central one). */
+const CASTLE_LANE_STREET_M = 20;
+/** A citadel is central when its centre lies within this share of the footprint's equivalent radius of the plaza. */
+const CASTLE_CENTRAL_R = 0.35;
 const plLen = (pl: readonly Vec[]): number => { let s = 0; for (let i = 1; i < pl.length; i++) s += dst(pl[i - 1]!, pl[i]!); return s; };
 
 function distToPolys(p: Vec, polys: readonly Polygon[]): number {
@@ -63,6 +67,41 @@ export function backLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null)
     for (let t = 0; t < n; t++) pts.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
   }
   const ok = pts.map((p) => fp.polygon.some((q) => pointInPolygon(p, q)) && distToPolys(p, fp.polygon) >= 6 && !(citadel !== null && (pointInPolygon(p, citadel) || distToPolys(p, [citadel]) < 6)));
+  const runs: Vec[][] = [];
+  if (ok.every((x) => x)) runs.push([...pts, pts[0]!]);
+  else {
+    const st0 = ok.findIndex((x) => !x);
+    let cur: Vec[] = [];
+    for (let q = 1; q <= pts.length; q++) {
+      const i = (st0 + q) % pts.length;
+      if (ok[i]) cur.push(pts[i]!);
+      else { if (cur.length > 0) runs.push(cur); cur = []; }
+    }
+    if (cur.length > 0) runs.push(cur);
+  }
+  return runs.filter((r) => plLen(r) >= 30).map((r) => rdp(r, 0.5));
+}
+
+/**
+ * The castle ring lane (Step 28n, INV-T2): a lane round the citadel (its 4 m reserve plus half a lane and 0.5 m), kept
+ * where it lies inside the footprint (≥ 6 m from its edge), clear of the plaza (8 m + a lane) and of `avoid` (water).
+ * Without it a central castle can sit in one frontless block, walled by yards (walled-town s14: 39 % reached).
+ */
+export function castleLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null, avoid: readonly Polygon[], streets: readonly (readonly Vec[])[] = []): Vec[][] {
+  if (citadel === null) return [];
+  // Step 28p: only where needed (a lane moves the random stream of seeds that do not need it): a central citadel, or one with no street within CASTLE_LANE_STREET_M.
+  const cc = areaCentroid(citadel), pc = areaCentroid(plaza);
+  const fpR = Math.sqrt(fp.polygon.reduce((t, q) => t + polygonArea(q), 0) / Math.PI);
+  const central = dst(cc, pc) < CASTLE_CENTRAL_R * fpR;
+  const near = streets.some((st) => { for (let i = 1; i < st.length; i++) for (const q of citadel.outer) if (distPointSegment(q, st[i - 1]!, st[i]!) <= CASTLE_LANE_STREET_M) return true; return false; });
+  if (!central && near) return [];
+  const ring = offsetConvex(convexHull(citadel.outer), 4 + LF_WIDTH.lane / 2 + 0.5);
+  const pts: Vec[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!, n = Math.max(1, Math.ceil(dst(a, b) / 3));
+    for (let t = 0; t < n; t++) pts.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
+  }
+  const ok = pts.map((p) => fp.polygon.some((q) => pointInPolygon(p, q)) && distToPolys(p, fp.polygon) >= 6 && distToPolys(p, [plaza]) >= 8 + LF_WIDTH.lane && (avoid.length === 0 || distToPolys(p, avoid) >= 3));
   const runs: Vec[][] = [];
   if (ok.every((x) => x)) runs.push([...pts, pts[0]!]);
   else {
