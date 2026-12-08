@@ -26,6 +26,7 @@ export type { Registries } from "./registry.ts";
 export { registerStrategy, registerPreset, registerInvariant, createRegistries, defaultRegistries } from "./registry.ts";
 export type { BuildingShape } from "./derive/buildings.ts";
 export { deriveBuildings } from "./derive/buildings.ts";
+export { canHostBuilding, footprintSound, BUILDING_MIN_ANGLE_DEG, BUILDING_MIN_RECT } from "./derive/rules.ts";
 export { checkInvariants } from "./invariants/public.ts";
 export type {
   OperationDef, OperationInfo, TargetSpec, OpContext, Draft, OpCall, SessionOptions, Session, Proposal, ApplyResult,

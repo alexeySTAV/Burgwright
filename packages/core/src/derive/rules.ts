@@ -59,15 +59,62 @@ export const COURT_MIN_SHARE = 0.25;
 
 /** §6.6 [Amendment 12], tuned to the built-cover ranges (core 50–70%, suburb 25–45% of block area;
  *  Step 23a). Probability of a narrow lot's rear wing, in a core district and elsewhere. */
-export const REAR_WING_P = { core: 0.7, other: 0.4 } as const;
+export const REAR_WING_P = { core: 0.9, other: 0.4 } as const;
 /** Rear wing depth range (m) when there is no Hinterhaus. */
-export const REAR_WING_DEPTH_M = [8, 14] as const;
+export const REAR_WING_DEPTH_M = [10, 15] as const;
 /** A core lot deeper than this (m) may get a rear building (Hinterhaus) with probability BACKHOUSE_P. */
 export const BACKHOUSE_MIN_DEPTH_M = 30;
-export const BACKHOUSE_P = 0.6;
+export const BACKHOUSE_P = 0.85;
 /** The court between the front building and the Hinterhaus is at least this deep (m). */
 export const BACKHOUSE_COURT_M = 4;
 
+/** §6.6 Shape [Amendment 22] [VERIFY]: no interior angle under this (degrees) or over 300. */
+export const BUILDING_MIN_ANGLE_DEG = 60;
+export const BUILDING_MAX_ANGLE_DEG = 300;
+/** §6.6 Shape [VERIFY]: area ÷ area of the minimum bounding rectangle at least this. */
+export const BUILDING_MIN_RECT = 0.75;
+
+/** Rectangularity: area ÷ area of the smallest bounding rectangle aligned with one of the ring's edges. */
+export function rectangularity(ring: readonly Vec[]): number {
+  const area = Math.abs(polygonArea({ outer: [...ring] }));
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const L = dist(a, b);
+    if (L < 1e-9) continue;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    let s0 = Infinity, s1 = -Infinity, t0 = Infinity, t1 = -Infinity;
+    for (const v of ring) {
+      const s = (v[0] - a[0]) * ux + (v[1] - a[1]) * uy, t = -(v[0] - a[0]) * uy + (v[1] - a[1]) * ux;
+      s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t);
+    }
+    best = Math.min(best, (s1 - s0) * (t1 - t0));
+  }
+  return best > 0 && Number.isFinite(best) ? area / best : 0;
+}
+
+/** §6.6 Shape: at least 4 vertices, interior angles in [60°, 300°], rectangularity ≥ BUILDING_MIN_RECT. */
+export function footprintSound(ring0: readonly Vec[]): boolean {
+  const ring = isCCW([...ring0]) ? ring0 : [...ring0].reverse();
+  // Collinear and repeated vertices do not count as corners.
+  const cs = ring.filter((v, i) => {
+    const p = ring[(i + ring.length - 1) % ring.length]!, q = ring[(i + 1) % ring.length]!;
+    return Math.abs((v[0] - p[0]) * (q[1] - v[1]) - (v[1] - p[1]) * (q[0] - v[0])) > 1e-6;
+  });
+  if (cs.length < 4) return false;
+  for (let i = 0; i < cs.length; i++) {
+    const p = cs[(i + cs.length - 1) % cs.length]!, v = cs[i]!, q = cs[(i + 1) % cs.length]!;
+    // Interior angle θ from (v→q) counter-clockwise to (v→p): under 60° or over 300° exactly when cos θ > cos 60° (0.5° slack).
+    const e1x = q[0] - v[0], e1y = q[1] - v[1], e2x = p[0] - v[0], e2y = p[1] - v[1];
+    const cosT = (e1x * e2x + e1y * e2y) / Math.sqrt((e1x * e1x + e1y * e1y) * (e2x * e2x + e2y * e2y));
+    if (cosT > COS_MIN_ANGLE) return false;
+  }
+  return rectangularity(cs) >= BUILDING_MIN_RECT;
+}
+
+const COS_MIN_ANGLE = 0.5075; // cos(59.5°) = cos(BUILDING_MIN_ANGLE_DEG − 0.5°); BUILDING_MAX_ANGLE_DEG (300) is the same bound from the reflex side
+const WIDTH_FRACS = [1, 0.95, 0.9, 0.85, 0.8, 0.7, 0.6, 0.5];
+const DEPTH_FRACS = [1, 0.9, 0.8, 0.7, 0.6];
 const NO_BUILDINGS = new Set(["open", "yard"]);
 
 interface Frame {
@@ -196,8 +243,68 @@ function clipPart(lot: Polygon, f: Frame, halves: readonly Half[]): Vec[] | null
   return isSimpleRing(ring) ? ring : null;
 }
 
-/** Derives the footprints of one lot. Pure: same input and stream → same output. */
+/** Frames to search: the frontage frame, then one per long lot edge (an oblique lot is square to its own sides). */
+function searchFrames(area: Polygon, frontage: readonly Vec[]): Frame[] {
+  const fs: Frame[] = [];
+  const f0 = frameOf(area, frontage);
+  if (f0 !== null) fs.push(f0);
+  const r = area.outer;
+  const edges = r.map((a, i) => ({ a, b: r[(i + 1) % r.length]!, len: dist(a, r[(i + 1) % r.length]!) })).filter((e) => e.len >= 3).sort((x, y) => y.len - x.len).slice(0, 4);
+  for (const e of edges) {
+    const g = frameOf(area, [e.a, e.b]);
+    if (g !== null && !fs.some((h) => Math.abs(h.u[0] * g.u[1] - h.u[1] * g.u[0]) < 0.02 && h.u[0] * g.u[0] + h.u[1] * g.u[1] > 0 && dist(h.o, g.o) < 0.5)) fs.push(g);
+  }
+  return fs;
+}
+
+/** The largest sound rectangle (§6.6 Shape, ≥ 12 m²) that fits the lot whole, depth ≤ dMax, searched in every frame;
+ *  null if none. `any` returns the first one found. */
+function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false): Vec[] | null {
+  let best: Vec[] | null = null, bestA = 0;
+  for (const f of searchFrames(area, frontage)) {
+    for (const df of [1, 0.75, 0.55, 0.4]) {
+      const dd = Math.min(dMax, f.depth - 0.4) * df;
+      if (dd < 3) continue;
+      for (let k = 0; k < 16; k++) {
+        const w = (f.width - 0.6) * pow(0.88, k);
+        if (w < 3.5 || w * dd <= bestA) break;
+        let found = false;
+        for (const t0 of [0.3, Math.max(0.3, (f.depth - dd) / 2), Math.max(0.3, f.depth - dd - 0.3)]) {
+          for (const sf of [0.5, 0, 1]) {
+            const s0 = 0.3 + (f.width - 0.6 - w) * sf;
+            const r = rect(f, s0, s0 + w, t0, t0 + dd);
+            if (r === null) continue;
+            const ar = polygonArea({ outer: r });
+            if (ar > bestA && ar >= MIN_FOOTPRINT_M2 && footprintSound(r) && insideLot(r, area)) { best = r; bestA = ar; found = true; if (any) return best; break; }
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+    }
+  }
+  return best;
+}
+
+const fitFallback = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14);
+
+/** §6.6 Unbuildable lots: true when a footprint meeting the Shape rule and ≥ 12 m² fits the lot. */
+export function canHostBuilding(area: Polygon, frontage: readonly Vec[] = []): boolean {
+  return (area.holes ?? []).length === 0 && bestFit(area, frontage, 14, true) !== null;
+}
+
+/** Derives the footprints of one lot. Pure: same input and stream → same output. A lot that could host a building
+ *  (canHostBuilding) but whose rules placed none gets the fallback rectangle (residential and commercial lots only). */
 export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
+  const out = deriveFootprintsRules(lot, rng);
+  if (out.length === 0 && (lot.use === "residential" || lot.use === "commercial") && (lot.area.holes ?? []).length === 0) {
+    const r = fitFallback(lot.area, lot.frontage);
+    if (r !== null) out.push({ footprint: { outer: r }, storeys: lot.storeys ?? 2, use: lot.use });
+  }
+  return out;
+}
+
+function deriveFootprintsRules(lot: DeriveInput, rng: Rng): Footprint[] {
   if (NO_BUILDINGS.has(lot.use)) return [];
   const f = frameOf(lot.area, lot.frontage);
   if (f === null) return [];
@@ -208,19 +315,25 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   const accept = (ring: Vec[] | null, st: number, use: string): boolean => {
     if (ring === null) return false;
     const p: Polygon = { outer: ring };
-    if (polygonArea(p) < MIN_FOOTPRINT_M2 || !insideLot(ring, lot.area)) return false;
+    if (polygonArea(p) < MIN_FOOTPRINT_M2 || !footprintSound(ring) || !insideLot(ring, lot.area)) return false;
     if (placed.some((o) => polygonsOverlap(o, p))) return false;
     placed.push(p);
     out.push({ footprint: p, storeys: st, use });
     return true;
   };
-  /** Tries a rectangle, shrinking it toward its anchor up to 4 times. */
+  /** Tries a rectangle, then the largest smaller one that fits whole: widths 100–50% and depths 100–60% of the request,
+   *  at the requested anchor (centred, or at s0) and at the other side, biggest area first (§6.6 Shape: never clip). */
   const tryRect = (s0: number, w: number, t0: number, d: number, st: number, use: string, centred = true): boolean => {
-    for (let k = 0; k < 5; k++) {
-      const ww = w * pow(0.85, k), dd = d * pow(0.85, k);
-      const ss = centred ? s0 + (w - ww) / 2 : s0;
-      if (accept(rect(f, ss, ss + ww, t0, t0 + dd), st, use)) return true;
+    if (accept(rect(f, s0, s0 + w, t0, t0 + d), st, use)) return true;
+    const cands: { ww: number; dd: number; ss: number; a: number }[] = [];
+    for (const wf of WIDTH_FRACS) for (const df of DEPTH_FRACS) {
+      if (wf === 1 && df === 1) continue;
+      const ww = w * wf, dd = d * df;
+      const slack = w - ww;
+      for (const ss of centred ? [s0 + slack / 2, s0, s0 + slack] : [s0, s0 + slack]) cands.push({ ww, dd, ss, a: ww * dd });
     }
+    cands.sort((x, y) => y.a - x.a);
+    for (const c of cands) if (accept(rect(f, c.ss, c.ss + c.ww, t0, t0 + c.dd), st, use)) return true;
     return false;
   };
   const W = f.width;
@@ -429,18 +542,18 @@ export function deriveFootprints(lot: DeriveInput, rng: Rng): Footprint[] {
   };
   /** A front range across the full lot width, depth d (party walls with the neighbours). */
   const frontRange = (d: number): void => {
-    if (!accept(clipPart(lot.area, f, [{ ax: "t", v: d }]), storeys, lot.use)) tryRect(0.5, W - 1, 0.5, d - 0.5, storeys, lot.use);
+    if (!accept(clipPart(lot.area, f, [{ ax: "t", v: d }]), storeys, lot.use) && !accept(bestFit(lot.area, lot.frontage, d), storeys, lot.use)) tryRect(0.5, W - 1, 0.5, d - 0.5, storeys, lot.use);
   };
   if (W < NARROW_LOT_M) {
     // Terraced front building across the full lot width, an optional rear wing and, deep in the core, a Hinterhaus.
-    const d = Math.min(0.6 * D, rng.float(10, 16));
+    const d = Math.min(0.65 * D, rng.float(11, 16));
     frontRange(d);
     rear(d, lot.core === true ? REAR_WING_P.core : REAR_WING_P.other);
     return out;
   }
   if (lot.core === true) {
     // Wide core lot: a front range on the full width (closed street frontage), an optional rear outbuilding.
-    const d = Math.min(0.6 * D, rng.float(9, 14));
+    const d = Math.min(0.65 * D, rng.float(11, 15));
     frontRange(d);
     rear(d, REAR_WING_P.core);
     return out;

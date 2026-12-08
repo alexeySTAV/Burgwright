@@ -4,6 +4,7 @@
 // Turns the working graph, blocks and lots into core entities with ids from the allocator, in a fixed
 // order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots, then
 // the garden lots that cover freed block land (FR-32, amendment 12).
+import { canHostBuilding } from "@burgwright/core";
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
 import { dist, distPolylineRing, isSimplePolygon, pointStrictlyInPolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
@@ -487,9 +488,13 @@ export function assemble(
     return best;
   };
   lots.forEach((l, i) => {
-    const front = edgeId.get(frontEdge(l, lotPoly[i]!));
+    const fe = frontEdge(l, lotPoly[i]!);
+    const front = edgeId.get(fe);
     if (front === undefined) throw new Error(`assemble: lot ${i} fronts a dead edge ${l.edge}`);
-    const a = attrs(l, i);
+    const a0 = attrs(l, i);
+    // §6.6 Unbuildable lots (Amendment 22): a residential or commercial lot no sound footprint fits is a garden.
+    const unbuildable = (a0.use === "residential" || a0.use === "commercial") && !canHostBuilding(lotPoly[i]!, g.edges[fe]?.path ?? []);
+    const a = unbuildable ? { ...a0, use: "yard", density: 0, tags: { ...(a0.tags ?? {}), garden: "1" } } : a0;
     const id = ids.next("lots");
     lotId.set(i, id);
     const lot: Lot = { id, layer, origin: "generated", area: lotPoly[i]!, block: lotBlock[i]!, frontage: front, use: a.use, buildings: "derived", density: Math.round(a.density * 100) / 100 };

@@ -8,7 +8,7 @@ import { streamFor } from "@burgwright/core";
 import { isCCW, isQuantized, isSimplePolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "./testrng.ts";
-import { deriveFootprints, insideLot, MIN_FOOTPRINT_M2 } from "../src/derive/rules.ts";
+import { canHostBuilding, deriveFootprints, footprintSound, insideLot, MIN_FOOTPRINT_M2 } from "../src/derive/rules.ts";
 
 const USES = ["residential", "commercial", "agricultural", "religious", "civic", "open", "yard"];
 
@@ -113,4 +113,39 @@ test("courtyard house on a rotated rectangular lot gets all four wings (quantiza
     if (fs.length === 4) four++;
   }
   assert.equal(four, n, `courtyard on ${four}/${n} rotated lots`);
+});
+
+test("Shape (Amendment 22): every footprint of random acute, triangular and skewed lots is sound; unbuildable lots are exercised", () => {
+  const rnd = lcg(722);
+  let lots = 0, tri = 0, hosted = 0, refused = 0, shapes = 0, residentialNone = 0;
+  for (let i = 0; i < 4000; i++) {
+    // Triangles, kites and wedges around a front edge along y = 0, rotated by a random angle.
+    const kind = i % 4;
+    const w = 4 + rnd() * 26, d = 6 + rnd() * 40;
+    const pts: Vec[] = kind === 0 ? [[0, 0], [w, 0], [rnd() * w, d]]
+      : kind === 1 ? [[0, 0], [w, 0], [w / 2 + (rnd() - 0.5) * w, d], [w / 2, d * 0.3]]
+      : kind === 2 ? [[0, 0], [w, 0], [w * (0.2 + rnd() * 0.6), d * 0.15]]
+      : [[0, 0], [w, 0], [w + (rnd() - 0.5) * d, d], [(rnd() - 0.5) * d, d]];
+    const ang = rnd() * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang); // test-only trig
+    let ring = pts.map((p) => qVec([p[0] * c - p[1] * s, p[0] * s + p[1] * c]));
+    if (!isCCW(ring)) ring = ring.reverse();
+    const area: Polygon = { outer: ring };
+    if (!isSimplePolygon(area) || polygonArea(area) < 1) continue;
+    lots++;
+    if (kind === 0 || kind === 2) tri++;
+    const frontage: Vec[] = [qVec([-5 * c + 4 * s, -5 * s - 4 * c]), qVec([(w + 5) * c + 4 * s, (w + 5) * s - 4 * c])];
+    const use = i % 3 === 0 ? "agricultural" : "residential";
+    const fs = deriveFootprints({ area, use, density: 0.5, frontage, ...(i % 5 === 0 ? { core: true } : {}) }, streamFor("seed", "buildings", `t${i}`));
+    const can = canHostBuilding(area, frontage);
+    if (can) hosted++; else refused++;
+    if (use === "residential" && fs.length === 0) { residentialNone++; assert.ok(!can, `lot ${i}: canHostBuilding but no footprint`); }
+    for (const f of fs) {
+      shapes++;
+      assert.ok(footprintSound(f.footprint.outer), `lot ${i}: footprint meets Shape ${JSON.stringify(f.footprint.outer)}`);
+      assert.ok(insideLot(f.footprint.outer, area));
+    }
+  }
+  assert.ok(lots > 3000 && tri > 1500, "acute and triangular lots exercised");
+  assert.ok(shapes > 1500 && hosted > 300, `footprints exercised (${shapes}, hosted ${hosted})`);
+  assert.ok(refused > 300 && residentialNone > 100, `rejected cases exercised (refused ${refused}, none ${residentialNone})`);
 });

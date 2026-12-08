@@ -12,7 +12,7 @@
 //    yard tagged garden per block side, until the green budget is met; a garden inside an empty disk over the hole
 //    limit (greens counted as empty) goes back to a plain yard (capGreenHoles).
 //  - suburb ribbons: plots along the approach routes just outside the footprint, each arm ≤ RIBBON_ARM_RCORE × R_core.
-import { streamFor } from "@burgwright/core";
+import { canHostBuilding, streamFor } from "@burgwright/core";
 import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { cos } from "@burgwright/core/math";
@@ -244,6 +244,49 @@ export function joinExact(pa: Polygon, pb: Polygon): Polygon | null {
   const res: Polygon = { outer: clean };
   if (Math.abs(polygonArea(res) - polygonArea(pa) - polygonArea(pb)) > 0.5) return null;
   return res;
+}
+
+const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
+
+/**
+ * Unbuildable lots (§6.6, Amendment 22): a plot that cannot hold a sound footprint (core `canHostBuilding`) is merged into the
+ * same-block plot with which it shares the longest boundary, when the union is a simple polygon that passes; the union keeps
+ * that neighbour's id, kind and frontage. With no such neighbour it becomes a garden yard. Ribbon plots have no block, so
+ * they only become gardens.
+ */
+export function mergeUnbuildable(plots: readonly Plot[], streets: readonly SplitStreet[]): { plots: Plot[]; merged: number; gardens: number } {
+  const out: (Plot | null)[] = plots.map((p) => p);
+  const path = (p: Plot): Vec[] => (p.frontSi >= 0 && p.frontSi < streets.length ? streets[p.frontSi]!.pl : []);
+  const byBlock = new Map<string, number[]>();
+  out.forEach((p, i) => { if (p !== null && p.block !== null && p.kind === "plot") byBlock.set(p.block, [...(byBlock.get(p.block) ?? []), i]); });
+  let merged = 0, gardens = 0;
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i];
+    if (p === null || p === undefined || p.kind !== "plot" || canHostBuilding(p.polygon, path(p))) continue;
+    let best: { j: number; poly: Polygon; shared: number } | null = null;
+    for (const j of p.block === null ? [] : byBlock.get(p.block) ?? []) {
+      const q = out[j];
+      if (j === i || q === null || q === undefined || q.kind !== "plot") continue;
+      const u = joinExact(q.polygon, p.polygon);
+      if (u === null) continue;
+      const shared = (ringLen(p.polygon.outer) + ringLen(q.polygon.outer) - ringLen(u.outer)) / 2;
+      if ((best === null || shared > best.shared + 1e-9) && canHostBuilding(u, path(q))) best = { j, poly: u, shared };
+    }
+    if (best !== null) {
+      const q = out[best.j]!;
+      const { chord: _c, ...rest } = q;
+      void _c;
+      const m: Plot = { ...rest, polygon: best.poly };
+      if (q.frontSi >= 0 && q.frontSi < streets.length) m.frontM = frontage(best.poly, streets[q.frontSi]!);
+      out[best.j] = m;
+      out[i] = null;
+      merged++;
+    } else {
+      out[i] = { ...p, kind: "yard", garden: true, marketRow: false };
+      gardens++;
+    }
+  }
+  return { plots: out.filter((p): p is Plot => p !== null), merged, gardens };
 }
 
 /** FR-21's frontage: the boundary edges of p with both ends within 1.2 m of street st's kerb. */

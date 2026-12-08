@@ -24,7 +24,7 @@ import type { Footprint } from "./footprint.ts";
 import { mains } from "./mains.ts";
 import type { MainsResult } from "./mains.ts";
 import { grow } from "../../geom2/buffer.ts";
-import { capGreenHoles, gardenBelts, partition, quantizeLots, ribbons } from "./plots.ts";
+import { capGreenHoles, gardenBelts, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
 import { backLane, castleLane, placeReserves } from "./reserves.ts";
@@ -92,13 +92,16 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const gb = gardenBelts(part.plots, reserves.blocks, GREEN_SHARE[1] * fpAreaM2 - reserves.stats.parkM2, seed, layer);
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
   const qz = quantizeLots(gb.plots, reserves.blocks);
+  const mg = mergeUnbuildable([...qz.plots, ...rib], split.streets);
+  qz.plots = mg.plots.filter((p) => !p.ribbon);
+  const ribM = mg.plots.filter((p) => p.ribbon);
   // Holes rule: margin of one grid step under the limit (the measure's own grid may differ).
   const ch = capGreenHoles(qz.plots, fp.polygon, [plaza, ...(citadel !== null ? [citadel] : [])], split.edges.filter((e) => e.cls !== "path"), HOLE_MAX_R_M - HOLE_GRID_M / 2, HOLE_GRID_M);
-  const plots = [...ch.plots, ...rib];
+  const plots = [...ch.plots, ...ribM];
   const inP = ch.plots.filter((p) => p.kind === "plot");
   const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
-  const ribbon = ribbonEq(rib);
-  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: rib.length, greenM2: gb.gardenM2 - ch.ungardenedM2 + reserves.stats.parkM2, fpAreaM2 };
+  const ribbon = ribbonEq(ribM);
+  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: gb.gardenM2 - ch.ungardenedM2 + reserves.stats.parkM2, fpAreaM2 };
 }
 
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */
@@ -156,7 +159,7 @@ export function landFirst(inp: LandFirstInput): LandFirstResult {
   const want = target - b.inside;
   const cap = ribbonEq(ribbons(ribbonInput(inp, b.fp, b.aCore, Math.min(Math.max(want, 0), SUBURB_SHARE * target))));
   const ribEq = Math.max(0, Math.min(cap, want));
-  const rib = ribbons(ribbonInput(inp, b.fp, b.aCore, ribEq));
+  const rib = mergeUnbuildable(ribbons(ribbonInput(inp, b.fp, b.aCore, ribEq)), b.split.streets).plots;
   return { ...b, plots: [...b.plots.filter((p) => !p.ribbon), ...rib], ribbon: ribbonEq(rib), ribbonPlots: rib.length, target, passes, ribbonFlex: true };
 }
 

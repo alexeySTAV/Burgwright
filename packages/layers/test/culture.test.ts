@@ -40,17 +40,18 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // port-town re-pinned in Step 28o2 (edge paths drop 0.1 m hooks at nodes).
 // all organic town/city presets re-pinned in Step 28j (secondary markets fall back to free lots when there are fewer gate sites than markets; a lot fronts the edge it borders most).
 // walled-town, city re-pinned in Step 28p (castle ring lane only for a central citadel or one with no street within 20 m).
+// town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28q (sound footprints: Shape rule, bestFit; unbuildable lots merge or become gardens).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "b67c9566ee735f8c",
   "village": "4ce9095325658091",
   "river-village": "8d271d6ec20d21bc",
-  "town": "99012b76ac9dc39a",
-  "walled-town": "b56b07848d92a833",
-  "river-town": "0f72005e7ac5fd46",
-  "confluence-town": "7c7a161319a9f443",
-  "port-town": "d87af65d0735cd1b",
-  "city": "7033e363b821cf3f",
+  "town": "0d9781042400c864",
+  "walled-town": "07d6537420f30fc4",
+  "river-town": "720d6560a5d14c30",
+  "confluence-town": "07c8163bca3db27e",
+  "port-town": "0d813e23dea3ed6e",
+  "city": "7484d13d220d3250",
 };
 
 const hash = (preset: string, params?: object): string => {
