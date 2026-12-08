@@ -24,10 +24,55 @@ import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } fro
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
-  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG,
+  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
 import type { Main } from "./mains.ts";
+
+/** Strip depth (m) of a piece (§6.5.1 step 6, Amendment 23): the median cross-section, perpendicular to the longest
+ *  edge, over the middle 60% of that edge's span. Holes are ignored. */
+export function stripDepth(ring: readonly Vec[]): number {
+  let bi = 0, bl = -1;
+  for (let i = 0; i < ring.length; i++) { const l = dst(ring[i]!, ring[(i + 1) % ring.length]!); if (l > bl) { bl = l; bi = i; } }
+  if (bl <= 0) return 0;
+  const a = ring[bi]!, b = ring[(bi + 1) % ring.length]!;
+  const u: Vec = [(b[0] - a[0]) / bl, (b[1] - a[1]) / bl], n: Vec = [-u[1], u[0]];
+  let u0 = Infinity, u1 = -Infinity;
+  for (const v of ring) { const p = dot(u, v); u0 = Math.min(u0, p); u1 = Math.max(u1, p); }
+  const ds: number[] = [];
+  for (let k = 0; k < 7; k++) {
+    const x = u0 + (u1 - u0) * (0.2 + (0.6 * k) / 6);
+    const hits: number[] = [];
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i]!, q = ring[(i + 1) % ring.length]!, pu = dot(u, p), qu = dot(u, q);
+      if ((pu <= x) === (qu <= x)) continue;
+      const t = (x - pu) / (qu - pu);
+      hits.push(dot(n, p) + t * (dot(n, q) - dot(n, p)));
+    }
+    hits.sort((m1, m2) => m1 - m2);
+    let sum = 0;
+    for (let i = 0; i + 1 < hits.length; i += 2) sum += hits[i + 1]! - hits[i]!;
+    ds.push(sum);
+  }
+  ds.sort((m1, m2) => m1 - m2);
+  return ds[3]!;
+}
+
+/** The two rings of a convex-or-not ring clipped by the half planes either side of the line a + t·dir. */
+function halves(ring: readonly Vec[], a: Vec, dir: Vec): [Vec[], Vec[]] {
+  const nn: Vec = [-dir[1], dir[0]];
+  const side = (v: Vec): number => nn[0] * (v[0] - a[0]) + nn[1] * (v[1] - a[1]);
+  const clip = (sgn: number): Vec[] => {
+    const out: Vec[] = [];
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i]!, q = ring[(i + 1) % ring.length]!, sp = sgn * side(p), sq = sgn * side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out;
+  };
+  return [clip(1), clip(-1)];
+}
 
 export type SplitClass = "street" | "lane" | "path";
 /** main: a main street (§6.5.1 step 4); plaza: the plaza's edge; cut: a split street/lane; through: the
@@ -617,6 +662,15 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         if (nd < JUNCTION_SPACING_M) score += (JUNCTION_SPACING_M - nd) * 6;
         const sn = Math.abs(dir[0] * en.tan[1] - dir[1] * en.tan[0]);
         score += (1 - sn) * 90 + (sn < 0.9 ? 300 : 0);
+      }
+      if (g < CORE_G) {
+        // Thickness (Amendment 23): a piece thinner than 2 × PLOT_DEPTH_MIN_M, and thinner than the cell, is penalised.
+        const tCell = stripDepth(cell.poly.outer);
+        for (const h of halves(cell.poly.outer, pa, [pb[0] - pa[0], pb[1] - pa[1]])) {
+          if (h.length < 3 || polygonArea({ outer: h }) < 200) continue;
+          const t = stripDepth(h);
+          if (t < 2 * PLOT_DEPTH_MIN_M && t < 0.9 * tCell) score += THIN_PENALTY;
+        }
       }
       cands.push({ score, pa, pb, ends: near.map((x) => (x ? { si: x.si, q: x.q } : null)) });
     }
