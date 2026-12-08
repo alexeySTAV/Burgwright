@@ -948,3 +948,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - change: reserves.ts castleLane (28n code) gated: ring only if citadel centre is within CASTLE_CENTRAL_R (0.35) x footprint equivalent radius of the plaza, or no main within CASTLE_LANE_STREET_M (20 m) of the citadel outline (gate sees mains paths, not later split streets). split.ts: 28n2 ringIsland link (one end, within QUAY_LINK_FAR_M). calibrate.ts passes mains paths (not in card's file list; needed to call it). Constants are local to reserves.ts, not in tuning.ts.
 - stubs/DECISIONS: none.
 - CI to run: 20-seed walled-town, city, castle (both sites), cityparams fixtures, culture. Probe scripts _28p*.ts untracked.
+
+## 28p2 — 28p regressions: degenerate district, city s5 street into water — done (CI left) — see commit
+- done-check: typecheck rc 0; detlint rc 0; walled-town s11 (central, auto, edge), city s5, s0, s6, s10, walled-town s14 (central, auto), town s1, cityparams fx9, fx36 validate clean alone. culture: probe s1; moved: town 99012b76ac9dc39a, river-town 0f72005e7ac5fd46, city 7033e363b821cf3f (re-pinned); others unchanged; culture.test itself not run.
+- causes: (1) districts.ts: a 1 m2 green triangle left by the difference against earlier uses became a district; components under 4 m2 (MIN_DISTRICT_M2) are no longer emitted (not castle-related). (2) city s5 se39: degree-1 end wet, but the 28o2 bank cut skipped it because the bank point was < 0.5 m from the next vertex (the `continue`). town.ts now steps 0.2 m onto the dry side and drops that vertex when closer than 0.5 m.
+- stubs/DECISIONS: none.
+- CI to run: 20-seed all town/city presets, castle, cityparams, culture. Probes _28p2/3/4.ts untracked.

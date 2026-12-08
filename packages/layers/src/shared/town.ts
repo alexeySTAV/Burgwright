@@ -458,11 +458,16 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
           if (k >= path.length) continue;
           let wp = path[k - 1]!, dp = path[k]!;
           for (let it = 0; it < 14; it++) { const mid: Vec = [(wp[0] + dp[0]) / 2, (wp[1] + dp[1]) / 2]; if (wet(mid)) wp = mid; else dp = mid; }
-          const np = [dp, ...path.slice(k)];
+          // Step 0.2 m onto the dry side: the bank point is within 1e-4 m of the water, and the model's 0.1 m rounding can put it back in (city s5).
+          const nxt = path[k]!, gap = dist(dp, nxt);
+          const dry: Vec = gap > 0.6 ? [dp[0] + ((nxt[0] - dp[0]) * 0.2) / gap, dp[1] + ((nxt[1] - dp[1]) * 0.2) / gap] : dp;
+          const head = wet(dry) ? dp : dry;
+          // A bank point within 0.5 m of the next vertex: drop that vertex instead of keeping the wet stub.
+          const np = [head, ...path.slice(dist(head, nxt) < 0.5 ? k + 1 : k)];
           if (np.length < 2 || dist(np[0]!, np[1]!) < 0.5) continue;
           const out = end === 0 ? np : np.reverse();
           e.path = out;
-          g.nodes[nodeIdx]!.at = dp;
+          g.nodes[nodeIdx]!.at = np[0]!;
         }
       }
     }

@@ -5,7 +5,7 @@
 // streets between them (each block grown by `gap`), minus the districts already made; every connected
 // component is its own district. Blocks reference the district that contains most of them.
 import type { Block, District, IdAllocator } from "@burgwright/core";
-import { areaCentroid, pointInPolygon } from "@burgwright/core/geom";
+import { areaCentroid, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { booleanStats, difference, intersection, union } from "../geom2/boolean.ts";
 import { capsules, shrink } from "../geom2/buffer.ts";
@@ -76,7 +76,8 @@ export function districtsFromLots(
       if (taken.length > 0) area = difference(area, taken);
       if (booleanStats.dropped === dropped) break;
     }
-    for (const poly of area) out.push({ id: ids.next("districts"), layer, origin: "generated", area: poly, use });
+    // Slivers left by the difference against earlier uses (a 1 m2 triangle, walled-town s11) are not districts; the land stays with `taken`'s owner.
+    for (const poly of area) if (polygonArea(poly) >= MIN_DISTRICT_M2) out.push({ id: ids.next("districts"), layer, origin: "generated", area: poly, use });
     taken = union([...taken, ...area]);
   }
   for (const b of blocks) {
@@ -88,6 +89,7 @@ export function districtsFromLots(
   return out;
 }
 
+const MIN_DISTRICT_M2 = 4;
 const OCT: Vec[] = Array.from({ length: 8 }, (_, k): Vec => [cos((k * Math.PI) / 4 + Math.PI / 8) / cos(Math.PI / 8), sin((k * Math.PI) / 4 + Math.PI / 8) / cos(Math.PI / 8)]);
 
 /** Lots chained by centroid distance ≤ gap, each chain as the vertex set of its lots (for one hull). */
