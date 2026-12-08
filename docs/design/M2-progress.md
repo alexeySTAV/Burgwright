@@ -923,3 +923,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - but it moves the random stream: city s0 INV-T1 hole 30.5 m at (-423,622) (without castleLane at all, s0 is clean), and city s10 now INV-T1 26.8 m at (235,-946). Before the patch s0 had 29.1 m at (396,1027). So holes in city s0/s10 are chaotic, far (500 m+) from the citadel, not caused by lane geometry near the castle.
 - s0 hole: unclaimed land W of block b5m (x -475..-440, y 560..660); pre-partition blocks c2.0.0.0.0.0.0.0.0 (9024 m2 at -464,582), a churchyard cy (-466,635) are not in the final model; repair drops none (checked DROP at both sites). Not found where they vanish (partition/quantize/capGreenHoles/assemble?).
 - next: find why those blocks have no final lots in city s0 (probe with DBG after partition, quantizeLots, assemble), or take a different approach: apply castleLane only when the citadel is central/needs it. Probes _28n5x/6x/7x/8x.ts untracked.
+
+## 28s — High-contrast gallery legend — done — 93170e1
+- done-check: typecheck rc 0, detlint rc 0; gallery town s1 + hamlet s0 rendered, legend checked visually; assertPalette() passes (all pairs incl. garden, informal, block dE2000 >= 15).
+- palette in debug-svg.ts (exports deltaE2000, assertPalette; gallery.ts calls it at start, throws naming the pair). Bare block = magenta hatched (pattern blockhatch); lot outlines darker; district dashes get a white halo.
+- no deviations, no stubs.
