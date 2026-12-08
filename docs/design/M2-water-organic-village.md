@@ -2492,6 +2492,26 @@ Do: register both; holes.test asserts per §13; re-pin culture; hand the 20-seed
 Done-check: typecheck rc 0; detlint rc 0; 3-seed sweeps of every M2 preset 0 violations.
 Out of scope: M3a layers.
 
+**Step 28i — 20-seed invariant failures.**  model: sonnet · parallel-ok: no · depends: Step 28h · Doc fix 2026-12-09 (orchestrator, from CI 47973299347, 20 seeds at b9f4322)
+Goal: the four seeds below generate with 0 violations, so castle, city, civic, landfirst-repair, spines, streetnet, town and wealth pass at 20 seeds for them.
+Read: §6.5.1 (steps 4–9), §6.5.7 (walls, gates), §7.4 (INV-L rows), M1 INV-05 / INV-C1 as restated in §0
+Files: packages/layers/src/shared/landfirst/**, src/shared/{walls,served,town}.ts, src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence (each seed fails every test file that generates it): city s16 INV-C1 street edge town.0.se22 crosses wall town.0.wl2 away from its gates (also city.test "gates"); port-town s4 INV-05 street edge town.0.se1n enters water base.0.wa2 without a crossing; confluence-town s4 INV-05 street edge town.0.sez enters water base.0.wa2, not its crossing.over base.0.wa1; walled-town s7 INV-L1 lot town.0.lbc overlaps lot town.0.ll5.
+- One seed at a time: find which step makes the edge or lot (mains, lanes/quays, cut bends of 28f4b, ribbons, repair) and fix it by construction there. No retry-on-violation, no deleting built land.
+Done-check: typecheck rc 0; detlint rc 0; each of the four seeds validates clean alone; at 3 seeds: town, landfirst, streetnet pass (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: M3a code; target-only failures (28j).
+
+**Step 28j — 20-seed target failures: markets and frontage.**  model: sonnet · parallel-ok: no · depends: Step 28i · Doc fix 2026-12-09 (orchestrator, from CI 47973299347)
+Goal: markets.test and wealth.test pass at 20 seeds.
+Read: §6.5.5 (wealth re-plot, frontage deciles), §6.5.7 (markets), FR-40; 28f2's and 28f5b's progress entries
+Files: packages/layers/src/shared/{markets,replot}.ts, src/shared/landfirst/split.ts (market sites only), src/tuning.ts, test/culture.test.ts (pins only)
+Do:
+- Evidence: city s8 has 3 markets, expects 4 (city s2 had the same cause at 28f: no lots next to an unsplit cell around a central castle; check castleSite first). town s10 wealth "frontage deciles 13.0 vs 8.7" (rich vs poor frontage ratio, after 28f5b's courtyard merge of up to 6 rich lots, which may skew deciles in a small town; consider scaling COURTYARD_PLOTS by town size).
+- Fix by construction; don't relax the tests.
+Done-check: typecheck rc 0; detlint rc 0; city s8 has 4 markets; town s10 passes the decile check; markets and wealth at 3 seeds pass (hand back runs over 170 s); culture re-pinned and listed if outputs change.
+Out of scope: M3a code; rules.ts.
+
 ## Section 11 — Extensibility Notes
 
 - `scripts/inspect.ts` is the agents' standard map inspection (crop render + diagnostics, Step 28a) [Amendment 20].
