@@ -267,7 +267,9 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const isolated = quay && ts.length === 0 && [pl[0]!, pl[pl.length - 1]!].every((e) => sg.nearest(e, 10) === null);
     for (const k of [0, 1]) {
       const end = k === 0 ? pl[0]! : pl[pl.length - 1]!;
-      const nb = sg.nearest(end, isolated ? QUAY_LINK_M : 10);
+      let nb = sg.nearest(end, isolated ? QUAY_LINK_M : 10);
+      // The link never runs through water or a reserve (Step 28i: it cut the corner of a harbour basin).
+      if (nb !== null && (inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior([end, nb!.q], r))) nb = null;
       if (nb !== null && dst(nb.q, end) > 0.1) {
         const at = nodes.attach(nb.q, 3);
         // An end within 3 m of its snap point is replaced by it (no 1 m stub doubling back across the host).

@@ -11,7 +11,7 @@
 //  - a field main continues as a track (class path) of TRACK_LEN_M that ends on an approach route, the frame or
 //    a farm lot; otherwise it is cut back to the outline.
 import type { Rng } from "@burgwright/core";
-import { pointInPolygon } from "@burgwright/core/geom";
+import { pointInPolygon, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { atan2, cos, sin } from "@burgwright/core/math";
 import { chaikin } from "../../geom2/chaikin.ts";
@@ -21,7 +21,7 @@ import { grow } from "../../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "../outline.ts";
 import type { Site } from "../site.ts";
 import {
-  MAIN_JOIN_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
+  MAIN_CONFLUENCE_COST, MAIN_JOIN_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
   TRACK_FAN, TRACK_FRAME_MAX_M, TRACK_LEN_M, TRACK_MAX_TURN, TRACK_WIGGLE_M,
 } from "../../tuning.ts";
 import { cellAt, cellCentre, CellHeap, NB8 } from "./footprint.ts";
@@ -109,6 +109,15 @@ export function mains(inp: MainsInput): MainsResult {
     for (const [di, dj] of NB8) {
       const a = i + di, b = j + dj;
       if (a >= 0 && b >= 0 && a < g.nx && b < g.ny && fp.wet[b * g.nx + a] === 1) { cellCost[k] = Math.max(cellCost[k]!, MAIN_ROUTE_COST.water); break; }
+    }
+  }
+  // Cells within 1.5 cells of two water bodies (a confluence, where river polygons overlap) are avoided: a crossing there
+  // would enter both bodies, and an edge may enter only its crossing.over (Step 28i).
+  if (site.water.pieces.length > 1) {
+    for (let k = 0; k < N; k++) {
+      if (cellCost[k]! < MAIN_ROUTE_COST.water) continue;
+      const [x, y] = cellCentre(g, k), h = 1.5 * s;
+      if (site.water.crossedBy([[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h], [x - h, y - h]]).length > 1) cellCost[k] = cellCost[k]! * MAIN_CONFLUENCE_COST;
     }
   }
   // The citadel (grown by 12 m: a smoothed main clips corners) is closed to mains (Step 28e: a main through it crossed its wall without a gate).
@@ -219,6 +228,7 @@ export function mains(inp: MainsInput): MainsResult {
   }
   /** The main's polyline: dry stretches simplified and smoothed on their own, each water crossing a straight chord
    *  from bank cell to bank cell; a smoothed stretch that strays into water falls back to its cell centres. */
+  const citadelNear: Polygon[] = inp.citadel != null ? [inp.citadel] : [];
   function shape(p: Vec, cells: readonly number[], endPt: Vec): Vec[] {
     const raw: Vec[] = [p, ...cells.slice(1, -1).map((k) => cellCentre(g, k)), endPt];
     const wetAt = raw.map((_, i) => i > 0 && i < raw.length - 1 && fp.wet[cells[i]!] === 1);
@@ -236,6 +246,8 @@ export function mains(inp: MainsInput): MainsResult {
       const run = raw.slice(i, j + 1);
       let sm = run.length > 2 ? chaikin(rdp(run, 6), 2) : run;
       if (sm.length > 2 && strays(sm) && !strays(run)) sm = run;
+      // A simplified chord may cut the corner of the citadel that the cells keep clear (Step 28i: a main through its wall has no gate).
+      if (sm !== run && citadelNear.some((c) => polylineIntersectsPolygonInterior(sm, c))) sm = run;
       res.push(...(res.length > 0 ? sm.slice(1) : sm));
       // Skip the wet cells: the next dry point follows as the chord's far bank.
       let k = j + 1;

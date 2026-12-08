@@ -214,6 +214,8 @@ export const MARKET_MAINS_MAX = 5;
 export const MARKET_ROW_M = 30;
 /** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
 export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
+/** A cell whose neighbourhood holds two water bodies (a confluence: their polygons overlap) costs this times more: no crossing edge can lie over just one of them (Step 28i). */
+export const MAIN_CONFLUENCE_COST = 8;
 /** A main joins an existing one when it comes within this many cells of it (≥ MARKET_ROW_M from the plaza). */
 export const MAIN_JOIN_CELLS = 2;
 /** A piece is reached by a main that runs at least min(share·√area, maxM) metres inside it. */
