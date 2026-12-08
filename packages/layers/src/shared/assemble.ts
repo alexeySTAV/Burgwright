@@ -11,7 +11,7 @@ import { contained, differencePieces, intersection, intersectionArea, union, uni
 import { L3_MIN_M2, L3_SHARE } from "./invariants.ts";
 import type { StreetGraph } from "./graph.ts";
 import { coverBlock, touches } from "./lots.ts";
-import { grow, sausage } from "../geom2/buffer.ts";
+import { grow, sausage, shrink } from "../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "./outline.ts";
 import type { Grid } from "./outline.ts";
 import type { LotOut } from "./lots.ts";
@@ -266,6 +266,13 @@ export function assemble(
     // Lots and gardens lie in their blocks (up to INV-L2's rounding, which `fit` re-cuts), so the blocks stand for them: far fewer clip operands.
     const taken = [...outBlocks.map((b) => b.area as Polygon), ...exclQ];
     const takenBox = taken.map((p) => bboxOf(p.outer));
+    const openRing = (p: Polygon, cut: readonly Polygon[]): Polygon => {
+      // Opened (shrunk, regrown), then kept inside the original so it can only lose land: no new overlap.
+      const op = shrink(p, ORCHARD_OPEN_M).flatMap((x) => grow([x], ORCHARD_OPEN_M)).flatMap((x) => intersection(x, p));
+      if (op.length !== 1 || (op[0]!.holes?.length ?? 0) > 0 || polygonArea(op[0]!) < 0.98 * polygonArea(p)) return p;
+      const oq = qPolygon(op[0]!);
+      return isSimplePolygon(oq) && !cut.some((t) => boxesMeet(boxOfP(t), boxOfP(oq)) && mayOverlap(oq, boxOfP(oq), t) && intersectionArea(oq, t) > ORCHARD_OVERLAP_M2) ? oq : p;
+    };
     const fit = (raw: Polygon, cut: readonly Polygon[]): Polygon | null => {
       let piece: Polygon | null = qPolygon(raw);
       // Rounding to the 0.1 m grid can leave a piece over a neighbour (INV-L1/L2 allow 0.5 m²): it is cut again with a
@@ -282,7 +289,7 @@ export function assemble(
         const again = differencePieces(pq, near).map((x) => qPolygon(x)).sort((x, y) => polygonArea(y) - polygonArea(x));
         piece = again.length > 0 ? again[0]! : null;
       }
-      return piece;
+      return piece === null ? null : openRing(piece, cut);
     };
     const place = (raw: Polygon, cut: readonly Polygon[]): void => {
       const piece = fit(raw, cut);
@@ -397,6 +404,8 @@ export function assemble(
           const uq0 = fit(uc[0]!, others);
           if (uq0 === null) continue;
           let uq = uq0;
+          // A ring that folds back on itself within a few decimetres (a neck, a spike) makes intersectionArea unreliable: it is opened (shrunk, regrown) first.
+          uq = openRing(uq0, others);
           if (!isSimplePolygon(uq) || polygonArea(uq) < polygonArea(h.poly) + 0.9 * polygonArea(p) || intersectionArea(h.poly, uq) < polygonArea(h.poly) - Math.max(ORCHARD_HOST_LOSS_M2, ORCHARD_HOST_LOSS_SHARE * polygonArea(h.poly))) continue;
           let nb = uq;
           if (!h.orchard) {
@@ -483,6 +492,8 @@ const REST_WIN_M = 40;
 const ORCHARD_THIN_M = 2;
 /** Gap (m) a piece without frontage is grown across to join its host (rounding and re-cut margins leave up to ~0.7 m). */
 const ORCHARD_BRIDGE_M = 0.8;
+/** Necks and spikes narrower than twice this are opened away from an orchard ring (28i2). */
+const ORCHARD_OPEN_M = 0.15;
 /** A gap (m²) the merged block would enclose that is filled instead (it holds nothing). */
 const ORCHARD_HOLE_FILL_M2 = 400;
 /** Share of the block that filled gaps may leave without a lot (INV-L3 allows 1%). */
