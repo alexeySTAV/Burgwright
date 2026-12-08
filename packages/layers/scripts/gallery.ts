@@ -13,7 +13,7 @@ import type { Registries } from "@burgwright/core";
 import { registerLayers, setLayersClock } from "@burgwright/layers";
 import { coverStats } from "./cover.ts";
 import type { LayerCover } from "./cover.ts";
-import { debugSvg, writeAtomic } from "./debug-svg.ts";
+import { assertPalette, debugSvg, writeAtomic } from "./debug-svg.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -21,6 +21,7 @@ const opt = (k: string): string | undefined => {
   const i = args.indexOf(`--${k}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
+assertPalette();
 const set = opt("set") ?? "m2";
 const OUT = resolve(here, `../../../spikes/${set === "m3a" ? "M3a" : "M2"}/gallery`);
 // --seed-list s0,s7,s13 renders exactly those seeds (e.g. a sweep's failed seeds) instead of s0…s(N-1).

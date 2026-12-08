@@ -8,12 +8,56 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { deriveBuildings } from "@burgwright/core";
 import type { Polygon, ReadonlyModel, Settlement, Vec } from "@burgwright/core";
 
+/** [Amendment 22] High-contrast lot palette: distinct hues, pairwise CIEDE2000 dE >= 15, and >= 15 from BLOCK_FILL (asserted by `assertPalette`). */
 const LOT_FILL: Record<string, string> = {
-  residential: "#e8d9b5", commercial: "#f0c987", agricultural: "#d6e4b0", religious: "#dcc0cf", civic: "#c9c2e8",
-  open: "#c8deaa", yard: "#efe8d8",
+  residential: "#f5d76e", commercial: "#f08c32", civic: "#6f7fd8", religious: "#b88ae0", open: "#b4e68c",
+  yard: "#e4e4e4", orchard: "#1f7a5a", agricultural: "#a67c52", industrial: "#5f6b7a",
 };
-/** Gardens (lots tagged garden=1, use yard; M2 Amendment 7/12): a green distinct from `open`. */
-const GARDEN_FILL = "#86c06f";
+/** Gardens (lots tagged garden=1, use yard; M2 Amendment 7/12): a clear mid green, distinct from `open`. */
+const GARDEN_FILL = "#3f9e4a";
+const INFORMAL_FILL = "#e8798c";
+/** Bare block land no lot covers: loud magenta, hatched (drawn through the `blockhatch` pattern). */
+const BLOCK_FILL = "#ff00ff";
+const BLOCK_PAINT = "url(#blockhatch)";
+const lab = (hex: string): [number, number, number] => {
+  const c = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const [r, g, b] = c as [number, number, number];
+  const xyz = [(0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047, 0.2126729 * r + 0.7151522 * g + 0.072175 * b, (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883];
+  const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116)) as [number, number, number];
+  return [116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])];
+};
+/** CIEDE2000 colour difference between two #rrggbb colours. */
+export const deltaE2000 = (h1: string, h2: string): number => {
+  const [L1, a1, b1] = lab(h1), [L2, a2, b2] = lab(h2);
+  const rad = Math.PI / 180, deg = 180 / Math.PI;
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cb = (C1 + C2) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7)));
+  const ap1 = (1 + G) * a1, ap2 = (1 + G) * a2;
+  const Cp1 = Math.hypot(ap1, b1), Cp2 = Math.hypot(ap2, b2);
+  const hp = (b: number, a: number): number => (b === 0 && a === 0 ? 0 : (Math.atan2(b, a) * deg + 360) % 360);
+  const hp1 = hp(b1, ap1), hp2 = hp(b2, ap2);
+  const dL = L2 - L1, dC = Cp2 - Cp1;
+  let dh = 0;
+  if (Cp1 * Cp2 !== 0) { dh = hp2 - hp1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360; }
+  const dH = 2 * Math.sqrt(Cp1 * Cp2) * Math.sin((dh / 2) * rad);
+  const Lb = (L1 + L2) / 2, Cpb = (Cp1 + Cp2) / 2;
+  let hb = hp1 + hp2;
+  if (Cp1 * Cp2 !== 0) hb = Math.abs(hp1 - hp2) <= 180 ? (hp1 + hp2) / 2 : hp1 + hp2 < 360 ? (hp1 + hp2 + 360) / 2 : (hp1 + hp2 - 360) / 2;
+  const T = 1 - 0.17 * Math.cos((hb - 30) * rad) + 0.24 * Math.cos(2 * hb * rad) + 0.32 * Math.cos((3 * hb + 6) * rad) - 0.2 * Math.cos((4 * hb - 63) * rad);
+  const dTh = 30 * Math.exp(-(((hb - 275) / 25) ** 2));
+  const Rc = 2 * Math.sqrt(Cpb ** 7 / (Cpb ** 7 + 25 ** 7));
+  const Sl = 1 + (0.015 * (Lb - 50) ** 2) / Math.sqrt(20 + (Lb - 50) ** 2), Sc = 1 + 0.045 * Cpb, Sh = 1 + 0.015 * Cpb * T;
+  const Rt = -Math.sin(2 * dTh * rad) * Rc;
+  return Math.sqrt((dL / Sl) ** 2 + (dC / Sc) ** 2 + (dH / Sh) ** 2 + Rt * (dC / Sc) * (dH / Sh));
+};
+/** Asserts the Amendment 22 contrast rule on the lot palette; throws naming the first failing pair. */
+export const assertPalette = (min = 15): void => {
+  const named: [string, string][] = [...Object.entries(LOT_FILL), ["garden", GARDEN_FILL], ["informal", INFORMAL_FILL], ["block", BLOCK_FILL]];
+  for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
+    const de = deltaE2000(named[i]![1], named[j]![1]);
+    if (de < min) throw new Error(`gallery palette: ${named[i]![0]} (${named[i]![1]}) vs ${named[j]![0]} (${named[j]![1]}) dE2000 ${de.toFixed(1)} < ${min}`);
+  }
+};
 const isGarden = (l: { tags?: Record<string, string> }): boolean => l.tags?.["garden"] === "1";
 const DISTRICT_STROKE: Record<string, string> = {
   core: "#6d3b00", market: "#d60000", castle: "#2e1a6e", suburb: "#00796b", waterfront: "#0050c8", shanty: "#9c00b0",
@@ -97,10 +141,10 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
     }
   }
   for (const wb of live(m.water)) map.push(`<path d="${wb.area.map(poly).join("")}" fill="${WATER_FILL[wb.type] ?? "#a9cbe6"}" fill-rule="evenodd" stroke="#6f9cc2" stroke-width="${f1(1 * k)}"/>`);
-  for (const b of live(m.blocks)) map.push(`<path d="${poly(b.area)}" fill="#ebe3cf" stroke="#cbbf9f" stroke-width="${f1(0.6 * k)}"/>`);
+  for (const b of live(m.blocks)) map.push(`<path d="${poly(b.area)}" fill="${BLOCK_PAINT}" stroke="#a000a0" stroke-width="${f1(0.6 * k)}"/>`);
   for (const l of live(m.lots)) {
-    const fill = isGarden(l) ? GARDEN_FILL : l.tags?.["informal"] === "1" ? "#d9c3e0" : LOT_FILL[l.use] ?? "#ddd";
-    map.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#c9bb95" stroke-width="${f1(0.4 * k)}"/>`);
+    const fill = isGarden(l) ? GARDEN_FILL : l.tags?.["informal"] === "1" ? INFORMAL_FILL : LOT_FILL[l.use] ?? "#ddd";
+    map.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#3a3328" stroke-opacity="0.5" stroke-width="${f1(0.4 * k)}"/>`);
   }
   if (opt.buildings !== false) {
     const parts: string[] = [];
@@ -111,6 +155,7 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   // District outlines sit above the lots: heavy dashed lines in saturated hues no lot fill uses.
   for (const d of live(m.districts)) {
     const c = DISTRICT_STROKE[d.use] ?? "#444";
+    map.push(`<path d="${poly(d.area)}" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="${f1(6 * k)}" stroke-linejoin="round"/>`);
     map.push(`<path d="${poly(d.area)}" fill="none" stroke="${c}" stroke-width="${f1(3 * k)}" stroke-dasharray="${f1(14 * k)} ${f1(6 * k)}" stroke-linejoin="round"/>`);
   }
   for (const lm of live(m.landmarks)) if (lm.footprint !== undefined) map.push(`<path d="${poly(lm.footprint)}" fill="${lmCol(lm.type)}" fill-opacity="0.45" stroke="${lmCol(lm.type)}" stroke-width="${f1(1 * k)}"/>`);
@@ -144,6 +189,7 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   const totalH = h + panelH;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${Math.round((px * totalH) / w)}" viewBox="${f1(f.minX)} ${f1(-f.maxY)} ${f1(w)} ${f1(totalH)}">`);
   out.push(`<rect x="${f1(f.minX)}" y="${f1(-f.maxY)}" width="${f1(w)}" height="${f1(totalH)}" fill="#ffffff"/>`);
+  out.push(`<defs><pattern id="blockhatch" patternUnits="userSpaceOnUse" width="${f1(6 * k)}" height="${f1(6 * k)}" patternTransform="rotate(45)"><rect width="${f1(6 * k)}" height="${f1(6 * k)}" fill="${BLOCK_FILL}"/><rect width="${f1(2 * k)}" height="${f1(6 * k)}" fill="#7a007a"/></pattern></defs>`);
   out.push(`<clipPath id="mapclip"><rect x="${f1(f.minX)}" y="${f1(-f.maxY)}" width="${f1(w)}" height="${f1(h)}"/></clipPath>`);
   out.push(`<g clip-path="url(#mapclip)"><rect x="${f1(f.minX)}" y="${f1(-f.maxY)}" width="${f1(w)}" height="${f1(h)}" fill="#f4f0e4"/><g transform="scale(1,-1)">`);
   out.push(...map);
@@ -191,9 +237,9 @@ function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number):
   const lotItems: LegendItem[] = [];
   for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1" && !isGarden(l)).map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
   if (lots.some(isGarden)) lotItems.push({ label: "garden", swatch: swArea(GARDEN_FILL, "#b9a77d", sk) });
-  if (lots.some((l) => l.tags?.["informal"] === "1" && !isGarden(l))) lotItems.push({ label: "informal", swatch: swArea("#d9c3e0", "#b9a77d", sk) });
+  if (lots.some((l) => l.tags?.["informal"] === "1" && !isGarden(l))) lotItems.push({ label: "informal", swatch: swArea(INFORMAL_FILL, "#b9a77d", sk) });
   if (buildings) lotItems.push({ label: "buildings", swatch: swArea("#7b6a58", "#7b6a58", sk) });
-  if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block", swatch: swArea("#ebe3cf", "#cbbf9f", sk) });
+  if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block (no lot)", swatch: swArea(BLOCK_PAINT, "#a000a0", sk) });
   const districtItems: LegendItem[] = uniq(live(m.districts).map((d) => d.use)).map((u) => ({
     label: u, swatch: swArea("#ffffff", DISTRICT_STROKE[u] ?? "#444", 3 * k, `${f1(sh / 3)} ${f1(sh / 6)}`),
   }));
