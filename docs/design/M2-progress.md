@@ -935,3 +935,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - no other stage lost blocks (traced wired -> lotsOut; repair/quantize/capGreenHoles keep plots). City s10/fx9 INV-T1 do not occur at HEAD (no ring lane); they came with the 28n2 patch.
 - stubs: none. DECISIONS: none added.
 - CI to run: 20-seed town/walled-town/river-town/confluence-town/port-town/city sweeps (INV-T3 + all invariants), landfirst.test full, culture.test, castle, markets/wealth city. Probes untracked: scripts/_28o*.ts.
+
+## 28o2 — 28o regressions: undistricted towns, river-town s19, port-town s0 — done (CI left) — 72c4db5
+- done-check: typecheck rc 0; detlint rc 0; city s6, walled-town s0 (central and auto), fx36, river-town s19, port-town s0 (incl. planar-crossings check), town s1, city s0, city s10, confluence-town s0 validate clean alone. culture: probe s1 hashes; only port-town moved (d87af65d0735cd1b), re-pinned; culture.test itself not run.
+- causes: (1) districts.ts districtsFromLots: the union of hundreds of hulls became one polygon with many holes whose rings touch after rounding; fromPc drops such a piece (booleanStats.dropped), so the core district lost most of the town and every block there had no district. Fix: retry the union/clip/difference with the hull margin 4, 4.03, 4.07, 4.13, 4.2 until nothing is dropped. (2) port-town s0: graph.ts emit: edge path had a 0.1 m hook at a node (rounds back over the node, planarity test crossed a quay edge). New `unhooked(path)` quantizes and drops such vertices. (3) river-town s19: a dead-end main spine stub ended 0.7 m inside the river, kept now that wall-trimmed lots front it; town.ts cuts degree-1 ends back to the bank (waterCut) after the served block.
+- NOT mine: walled-town s14 castleSite=central INV-T2 (39%) fails at HEAD without these changes too (castle lane was reverted in 45b4f85); auto site is not affected as far as checked. Needs its own card.
+- stubs: none. DECISIONS: none.
+- CI to run: 20-seed all town/city presets (district hull margin can differ by 0.03 m on retried seeds), town.test, castle.test, culture.test.
