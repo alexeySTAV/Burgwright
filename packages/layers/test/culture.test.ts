@@ -46,7 +46,7 @@ const BEFORE: Record<string, string> = {
   "walled-town": "7bbb5b1d221d9a81",
   "river-town": "6797e920d6c433ef",
   "confluence-town": "dde2b43ddb1e9eab",
-  "port-town": "3ac960a283b0a85a",
+  "port-town": "4ee070e133b3274f",
   "city": "f85e95fa108678b7",
 };
 
