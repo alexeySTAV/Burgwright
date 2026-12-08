@@ -2455,7 +2455,7 @@ Out of scope: M3a code; ribbon geometry (28f4b).
 
 **Step 28f4b — Geometry regressions: ribbon lot in water, block overlap, acute junctions.**  model: sonnet · parallel-ok: no · depends: Step 28f4a · Doc fix 2026-12-08 (orchestrator, from CI 47954764965)
 Goal: landfirst-repair, cityparams and streetnet pass at 3 seeds again.
-Read: §6.5.1 steps 5–8, §7.4 (INV-L rows), §13 (street-net criterion); 28c2b's and 28f2's progress entries
+Read: §6.5.1 steps 5–8, §7.4 (INV-L rows), §13 (street-net criterion); 28e5c2b's and 28f2's progress entries
 Files: packages/layers/src/shared/landfirst/{split,plots,repair}.ts, src/tuning.ts, test/culture.test.ts (pins only)
 Do:
 - Evidence: CI 47954764965 at 50fbef8 (Node, 3 seeds); re-check them after 28f4a first, as outputs may have moved. (1) landfirst-repair corners test "narrow-shallow river-town s1": lot town.0.lpl overlaps water base.0.wa1. (2) cityparams fixture fx36: INV-L2 block town.0.b13 overlaps block town.0.b20. (3) streetnet: median share of junctions under 60° = 0.103 over 12 settlements (limit 0.10); port-town's quay lane junctions are the main contributor (28g).
