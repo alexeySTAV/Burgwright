@@ -931,29 +931,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 
 ## 28o — Blocks never vanish (block conservation, INV-T3) — done (CI/cross-preset runs left) — 2528b1c
 - done-check: typecheck rc 0; detlint rc 0; town s1, city s0, city s10, fx9 (+walled-town s14, confluence-town s0, town/river-town/port-town/walled-town s0) validate clean alone (0 violations incl. INV-T3); landfirst.test at 3 seeds: conservation test + per-preset footprint tests pass (each preset run separately; the whole file exceeds 115 s, summary tests "street net"/"exercised" not run); culture re-pinned (s1): town 424bc69eb19c7ebf, walled-town 7219976130db2c64, river-town 738c6adc0f28d885, confluence-town 7c7a161319a9f443, port-town fac55266d2a56681, city 818394991225147d; culture.test itself not run (hashes from a probe).
-- causes: (1) plots.ts partition: crescent block round a churchyard (town s1 (10,93), 2369 m2): one side's territory swallowed the block, no strip was on a frontage, all 17 pieces were yards. Fix: when no strip lot results, leftover pieces within 2 m of a frontage side become plots (, ids ). (2) town.ts land-first lot filter dropped every lot the wall corridor touched (city s0 block (-464,582): its one 11k m2 lot) and the land became orchard blocks. Fix: trim to the largest piece clear of a 3.5 m wall band (>= 40 m2 and 25%), else drop as before; kind creates and manages local Kubernetes clusters using Docker container 'nodes'
-
-Usage:
-  kind [command]
-
-Available Commands:
-  build       Build one of [node-image]
-  completion  Output shell completion code for the specified shell (bash, zsh or fish)
-  create      Creates one of [cluster]
-  delete      Deletes one of [cluster]
-  export      Exports one of [kubeconfig, logs]
-  get         Gets one of [clusters, nodes, kubeconfig]
-  help        Help about any command
-  load        Loads images into nodes
-  version     Prints the kind CLI version
-
-Flags:
-  -h, --help              help for kind
-  -q, --quiet             silence all stderr output
-  -v, --verbosity int32   info log verbosity, higher value produces more output
-      --version           version for kind
-
-Use "kind [command] --help" for more information about a command./ maps re-keyed to the new poly. (3) INV-T3 (holes.ts , registered): yard-only/orchard blocks had no district; yard lots now form  districts (priority list already had it).
+- causes: (1) plots.ts partition: crescent block round a churchyard (town s1 (10,93), 2369 m2): one side's territory swallowed the block, no strip was on a frontage, all 17 pieces were yards. Fix: when no strip lot results, leftover pieces within 2 m of a frontage side become plots (asPlots, ids .fN). (2) town.ts land-first lot filter dropped every lot the wall corridor touched (city s0 block (-464,582): its one 11k m2 lot) and the land became orchard blocks. Fix: trim to the largest piece clear of a 3.5 m wall band (>= 40 m2 and 25%), else drop as before; the kind/church maps re-keyed to the new poly. (3) INV-T3 (holes.ts undistrictedLots, registered): yard-only/orchard blocks had no district; yard lots now form green districts (priority list already had it).
 - no other stage lost blocks (traced wired -> lotsOut; repair/quantize/capGreenHoles keep plots). City s10/fx9 INV-T1 do not occur at HEAD (no ring lane); they came with the 28n2 patch.
 - stubs: none. DECISIONS: none added.
 - CI to run: 20-seed town/walled-town/river-town/confluence-town/port-town/city sweeps (INV-T3 + all invariants), landfirst.test full, culture.test, castle, markets/wealth city. Probes untracked: scripts/_28o*.ts.
