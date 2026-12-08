@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original
 //
-// M2 Step 28e3c (§6.5.1, §7.4, FR-32): the final land-first lot/block repair pass leaves no INV-L1/L2/L3 violation
+// M2 Step 28e3c, 28k (§6.5.1, §7.4, FR-32): the final land-first lot/block repair pass leaves no INV-L1/L2/L3 violation
 // on the land-first presets (s0–s19 at BURGWRIGHT_SWEEP_SEEDS=20; city capped at 6 seeds), and the pass exercised
 // each of its repairs (block overlap, lot overlap, uncovered land) on at least one case.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { generate, validate } from "@burgwright/core";
 import { fullRegistries } from "./helpers.ts";
 import { SEEDS } from "./sweep.ts";
@@ -39,6 +40,40 @@ test("landfirst-repair: block overlap, lot overlap, lot outside its block and fr
   assert.deepEqual(check(blocks, lots), []);
 });
 
+// Step 28k: the final pass is total. Each failure class that escaped the old end check, as a case of its own.
+test("landfirst-repair: quantization overlaps of many-vertex lots leave no residual (city s2, walled-town s9, port-town s13)", () => {
+  // The lot pairs and their block as the old pass left them (INV-L1 0.5–1.5 m² after the 0.1 m rounding).
+  const cases = JSON.parse(readFileSync(new URL("./fixtures/landfirst-repair-28k.json", import.meta.url), "utf8")) as { case: string; block: Block; lots: Lot[] }[];
+  assert.ok(cases.some((c) => c.lots.some((l) => (l.area as Polygon).outer.length > 150)), "no many-vertex lot in the fixture");
+  for (const c of cases) {
+    const blocks = [c.block], lots = c.lots;
+    const a0 = lots.map((l) => polygonArea(l.area as Polygon));
+    assert.ok(check(blocks, lots).some((m) => m.startsWith("INV-L1")), `${c.case}: the fixture should overlap`);
+    let n = 0;
+    const st = repairLandFirst({ blocks, lots, edges: [], keep: new Set(), newBlockId: () => `nb${n++}` });
+    assert.deepEqual(st.residual, [], c.case);
+    assert.deepEqual(check(blocks, lots), [], c.case);
+    assert.equal(lots.length, 2, `${c.case}: both lots kept`);
+    lots.forEach((l, i) => assert.ok(polygonArea(l.area as Polygon) > 0.97 * a0[i]!, `${c.case}: ${l.id} ${polygonArea(l.area as Polygon)} of ${a0[i]}`));
+  }
+});
+
+test("landfirst-repair: a lot with a neck (a slot under the 0.1 m grid) overlapping its neighbour leaves no residual", () => {
+  const blk = (id: string, area: Polygon): Block => ({ id, layer: "town", origin: "generated", area });
+  const lot = (id: string, area: Polygon): Lot => ({ id, layer: "town", origin: "generated", area, block: "b1", frontage: "e1", use: "residential", buildings: "derived", density: 0.5 });
+  for (const w of [0.05, 0.1, 0.3]) {
+    // A: a 20 m square with a slot of width w down to y = 5 (its ring comes back w from itself); B sits across the slot.
+    const A = lot("la", { outer: [[0, 0], [20, 0], [20, 20], [10 + w, 20], [10 + w, 5], [10, 5], [10, 20], [0, 20]] });
+    const B = lot("lb", rect(9, 15, 11, 25));
+    const blocks = [blk("b1", rect(0, 0, 20, 25))], lots = [A, B];
+    let n = 0;
+    const st = repairLandFirst({ blocks, lots, edges: [], keep: new Set(), newBlockId: () => `nb${n++}` });
+    assert.deepEqual(st.residual, [], `slot ${w}`);
+    assert.deepEqual(check(blocks, lots), [], `slot ${w}`);
+    assert.ok(lots.length >= 1 && st.lotOverlaps + st.finalCuts + st.finalMerges + st.lotsSimplified > 0, `slot ${w}: nothing repaired ${JSON.stringify(st)}`);
+  }
+});
+
 for (const preset of PRESETS) {
   const seeds = ONLY ?? (preset === "city" ? SEEDS.slice(0, 6) : SEEDS);
   test(`landfirst-repair: no INV-L1/L2/L3 on ${preset} ${seeds[0]}–${seeds[seeds.length - 1]}`, () => {
@@ -50,7 +85,7 @@ for (const preset of PRESETS) {
       const bad = [...r.violations, ...validate(r.model)].filter((v) => L.has((v as { invariant?: string }).invariant ?? "")).map((v) => v.message);
       assert.deepEqual(bad, [], `${preset} ${seed}`);
       assert.ok(repairTotals.runs > runs0, `${preset} ${seed}: the repair pass did not run`);
-      assert.equal(repairTotals.residual, residual0, `${preset} ${seed}: the pass's own check found residual issues`);
+      assert.equal(repairTotals.residual, residual0, `${preset} ${seed}: residual.length must be 0 (the pass's own check found issues)`);
     }
   });
 }

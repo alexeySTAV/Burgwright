@@ -333,6 +333,10 @@ export const REPAIR_SHARED_M = 0.06;
 export const REPAIR_THIN_M = 0.75;
 /** A block is cut to its lots' land when free land no lot can take exceeds this share of INV-L3's tolerance. */
 export const REPAIR_CUT_SHARE = 0.5;
+/** Final pass (Step 28k): rounds of audit → fix; the last round uses the rule that cannot fail (merge / drop). */
+export const REPAIR_FINAL_ROUNDS = 8;
+/** Final pass clearance ladder (m): exact cut, then cuts this far clear of the winner (≥ 0.1 m survives the 0.1 m grid). */
+export const REPAIR_FINAL_CLEAR: readonly number[] = [0, 0.1, 0.2, 0.4];
 
 /** A lane or quay ending on a street under this angle (deg) bends square to it over LANE_JOIN_BEND_M (street-net criterion, Step 28f4b). */
 export const LANE_JOIN_MIN_DEG = 62;

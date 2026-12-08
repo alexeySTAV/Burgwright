@@ -13,13 +13,16 @@
 //      most edge with it; a piece along several lots is cut so each takes the part in front of its own edge.
 // Every result goes through the clipper's 0.1 m quantization (one rounding rule, so shared vertices are identical);
 // rounding can open hair overlaps or gaps again, so 2–5 repeat until a validator-equivalent check is clean.
+//   6. (Step 28k) a final pass audits every block and lot with the validator's measures and fixes each issue by an
+//      escalating rule (cut clear on the 0.1 m grid → merge → drop), at most REPAIR_FINAL_ROUNDS rounds, the last
+//      of which only uses rules that cannot fail: the pass leaves no INV-L1/L2/L3 residual.
 import type { Block, Lot, StreetEdge } from "@burgwright/core";
 import { SpatialGrid, areaCentroid, bboxOfPolygon, distPointSegment, isSimplePolygon, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
-import { grow } from "../../geom2/buffer.ts";
+import { grow, shrink } from "../../geom2/buffer.ts";
 import { contained, differencePieces, intersection, intersectionArea, union, unionValid } from "../../geom2/boolean.ts";
 import { L3_MIN_M2, L3_SHARE, L_TOLERANCE_M2 } from "../invariants.ts";
-import { REPAIR_CUT_SHARE, REPAIR_FRONT_TIE_M, REPAIR_THIN_M, REPAIR_GAP_M2, REPAIR_OVERLAP_M2, REPAIR_CLEAR_M, REPAIR_PIECE_M2, REPAIR_ROUNDS, REPAIR_SHARED_M } from "../../tuning.ts";
+import { REPAIR_CUT_SHARE, REPAIR_FRONT_TIE_M, REPAIR_THIN_M, REPAIR_GAP_M2, REPAIR_OVERLAP_M2, REPAIR_CLEAR_M, REPAIR_PIECE_M2, REPAIR_ROUNDS, REPAIR_SHARED_M, REPAIR_FINAL_ROUNDS, REPAIR_FINAL_CLEAR } from "../../tuning.ts";
 
 export interface RepairInput {
   blocks: Block[];
@@ -51,12 +54,17 @@ export interface RepairStats {
   lotsDropped: number;
   blocksDropped: number;
   rounds: number;
+  /** Final pass (Step 28k): rounds run, issues cut clear, lots/blocks merged, lots dropped. */
+  finalRounds: number;
+  finalCuts: number;
+  finalMerges: number;
+  finalDrops: number;
   /** INV-L1/L2/L3 issues left after the last round (at the invariants' tolerances). */
   residual: string[];
 }
 
 /** Totals over every repair run in this process (tests read them to check each repair was exercised). */
-export const repairTotals = { runs: 0, blockOverlaps: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, uncovered: 0, lotsSimplified: 0, residual: 0 };
+export const repairTotals = { runs: 0, blockOverlaps: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, uncovered: 0, lotsSimplified: 0, finalCuts: 0, finalMerges: 0, finalDrops: 0, residual: 0 };
 
 type Ent = { poly: Polygon; box: Rect };
 /** INV-06's tolerance beyond half the street width (core FRONTAGE_TOLERANCE_M). */
@@ -139,7 +147,7 @@ function sharedSegments(r: readonly Vec[], q: Polygon): [Vec, Vec][] {
 const segLen = (ss: readonly [Vec, Vec][]): number => ss.reduce((s, [a, b]) => s + hyp(b[0] - a[0], b[1] - a[1]), 0);
 
 export function repairLandFirst(inp: RepairInput): RepairStats {
-  const st: RepairStats = { blockOverlaps: 0, blockSplits: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, lotsSimplified: 0, uncovered: 0, uncoveredSplit: 0, lotsDropped: 0, blocksDropped: 0, rounds: 0, residual: [] };
+  const st: RepairStats = { blockOverlaps: 0, blockSplits: 0, blocksCut: 0, lotsClipped: 0, lotOverlaps: 0, lotsSimplified: 0, uncovered: 0, uncoveredSplit: 0, lotsDropped: 0, blocksDropped: 0, rounds: 0, finalRounds: 0, finalCuts: 0, finalMerges: 0, finalDrops: 0, residual: [] };
   const edgePath = new Map(inp.edges.map((e) => [e.id, e.path as readonly Vec[]]));
   const blockById = new Map(inp.blocks.map((b) => [b.id, b]));
   const edgeW = new Map(inp.edges.map((e) => [e.id, e.widthM]));
@@ -246,12 +254,58 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
     return true;
   };
 
+  /** 5. Free block land joins the lots along it (returns the pieces placed). */
+  const fill = (bp: Polygon, mine: readonly Lot[]): number => {
+    let n = 0;
+    // A second pass takes thin free land too (a sliver between two lots) when the first leaves the block uncovered
+    // beyond what INV-L3 allows (cutToLots cannot help: it closes the sliver, the block stays whole).
+    for (const strict of [true, false]) {
+    if (!strict && polygonArea(bp) - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon)) <= Math.max(L3_MIN_M2, L3_SHARE * polygonArea(bp))) break;
+    const free = differencePieces(scale(bp, 10), mine.map((l) => scale(l.area as Polygon, 10))).map((p) => scale(p, 0.1)).filter((p) => polygonArea(p) >= REPAIR_PIECE_M2 && (!strict || 2 * polygonArea(p) / perimeter(p.outer) >= REPAIR_THIN_M));
+    for (const P of free) {
+      const pb = boxOf(P);
+      const near = mine.filter((l) => !dropLots.has(l) && rectsIntersect(boxOf(l.area as Polygon), { minX: pb.minX - 0.2, minY: pb.minY - 0.2, maxX: pb.maxX + 0.2, maxY: pb.maxY + 0.2 }));
+      const nb = near.map((l) => { const ss = sharedSegments(P.outer, l.area as Polygon); return { l, ss, len: segLen(ss) }; }).filter((x) => x.len > 0)
+        .sort((x, y) => y.len - x.len || (x.l.id < y.l.id ? -1 : 1));
+      if (nb.length === 0) continue;
+      const total = nb.reduce((s, x) => s + x.len, 0);
+      let placed = false;
+      if (nb.length > 1 && nb[0]!.len < 0.9 * total) {
+        // Along several lots: each takes the part in front of its own edge (its shared segments pushed across P).
+        const bbP = boxOf(P), D = hyp(bbP.maxX - bbP.minX, bbP.maxY - bbP.minY) + 1;
+        const ccwP = ringSigned(P.outer) > 0;
+        let left: Polygon[] = [P];
+        const parts: { l: Lot; q: Polygon }[] = [];
+        for (const x of nb) {
+          const quads: Polygon[] = x.ss.map(([a, b]) => {
+            const dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy);
+            // Inward normal of P's edge a→b (left of it when P runs counter-clockwise).
+            const nx = (ccwP ? -dy : dy) / L * D, ny = (ccwP ? dx : -dx) / L * D;
+            return { outer: [a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]] as Vec[] };
+          });
+          const reach = union(...quads.map((q) => (ringSigned(q.outer) > 0 ? q : { outer: [...q.outer].reverse() })));
+          if (reach.length === 0) continue;
+          const got = left.flatMap((p) => intersection(p, reach)).flatMap(pieces);
+          if (got.length === 0) continue;
+          for (const q of got) parts.push({ l: x.l, q });
+          left = left.flatMap((p) => differencePieces(p, got));
+        }
+        for (const q of left) parts.push({ l: nb[0]!.l, q });
+        let ok = 0;
+        for (const { l, q } of parts) if (giveTo(l, q, bp)) ok++;
+        if (ok > 0) { st.uncoveredSplit++; placed = true; }
+      }
+      if (!placed) for (const x of nb) if (giveTo(x.l, P, bp)) { placed = true; break; }
+      if (placed) { st.uncovered++; n++; }
+    }
+    }
+    return n;
+  };
+
   // Round 1 looks at every block; later rounds only at blocks the previous round changed (an untouched block met
   // every repair threshold, which are stricter than the invariants).
   let dirty: Set<string> | null = null;
   let nextDirty = new Set<string>();
-  const touched = new Set<string>();
-  for (const b of inp.blocks) if (stage1.has(b.id)) touched.add(b.id);
   for (let round = 0; round < REPAIR_ROUNDS; round++) {
     st.rounds = round + 1;
     let changed = 0;
@@ -322,72 +376,120 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
       if (mine.length === 0) { if (changed > changed0) nextDirty.add(b.id); continue; }
       const gap = polygonArea(bp) - area(mine.map((l) => l.area as Polygon));
       if (gap <= REPAIR_GAP_M2) { if (changed > changed0) nextDirty.add(b.id); continue; }
-      // A second pass takes thin free land too (a sliver between two lots) when the first leaves the block uncovered
-      // beyond what INV-L3 allows (cutToLots cannot help: it closes the sliver, the block stays whole).
-      for (const strict of [true, false]) {
-      if (!strict && polygonArea(bp) - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon)) <= Math.max(L3_MIN_M2, L3_SHARE * polygonArea(bp))) break;
-      const free = differencePieces(scale(bp, 10), mine.map((l) => scale(l.area as Polygon, 10))).map((p) => scale(p, 0.1)).filter((p) => polygonArea(p) >= REPAIR_PIECE_M2 && (!strict || 2 * polygonArea(p) / perimeter(p.outer) >= REPAIR_THIN_M));
-      for (const P of free) {
-        const pb = boxOf(P);
-        const near = mine.filter((l) => !dropLots.has(l) && rectsIntersect(boxOf(l.area as Polygon), { minX: pb.minX - 0.2, minY: pb.minY - 0.2, maxX: pb.maxX + 0.2, maxY: pb.maxY + 0.2 }));
-        const nb = near.map((l) => { const ss = sharedSegments(P.outer, l.area as Polygon); return { l, ss, len: segLen(ss) }; }).filter((x) => x.len > 0)
-          .sort((x, y) => y.len - x.len || (x.l.id < y.l.id ? -1 : 1));
-        if (nb.length === 0) continue;
-        const total = nb.reduce((s, x) => s + x.len, 0);
-        let placed = false;
-        if (nb.length > 1 && nb[0]!.len < 0.9 * total) {
-          // Along several lots: each takes the part in front of its own edge (its shared segments pushed across P).
-          const bbP = boxOf(P), D = hyp(bbP.maxX - bbP.minX, bbP.maxY - bbP.minY) + 1;
-          const ccwP = ringSigned(P.outer) > 0;
-          let left: Polygon[] = [P];
-          const parts: { l: Lot; q: Polygon }[] = [];
-          for (const x of nb) {
-            const quads: Polygon[] = x.ss.map(([a, b]) => {
-              const dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy);
-              // Inward normal of P's edge a→b (left of it when P runs counter-clockwise).
-              const nx = (ccwP ? -dy : dy) / L * D, ny = (ccwP ? dx : -dx) / L * D;
-              return { outer: [a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]] as Vec[] };
-            });
-            const reach = union(...quads.map((q) => (ringSigned(q.outer) > 0 ? q : { outer: [...q.outer].reverse() })));
-            if (reach.length === 0) continue;
-            const got = left.flatMap((p) => intersection(p, reach)).flatMap(pieces);
-            if (got.length === 0) continue;
-            for (const q of got) parts.push({ l: x.l, q });
-            left = left.flatMap((p) => differencePieces(p, got));
-          }
-          for (const q of left) parts.push({ l: nb[0]!.l, q });
-          let ok = 0;
-          for (const { l, q } of parts) if (giveTo(l, q, bp)) ok++;
-          if (ok > 0) { st.uncoveredSplit++; placed = true; }
-        }
-        if (!placed) for (const x of nb) if (giveTo(x.l, P, bp)) { placed = true; break; }
-        if (placed) { st.uncovered++; changed++; }
-      }
-      }
+      changed += fill(bp, mine);
       const A = polygonArea(bp), left = A - area(mine.filter((l) => !dropLots.has(l)).map((l) => l.area as Polygon));
       if (left > REPAIR_CUT_SHARE * Math.max(L3_MIN_M2, L3_SHARE * A) && cutToLots(b, mine.filter((l) => !dropLots.has(l)))) changed++;
       if (changed > changed0) nextDirty.add(b.id);
     }
-    for (const id of nextDirty) touched.add(id);
     dirty = nextDirty;
     if (changed === 0) break;
   }
 
   // Drop lots left empty and blocks left without lots (FR-32: a face holding no lot is no block).
-  if (dropLots.size > 0) {
-    st.lotsDropped = dropLots.size;
-    const keepL = inp.lots.filter((l) => !dropLots.has(l));
-    inp.lots.length = 0;
-    inp.lots.push(...keepL);
-  }
-  const holding = new Set(inp.lots.map((l) => l.block));
-  const keepB = inp.blocks.filter((b) => holding.has(b.id));
-  st.blocksDropped += inp.blocks.length - keepB.length;
-  inp.blocks.length = 0;
-  inp.blocks.push(...keepB);
+  const prune = (): void => {
+    if (dropLots.size > 0) {
+      st.lotsDropped += dropLots.size;
+      const keepL = inp.lots.filter((l) => !dropLots.has(l));
+      inp.lots.length = 0;
+      inp.lots.push(...keepL);
+      dropLots.clear();
+    }
+    const holding = new Set(inp.lots.map((l) => l.block));
+    const keepB = inp.blocks.filter((b) => holding.has(b.id));
+    for (const b of inp.blocks) if (!holding.has(b.id)) blockById.delete(b.id);
+    st.blocksDropped += inp.blocks.length - keepB.length;
+    inp.blocks.length = 0;
+    inp.blocks.push(...keepB);
+  };
+  prune();
 
-  // The pass's own end check, at the invariants' tolerances, on every block a repair touched.
-  st.residual = check(inp.blocks.filter((b) => touched.has(b.id)), inp.lots.filter((l) => touched.has(l.block)));
+  // Final pass (Step 28k): the validator's own measures over every block and lot (lot pairs across blocks too);
+  // each issue is resolved by a rule that escalates when the same issue comes back, so the pass ends at a fixed
+  // point with no residual: cut on the 0.1 m grid with the least clearance that leaves the quantized result clear
+  // (the strip given back to the winner when that stays clear) → merge → drop the loser. Order: stable ids only.
+  const esc = new Map<string, number>();
+  const lotsIn = (id: string): Lot[] => inp.lots.filter((l) => l.block === id && !dropLots.has(l));
+  const near = (p: Polygon, skip: readonly Lot[]): Lot[] => { const bb = boxOf(p); return inp.lots.filter((o) => !skip.includes(o) && !dropLots.has(o) && boxesMeet(bb, boxOf(o.area as Polygon))); };
+  for (let round = 0; round < REPAIR_FINAL_ROUNDS; round++) {
+    const issues = audit(inp.blocks, inp.lots);
+    if (issues.length === 0) break;
+    st.finalRounds = round + 1;
+    const busy = new Set<string>();
+    for (const is of issues) {
+      const ids = is.inv === "L1" ? [is.a.id, is.b.id, is.a.block, is.b.block] : is.inv === "L2lot" ? [is.l.id, is.b.id] : is.inv === "L2blk" ? [is.a.id, is.b.id] : [is.b.id];
+      if (ids.some((x) => busy.has(x))) continue;
+      const key = `${is.inv}:${ids.join("|")}`;
+      // The last round goes straight to the rule that cannot fail.
+      const lvl = round === REPAIR_FINAL_ROUNDS - 1 ? 9 : esc.get(key) ?? 0;
+      esc.set(key, lvl + 1);
+      for (const x of ids) busy.add(x);
+      if (is.inv === "L1") {
+        // Loser: the lot that loses least by giving way — the larger one (ties: the later id).
+        const aa = polygonArea(is.a.area as Polygon), ab = polygonArea(is.b.area as Polygon);
+        const [W, Lz] = aa > ab || (aa === ab && is.a.id < is.b.id) ? [is.b, is.a] : [is.a, is.b];
+        const same = W.block === Lz.block, bW = blockById.get(W.block)!.area as Polygon;
+        if (lvl === 0) {
+          const old = Lz.area as Polygon;
+          const cut = clearCut(old, W.area as Polygon);
+          if (cut === null) { dropLots.add(Lz); st.finalDrops++; continue; }
+          if (cut === undefined) continue;
+          Lz.area = cut;
+          st.finalCuts++;
+          // The strip between them goes back to the winner when that stays clear of every other lot and its block.
+          const u = union(W.area as Polygon, old);
+          if (u.length === 1) {
+            const w2 = byAreaDesc(differencePieces(u[0]!, [cut]).filter(simple))[0];
+            if (w2 !== undefined && polygonArea(w2) > polygonArea(W.area as Polygon) && overlap(w2, cut) <= REPAIR_OVERLAP_M2 && outside(w2, bW) <= Math.max(REPAIR_OVERLAP_M2, outside(W.area as Polygon, bW))
+              && near(w2, [W, Lz]).every((o) => overlap(w2, o.area as Polygon) <= Math.max(REPAIR_OVERLAP_M2, overlap(W.area as Polygon, o.area as Polygon)))) W.area = w2;
+          }
+          continue;
+        }
+        if (lvl === 1 && same) {
+          // The loser becomes part of the winner (a yard of it) when their union is one simple ring inside the block.
+          const u = union(W.area as Polygon, Lz.area as Polygon);
+          if (u.length === 1 && simple(u[0]!) && outside(u[0]!, bW) <= L_TOLERANCE_M2 / 2 && near(u[0]!, [W, Lz]).every((o) => overlap(u[0]!, o.area as Polygon) <= L_TOLERANCE_M2 / 2)) {
+            W.area = u[0]!; dropLots.add(Lz); st.finalMerges++; continue;
+          }
+        }
+        if (lvl <= 2) {
+          // Wider clearance, both lots kept.
+          const cut = clearCut(Lz.area as Polygon, W.area as Polygon, 2);
+          if (cut !== undefined && cut !== null) { Lz.area = cut; st.finalCuts++; continue; }
+        }
+        dropLots.add(Lz); st.finalDrops++;
+      } else if (is.inv === "L2lot") {
+        const l = is.l, bp = is.b.area as Polygon;
+        const c = lvl === 0 ? 0 : lvl <= 2 ? REPAIR_FINAL_CLEAR[lvl]! : -1;
+        const p = c < 0 ? undefined : clipTo(l.area as Polygon, bp, c);
+        if (p !== undefined && p !== null) { l.area = p; st.finalCuts++; }
+        else if (p === null || c < 0) { dropLots.add(l); st.finalDrops++; }
+      } else if (is.inv === "L2blk") {
+        const ka = inp.keep.has(is.a.id) ? 0 : 1, kb = inp.keep.has(is.b.id) ? 0 : 1, aa = polygonArea(is.a.area as Polygon), ab = polygonArea(is.b.area as Polygon);
+        const aWins = ka !== kb ? ka < kb : aa !== ab ? aa > ab : is.a.id < is.b.id;
+        const [W, Lz] = aWins ? [is.a, is.b] : [is.b, is.a];
+        if (lvl <= 1) {
+          const cut = clearCut(Lz.area as Polygon, W.area as Polygon, lvl);
+          if (cut !== undefined && cut !== null) { Lz.area = cut; st.finalCuts++; continue; }
+        }
+        // Merge: the loser's lots join the winner, whose block is the union (else the loser and its lots go).
+        const u = union(W.area as Polygon, Lz.area as Polygon);
+        const mine = lotsIn(Lz.id);
+        if (u.length === 1) { W.area = u[0]!; for (const l of mine) l.block = W.id; st.finalMerges++; }
+        else { for (const l of mine) dropLots.add(l); st.finalDrops++; }
+      } else {
+        const b = is.b, mine = lotsIn(b.id);
+        if (lvl === 0 && fill(b.area as Polygon, mine) > 0) { st.finalCuts++; continue; }
+        if (cutToLots(b, mine)) { st.finalCuts++; continue; }
+        // No lot can be cut to: the block's lots go (and with them the block, FR-32).
+        for (const l of mine) dropLots.add(l);
+        st.finalDrops++;
+      }
+    }
+    prune();
+  }
+  prune();
+
+  st.residual = check(inp.blocks, inp.lots);
   repairTotals.runs++;
   repairTotals.blockOverlaps += st.blockOverlaps;
   repairTotals.blocksCut += st.blocksCut;
@@ -395,8 +497,40 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   repairTotals.lotOverlaps += st.lotOverlaps;
   repairTotals.uncovered += st.uncovered;
   repairTotals.lotsSimplified += st.lotsSimplified;
+  repairTotals.finalCuts += st.finalCuts;
+  repairTotals.finalMerges += st.finalMerges;
+  repairTotals.finalDrops += st.finalDrops;
   repairTotals.residual += st.residual.length;
   return st;
+}
+
+/**
+ * Loser minus winner, cut on the 0.1 m grid with the least clearance (REPAIR_FINAL_CLEAR, from step `from`) whose
+ * quantized result is clear of the winner: a cut `c` ≥ 0.1 m clear moves no vertex across (rounding moves a vertex
+ * ≤ 0.071 m). Returns the largest simple piece, null when nothing of the loser is left, undefined when no clearance
+ * of the ladder works.
+ */
+function clearCut(loser: Polygon, winner: Polygon, from = 0): Polygon | null | undefined {
+  for (let k = from; k < REPAIR_FINAL_CLEAR.length; k++) {
+    const c = REPAIR_FINAL_CLEAR[k]!;
+    const ps = byAreaDesc(differencePieces(loser, c === 0 ? [winner] : grow([winner], c)).filter(simple));
+    if (ps.length === 0) return null;
+    if (overlap(ps[0]!, winner) <= REPAIR_OVERLAP_M2) return ps[0]!;
+  }
+  return undefined;
+}
+
+/** A lot clipped to its block, `c` m inside the block's boundary near the lot (c = 0: the plain intersection). */
+function clipTo(lot: Polygon, block: Polygon, c: number): Polygon | null | undefined {
+  let inner: Polygon[] = [block];
+  if (c > 0) {
+    const bb = boxOf(lot), m = 2 + c;
+    const win = intersection(block, { outer: [[bb.minX - m, bb.minY - m], [bb.maxX + m, bb.minY - m], [bb.maxX + m, bb.maxY + m], [bb.minX - m, bb.maxY + m]] });
+    inner = win.flatMap((w) => shrink(w, c));
+  }
+  const ps = byAreaDesc(inner.flatMap((w) => intersection(lot, w)).flatMap(pieces));
+  if (ps.length === 0) return null;
+  return outside(ps[0]!, block) <= REPAIR_OVERLAP_M2 ? ps[0]! : undefined;
 }
 
 function perimeter(r: readonly Vec[]): number {
@@ -411,34 +545,57 @@ function ringSigned(r: readonly Vec[]): number {
   return s / 2;
 }
 
-/** INV-L1/L2/L3 at the invariants' tolerances, the validator's measures (the pass's own end check). */
-export function check(blocks: readonly Block[], lots: readonly Lot[]): string[] {
-  const out: string[] = [];
-  const ents: (Ent & { id: string })[] = blocks.map((b) => ({ id: b.id, poly: b.area as Polygon, box: boxOf(b.area as Polygon) }));
-  const grid = new SpatialGrid(100);
-  ents.forEach((e, i) => grid.insert(String(i), e.box));
-  ents.forEach((e, i) => {
-    for (const k of grid.query(e.box)) if (Number(k) > i && overlap(e.poly, ents[Number(k)]!.poly) > L_TOLERANCE_M2) out.push(`INV-L2 block ${e.id} overlaps block ${ents[Number(k)]!.id}`);
-  });
+type Issue =
+  | { inv: "L1"; a: Lot; b: Lot; o: number }
+  | { inv: "L2lot"; l: Lot; b: Block; o: number }
+  | { inv: "L2blk"; a: Block; b: Block; o: number }
+  | { inv: "L3"; b: Block; o: number; none: boolean };
+
+/**
+ * INV-L1/L2/L3 at the invariants' tolerances with the validator's measures: lot pairs over every block (INV-L1 is
+ * global), lots outside their block, block pairs, uncovered block land. Issues come sorted by kind, then ids.
+ */
+export function audit(blocks: readonly Block[], lots: readonly Lot[]): Issue[] {
+  const out: Issue[] = [];
+  const pairs = <T extends { id: string; area: unknown }>(es: readonly T[], f: (a: T, b: T, o: number) => void): void => {
+    const sorted = [...es].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    const boxes = sorted.map((e) => boxOf(e.area as Polygon));
+    const grid = new SpatialGrid(100);
+    boxes.forEach((b, i) => grid.insert(String(i), b));
+    sorted.forEach((e, i) => {
+      for (const k of [...grid.query(boxes[i]!)].map(Number).sort((x, y) => x - y)) {
+        if (k <= i || !boxesMeet(boxes[i]!, boxes[k]!)) continue;
+        const o = overlap(e.area as Polygon, sorted[k]!.area as Polygon);
+        if (o > L_TOLERANCE_M2) f(e, sorted[k]!, o);
+      }
+    });
+  };
+  pairs(lots, (a, b, o) => out.push({ inv: "L1", a, b, o }));
+  pairs(blocks, (a, b, o) => out.push({ inv: "L2blk", a, b, o }));
+  const blockById = new Map(blocks.map((b) => [b.id, b]));
   const byBlock = new Map<string, Lot[]>();
-  for (const l of lots) (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
-  for (const b of blocks) {
+  for (const l of [...lots].sort((x, y) => (x.id < y.id ? -1 : 1))) (byBlock.get(l.block) ?? byBlock.set(l.block, []).get(l.block)!).push(l);
+  for (const b of [...blocks].sort((x, y) => (x.id < y.id ? -1 : 1))) {
     const bp = b.area as Polygon, mine = byBlock.get(b.id) ?? [];
-    if (mine.length === 0) { out.push(`INV-L3 block ${b.id} has no lot`); continue; }
+    if (mine.length === 0) { out.push({ inv: "L3", b, o: polygonArea(bp), none: true }); continue; }
     let covered = 0;
     for (const l of mine) {
       const p = l.area as Polygon;
       const o = outside(p, bp);
-      if (o > L_TOLERANCE_M2) out.push(`INV-L2 lot ${l.id} lies ${o.toFixed(2)} m² outside block ${b.id}`);
+      if (o > L_TOLERANCE_M2) out.push({ inv: "L2lot", l, b, o });
       covered += polygonArea(p) - o;
     }
-    for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) {
-      const o = overlap(mine[i]!.area as Polygon, mine[j]!.area as Polygon);
-      if (o > L_TOLERANCE_M2) out.push(`INV-L1 lot ${mine[i]!.id} overlaps lot ${mine[j]!.id} by ${o.toFixed(2)} m²`);
-    }
     const A = polygonArea(bp), gap = A - covered;
-    if (gap > Math.max(L3_MIN_M2, L3_SHARE * A)) out.push(`INV-L3 block ${b.id} has ${gap.toFixed(1)} of ${A.toFixed(0)} m² uncovered`);
+    if (gap > Math.max(L3_MIN_M2, L3_SHARE * A)) out.push({ inv: "L3", b, o: gap, none: false });
   }
+  for (const l of lots) if (!blockById.has(l.block)) out.push({ inv: "L2lot", l, b: { id: l.block, layer: l.layer, origin: l.origin, area: { outer: [] } } as unknown as Block, o: Infinity });
   return out;
 }
 
+/** INV-L1/L2/L3 at the invariants' tolerances, as messages (the pass's own end check). */
+export function check(blocks: readonly Block[], lots: readonly Lot[]): string[] {
+  return audit(blocks, lots).map((is) => is.inv === "L1" ? `INV-L1 lot ${is.a.id} overlaps lot ${is.b.id} by ${is.o.toFixed(2)} m²`
+    : is.inv === "L2lot" ? `INV-L2 lot ${is.l.id} lies ${is.o.toFixed(2)} m² outside block ${is.b.id}`
+    : is.inv === "L2blk" ? `INV-L2 block ${is.a.id} overlaps block ${is.b.id}`
+    : is.none ? `INV-L3 block ${is.b.id} has no lot` : `INV-L3 block ${is.b.id} has ${is.o.toFixed(1)} m² uncovered`);
+}
