@@ -6,12 +6,12 @@
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { LayerId, ReadonlyModel } from "@burgwright/core";
 import type { Terrain, WaterBody } from "@burgwright/core";
-import { townOutlineMask, wallInterior, edt2, INF } from "../outline.ts";
+import { townOutlineMask, wallInterior, maskDepthFn } from "../outline.ts";
 import { attractorSpec } from "./registry.ts";
 import { buildLandValueField, type AttractorSource, type LandValueField } from "./field.ts";
 import { LV_DEFAULT_YEAR } from "./constants.ts";
 
-const OUTLINE_STEP_M = 4;
+export const OUTLINE_STEP_M = 4;
 
 /** The attractor sources a layer's entities carry (§6.5.8). */
 export function modelSources(model: ReadonlyModel, layer: LayerId): AttractorSource[] {
@@ -57,18 +57,7 @@ export function modelOutline(model: ReadonlyModel, layer: LayerId): { outline: P
   else {
     const o = townOutlineMask(model, layer, OUTLINE_STEP_M);
     if (o !== null) {
-      // Signed depth from the raster: distance to the outline edge, positive inside, negative outside.
-      const { mask, g } = o;
-      const N = g.nx * g.ny;
-      const fin = new Float64Array(N), fout = new Float64Array(N);
-      for (let k = 0; k < N; k++) { fin[k] = mask[k] === 1 ? INF : 0; fout[k] = mask[k] === 1 ? 0 : INF; }
-      edt2(fin, g.nx, g.ny); edt2(fout, g.nx, g.ny);
-      outlineDepth = (p) => {
-        const ix = Math.floor((p[0] - g.x0) / g.s), iy = Math.floor((p[1] - g.y0) / g.s);
-        if (ix < 0 || iy < 0 || ix >= g.nx || iy >= g.ny) return -1;
-        const k = iy * g.nx + ix;
-        return mask[k] === 1 ? Math.sqrt(fin[k]!) * g.s : -Math.sqrt(fout[k]!) * g.s;
-      };
+      outlineDepth = maskDepthFn(o);
     }
   }
   return outlineDepth === undefined ? { outline } : { outline, outlineDepth };

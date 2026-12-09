@@ -93,19 +93,41 @@ export function chainWalls(ws: readonly { id: string; path: readonly (readonly [
 export function townOutlineMask(m: ReadonlyModel, layerId: string, step: number, ignoreBy?: string): { mask: Uint8Array; g: Grid; walled: boolean; area: number } | null {
   const wall = wallInterior(m, layerId, ignoreBy);
   const polys: Polygon[] = wall !== null ? [wall] : coreLotPolygons(m, layerId, ignoreBy);
+  const waters: Polygon[] = [];
+  for (const id of Object.keys(m.water).sort()) waters.push(...(m.water[id]!.area as Polygon[]));
+  return outlineMaskOf(polys, wall !== null, waters, step);
+}
+
+/** The raster outline of `polys` (the wall interior, or the core lots closed by OUTLINE_CLOSE_M) minus `waters`; shared by the model and by generation (Step 31a2). */
+export function outlineMaskOf(polys: readonly Polygon[], walled: boolean, waters: readonly Polygon[], step: number): { mask: Uint8Array; g: Grid; walled: boolean; area: number } | null {
   if (polys.length === 0) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of polys) for (const v of p.outer) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }
-  const pad = (wall !== null ? 0 : OUTLINE_CLOSE_M) + 3 * step;
+  const pad = (walled ? 0 : OUTLINE_CLOSE_M) + 3 * step;
   const g: Grid = { x0: x0 - pad, y0: y0 - pad, nx: Math.ceil((x1 - x0 + 2 * pad) / step), ny: Math.ceil((y1 - y0 + 2 * pad) / step), s: step };
   let mask: Uint8Array = new Uint8Array(g.nx * g.ny);
   fillPolys(mask, g, polys);
-  if (wall === null) mask = closeMask(mask, g, OUTLINE_CLOSE_M);
+  if (!walled) mask = closeMask(mask, g, OUTLINE_CLOSE_M);
   const water = new Uint8Array(mask.length);
-  for (const id of Object.keys(m.water).sort()) fillPolys(water, g, m.water[id]!.area as Polygon[]);
+  fillPolys(water, g, waters);
   let n = 0;
   for (let k = 0; k < mask.length; k++) { if (water[k] === 1) mask[k] = 0; n += mask[k]!; }
-  return { mask, g, walled: wall !== null, area: n * step * step };
+  return { mask, g, walled, area: n * step * step };
+}
+
+/** Signed depth inside a raster outline, m (positive inside, negative outside), by exact distance transforms. */
+export function maskDepthFn(o: { mask: Uint8Array; g: Grid }): (p: Vec) => number {
+  const { mask, g } = o;
+  const N = g.nx * g.ny;
+  const fin = new Float64Array(N), fout = new Float64Array(N);
+  for (let k = 0; k < N; k++) { fin[k] = mask[k] === 1 ? INF : 0; fout[k] = mask[k] === 1 ? 0 : INF; }
+  edt2(fin, g.nx, g.ny); edt2(fout, g.nx, g.ny);
+  return (p) => {
+    const ix = Math.floor((p[0] - g.x0) / g.s), iy = Math.floor((p[1] - g.y0) / g.s);
+    if (ix < 0 || iy < 0 || ix >= g.nx || iy >= g.ny) return -1;
+    const k = iy * g.nx + ix;
+    return mask[k] === 1 ? Math.sqrt(fin[k]!) * g.s : -Math.sqrt(fout[k]!) * g.s;
+  };
 }
 
 export interface Grid { x0: number; y0: number; nx: number; ny: number; s: number }

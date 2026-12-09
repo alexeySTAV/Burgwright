@@ -5,7 +5,7 @@
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
 import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, StreetEdge, StreetNode, Wall } from "@burgwright/core";
-import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
+import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qPolygon, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { difference, intersectionArea } from "../geom2/boolean.ts";
 import { bufferPolyline, grow } from "../geom2/buffer.ts";
@@ -37,7 +37,7 @@ import type { Site } from "./site.ts";
 import { tightWallRing, gatesAndCuts, removeIsland, wallLines, fieldMainStubs, dropStubs } from "./walls.ts";
 import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
-import { OUTLINE_CLOSE_M, chainWalls } from "./outline.ts";
+import { OUTLINE_CLOSE_M, chainWalls, outlineMaskOf, maskDepthFn } from "./outline.ts";
 import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
 import { repairLandFirst } from "./landfirst/repair.ts";
 import type { WiredLots } from "./landfirst/wire.ts";
@@ -733,7 +733,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     // The outline is the wall interior as the model chains the stored wall paths (INV: equals landValueFromModel).
     const wallsIn = chainWalls(wallEnts.filter((w) => w.tags?.["role"] === "town").map((w) => ({ id: w.id, closed: w.closed, path: w.path.map((v): Vec => qVec(v)) })));
     const rest = ctx0.sources.filter((s) => s.type !== "gate" && s.type !== "quay-head" && s.type !== "bridgehead" && s.type !== "quay" && s.type !== "park" && s.type !== "market-main");
-    LF.fieldCtx = { ...ctx0, sources: [...rest, ...own], outline: wallsIn !== null ? [wallsIn] : walls.length > 0 && ring.length >= 3 ? [{ outer: ring }] : ctx0.outline };
+    const walledOutline = wallsIn !== null || (walls.length > 0 && ring.length >= 3);
+    // An unwalled town's outline is the model's: the raster closing of the core lots minus water, as `modelOutline` builds it (Step 31a2).
+    const core = walledOutline ? [] : a.lots.filter((l) => l.use !== "agricultural" && l.use !== "yard" && l.tags?.["informal"] !== "1" && (l.density >= 0.75 || l.use === "civic" || l.use === "open" || l.use === "religious")).map((l) => qPolygon(l.area));
+    const raster = walledOutline ? null : outlineMaskOf(core, false, site.water.bodies.flatMap((w) => w.area.map((p) => qPolygon(p))), 4);
+    LF.fieldCtx = { ...ctx0, sources: [...rest, ...own], outline: wallsIn !== null ? [wallsIn] : walls.length > 0 && ring.length >= 3 ? [{ outer: ring }] : raster !== null ? [] : ctx0.outline, ...(raster !== null ? { outlineDepth: maskDepthFn(raster) } : {}) };
     LF.field = buildLandValueField(LF.fieldCtx);
   }
   if (plan.citadel !== null) {
