@@ -48,8 +48,8 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b4 (footprint closing 60 m: no outline notch wider than the hole limit; no-frontage block yard is an unbuildable garden).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b6 (thin remainder slivers join their strip plot before quantize).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 30b2 (attractor sites, secondary-market reserves, claims, role tags).
-// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30c1 (provisional closest calibration set); city pin pending (orchestrator runs _29c1h.ts city).
-// walled-town, port-town re-pinned in Step 29g (field mains gated, route/main overlap); city pin pending (orchestrator runs _29c1h.ts city).
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30c1 (provisional closest calibration set); city pinned by the orchestrator.
+// walled-town, port-town re-pinned in Step 29g (field mains gated, route/main overlap); city pinned by the orchestrator.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
@@ -60,7 +60,7 @@ const BEFORE: Record<string, string> = {
   "river-town": "b1440f8c039fc5e2",
   "confluence-town": "447a09f968eaa5bd",
   "port-town": "e324059670d8f173",
-  "city": "8c4b4ea6bff26cfc",
+  "city": "7872543d37878aac",
 };
 
 const hash = (preset: string, params?: object): string => {
