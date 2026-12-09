@@ -6,7 +6,7 @@
 **Intended consumer:** AI agent (the M2 milestone agent)
 **Precursor:** `docs/roadmap.md` Steps 5, 6, 7, 9
 **Depends on:** `M1-headless-core.md` with amendments 1–3, all binding
-**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in); [23](M2-water-organic-village-amendment-23.md) (2026-12-09, household plots and buildings from spike spikes/M2/buildings: series strip plots, households and amalgamation (re-plot retired), household buildings, cover 35–50% / 20–35%, bigger core blocks, wharf and through plots, shanty paths, ≥ 2 gates; cards 29a–29j; approved, folded in). Doc fix 2026-12-10: card 29b split into 29b1 (partition, from the first attempt's WIP) and 29b2 (tests, served pass, runtime, pins); card 29b3 (green share test follows §6.5.1 step 7: no lower bound); card 29e2 (performance review after 29e, measure only; Alexey); card 29b4 (core yard, INV-T1 holes from CI 48162921550); card 29b5 (no block without a street, from CI 48177208972). 29c–29j on hold for Amendment 24 (land-value field; Alexey 2026-12-10). [24](M2-water-organic-village-amendment-24.md) (2026-12-09, land-value field before plots: attractor sites, commercial/amenity field, rank, wealth and households per slot, planned wide plots, noxious trades, exchange; cards 30a, 30b, 29c1, 29c2, changed 29e, 29e2, 29h, 29i, 29j; approved, folded in). Doc fix 2026-12-09: card 29b6 (thin remainder slivers join their strip; from the 29b5 probe; Alexey option b). Doc fix 2026-12-09: §6.5.8 interface ratifies 30a (`outlineDepth`, source `id`, `onlyIfGoods` on A only, `role` tags for the street factor); 30b exports the module. Doc fix 2026-12-09: 30b split into 30b1 (finish the generator WIP) and 30b2 (tests, pins). Doc fix 2026-12-09: card 30b3 (site points on the grid; field-equality report; from 30b2). Doc fix 2026-12-09: card 29c1 adds provisional gate/bridgehead/quay sources to the 7b field (from 30b3). Doc fix 2026-12-09: card 29b7 (29b6 leftovers from CI 48190520869; runs after 29c1). Doc fix 2026-12-09: card 30c (land-value calibration for the rank bands; from 29c1); 29c2 depends on 30c. Doc fix 2026-12-09: 30c blocked (no in-range weights meet the river-town bands); card 30c1 applies its closest set provisionally, bands asserted on town only, pending Alexey; 29c2 depends on 30c1. Doc fix 2026-12-09: card 30d (new reds from CI 48201512160; after 29c2). Doc fix 2026-12-09: card 29g also fixes walled-town gate-cut crossings (from 30d). Doc fix 2026-12-09: card 30e (city s11 non-simple lot, CI 48218780215; after 29e). Doc fix 2026-12-09: card 30f (waterfront leftovers from 29e). Doc fix 2026-12-09: card 29f2 (infill and ribbons as series plots; 29f remainder). Doc fix 2026-12-09: card 30g (new reds from CI 48230654539; after 29f2). Doc fix 2026-12-09: card 30h (town s0 field C mismatch, from 29i). Doc fix 2026-12-09: cards 30j, 30k (gallery cp6 defects). [25](M2-water-organic-village-amendment-25.md) (2026-12-09, research fidelity: relative ranks, relative merchant gate, LV_RING_V 0.6, A tolerance 0.015, core depth 20–30 by rank, research widths and type-fits-frontage, built depth per rank, back courts, §13 Households restated; cards 30j1, 31a–31f; approved, folded in). Doc fix 2026-12-09: card 31b2 (hair tails, empty corners; from 30j1). Doc fix 2026-12-09: cards 30j2 (CI 48304027839 regressions) and 31a2 (A residual, from 31a); 31b depends on 31a2. Doc fix 2026-12-09: card 30j3 (30j2 leftovers); 31b2 takes exact welds of cut pieces. [26](M2-water-organic-village-amendment-26.md) (2026-12-09, merchants and inns from a rich-slot mix; card 31a3; approved, folded in). Doc fix 2026-12-09: rich slots 20%, mix 60/35/5, shares pooled over seeds (Alexey, from 31a3), card 31a4; 4 m plot floor ratified (31b); card 31b3 (block thickness for rank 1 depth); order 31a4 → 31b3 → 31b2. Doc fix 2026-12-09: card 31a5 (gap/noxGap back to hard asserts, field tuning; from 31a4, which used RICH_SLOT_PCT 0.25); 31c depends on 31a5. Doc fix 2026-12-09: card 30k2 (port-town quay edges, CI 48326444517) between 31b3 and 31b2; 31a5 also takes the landvalue.test hump/A-tolerance tests and city rank-1 location.
+**Amendments:** [1](M2-water-organic-village-amendment-1.md) (2026-11-18, approved, folded in); [2](M2-water-organic-village-amendment-2.md) (2026-11-19, town Shape thresholds, approved, folded in); [3](M2-water-organic-village-amendment-3.md) (2026-11-19, measured ORGANIC_MAX_POPULATION 80 000, approved 2026-11-20, folded in); [4](M2-water-organic-village-amendment-4.md) (2026-11-20, townscape: islands, culture profile, markets, wealth, civic; approved, folded in); [5](M2-water-organic-village-amendment-5.md) (2026-11-19, main-street spines to bridges, castle, off-market cathedral; approved, folded in); [6](M2-water-organic-village-amendment-6.md) (2026-11-19, wealth re-plots lots after selection; approved, folded in); [7](M2-water-organic-village-amendment-7.md) (2026-11-20, no river islands; streets and bridges serve houses; map legend; approved, folded in); [8](M2-water-organic-village-amendment-8.md) (2026-11-21, demand-driven bridges; streets need fronting houses; approved, folded in). [9](M2-water-organic-village-amendment-9.md) (2026-11-24, served streets by touching + stub removal; approved, folded in). [10](M2-water-organic-village-amendment-10.md) (2026-11-24, infill lots on connector streets; approved, folded in). [11](M2-water-organic-village-amendment-11.md) (2026-11-26, finer market search fallback, from CP-M3a; approved, folded in). Doc fixes 2026-11-18: FR-81 CLI example, FR-39 era routing via M1 amendment 4; 2026-11-19: §6.5.7 anchor/market/naming wording per Step 17b2; §6.5.5 re-plot runs and fallback per Step 17c3; 2026-11-20: §13 city/ward-city performance target 25 s (Alexey).; [12](M2-water-organic-village-amendment-12.md) (2026-11-28, CP-M3a2: clipper hang guard, despike/intersectConvex fixes, INV-L3 covered blocks, built-up cores; folded in); [13](M2-water-organic-village-amendment-13.md) (2026-11-28, neighbour-walk cap in the clipper guard, ratifies Step 21; approved, folded in); [14](M2-water-organic-village-amendment-14.md) (2026-11-29, vendor the fixed polygon-clipping build; approved, folded in) [15](M2-water-organic-village-amendment-15.md) (2026-11-30, FR-32 block = lots' reach, unplottable slivers cut out, approved, folded in); [16](M2-water-organic-village-amendment-16.md) (2026-12-01, §13 Shape on every major bank ≥ 20% of lot area, castle on its own bank; approved, folded in); [17](M2-water-organic-village-amendment-17.md) (2026-12-02, citadel-spine guard in served pruning; castle on its spine, confirms Step 23k; approved, folded in); [18](M2-water-organic-village-amendment-18.md) (2026-12-03, ratifies Steps 23u and 23v: hole-free yards, informal gardens by shared-boundary majority; approved, folded in); [19](M2-water-organic-village-amendment-19.md) (2026-12-04, CP-M3a3: no holes (INV-T1), tight walls with gardens, castle sites (INV-T2), organic.wards removed, unserved stubs, no-delete rule; approved, folded in); [20](M2-water-organic-village-amendment-20.md) (2026-12-04, land-first organic towns replace streets-first growth (spike spikes/M2/land-first); inspect tool; cards 28a–28h; approved, folded in); Doc fix 2026-12-04: fix cards 28e3, 28e3b, 28e3c, 28e3d, 28e4, 28e5 added to §10 (orchestrator, from the 28e2 3-seed sweeps; no contract change). Doc fix 2026-12-07: 28e5 split into 28e5a–28e5d; 2026-12-08: cards 28e5c1 (determinism) and 28e5c2 (ribbon robustness) (Alexey; rules.ts cover constants unchanged). [21](M2-water-organic-village-amendment-21.md) (2026-12-08, built-cover ranges 45–60% / 25–40% from measured historic cores; approved, folded in); [22](M2-water-organic-village-amendment-22.md) (2026-12-08, gallery cp4c: block conservation INV-T3, building Shape rule and lot merge, tracks need a destination, no class dip, cross/well placement, legend contrast, ratifications; cards 28o–28t; approved, folded in); [23](M2-water-organic-village-amendment-23.md) (2026-12-09, household plots and buildings from spike spikes/M2/buildings: series strip plots, households and amalgamation (re-plot retired), household buildings, cover 35–50% / 20–35%, bigger core blocks, wharf and through plots, shanty paths, ≥ 2 gates; cards 29a–29j; approved, folded in). Doc fix 2026-12-10: card 29b split into 29b1 (partition, from the first attempt's WIP) and 29b2 (tests, served pass, runtime, pins); card 29b3 (green share test follows §6.5.1 step 7: no lower bound); card 29e2 (performance review after 29e, measure only; Alexey); card 29b4 (core yard, INV-T1 holes from CI 48162921550); card 29b5 (no block without a street, from CI 48177208972). 29c–29j on hold for Amendment 24 (land-value field; Alexey 2026-12-10). [24](M2-water-organic-village-amendment-24.md) (2026-12-09, land-value field before plots: attractor sites, commercial/amenity field, rank, wealth and households per slot, planned wide plots, noxious trades, exchange; cards 30a, 30b, 29c1, 29c2, changed 29e, 29e2, 29h, 29i, 29j; approved, folded in). Doc fix 2026-12-09: card 29b6 (thin remainder slivers join their strip; from the 29b5 probe; Alexey option b). Doc fix 2026-12-09: §6.5.8 interface ratifies 30a (`outlineDepth`, source `id`, `onlyIfGoods` on A only, `role` tags for the street factor); 30b exports the module. Doc fix 2026-12-09: 30b split into 30b1 (finish the generator WIP) and 30b2 (tests, pins). Doc fix 2026-12-09: card 30b3 (site points on the grid; field-equality report; from 30b2). Doc fix 2026-12-09: card 29c1 adds provisional gate/bridgehead/quay sources to the 7b field (from 30b3). Doc fix 2026-12-09: card 29b7 (29b6 leftovers from CI 48190520869; runs after 29c1). Doc fix 2026-12-09: card 30c (land-value calibration for the rank bands; from 29c1); 29c2 depends on 30c. Doc fix 2026-12-09: 30c blocked (no in-range weights meet the river-town bands); card 30c1 applies its closest set provisionally, bands asserted on town only, pending Alexey; 29c2 depends on 30c1. Doc fix 2026-12-09: card 30d (new reds from CI 48201512160; after 29c2). Doc fix 2026-12-09: card 29g also fixes walled-town gate-cut crossings (from 30d). Doc fix 2026-12-09: card 30e (city s11 non-simple lot, CI 48218780215; after 29e). Doc fix 2026-12-09: card 30f (waterfront leftovers from 29e). Doc fix 2026-12-09: card 29f2 (infill and ribbons as series plots; 29f remainder). Doc fix 2026-12-09: card 30g (new reds from CI 48230654539; after 29f2). Doc fix 2026-12-09: card 30h (town s0 field C mismatch, from 29i). Doc fix 2026-12-09: cards 30j, 30k (gallery cp6 defects). [25](M2-water-organic-village-amendment-25.md) (2026-12-09, research fidelity: relative ranks, relative merchant gate, LV_RING_V 0.6, A tolerance 0.015, core depth 20–30 by rank, research widths and type-fits-frontage, built depth per rank, back courts, §13 Households restated; cards 30j1, 31a–31f; approved, folded in). Doc fix 2026-12-09: card 31b2 (hair tails, empty corners; from 30j1). Doc fix 2026-12-09: cards 30j2 (CI 48304027839 regressions) and 31a2 (A residual, from 31a); 31b depends on 31a2. Doc fix 2026-12-09: card 30j3 (30j2 leftovers); 31b2 takes exact welds of cut pieces. [26](M2-water-organic-village-amendment-26.md) (2026-12-09, merchants and inns from a rich-slot mix; card 31a3; approved, folded in). Doc fix 2026-12-09: rich slots 20%, mix 60/35/5, shares pooled over seeds (Alexey, from 31a3), card 31a4; 4 m plot floor ratified (31b); card 31b3 (block thickness for rank 1 depth); order 31a4 → 31b3 → 31b2. Doc fix 2026-12-09: card 31a5 (gap/noxGap back to hard asserts, field tuning; from 31a4, which used RICH_SLOT_PCT 0.25); 31c depends on 31a5. Doc fix 2026-12-09: card 30k2 (port-town quay edges, CI 48326444517) between 31b3 and 31b2; 31a5 also takes the landvalue.test hump/A-tolerance tests and city rank-1 location. [27](M2-water-organic-village-amendment-27.md) (2026-12-09, reserves and frontage from research docs/research/reserves-and-frontage.md: strip floor along mains, market area 0.9 m²/inh, optional back lane at 45–60 m, secondary markets 600–3 000 m², castle size/esplanade/siting, quay strip (ratifies 30k2); cards 32a–32c; approved, folded in).
 
 Read `AGENTS.md` first. M1's contracts (§7, §8 of the M1 doc) are not repeated here. This doc only
 adds to them, through the M1 registries.
@@ -400,16 +400,26 @@ open margin. [Amendment 15] Blocks come from the recursive split of §6.5.1 step
   `CASTLE_CENTRAL_SHARE` (0.5 [VERIFY]) from stream `[seed, layer, "castle"]`, else `edge`):
   - `edge`: on high ground near the edge of the footprint, which is forced to include it (§6.5.1 step 3) [Amendment 20], or inside the walls if
     `citadelInside`, on the side the core grows toward. The town reaches it (INV-T2).
+    [Amendment 27] (RF R14, §5) Its centroid lies 0.4–1.0 × R_core from the market and its outer
+    edge reaches the outline (or the wall line, as a wall corner where the wall turns), never
+    inside the core with town on all sides.
+  - **Size** [Amendment 27]: castle with baileys 0.5–2 ha for P < 5 000, 1.5–6 ha above (RF: Lincoln
+    bailey 2.4 ha, 5.6 ha with ditches). On the town side an open esplanade 15–30 m wide (`yard`
+    lot tagged `esplanade=1`, part of the castle reserve) separates it from the first plots;
+    INV-T1 holds (a 30 m band leaves an empty disk ≤ 15 m < `HOLE_MAX_R_M`).
   - `central` (castle-town): the citadel is reserved first, at the best high ground within
-    0.25 × R_core of the approach-route minimum (§6.5.1 step 2); the main market is then sited at its
-    gate: the plaza polygon lies within 30 m of the castle footprint, on the side facing the most
-    approach routes. The envelope is centred on the castle–market pair. `citadelInside` is implied.
-    If no high-ground candidate admits a valid plaza within 30 m, the site falls back to `edge`
-    (logged at INFO).
+    0.25 × R_core of the approach-route minimum (§6.5.1 step 2); the main market is then sited on
+    the castle's approach axis, its plaza polygon 100–250 m from the castle gate [Amendment 27, RF
+    R14; was within 30 m], on the side facing the most approach routes; the street between them is
+    a main. The envelope is centred on the castle–market pair. `citadelInside` is implied.
+    If no high-ground candidate admits a valid plaza at that distance, the site falls back to
+    `edge` (logged at INFO).
   - In both, INV-T1 holds around the castle: it never stands in empty land.
 - FR-35 [REQUIRED] — Markets and worship [Amendment 4]. The main market (plaza) is an `open` lot with
-  a `market` landmark (§6.5.1 step 2). Secondary markets: `extraMarkets = floor(P /
-  MARKET_EXTRA_POPULATION)`, each an `open` lot of 600–1 500 m² with a `market` landmark tagged
+  a `market` landmark (§6.5.1 step 2). Secondary markets [Amendment 27]: `extraMarkets =
+  clamp(floor((P − 3 000) / MARKET_EXTRA_POPULATION), 0, 5)` with `MARKET_EXTRA_POPULATION`
+  2 000 [VERIFY] (RF R15: Nördlingen 4, Rothenburg 3, Salisbury 3 at P 6 000–10 000), each an
+  `open` lot of 600–3 000 m² (median ~1 500) with a `market` landmark tagged
   `goods=<g>`, sited and reserved before the split per §6.5.4 [Amendment 24]. Worship comes from the culture profile (§6.8): a principal place of
   worship at the main market; a major one at P ≥ `CATHEDRAL_POPULATION`; minor ones at about one per
   `PARISH_POPULATION`. Landmark `type` and `name` come from the profile.
@@ -697,8 +707,8 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    subject to slope < 5%, dry land, at least 30 m from water, and (for ports) at most 150 m from a
    quayable bank. If no grid point qualifies, a second pass searches the same extent on a grid of
    step ≤ 50 m; the first pass is unchanged, so every output that found a market before is identical.
-   [Amendment 11] Reserve the plaza polygon (a convex shape of 1 500–6 000 m² scaled by P) and the
-   citadel footprint.
+   [Amendment 11] Reserve the plaza polygon (a convex shape of clamp(0.9·P, 1 500, 12 000) m²,
+   step 7 [Amendment 27]) and the citadel footprint.
 3. **Footprint** [Amendment 20].
    - **Target area.** A_core is the built-area estimate (§8.2) of the core's share of lots: 1 minus
      the suburb share minus the shanty share.
@@ -710,6 +720,10 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
        past them onto another bank.
      - Stop when the footprint area reaches A_core (±1%).
    - **Castle.** A citadel footprint (FR-34) is forced in; its cells are seeds of the growth.
+   - **Quay strip** [Amendment 27; ratifies Step 30k2]. For ports, the footprint is widened by
+     `QUAY_STRIP_M` (32 m [VERIFY]: one rank 1 plot depth aim) along every quay, minus water, before
+     mains, split and blocks. Invariant: every quay edge fronts at least one block, so FR-36's
+     wharf and through plots exist on every seed.
    - **Clean-up.** Fill holes in the result. Its largest connected piece per bank is kept, and
      pieces under `MIN_PIECE_SHARE` (5%) of A_core are dropped and their area regrown.
    - **Outline.** Trace the boundary and smooth it with Chaikin, 2 rounds. The **footprint
@@ -727,7 +741,7 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      `MAINS_TOWN` (4) mains for P < 20 000, or `MAINS_CITY` (7) above. Each leaves the outline in
      the largest angular gap between existing mains.
    - **Plaza cap.** At most `MARKET_MAINS_MAX` (5) mains end on the plaza. The others end on a main
-     at least one market-row depth (30 m) from it.
+     at least `MARKET_ROW_M` (50 m [Amendment 27]) from it.
    - **Tracks** [Amendment 22]. A path exists because people walk it to somewhere. A field main
      continues outside the outline as a track (class `path`) of 100–200 m only if it ends at a
      destination: a village or farm lot (fields, when a fields layer exists, §11). An approach
@@ -741,8 +755,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
 5b. **Attractor sites** [Amendment 24]. After walls, gates, quays and crossings, and before the
    split, every attractor that is a site (§6.5.8 registry, column "placed in") is fixed. All
    sites lie on mains, quays or the plaza boundary, because no other street exists yet.
-   - **Secondary markets** (§6.5.4): each reserves an irregular convex polygon of 600–1 500 m²
-     (scaled by P like the plaza), fronting a main at its site. The split treats it like the plaza.
+   - **Secondary markets** (§6.5.4): each reserves an irregular convex polygon of 600–3 000 m²
+     [Amendment 27] (scaled by P like the plaza), fronting a main at its site, 40–420 m from the
+     main market (RF §7). The split treats it like the plaza.
    - **Civic sites** (§6.5.6): each civic rule that fires gets a site point on a frontage of its
      site kind. Points are ≥ 25 m apart. Nothing is reserved yet; the point is claimed after the
      partition (step 10).
@@ -757,6 +772,13 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      `landValueFromModel` (§6.5.8) finds it. A site that finds no place is skipped and logged at
      INFO, as a civic rule is today.
 
+   - **Strip floor** [Amendment 27] (RF §6.1, R4–R5: blocks along main streets are median 65 m
+     thick, P25 43 m). Wherever plots will front a main (role `main`/spine) or the plaza, the land
+     between that frontage and the next street, reserve edge, wall corridor or outline, measured
+     along the frontage normal, is ≥ `STRIP_MIN_M` (45 m; aim 55–90 m). Every reserve placed from
+     step 2 on (back lane, secondary markets, churchyards, parks, the castle ring lane) either
+     fronts the main itself or keeps its edge ≥ `STRIP_MIN_M` from the main's frontage; a site that
+     cannot is moved along its candidate list, and logged at INFO when none fits.
 6. **Blocks: recursive split** [Amendment 20].
    - **What gets split.** The footprint minus streets, water, plaza, secondary-market reserves (step 5b) and reserves
      (step 7) forms cells. Each cell larger than its maximum block area, or longer than its maximum block length,
@@ -777,6 +799,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      - angles near 90°: a junction under 60° is heavily penalised;
      - leaving every piece with street frontage. A cut that leaves a piece with none is rejected,
        and the next of the best four is tried.
+     - **Strip floor** [Amendment 27]: a cut that would leave a piece fronting a main or the plaza
+       thinner than `STRIP_MIN_M` is rejected (not penalised), like a cut that leaves a piece with no
+       frontage; this replaces Step 31b3's `MAIN_THIN_PENALTY` term.
      - **Thickness** [Amendment 23]: in the core (g < 0.6), a cut that leaves a piece thinner than
        2 × `PLOT_DEPTH_MIN_M` (20 m [Amendment 25; was 25]) between opposite frontages is heavily penalised. A piece is
        measured by the depth of its largest inscribed strip perpendicular to its longest frontage.
@@ -792,8 +817,16 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      rest of its line becomes a plot boundary.
 
 7. **Reserves** [Amendment 20]. Reserves are placed before plots and count toward A_core.
-   - **Market plaza.** An irregular polygon of clamp(1 300 + 0.14·P, 1 500, 6 000) m². A back lane
-     runs one market-row depth (30 m) out, and the plots between plaza and lane front the plaza.
+   - **Market plaza** [Amendment 27]. An irregular convex polygon of clamp(0.9·P, 1 500, 12 000) m²
+     (RF R7: organic towns 0.5–1.6 m² per inhabitant, median 0.9; Alnwick 2 068 m² at ~3 000,
+     Salisbury 7 978 at ~7 000, Freiburg 14 678 at ~9 000). Larger towns get more and bigger
+     secondary markets (§6.5.4), not one giant square; the 36 000–40 000 m² Rynek squares belong to
+     planned founding-charter towns (roadmap OQ-8 / M3a), not to organic growth.
+   - **Market rows** [Amendment 27] (RF R1–R3). Plots fronting the plaza are 30–45 m deep, never
+     under 25 m. A back lane runs behind them only where it can lie 45–60 m from the plaza edge
+     (`MARKET_ROW_M` 50 m, the band's target; was 30 m in this doc and 60 m in code); otherwise
+     there is no back lane, and the next street lies about two plot depths away (New Salisbury
+     "lacked the back lanes"; plots reached through passages). The strip floor (step 5b) applies.
    - **Churchyards.** Each churchyard is one piece: either a whole small block, or an octagon cut
      from a block on its street side. It never lies across the outline.
    - **Parks.** 1–6 parks, each a whole small block of 1 200–5 500 m², at least 250 m apart.
@@ -802,6 +835,13 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      no lower bound. `GARDEN_BELT_M` and `GARDEN_BELT_FRAC` are removed.
    - **Holes rule.** Every green is labelled, and its empty-disk radius is at most `HOLE_MAX_R_M`.
 
+   - **Thin strips** [Amendment 27]. After reserves, any piece fronting a main or the plaza that is
+     still thinner than `STRIP_MERGE_M` (35 m) is merged with the block behind it across the lesser
+     street: that street edge is removed, or kept as a `path` passage (no plots front it) when the
+     served pass's connectivity guard needs it. Never across a main, spine, approach route, bridge,
+     quay or an edge tagged `attractor`. A piece of 35–45 m takes one row: its plots run from the
+     main to the street behind (no opposite series), keeping their rank. Invariant: no plot
+     fronting a main or the plaza lies in a piece thinner than 35 m; counted per seed.
 7b. **Land-value field** [Amendment 24]. Build the §6.5.8 field from the sources placed so far
    (steps 2, 5, 5b, 7) and the footprint outline. It runs once per calibration pass, and the last
    pass's field is kept for steps 9–10.
@@ -929,7 +969,7 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
    - **Served pass.** The served-street rules below run unchanged, as a safety pass, once: after the
      last calibration pass and the plot partition (step 8), never inside the calibration loop. Nothing
      loops between street removal and plot cutting [Amendment 23]. They are expected to find almost
-     nothing. They never remove an edge or node tagged `attractor` [Amendment 24]. A lot is never removed to fix an invariant (the no-delete
+     nothing. They never remove an edge or node tagged `attractor` [Amendment 24]. They never remove a quay of ≥ `QUAY_KEEP_M` (60 m) for lack of frontage [Amendment 27; ratifies Step 30k2]. A lot is never removed to fix an invariant (the no-delete
      rule of Amendment 19). The rules, kept verbatim from the streets-first text:
 
      [Amendment 12] Then remove streets that serve no lots [Amendment 7]. A non-approach street edge is
@@ -1015,9 +1055,10 @@ The village church's `type` and name come from the culture profile's `village` w
 - Count per FR-35. Candidate sites, in order: the waterfront (river or quay bank, ≤ 150 m from water)
   for `fish` if the town has water; just inside a gate (walled) or where an approach road enters the
   envelope (unwalled) for `cattle`, `hay`, `corn`, cycling through the profile's goods list; never
-  within 250 m of another market.
+  within `MARKET_SPACING_M` of another market (40 m apart at least, RF §7; 250 m until
+  Amendment 27 [VERIFY]: aim ≥ 120 m where the footprint allows).
 - Each is sited in §6.5.1 step 5b, before the split [Amendment 24]. It reserves a polygon of
-  600–1 500 m² fronting a main, which becomes one `open` lot with a `market` landmark (tags
+  600–3 000 m² [Amendment 27] fronting a main, which becomes one `open` lot with a `market` landmark (tags
   `goods`, `attractor=market-secondary`) and a name from the profile (e.g. "Fish Market",
   "Haymarket"). Candidate sites are as above, on mains: the waterfront main or quay nearest the
   bank for `fish`, the main just inside a gate (or where an approach enters the footprint) for
@@ -1596,7 +1637,7 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
-| `MARKET_EXTRA_POPULATION` | 12 000 | a pre-industrial market served ~10–15k people; towns < 12k have one [Amendment 4] |
+| `MARKET_EXTRA_POPULATION` | 2 000 | one secondary market per 2 000 inhabitants above 3 000, at most 5 (FR-35) [Amendment 27; was 12 000]; RF R15: trade towns of 6–10k had 3–4 markets |
 | `BRIDGE_LOT_REACH` | 120 m [VERIFY] | the bridgehead stub plus one lot depth [Amendments 7, 8] |
 | `BRIDGE_PARAMS` | §6.4 | water classes, popMin, budget, spacing, fallbacks; all [VERIFY] [Amendment 8] |
 | `WEALTH_MERCHANT` | 0.7 | roughly the top 15–25% of core lots are merchants' [Amendment 4]; lots without a `household` tag only. Household slots use the relative gate `W_merchant` (§6.5.5) [Amendment 25] |
@@ -3731,7 +3772,43 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; port-town s0–s19 quay-edge counts all ≥ 1 (probe output); town.test port-town waterfront 3 seeds green; port-town s1 validates clean; culture re-pin.
 Out of scope: through-plot shapes (31b2); wealth.
 
-**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 30k2 · Amendments 22, 23, 25
+**Amendment 27 cards** (2026-12-09).
+
+**Step 32a — Market area and market rows.**  model: sonnet · parallel-ok: no · depends: Step 30k2 · Amendment 27
+Goal: the plaza is clamp(0.9·P, 1 500, 12 000) m²; market-front plots are 30–45 m deep (≥ 25); a back lane exists only 45–60 m from the plaza edge; `MARKET_ROW_M` 50.
+Read: §6.5.1 steps 2, 4 (Plaza cap), 7 (Market plaza, Market rows); §13 (Markets)
+Files: packages/layers/src/tuning.ts, src/strategies/organic-streets.ts (plaza size), src/shared/landfirst/reserves.ts (back lane), test/{landfirst-plots,markets}.test.ts (assertions), test/culture.test.ts (pins)
+Do:
+- Plaza area law; back lane only where it fits the 45–60 m band, else none; `MARKET_ROW_M` 50.
+- Tests: plaza area ±10% of the law; market-front plot depth median 30–45, min ≥ 25; back lane present on ≥ 1 seed per preset; landfirst-plots "exercised" list updated (back lanes optional).
+- Report per preset (3 seeds): plaza area, market-front depth median/min, back lane yes/no, FR-21, rank 1 depth.
+Done-check: typecheck rc 0; detlint rc 0; markets town s0–s2 green; landfirst-plots town s1 (gardens red allowed, 31b2); town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: strip floor (32b); secondary markets, castle (32c).
+
+**Step 32b — Strip floor and thin-strip merge.**  model: opus · parallel-ok: no · depends: Step 32a · Amendment 27
+Goal: no plot fronting a main or the plaza lies in a piece thinner than 35 m; pieces of 35–45 m are one row; rank 1 median depth 30–45 m on town, walled-town, port-town.
+Read: §6.5.1 steps 5b (Strip floor), 6 (Choosing a cut, Strip floor, Thickness), 7 (Thin strips), 8 (Depth), 9 (Block conservation, Served pass); §13 (Households depth)
+Files: packages/layers/src/tuning.ts, src/shared/landfirst/{split,reserves,sites,plots}.ts, test/{households,landfirst-plots}.test.ts, test/culture.test.ts (pins)
+Do:
+- Reserve placement respects `STRIP_MIN_M` (step 5b); cuts that break the floor are rejected (retire 31b3's `MAIN_THIN_PENALTY`, `MAIN_BLOCK_T_M`, `MAIN_FRONT_MIN_M`).
+- After reserves: merge pieces under 35 m across the lesser street (drop it, or keep as a `path` passage when connectivity needs it; never across mains, spines, approaches, bridges, quays, attractor edges); 35–45 m pieces become one row.
+- Tests: a per-seed count of plots fronting a main/plaza in pieces < 35 m (must be 0); rank 1 depth median 30–45 hard.
+- Report per preset (3 seeds): strip thickness histogram along mains, merges, one-row pieces, rank 1 and core depth medians, INV-T1, INV-T3, FR-21, city s0 time.
+Done-check: typecheck rc 0; detlint rc 0; households depth numbers within §13 on town, walled-town, port-town (3 seeds); landfirst.test town; town s1, port-town s1 validate clean; culture re-pin; 20-seed sweeps handed back as commands.
+Out of scope: plaza area (32a); secondary markets, castle (32c); welds (31b2).
+
+**Step 32c — Secondary markets and castle per research.**  model: sonnet · parallel-ok: no · depends: Step 32b · Amendment 27
+Goal: secondary markets by the new count, 600–3 000 m², 40–420 m from the main market; castles 0.5–2 / 1.5–6 ha with an esplanade, edge castles on the outline/wall, central castles with the plaza 100–250 m from the gate.
+Read: FR-34, FR-35; §6.5.1 step 5b; §6.5.4; §6.5.7 (citadel spine); §7.4 (INV-T1, INV-T2); §8.2; §13 (Markets, Holes, Spines)
+Files: packages/layers/src/tuning.ts, src/shared/{markets,walls}.ts, src/strategies/organic-streets.ts (castle sites), src/shared/landfirst/{sites,reserves}.ts, test/{markets,castle,spines}.test.ts, test/culture.test.ts (pins)
+Do:
+- Market count/size/spacing per FR-35 and §6.5.4; tune `MARKET_SPACING_M` aim, report.
+- Castle: measure today's castle area first (report); size by P; esplanade yard (`esplanade=1`); edge centroid 0.4–1.0 R_core with the outer edge on the outline; central plaza 100–250 m on the approach axis. Check INV-T2's distance against the esplanade width; report if they conflict (do not loosen INV-T2).
+- Tests per §13 Markets; castle area and esplanade in castle.test.
+Done-check: typecheck rc 0; detlint rc 0; markets town s0–s2 and city s0 (command handed back if over 115 s); castle.test walled-town and castle-town cases 3 seeds; spines town; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: strip floor (32b); parish counts, precincts, market shapes and middle rows (RF R8–R13, a later amendment).
+
+**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32c · Amendments 22, 23, 25
 Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
 Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
@@ -3916,7 +3993,9 @@ the orchestrator.
   The test reports each number per seed and asserts it exercised corner, amalgamated, through,
   shallow-retyped and back-court plots (back courts on at least one preset with era.to ≥ 1600; if
   no M2 preset has one, the test sets era.to 1700 on a `town` request) [Amendment 25].
-- Markets: city (P 40 000) has 4 markets including a `fish` market; town (P 4 000) has 1.
+- Markets [Amendment 27]: city (P 40 000) has 6 markets including a `fish` market; town (P 4 000)
+  has 1; the plaza area is within ±10% of clamp(0.9·P, 1 500, 12 000) m²; every secondary market
+  is 600–3 000 m² and 40–420 m from the main market.
 - Civic: city has townhall, guildhall, bishops-palace, hospital, almshouse; port-town has a
   customhouse; a town with `mint: true` has a mint, one with `capital: true, mint: false` none; no
   rule fires below its population or without its precondition.
