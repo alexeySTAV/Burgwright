@@ -27,7 +27,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
   const landmarkLots = new Set(Object.values(m.landmarks).map((l) => l.lot).filter((x): x is string => x !== null));
 
   let formal = 0, formalOk = 0, corner = 0, amalgamated = 0, through = 0, shallow = 0;
-  const depths: number[] = [];
+  const depths: number[] = [], depths1: number[] = [];
   let wingEligible = 0, wingDone = 0, cornerPlots = 0, cornerOk = 0, cornerMeasured = 0;
   let frontLen = 0, frontBuilt = 0, passLots = 0;
   for (const l of hhLots) {
@@ -48,7 +48,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     const spec = Object.hasOwn(HOUSEHOLD_SPEC, hh) ? HOUSEHOLD_SPEC[hh]! : undefined;
     // Shallow retype: a row-house or cottage on a plot of rank 1-2 (those ranks never draw them) or too shallow for a street range of the type.
     if ((hh === "row-house" || hh === "cottage") && rank <= 2) shallow++;
-    if (isCore(l)) depths.push(depth);
+    if (isCore(l)) { depths.push(depth); if (rank === 1) depths1.push(depth); }
     if (!isCorner && !isAm && !isThrough && rank >= 1) {
       formal++;
       if (F >= 4 - 0.3 && F <= 12 + 0.3) formalOk++;
@@ -107,7 +107,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
   }
   const row: Row = {
     seed, plots: hhLots.length, formal, widthOk: formal === 0 ? NaN : formalOk / formal, corner, amalgamated, through, shallow,
-    depthMedian: median(depths), openShare: coreArea === 0 ? 0 : openArea / coreArea,
+    depthMedian: median(depths), depth1Median: median(depths1), openShare: coreArea === 0 ? 0 : openArea / coreArea,
     frontage: frontLen === 0 ? NaN : frontBuilt / frontLen,
     wingEligible, wingShare: wingEligible === 0 ? NaN : wingDone / wingEligible,
     cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
@@ -143,6 +143,7 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
       assert.ok((r["widthOk"] as number) >= 0.95, `${tag}: plot widths 4-12 m ${r["widthOk"]} (>= 0.95)`);
       assert.ok((r["openShare"] as number) <= 0.01, `${tag}: open/yard share of core lot area ${r["openShare"]} (<= 0.01)`);
       assert.ok((r["depthMedian"] as number) >= 20 && (r["depthMedian"] as number) <= 30, `${tag}: median core depth ${r["depthMedian"]} (20-30)`);
+      assert.ok((r["depth1Median"] as number) >= 30 && (r["depth1Median"] as number) <= 45, `${tag}: median rank 1 depth ${r["depth1Median"]} (30-45)`);
       assert.ok((r["frontage"] as number) >= 0.9, `${tag}: built frontage ${r["frontage"]} (>= 0.9)`);
       assert.ok((r["wingShare"] as number) >= 0.85 || Number.isNaN(r["wingShare"] as number), `${tag}: wings ${r["wingShare"]} (>= 0.85)`);
       assert.ok((r["cornerShare"] as number) >= 0.9 || Number.isNaN(r["cornerShare"] as number), `${tag}: corner buildings ${r["cornerShare"]} (>= 0.9)`);

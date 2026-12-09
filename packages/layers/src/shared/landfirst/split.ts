@@ -24,7 +24,7 @@ import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } fro
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
-  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G,
+  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G, MAIN_BLOCK_T_M, MAIN_FRONT_MIN_M,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
 import type { Main } from "./mains.ts";
@@ -150,6 +150,7 @@ const ringLen = (r: readonly Vec[]): number => { let s = 0; for (let i = 0; i < 
 /** A cell no plot fits in (mean width 2A/P under BLOCK_MIN_MEAN_W_M, Step 28e3) is unplottable land, not a block (FR-32). */
 const plottable = (p: Polygon, minA: number): boolean => { const A = polygonArea(p); return A > minA && (2 * A) / [p.outer, ...(p.holes ?? [])].reduce((t, r) => t + ringLen(r), 0) >= BLOCK_MIN_MEAN_W_M; };
 const MAX_DEGREE = 4;
+const MAIN_THIN_PENALTY = 15;
 
 /** Uniform-grid index of street segments (tracks are never frontage). */
 export class SegGrid {
@@ -491,6 +492,19 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     return [sa, sb];
   };
 
+  /** A ring has a side of at least MAIN_FRONT_MIN_M on a main, plaza or back-lane street (Step 31b3). */
+  const frontsMain = (ring: readonly Vec[]): boolean => {
+    let len = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!, l = dst(a, b);
+      if (l < 6) continue;
+      const en = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
+      if (en === null) continue;
+      const role = streets[en.si]!.role;
+      if (role === "main" || role === "plaza" || role === "back") len += l;
+    }
+    return len >= MAIN_FRONT_MIN_M;
+  };
   const hasFront = (p: Polygon, extra: readonly Vec[], extraW: number): boolean => p.outer.some((a, i) => {
     const b = p.outer[(i + 1) % p.outer.length]!;
     if (dst(a, b) <= 2) return false;
@@ -675,6 +689,8 @@ export function splitBlocks(inp: SplitInput): SplitResult {
           if (h.length < 3 || polygonArea({ outer: h }) < 200) continue;
           const t = stripDepth(h);
           if (t < 2 * PLOT_DEPTH_MIN_M && t < 0.9 * tCell) score += THIN_PENALTY;
+          // Step 31b3: a piece fronting a main, the plaza or the back lane keeps rank 1's aim plus the opposite side's.
+          else if (t < MAIN_BLOCK_T_M && t < 0.9 * tCell && frontsMain(h)) score += MAIN_THIN_PENALTY * (MAIN_BLOCK_T_M - t);
         }
       }
       cands.push({ score, pa, pb, ends: near.map((x) => (x ? { si: x.si, q: x.q } : null)) });

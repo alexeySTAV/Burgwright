@@ -170,6 +170,8 @@ for (const preset of PRESETS) {
       const okW = ws.filter((w) => w >= 4 - 0.3 && w <= 12 + 0.3).length;
       assert.ok(okW >= 0.95 * ws.length, `${tag}: plot widths in 4-12 m ${okW}/${ws.length}`);
       assert.ok(ws.every((w) => w >= 3.5 - 1e-6 && w <= 14 + 1e-6), `${tag}: a plot width outside the 3.5-14 m clamp`);
+      // Type-range fallbacks (a series width outside its household type's range, Step 31b3): <= 5% of series slots.
+      assert.ok(r.partition.hhRangeN > 0 && r.partition.hhRange <= 0.05 * r.partition.hhRangeN, `${tag}: type-range fallbacks ${r.partition.hhRange}/${r.partition.hhRangeN} (<= 5%)`);
       seen.plotsChecked += ws.length;
       seen.corners += r.plots.filter((p) => p.corner !== undefined).length;
       seen.vApex += r.plots.filter((p) => p.vApex === true).length;

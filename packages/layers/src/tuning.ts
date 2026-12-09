@@ -260,6 +260,10 @@ export const BLOCK_MIN_MEAN_W_M = 3;
 export const PLOT_DEPTH_MIN_M = 20;
 /** Score added to a cut candidate that leaves a core piece thinner than 2 × PLOT_DEPTH_MIN_M (heavy: above the 300 of a sharp junction). */
 export const THIN_PENALTY = 400;
+/** Min length (m) of a piece side on a main/plaza/back street for the main-front thickness rule (Step 31b3). */
+export const MAIN_FRONT_MIN_M = 30;
+/** Block thickness (m) a core piece fronting a main keeps where it can: rank 1 aim + the opposite side's aim + 3 (Step 31b3). */
+export const MAIN_BLOCK_T_M = 62;
 /** Cuts at gradient g below this are the core (thickness rule). */
 export const CORE_G = 0.6;
 /** Per-cell size factor range (stream [seed, layer, "split", cellId]). */

@@ -538,6 +538,8 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
         }
       }
       stats.hhRangeN++;
+      // A range miss is a width outside the type's range; a width the Conzen fractions could not hit exactly but that lies in it is no miss (Step 31b3).
+      { const [ra, rb] = rangeOf(hh); fallback = x < ra - 1e-9 || x > rb + 1e-9; }
       if (fallback) stats.hhRange++;
       width = x;
     }
