@@ -94,7 +94,7 @@ for (const preset of PRESETS) {
       lotInvariants(tag, m, r);
       // §6.5.1 step 8 rank bands (Amendment 24): shares of core frontage per rank, rank 1 near the market, wealth gap.
       {
-        const rP = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.informal !== true && p.rank !== undefined);
+        const rP = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.informal !== true && p.rank !== undefined && p.front !== null);
         const fr = [0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0];
         for (const p of rP) { fr[p.rank!]! += p.frontM; n[p.rank!]!++; }
         const tot = fr[1]! + fr[2]! + fr[3]! + fr[4]!;
@@ -106,6 +106,21 @@ for (const preset of PRESETS) {
         console.log(`rank shares ${tag}: r1 ${sh[0]}% r2 ${sh[1]}% r3 ${sh[2]}% r4 ${sh[3]}% (plots ${n.slice(1)}), farthest rank 1 ${far.toFixed(2)} R_core, wealth core-edge gap ${gap.toFixed(2)}`);
         for (let k = 1; k <= 4; k++) rankSeen[k - 1]! += n[k]!;
         assert.ok(gap > 0, `${tag}: wealth gap core vs edge ${gap.toFixed(2)}`);
+        // TODO(Step 30c1): river-town and port-town only print the bands (30c: not reachable by weights); Alexey decides the bands.
+        const srcs = (r.fieldCtx?.sources ?? []).filter((s) => (s.type === "market-main" || s.type === "quay-head") && s.at).map((s) => s.at!);
+        if (srcs.length === 0) srcs.push(inp.market);
+        const dm = (p: typeof rP[number]): number => Math.min(...srcs.map((s) => Math.hypot(p.front!.a[0] - s[0], p.front!.a[1] - s[1]))) / rc;
+        const r1farM = rP.filter((p) => p.rank === 1 && p.front !== null && dm(p) > 0.6).reduce((t, p) => t + p.frontM, 0) / Math.max(1, fr[1]!);
+        const r4 = rP.filter((p) => p.rank === 4 && p.front !== null), r4far = r4.filter((p) => dm(p) > 0.6).length / Math.max(1, r4.length);
+        const r4pct = 100 * n[4]! / rP.length;
+        console.log(`rank bands ${tag}: r1far ${(100 * r1farM).toFixed(1)}% r4 plots ${r4pct.toFixed(1)}% r4 beyond 0.6 ${(100 * r4far).toFixed(0)}%`);
+        if (preset === "town") {
+          const s1 = 100 * fr[1]! / tot;
+          assert.ok(s1 >= 8 && s1 <= 20, `${tag}: rank 1 ${s1.toFixed(1)}% of core frontage (8-20)`);
+          assert.equal(r1farM, 0, `${tag}: rank 1 frontage beyond 0.6 R_core`);
+          assert.ok(r4pct >= 10 && r4pct <= 25, `${tag}: rank 4 ${r4pct.toFixed(1)}% of plots (10-25)`);
+          assert.ok(r4far >= 0.8, `${tag}: rank 4 beyond 0.6 R_core ${(100 * r4far).toFixed(0)}% (>= 80)`);
+        }
       }
       // Lot count (FR-21 base-plot equivalents) within ±5% of N.
       const count = r.inside + r.ribbon;

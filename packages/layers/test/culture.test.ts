@@ -46,16 +46,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b4 (footprint closing 60 m: no outline notch wider than the hole limit; no-frontage block yard is an unbuildable garden).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b6 (thin remainder slivers join their strip plot before quantize).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 30b2 (attractor sites, secondary-market reserves, claims, role tags).
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30c1 (provisional closest calibration set); city pin pending (orchestrator runs _29c1h.ts city).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "a8e57f4222b5a7a3",
-  "walled-town": "d0f11f4636a712d3",
-  "river-town": "9602d266fc714c30",
-  "confluence-town": "ba4e8886ea03e54a",
-  "port-town": "7d0f675ad1a2a19a",
+  "town": "e07bf2b33f2fce7e",
+  "walled-town": "5381cc4d08f81d27",
+  "river-town": "aaf5aae41efec541",
+  "confluence-town": "3814cd3c59b84b50",
+  "port-town": "4fbcc6d1e67bfea9",
   "city": "bd0d4793b5c0911c",
 };
 
