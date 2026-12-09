@@ -4,7 +4,7 @@
 // The shared second half of the organic strategies (M2 FR-31…FR-38): quays, walls and gates, extra
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
-import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, Wall } from "@burgwright/core";
+import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, StreetNode, Wall } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { difference, intersectionArea } from "../geom2/boolean.ts";
@@ -14,10 +14,9 @@ import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
 import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER, CIVIC_COVER_CAP } from "../tuning.ts";
 import { replot } from "./replot.ts";
-import { placeMarkets } from "./markets.ts";
-import { placeCivic } from "./civic.ts";
-import type { CivicPlacement } from "./civic.ts";
 import type { MarketPlacement } from "./markets.ts";
+import { claimNoxious, placeCivic } from "./civic.ts";
+import type { CivicPlacement } from "./civic.ts";
 import { assemble } from "./assemble.ts";
 import { dropOrphanCrossings, splitAtRadius } from "./approach.ts";
 import { computeBlocks } from "./blocks.ts";
@@ -42,6 +41,9 @@ import { OUTLINE_CLOSE_M } from "./outline.ts";
 import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
 import { repairLandFirst } from "./landfirst/repair.ts";
 import type { WiredLots } from "./landfirst/wire.ts";
+import type { Sites } from "./landfirst/sites.ts";
+import { attractorSpec } from "./landvalue/index.ts";
+import type { LandValueField } from "./landvalue/index.ts";
 
 export interface TownPlan {
   size: SizePlan;
@@ -79,7 +81,7 @@ export interface TownPlan {
   inTown?(p: Vec): boolean;
   /** Land-first (§6.5.1, Amendment 20, Step 28e): the wired blocks and lots, the core test (footprint or wall ring)
    *  and the gate-market sites of an unwalled town. When set, quays, blocks, lots and selection come from here. */
-  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[] };
+  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[]; sites: Sites | null; field: LandValueField | null };
 }
 
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
@@ -177,6 +179,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
         const kd = LF.wired.kind.get(old), ch = LF.wired.church.get(old);
         if (kd !== undefined) LF.wired.kind.set(best, kd);
         if (ch !== undefined) LF.wired.church.set(best, ch);
+        const mk0 = LF.wired.markets.get(old);
+        if (mk0 !== undefined) LF.wired.markets.set(best, mk0);
         l.poly = best;
         l.at = best.outer[0]!;
         trimmed++;
@@ -513,7 +517,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (fp !== null) parishFoot.set(best, fp);
     churchPts.push(areaCentroid(best.poly));
   }
-  const byMarket = [...keptLots].sort((a, b) => dist(areaCentroid(a.poly), plan.market) - dist(areaCentroid(b.poly), plan.market));
+  const byMarket = keptLots.filter((l) => LF?.wired.kind.get(l.poly) !== "market").sort((a, b) => dist(areaCentroid(a.poly), plan.market) - dist(areaCentroid(b.poly), plan.market));
   let slots = nonResNow - lotUse.size;
   let civicLeft = Math.min(slots, Math.max(1, Math.round(nonResNow * 0.15)));
   for (const l of byMarket) {
@@ -528,50 +532,25 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     slots--;
     eqLeft -= eqOf(l);
   }
-  // Secondary markets (§6.5.4): typed open lots at the waterfront and at the gates / approach entries.
+  // Secondary markets (§6.5.4, Amendment 24): the reserves of step 5b are already lots (wired); find the ones that survived.
   const marketLot = new Map<LotOut, MarketPlacement>();
-  let gateSites: Vec[] = [];
-  {
-    const free = keptLots.filter((l) => l.kind === "strip" && !lotUse.has(l));
-    const freeSet = new Set(free);
-    let sites: Vec[];
-    if (walls.length > 0) sites = collectGates(g, walls).map((gt) => g.nodes[gt.node]!.at);
-    else if (LF !== undefined) sites = LF.gateSites;
-    else {
-      const best = new Map<number, { p: Vec; d: number }>();
-      for (const e of g.live()) {
-        if (e.route === undefined || e.crossing !== undefined || (e.role !== "approach" && e.role !== "main")) continue;
-        for (const p of e.path) {
-          const d = Math.abs(env.rho(p) - 1);
-          if (d < (best.get(e.route)?.d ?? Infinity)) best.set(e.route, { p, d });
-        }
-      }
-      sites = [...best].sort((x, y) => x[0] - y[0]).map(([, v]) => v.p);
-    }
-    gateSites = sites;
-    const placed = placeMarkets({
-      count: Math.floor(plan.population / MARKET_EXTRA_POPULATION), g, site, culture: plan.culture, market: plan.market, free,
-      others: [...allLots.filter((l) => !freeSet.has(l)).map((l) => l.poly), ...plan.reservedPolys], sites, rng: rng("markets"), blocks: [...blocks, ...extraBlocks],
-    });
-    for (const pl of placed) {
-      const base = pl.from[0]!;
-      const merged: LotOut = { poly: pl.poly, block: pl.block, edge: pl.edge, kind: "strip", frontM: pl.from.reduce((a, l) => a + l.frontM, 0), at: base.at, wealth: Math.max(...pl.from.map((l) => l.wealth ?? 0)) };
-      const gone = new Set(pl.from);
-      allLots = [...allLots.filter((l) => !gone.has(l)), merged];
-      marketLot.set(merged, pl);
-    }
-    phase(ctx, "markets", { wanted: Math.floor(plan.population / MARKET_EXTRA_POPULATION), placed: placed.length });
+  const gateSites: Vec[] = LF!.sites?.gates ?? [];
+  for (const l of allLots) {
+    const m = LF!.wired.markets.get(l.poly);
+    if (m !== undefined) marketLot.set(l, { goods: m.goods, name: m.name, at: m.at });
   }
-  // Civic buildings (§6.5.6): the profile's rules in order, on lots no market or parish church took.
+  phase(ctx, "markets", { wanted: Math.floor(plan.population / MARKET_EXTRA_POPULATION), placed: marketLot.size });
+  // Civic buildings (§6.5.6, step 10): each site point claims the 1–3 plots whose frontage is within 15 m of it.
   const civicLot = new Map<LotOut, CivicPlacement>();
+  const noxLot = new Map<LotOut, string>();
+  const noxMark: { lot: LotOut; kind: string; name: string; at: Vec }[] = [];
+  const isMarketLot = (l: LotOut): boolean => LF!.wired.kind.get(l.poly) === "market";
   {
     const inAll = new Set(allLots);
-    const free = keptLots.filter((l) => inAll.has(l) && l.kind === "strip" && !marketLot.has(l) && (lotUse.get(l) === undefined || lotUse.get(l) === "civic" || lotUse.get(l) === "commercial"));
+    const free = keptLots.filter((l) => inAll.has(l) && l.kind === "strip" && !isMarketLot(l) && (lotUse.get(l) === undefined || lotUse.get(l) === "civic" || lotUse.get(l) === "commercial"));
     const freeSet = new Set(free);
     const placed = placeCivic({
-      g, site, culture: plan.culture, population: plan.population, port: plan.port, mint: plan.mint === true,
-      majorWorship: plan.temple !== null && plan.temple.type === "cathedral" ? areaCentroid(plan.temple.poly) : null,
-      market: plan.market, free, blocks: [...blocks, ...extraBlocks], gates: gateSites, isCore, rho: (p) => env.rho(p), rng: rng("civic"),
+      g, site, culture: plan.culture, sites: LF!.sites?.civic ?? [], free, blocks: [...blocks, ...extraBlocks], rng: rng("civic"),
       others: [...allLots.filter((l) => !freeSet.has(l)).map((l) => l.poly), ...plan.reservedPolys],
       skip: (rule, why) => ctx.log.info(`civic ${rule.type} skipped: ${why}`, { layer: ctx.layer.id, tag: `civic-skipped=${rule.type}` }),
     });
@@ -584,7 +563,17 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       allLots = [...allLots.filter((l) => !gone.has(l)), merged, ...(pl.rest ?? []).map((p): LotOut => ({ poly: p, block: pl.block, edge: pl.edge, kind: "yard", frontM: 0, at: p.outer[0]! }))];
       civicLot.set(merged, pl);
     }
+    for (const sk of LF!.sites?.skipped ?? []) ctx.log.info(`site ${sk.what} skipped: ${sk.why}`, { layer: ctx.layer.id, tag: `site-skipped=${sk.what}` });
     phase(ctx, "civic", { placed: placed.length });
+    // Noxious trades (§6.8): 2–6 plots of the site become workshops with a `trade=` tag; the landmark sits at the site point.
+    const inAll2 = new Set(allLots);
+    const free2 = keptLots.filter((l) => inAll2.has(l) && l.kind === "strip" && !isMarketLot(l) && !civicLot.has(l) && lotUse.get(l) !== "religious");
+    const nox = claimNoxious(g, LF!.sites?.noxious ?? [], free2, (kind, why) => ctx.log.info(`noxious ${kind} skipped: ${why}`, { layer: ctx.layer.id, tag: `noxious-skipped=${kind}` }));
+    for (const n of nox) {
+      for (const l of n.lots) noxLot.set(l, n.rule.kind);
+      noxMark.push({ lot: n.lots[0]!, kind: n.rule.kind, name: n.rule.name, at: n.at });
+    }
+    phase(ctx, "noxious", { placed: nox.length });
   }
   // Assemble.
   const allBlocks = [...blocks, ...extraBlocks, ...infillBlocks];
@@ -607,7 +596,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (sp === "temple") return { use: "religious", density: 0.3, storeys: 1, tags: { wealth: wealthTag(wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0)) } };
     if (l.kind === "yard") {
       const lk = LF?.wired.kind.get(l.poly);
-      if (lk === "park") return { use: "open", density: 0, tags: { park: "1" } };
+      if (lk === "park") return { use: "open", density: 0, tags: { park: "1", attractor: "park" } };
       return lk === "unbuildable" ? { use: "yard", density: 0, tags: { garden: "1", unbuildable: "1" } } : lk === "garden" ? { use: "yard", density: 0, tags: { garden: "1" } } : { use: "yard", density: 0 };
     }
     const mk = marketLot.get(l);
@@ -620,7 +609,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     // Storeys by wealth band (§6.5.5): core < 0.3 → 2, 0.3–0.7 → 2–3, ≥ 0.7 → 3–4; suburbs 1–2.
     const st = core || wl > 0.5 ? (wl < 0.3 ? 2 : wl < 0.7 ? storeyRng.int(2, 3) : storeyRng.int(3, 4)) : storeyRng.int(size.storeys.suburb[0], size.storeys.suburb[1]);
     const u = lotUse.get(l) ?? "residential";
-    return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl) } };
+    const nx = noxLot.get(l);
+    return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl), ...(nx !== undefined ? { household: "workshop", trade: nx } : {}) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
   const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));
@@ -655,7 +645,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   for (const s of special) {
     const lotIdx = [...specialLot].find(([, k]) => k === s.kind)?.[0];
     const lotId = lotIdx !== undefined ? a.lotId.get(lotIdx) ?? null : null;
-    if (s.kind === "plaza") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: plan.culture.names.marketCross, at: qVec(areaCentroid(plan.plaza!)), lot: lotId });
+    if (s.kind === "plaza") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: plan.culture.names.marketCross, at: qVec(areaCentroid(plan.plaza!)), lot: lotId, tags: { attractor: "market-main" } });
     if (s.kind === "temple") {
       const t = plan.temple!;
       const w = t.type === "cathedral" ? plan.culture.worship.major : plan.culture.worship.principal;
@@ -663,20 +653,24 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       let fp = shrinkRect(t.poly, 3);
       if (fp !== null && !isSimplePolygon(fp) && s.edge !== null) fp = footprintIn(t.poly, g.edges[s.edge]!.path, t.type === "cathedral" ? [30, 60] : [14, 30], 2);
       if (fp !== null && !isSimplePolygon(fp)) fp = null;
-      landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: w.type, protected: true, name: t.type === "cathedral" ? w.names[0]! : nameRng.pick(w.names), at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish" } });
+      landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: w.type, protected: true, name: t.type === "cathedral" ? w.names[0]! : nameRng.pick(w.names), at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish", ...(t.type === "cathedral" ? { attractor: "cathedral" } : {}) } });
     }
-    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null });
+    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null, tags: { attractor: "castle" } });
   }
   allLots.forEach((l, i) => {
     const mk = marketLot.get(l);
     if (mk === undefined) return;
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i) ?? null, tags: { goods: mk.goods } });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i) ?? null, tags: { goods: mk.goods, attractor: "market-secondary" } });
   });
   allLots.forEach((l, i) => {
     const cv = civicLot.get(l);
     if (cv === undefined) return;
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: cv.rule.type, name: cv.name, at: qVec(areaCentroid(cv.footprint)), footprint: cv.footprint, lot: a.lotId.get(i) ?? null });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: cv.rule.type, name: cv.name, at: qVec(cv.at), footprint: cv.footprint, lot: a.lotId.get(i) ?? null, ...(attractorSpec(cv.rule.type) !== undefined ? { tags: { attractor: cv.rule.type } } : {}) });
   });
+  for (const nm of noxMark) {
+    const i = allLots.indexOf(nm.lot);
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: nm.kind, name: nm.name, at: qVec(nm.at), lot: i >= 0 ? a.lotId.get(i) ?? null : null, tags: { attractor: nm.kind, trade: nm.kind } });
+  }
   const parishNames = nameRng.shuffle(plan.culture.worship.minor.names);
   let pn = 0;
   allLots.forEach((l, i) => {
@@ -684,6 +678,16 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const fp = parishFoot.get(l);
     landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: plan.culture.worship.minor.type, protected: true, name: parishNames[pn++ % parishNames.length]!, at: qVec(areaCentroid(fp ?? l.poly)), ...(fp !== undefined ? { footprint: fp } : {}), lot: a.lotId.get(i) ?? null, tags: { rank: "parish" } });
   });
+  // Attractor tags on street nodes (§6.5.8): the approach entries of an unwalled town and the quay head.
+  {
+    const tagNearest = (p: Vec, type: string, r: number): void => {
+      let best: StreetNode | null = null, bd = r;
+      for (const n of a.nodes) { const d = dist(n.at, p); if (d <= bd && n.tags?.["attractor"] === undefined) { bd = d; best = n; } }
+      if (best !== null) best.tags = { ...(best.tags ?? {}), attractor: type };
+    };
+    if (walls.length === 0) for (const p of gateSites) tagNearest(p, "gate", 15);
+    if (LF?.sites?.quayHead != null) tagNearest(LF.sites.quayHead, "quay-head", 40);
+  }
   // Walls and gates.
   const wallEnts: Wall[] = [];
   const gateEnts: Gate[] = [];
@@ -697,7 +701,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const gates = walls.length > 0 ? collectGates(g, walls) : [];
   for (const gt of gates) {
     const street = [...a.edgeId].find(([gid]) => g.edges[gid]!.alive && (g.edges[gid]!.a === gt.node || g.edges[gid]!.b === gt.node));
-    gateEnts.push({ id: ctx.ids.next("gates"), layer: L, origin: "generated", wall: wallIds[gt.wall]!, at: g.nodes[gt.node]!.at, ...(street !== undefined ? { street: street[1] } : {}) });
+    gateEnts.push({ id: ctx.ids.next("gates"), layer: L, origin: "generated", wall: wallIds[gt.wall]!, at: g.nodes[gt.node]!.at, ...(street !== undefined ? { street: street[1] } : {}), tags: { attractor: "gate" } });
   }
   if (plan.citadel !== null) {
     wallEnts.push({ id: ctx.ids.next("walls"), layer: L, origin: "generated", path: plan.citadel.poly.outer, closed: true, type: "wall", tags: { role: "citadel" } });

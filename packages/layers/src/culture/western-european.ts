@@ -24,10 +24,16 @@ export const westernEuropean: CultureProfile = {
   civic: [
     { type: "townhall", use: "civic", minPopulation: 1000, site: "market", areaM2: [200, 500], name: "Town Hall" },
     { type: "guildhall", use: "civic", minPopulation: 10000, site: "market", areaM2: [300, 700], name: "Guildhall" },
-    { type: "bishops-palace", use: "religious", minPopulation: 0, site: "cathedral", requires: ["major-worship"], areaM2: [400, 900], name: "Bishop's Palace" },
+    { type: "bishops-palace", use: "religious", minPopulation: 0, site: "cathedral", requires: ["major-worship"], areaM2: [240, 900], name: "Bishop's Palace" },
     { type: "hospital", use: "civic", minPopulation: 3000, site: "gate", areaM2: [300, 700], name: "St X's Hospital" },
     { type: "customhouse", use: "civic", minPopulation: 0, site: "quay", requires: ["port"], areaM2: [200, 500], name: "Custom House" },
+    { type: "exchange", use: "civic", minPopulation: 25000, minYear: 1550, site: "main-street", areaM2: [300, 700], name: "The Exchange" },
     { type: "almshouse", use: "civic", minPopulation: 5000, site: "edge", areaM2: [200, 500], name: "Almshouses" },
     { type: "mint", use: "civic", minPopulation: 0, site: "core", requires: ["mint"], areaM2: [200, 500], name: "The Mint" },
+  ],
+  noxious: [
+    { kind: "tannery", minPopulation: 1500, site: "downstream", name: "Tan Yard" },
+    { kind: "dyehouse", minPopulation: 6000, site: "downstream", name: "Dye House" },
+    { kind: "slaughterhouse", minPopulation: 4000, site: "gate", name: "Slaughterhouse" },
   ],
 };

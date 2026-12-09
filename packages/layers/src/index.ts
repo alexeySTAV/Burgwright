@@ -18,6 +18,8 @@ import { INVT1, INVT2, INVT3 } from "./invariants/holes.ts";
 export { setLayersClock } from "./robust.ts";
 export { setLayersProbe } from "./probe.ts";
 export type { LayersProbe } from "./probe.ts";
+export { buildLandValueField, landValueFromModel, registerAttractor, attractorSpec, streetFactor } from "./shared/landvalue/index.ts";
+export type { AttractorSource, FieldContext, LandValueField, AttractorSpec } from "./shared/landvalue/index.ts";
 export type { WaterSpec } from "./water/spec.ts";
 export type { TerrainInput } from "./water/terrain-input.ts";
 export { cultureProfile, cultureIds } from "./culture/index.ts";

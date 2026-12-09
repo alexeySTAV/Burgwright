@@ -331,7 +331,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   // Steps 3–9 (first half): footprint, mains, split, reserves, plots, calibration, ribbons. A retry varies the streams.
   const layerKey0 = ctx.layer.seed ?? ctx.layer.id;
   const layerKey = attempt === 0 ? layerKey0 : `${layerKey0}#${attempt}`;
-  const lf = landFirst({ site, plaza, market, citadel: citadel?.poly ?? null, approaches: routes.map((r) => r.pl), population: P, shanty: p.shanty === true, seed: ctx.below.seed, layer: layerKey, quays, quayW: 2 * QUAY_OFFSET_M });
+  const lf = landFirst({ site, plaza, market, citadel: citadel?.poly ?? null, approaches: routes.map((r) => r.pl), population: P, shanty: p.shanty === true, seed: ctx.below.seed, layer: layerKey, quays, quayW: 2 * QUAY_OFFSET_M, culture: requireCulture(p.culture), port: p.port === true, mint: p.mint === true, year: ctx.layer.era?.to ?? 1800 });
   const rCore = Math.sqrt(lf.aCore / Math.PI);
   phase(ctx, "land-first", { target: lf.target, inside: Math.round(lf.inside), ribbon: Math.round(lf.ribbon), passes: lf.passes.length, aCore: Math.round(lf.aCore), blocks: lf.reserves.blocks.length, plots: lf.plots.length });
   checkAbort(ctx.signal);
@@ -361,7 +361,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
     // The plaza block is inset 0.15 m: market-row lots are rounded to the 0.1 m grid along its edge (INV-L2).
     size, population: P, market, marketNode: w.marketNode, plaza: { outer: offsetConvex(plaza.outer, -0.15).map(qVec) }, temple, citadel, coreRadius: rCore, growthRadius: rCore * (1 + SUBURB_ARM_RCORE) + 50, envelope: env,
     walled, shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
-    ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: { wired, inCore, gateSites },
+    ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: { wired, inCore, gateSites, sites: lf.sites, field: lf.field },
   });
 }
 

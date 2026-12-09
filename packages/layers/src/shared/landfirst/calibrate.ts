@@ -29,6 +29,12 @@ import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
 import { backLane, castleLane, placeReserves } from "./reserves.ts";
 import type { Reserves } from "./reserves.ts";
+import { cathedralSite, placeSites, siteSources } from "./sites.ts";
+import type { Sites } from "./sites.ts";
+import { buildLandValueField } from "../landvalue/index.ts";
+import type { LandValueField } from "../landvalue/index.ts";
+import type { CultureProfile } from "../../culture/index.ts";
+import type { WaterBody } from "@burgwright/core";
 import { splitBlocks } from "./split.ts";
 import type { SplitResult } from "./split.ts";
 
@@ -45,9 +51,18 @@ export interface LandFirstInput {
   quayW?: number;
   seed: string;
   layer: string;
+  /** Step 5b attractor sites (Amendment 24): placed only when the culture profile is given. */
+  culture?: CultureProfile;
+  port?: boolean;
+  mint?: boolean;
+  /** The layer's `era.to` (1800 if absent). */
+  year?: number;
 }
 
 export interface LandFirstPass {
+  /** Step 5b sites (null without a culture profile) and the step 7b land-value field built from them. */
+  sites: Sites | null;
+  field: LandValueField | null;
   aCore: number;
   fp: Footprint;
   ms: MainsResult;
@@ -85,9 +100,18 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const fp = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
   const ms = mains({ site, fp, plaza, market, approaches, population, citadel, rng: streamFor(seed, layer, "mains") });
   const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path))];
-  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut()], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
+  const rCoreP = Math.sqrt(aCore / Math.PI);
+  const sites = inp.culture === undefined ? null : placeSites({ site, fp, plaza, market, citadel, mains: ms.mains, quays: inp.quays ?? [], quayW: inp.quayW ?? 9, lanes, culture: inp.culture, population, port: inp.port === true, mint: inp.mint === true, year: inp.year ?? 1800, rCore: rCoreP, seed, layer });
+  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut(), ...(sites?.markets.map((m) => m.poly) ?? [])], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
+  let field: LandValueField | null = null;
+  if (sites !== null) {
+    cathedralSite(sites, reserves, split.streets);
+    // Step 7b. The outline is the footprint here (the wall ring is drawn after the land-first pass).
+    const rivers = site.water.bodies.filter((w): w is WaterBody => w.type === "river");
+    field = buildLandValueField({ sources: siteSources(sites, { market, citadel, quays: inp.quays ?? [], reserves }), outline: fp.polygon, rivers, terrain: site.terrain, year: inp.year ?? 1800 });
+  }
   const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer });
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
   // Step 29b6: a sliver that cannot host a building joins its strip plot before rounding; the rest is merged below.
@@ -102,7 +126,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const inP = ch.plots.filter((p) => p.kind === "plot");
   const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
   const ribbon = ribbonEq(ribM);
-  return { aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
+  return { sites, field, aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
 }
 
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */

@@ -18,28 +18,61 @@ import type { Site } from "./site.ts";
 
 export type CivicRule = CultureProfile["civic"][number];
 export interface CivicPlacement { rule: CivicRule; name: string; poly: Polygon; footprint: Polygon; from: LotOut[]; edge: number; block: number;
+  /** The site point (§6.5.1 step 5b): the landmark's `at`, and the land-value source. */
+  at: Vec;
   /** Land of the one lot left over when the site was cut out of it (a quay lot too big for the rule): becomes yard. */
   rest?: Polygon[] }
+
+/** A site point whose rule fired (§6.5.1 step 5b). */
+export interface CivicSitePoint { rule: CivicRule; at: Vec }
 
 export interface CivicInput {
   g: StreetGraph;
   site: Site;
   culture: CultureProfile;
-  population: number;
-  port: boolean;
-  majorWorship: Vec | null;
-  mint: boolean;
-  market: Vec;
+  /** The fired rules' site points, in claim order. */
+  sites: readonly CivicSitePoint[];
   /** Lots a civic site may take (strip lots with no market or parish use). */
   free: readonly LotOut[];
   others: readonly Polygon[];
   blocks: readonly Polygon[];
-  /** Gate positions (walled) or approach entry points (unwalled). */
-  gates: readonly Vec[];
-  isCore(p: Vec): boolean;
-  rho(p: Vec): number;
   rng: Rng;
   skip(rule: CivicRule, why: string): void;
+}
+
+/** A civic claim takes plots whose frontage lies within this many metres of its site point (§6.5.1 step 10). */
+export const CIVIC_CLAIM_M = 15;
+export const CIVIC_CLAIM_FALLBACK_M = 45;
+/** A noxious claim: 2–6 plots whose frontage midpoint lies within this many metres of its site point. */
+export const NOXIOUS_CLAIM_M = 40;
+
+/** The point on the lot's street edge nearest its centroid: the frontage midpoint used by claims. */
+export function frontageMid(g: StreetGraph, l: LotOut): Vec {
+  const c = areaCentroid(l.poly), path = g.edges[l.edge]!.path;
+  let best: Vec = path[0]!, bd = Infinity;
+  for (let k = 1; k < path.length; k++) {
+    const p0 = path[k - 1]!, p1 = path[k]!, dx = p1[0] - p0[0], dy = p1[1] - p0[1], l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((c[0] - p0[0]) * dx + (c[1] - p0[1]) * dy) / l2));
+    const q: Vec = [p0[0] + dx * t, p0[1] + dy * t], d = dist(q, c);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
+export interface NoxiousPlacement { rule: CultureProfile["noxious"][number]; at: Vec; lots: LotOut[] }
+
+/** Noxious claims (§6.5.1 step 10): the 2–6 free plots nearest each site point, frontage midpoint within 40 m, never a rich plot. */
+export function claimNoxious(g: StreetGraph, sites: readonly { rule: CultureProfile["noxious"][number]; at: Vec }[], free: readonly LotOut[], skip: (kind: string, why: string) => void): NoxiousPlacement[] {
+  const taken = new Set<LotOut>();
+  const mid = new Map(free.map((l) => [l, frontageMid(g, l)] as const));
+  const out: NoxiousPlacement[] = [];
+  for (const s of sites) {
+    const c = free.filter((l) => !taken.has(l) && l.courtyard !== true && (l.wealth ?? 0) < RICH && dist(mid.get(l)!, s.at) <= NOXIOUS_CLAIM_M).sort((x, y) => dist(mid.get(x)!, s.at) - dist(mid.get(y)!, s.at)).slice(0, 6);
+    if (c.length < 2) { skip(s.rule.kind, "fewer than 2 free plots within 40 m"); continue; }
+    c.forEach((l) => taken.add(l));
+    out.push({ rule: s.rule, at: s.at, lots: c });
+  }
+  return out;
 }
 
 const AREA_SLACK = 0.75;
@@ -77,9 +110,9 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
     }
   };
 
-  const byDist = (pt: Vec, within: number): LotOut[] =>
-    inp.free.filter((l) => dist(cent.get(l)!, pt) <= within).sort((a, b) => dist(cent.get(a)!, pt) - dist(cent.get(b)!, pt));
-  const nearEdge = (): LotOut[] => inp.free.filter((l) => inp.isCore(cent.get(l)!)).sort((a, b) => Math.abs(1 - inp.rho(cent.get(a)!)) - Math.abs(1 - inp.rho(cent.get(b)!)));
+  const fmid = new Map(inp.free.map((l) => [l, frontageMid(g, l)] as const));
+  const byFront = (pt: Vec, r: number): LotOut[] =>
+    inp.free.filter((l) => dist(fmid.get(l)!, pt) <= r).sort((a, b) => dist(fmid.get(a)!, pt) - dist(fmid.get(b)!, pt));
   // The quay path a lot really touches (measured, not l.edge, which can name a quay edge the lot does not reach).
   const quayEdges = Object.values(g.edges).filter((e) => e.role === "quay");
   const quayPath = (l: LotOut): Vec[] | null => {
@@ -93,27 +126,16 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
     }
     return best;
   };
-  const candidates = (rule: CivicRule): LotOut[] => {
-    switch (rule.site) {
-      case "market": return byDist(inp.market, 250);
-      case "cathedral": return inp.majorWorship === null ? [] : byDist(inp.majorWorship, 250);
-      case "gate": return [...inp.gates.flatMap((p) => byDist(p, 120)), ...nearEdge()];
-      case "quay": return inp.free.filter((l) => quayPath(l) !== null).sort((a, b) => dist(cent.get(a)!, inp.market) - dist(cent.get(b)!, inp.market));
-      case "edge": return nearEdge();
-      case "core": return inp.rng.shuffle(inp.free.filter((l) => inp.isCore(cent.get(l)!)));
-    }
-  };
   const saints = inp.culture.worship.minor.names.map((n) => /^(.*?)'s /.exec(n)?.[1]).filter((s): s is string => s !== undefined);
 
-  for (const rule of inp.culture.civic) {
-    if (inp.population < rule.minPopulation) continue;
-    const req = rule.requires ?? [];
-    const missing = req.find((r) => (r === "port" ? !inp.port : r === "major-worship" ? inp.majorWorship === null : !inp.mint));
-    if (missing !== undefined) continue;
+  for (const { rule, at } of inp.sites) {
     let done = false;
-    // Rich lots (merchant and courtyard houses, FR-40) are the last resort for a civic site.
-    const cands = candidates(rule).filter((l) => l.courtyard !== true);
-    const order = [...cands.filter((l) => (l.wealth ?? 0) < RICH), ...cands.filter((l) => (l.wealth ?? 0) >= RICH)];
+    // Rich lots (merchant and courtyard houses, FR-40) are the last resort for a civic site (until households, Step 29c).
+    const rank = (ls: readonly LotOut[]): LotOut[] => [...ls.filter((l) => (l.wealth ?? 0) < RICH), ...ls.filter((l) => (l.wealth ?? 0) >= RICH)];
+    const cands = byFront(at, CIVIC_CLAIM_M).filter((l) => l.courtyard !== true);
+    // Within 15 m first (§6.5.1 step 10); a site that fits nothing there widens to CIVIC_CLAIM_FALLBACK_M (DECISIONS 30b).
+    const wide = byFront(at, CIVIC_CLAIM_FALLBACK_M).filter((l) => l.courtyard !== true && !cands.includes(l));
+    const order = [...rank(cands), ...rank(wide)];
     for (const l of order) {
       if (taken.has(l)) continue;
       const b = build(l, rule.areaM2);
@@ -133,14 +155,14 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
       if (fp === null) continue;
       b.from.forEach((x) => taken.add(x));
       const name = rule.name.includes("St X's") && saints.length > 0 ? rule.name.replace("St X's", `${saints[inp.rng.int(0, saints.length - 1)]!}'s`) : rule.name;
-      out.push({ rule, name, poly: b.poly, footprint: fp, from: b.from, edge: l.edge, block: l.block });
+      out.push({ rule, name, poly: b.poly, footprint: fp, from: b.from, edge: l.edge, block: l.block, at });
       done = true;
       break;
     }
     if (!done && rule.site === "quay") {
       // A port never goes without its customhouse: cut a regular lot of the rule's size out of the best quay lot that is too big.
       const target = (rule.areaM2[0] + rule.areaM2[1]) / 2;
-      for (const l of cands) {
+      for (const l of order) {
         if (taken.has(l)) continue;
         const ring = l.poly.outer, n = ring.length, path = quayPath(l) ?? g.edges[l.edge]!.path;
         if (polygonArea(l.poly) < target || l.poly.holes !== undefined) continue;
@@ -173,7 +195,7 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
         const fp = footprintIn(poly, path, [Math.sqrt(polygonArea(poly) * 0.6) * 1.4, Math.sqrt(polygonArea(poly) * 0.6) * 0.7], 2);
         if (fp === null) continue;
         taken.add(l);
-        out.push({ rule, name: rule.name, poly, footprint: fp, from: [l], edge: l.edge, block: l.block, rest: difference(l.poly, poly).filter((p) => polygonArea(p) >= 1) });
+        out.push({ rule, name: rule.name, poly, footprint: fp, from: [l], edge: l.edge, block: l.block, at, rest: difference(l.poly, poly).filter((p) => polygonArea(p) >= 1) });
         done = true;
         break;
       }

@@ -19,6 +19,8 @@ import type { Site } from "../site.ts";
 import type { StreetClass } from "@burgwright/core";
 import type { LandFirstResult } from "./calibrate.ts";
 import { joinExact } from "./plots.ts";
+import { insetReserve } from "../markets.ts";
+import type { SiteMarket } from "./sites.ts";
 import type { Plot } from "./plots.ts";
 import type { SplitEdge } from "./split.ts";
 
@@ -249,7 +251,7 @@ export function frontEdge(g: StreetGraph, poly: Polygon, pts: readonly Vec[], r 
   return null;
 }
 
-export type LfKind = Plot["kind"] | "garden" | "unbuildable" | "ribbon" | "shanty";
+export type LfKind = Plot["kind"] | "garden" | "unbuildable" | "ribbon" | "shanty" | "market";
 
 export interface WiredLots {
   blocks: Polygon[];
@@ -257,6 +259,8 @@ export interface WiredLots {
   /** Keyed by the lot polygon (re-plotting copies lots but keeps their polygons). */
   kind: Map<Polygon, LfKind>;
   church: Map<Polygon, "church" | "cathedral">;
+  /** Secondary-market reserves (step 5b), keyed by the lot polygon. */
+  markets: Map<Polygon, SiteMarket>;
   noFront: number;
   joined: number;
   slivers: number;
@@ -341,7 +345,18 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     kind.set(poly, sh ? "shanty" : p.ribbon ? "ribbon" : p.unbuildable === true ? "unbuildable" : p.garden ? "garden" : p.kind);
     if (p.kind === "churchyard") church.set(poly, p.church ?? "church");
   }
-  return { blocks, lots, kind, church, noFront, joined: merged.size, slivers };
+  const markets = new Map<Polygon, SiteMarket>();
+  for (const m of lf.sites?.markets ?? []) {
+    const poly = insetReserve(m.poly);
+    const e = frontEdge(g, poly, [poly.outer[0]!, poly.outer[1]!, ...poly.outer]);
+    if (e === null) continue;
+    const a = poly.outer[0]!, b = poly.outer[1]!;
+    blocks.push(poly);
+    lots.push({ poly, block: blocks.length - 1, edge: e.id, kind: "strip", frontM: dist(a, b), at: a });
+    kind.set(poly, "market");
+    markets.set(poly, m);
+  }
+  return { blocks, lots, kind, church, markets, noFront, joined: merged.size, slivers };
 }
 
 /**

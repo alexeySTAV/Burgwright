@@ -35,10 +35,10 @@ for (const [preset, P, port] of [["city", 40000, false], ["port-town", 10000, tr
   test(`${preset} × ${SEEDS.length}: civic set by population and precondition`, () => {
     const got = new Map<string, number>();
     for (const seed of SEEDS) check(preset, seed, gen(preset, seed), P, port, false, got);
-    const need = preset === "port-town" ? ["customhouse", "townhall", "hospital", "almshouse"] : preset === "town" ? ["townhall", "hospital"] : ["townhall", "guildhall", "hospital", "almshouse", "bishops-palace"];
+    const need = preset === "port-town" ? ["customhouse", "townhall", "hospital", "almshouse"] : preset === "town" ? ["townhall", "hospital"] : ["townhall", "guildhall", "hospital", "almshouse", "bishops-palace", "exchange"];
     for (const t of need) assert.ok((got.get(t) ?? 0) >= SEEDS.length * 0.7, `${preset}: ${t} in ${got.get(t) ?? 0}/${SEEDS.length} seeds`);
     if (preset === "city") assert.ok((got.get("customhouse") ?? 0) === 0 && !got.has("mint"));
-    if (preset === "town") for (const t of ["guildhall", "almshouse"]) assert.ok(!got.has(t), `town has ${t}`);
+    if (preset === "town") for (const t of ["guildhall", "almshouse", "exchange"]) assert.ok(!got.has(t), `town has ${t}`);
   });
 }
 
@@ -55,3 +55,25 @@ test("mint follows the mint param: capital with mint false has none, mint true o
   assert.equal(without, 0);
   assert.ok(withMint >= SEEDS.length * 0.7, `mint in ${withMint}/${SEEDS.length}`);
 });
+
+// [Amendment 24] Noxious trades (§6.8): a town of P >= 4 000 has at least one; each kind's site claims 2-6 workshop plots tagged
+// `trade=<kind>` and its landmark carries the attractor tag.
+for (const [preset, P] of [["river-town", 7000], ["city", 40000]] as const) {
+  test(`${preset} × ${SEEDS.length}: noxious trades sited and claimed`, () => {
+    let sites = 0;
+    for (const seed of SEEDS) {
+      const m = gen(preset, seed);
+      const kinds = westernEuropean.noxious.map((n) => n.kind);
+      const marks = Object.values(m.landmarks).filter((l) => kinds.includes(l.type));
+      assert.ok(marks.length >= 1, `${preset} ${seed}: no noxious site (P ${P})`);
+      for (const l of marks) {
+        sites++;
+        assert.equal(l.tags?.["attractor"], l.type, `${preset} ${seed}: ${l.type} attractor tag`);
+        const lots = Object.values(m.lots).filter((x) => x.tags?.["trade"] === l.type);
+        assert.ok(lots.length >= 2 && lots.length <= 6, `${preset} ${seed}: ${lots.length} ${l.type} workshop plots`);
+        assert.ok(lots.every((x) => x.tags?.["household"] === "workshop"), `${preset} ${seed}: ${l.type} household`);
+      }
+    }
+    assert.ok(sites >= SEEDS.length, `${preset}: ${sites} noxious sites`);
+  });
+}

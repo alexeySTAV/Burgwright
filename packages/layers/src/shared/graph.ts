@@ -432,7 +432,7 @@ export class StreetGraph {
       if (!used.has(n.id)) continue;
       const id = ids.next("streetNodes");
       nodeId.set(n.id, id);
-      nodes.push({ id, layer, origin: "generated", at: n.at, ...(n.type !== undefined && (n.type !== "landing" || landed.has(n.id)) ? { type: n.type } : {}) });
+      nodes.push({ id, layer, origin: "generated", at: n.at, ...(n.type !== undefined && (n.type !== "landing" || landed.has(n.id)) ? { type: n.type } : {}), ...(this.tagApproach && n.type === "bridgeHead" ? { tags: { attractor: "bridgehead" } } : {}) });
     }
     const edgeId = new Map<number, string>();
     const edges: StreetEdge[] = [];
@@ -443,7 +443,10 @@ export class StreetGraph {
       if (e.name !== undefined) se.name = e.name;
       if (e.crossing !== undefined) se.crossing = e.crossing;
       const isApproach = this.tagApproach && (e.crossing !== undefined ? e.depth === 0 : e.route !== undefined && (e.role === "approach" || e.role === "main"));
-      if (e.tags !== undefined || isApproach) se.tags = { ...(e.tags ?? {}), ...(isApproach ? { role: "approach" } : {}) };
+      // Town land-value tags (§6.5.8): plaza and main edges carry `role`, quay edges are attractor sources (Amendment 24).
+      const lv: Record<string, string> = !this.tagApproach || isApproach ? {} : e.role === "plaza" ? { role: "plaza" } : e.role === "main" ? { role: "main" } : {};
+      if (this.tagApproach && e.role === "quay" && e.crossing === undefined) lv["attractor"] = "quay";
+      if (e.tags !== undefined || isApproach || Object.keys(lv).length > 0) se.tags = { ...lv, ...(e.tags ?? {}), ...(isApproach ? { role: "approach" } : {}) };
       edges.push(se);
     }
     return { nodes, edges, nodeId, edgeId };
