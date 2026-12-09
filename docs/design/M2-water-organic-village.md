@@ -3633,11 +3633,12 @@ Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), 
 Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
 Evidence (30j1, 4e72983): lots with area ÷ convex hull < 0.35: town 4–5, walled-town 10, river-town 10, port-town 1–6 per preset (3 seeds); origin plot not traced. Empty block corners (gallery cp6, town s0) not investigated.
+Also (30k, b4b779f): town.test "port-town waterfront" through plots with a warehouse 2/3 < 95%: port-town s1 `lqx` is a 47-vertex irregular through plot (row-house, no warehouse); fix its shape at the source and make this test green (threshold unchanged).
 Do:
 - Probe: trace each failing lot to the step that made it (strip, remainder share, croft, merge); fix there (remainder pieces thinner than 2 m go to the neighbour sharing the longest boundary, or to the plot behind).
 - Empty corners: one crop per preset showing them; fix at the cause (corner plot not cut, corner house not fitting, or unbuildable merge).
 - Make the hull check a hard assert in lots-sound.test.
-Done-check: typecheck rc 0; detlint rc 0; lots-sound.test green (hull assert on) on town, walled-town, river-town, confluence-town, port-town at 3 seeds; households corner-building number ≥ 90% on town, walled-town (3 seeds); town s1, port-town s1 validate clean; culture re-pin.
+Done-check: typecheck rc 0; detlint rc 0; town.test port-town waterfront green (3 seeds); lots-sound.test green (hull assert on) on town, walled-town, river-town, confluence-town, port-town at 3 seeds; households corner-building number ≥ 90% on town, walled-town (3 seeds); town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: widths, depths (31b); built depth (31c).
 
 **Step 31c — Built depth per rank.**  model: sonnet · parallel-ok: no · depends: Step 31b2 · Amendment 25
