@@ -140,3 +140,29 @@ test("a hand-built model with tagged entities rebuilds the same field", () => {
   m.landmarks.bad = { ...mk, id: "bad", type: "x", at: [0, 0], lot: null, tags: { attractor: "nope" } };
   assert.throws(() => landValueFromModel(m, "town"), /nope/);
 });
+
+// [Step 30b2] §13 Land value: the generation field (step 7b) equals `landValueFromModel` at plot frontage points.
+// KNOWN GAP (30b2 hand-back): the 7b field uses the footprint polygon and pre-quantisation site points, the rebuild the
+// closed core-lot outline and the entities' stored positions, so the two differ (town s1: |ΔC| 4e-3, |ΔA| 1e-1).
+// Marked `todo` (its failure does not fail the run) until generation builds the field from the finished model.
+test("generation field equals landValueFromModel at frontage points (town s1)", { todo: "30b2: outline and position mismatch, see comment" }, async () => {
+  const { landFirst } = await import("../src/shared/landfirst/calibrate.ts");
+  const { requireCulture } = await import("../src/culture/index.ts");
+  const { genCached, inputs } = await import("./landfirst-input.ts");
+  const m = genCached("town", "s1");
+  const inp = inputs(m);
+  const L = m.layers.find((l) => l.id === "town")!;
+  const p = L.params as { culture?: string };
+  const r = landFirst({ site: inp.site, plaza: inp.plaza, market: inp.market, citadel: inp.citadel, approaches: inp.routes, population: inp.population, shanty: inp.shanty, seed: m.seed, layer: "town", quays: [], quayW: 18, culture: requireCulture(p.culture as never), year: L.era?.to ?? 1800 });
+  const f = landValueFromModel(m, "town");
+  let dC = 0, dA = 0, n = 0;
+  for (const l of Object.values(m.lots)) {
+    const e = m.streetEdges[l.frontage];
+    if (e === undefined || l.layer !== "town") continue;
+    const q = e.path[Math.floor(e.path.length / 2)]!;
+    const a = r.field!.at([q[0], q[1]]), b = f.at([q[0], q[1]]);
+    dC = Math.max(dC, Math.abs(a.C - b.C)); dA = Math.max(dA, Math.abs(a.A - b.A)); n++;
+  }
+  assert.ok(n > 100);
+  assert.ok(dC <= 1e-9 && dA <= 1e-9, `max |ΔC| ${dC}, |ΔA| ${dA} over ${n} points`);
+});

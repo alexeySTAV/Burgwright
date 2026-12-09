@@ -28,6 +28,7 @@ for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       const ms = markets(m);
+      assert.equal(ms.filter((l) => l.tags?.["attractor"] === "market-main").length, 1, `${preset} ${seed}: one market-main`);
       assert.equal(ms.length, want, `${preset} ${seed}: markets ${ms.length}`);
       const typed = ms.filter((l) => l.tags?.["goods"] !== undefined);
       assert.equal(typed.length, want - 1, `${preset} ${seed}: typed`);
@@ -36,13 +37,14 @@ for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
         assert.equal(l.name, names.get(goods), `${preset} ${seed}: name`);
         const lot = m.lots[l.lot ?? ""]!;
         assert.equal(lot.use, "open", `${preset} ${seed}: lot use`);
+        assert.equal(l.tags?.["attractor"], "market-secondary", `${preset} ${seed}: attractor tag`);
         const a = polygonArea(lot.area);
         assert.ok(a >= 600 && a <= 1500, `${preset} ${seed}: area ${a.toFixed(0)}`);
         if (goods === "fish") fish++;
       }
       for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
         const d = Math.hypot(ms[i]!.at[0] - ms[j]!.at[0], ms[i]!.at[1] - ms[j]!.at[1]);
-        assert.ok(d >= MARKET_SPACING - 1, `${preset} ${seed}: spacing ${d.toFixed(0)}`);
+        assert.ok(d >= Math.max(250, MARKET_SPACING) - 1, `${preset} ${seed}: spacing ${d.toFixed(0)}`);
       }
     }
     if (preset === "city") assert.equal(fish, SEEDS.length, "city: a fish market in every seed");

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { polygonArea } from "@burgwright/core/geom";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, gen } from "./sweep.ts";
+import { WEALTH_MERCHANT } from "../src/tuning.ts";
 import { westernEuropean } from "../src/culture/western-european.ts";
 
 const rules = new Map(westernEuropean.civic.map((r) => [r.type, r]));
@@ -38,6 +39,7 @@ for (const [preset, P, port] of [["city", 40000, false], ["port-town", 10000, tr
     const need = preset === "port-town" ? ["customhouse", "townhall", "hospital", "almshouse"] : preset === "town" ? ["townhall", "hospital"] : ["townhall", "guildhall", "hospital", "almshouse", "bishops-palace", "exchange"];
     for (const t of need) assert.ok((got.get(t) ?? 0) >= SEEDS.length * 0.7, `${preset}: ${t} in ${got.get(t) ?? 0}/${SEEDS.length} seeds`);
     if (preset === "city") assert.ok((got.get("customhouse") ?? 0) === 0 && !got.has("mint"));
+    if (preset === "city") assert.ok((got.get("exchange") ?? 0) >= Math.min(3, SEEDS.length), `city: exchange in ${got.get("exchange") ?? 0} seeds (s0-s2 all)`);
     if (preset === "town") for (const t of ["guildhall", "almshouse", "exchange"]) assert.ok(!got.has(t), `town has ${t}`);
   });
 }
@@ -65,6 +67,7 @@ for (const [preset, P] of [["river-town", 7000], ["city", 40000]] as const) {
       const m = gen(preset, seed);
       const kinds = westernEuropean.noxious.map((n) => n.kind);
       const marks = Object.values(m.landmarks).filter((l) => kinds.includes(l.type));
+      const civicLots = new Set(civics(m).map((l) => l.lot));
       assert.ok(marks.length >= 1, `${preset} ${seed}: no noxious site (P ${P})`);
       for (const l of marks) {
         sites++;
@@ -72,6 +75,9 @@ for (const [preset, P] of [["river-town", 7000], ["city", 40000]] as const) {
         const lots = Object.values(m.lots).filter((x) => x.tags?.["trade"] === l.type);
         assert.ok(lots.length >= 2 && lots.length <= 6, `${preset} ${seed}: ${lots.length} ${l.type} workshop plots`);
         assert.ok(lots.every((x) => x.tags?.["household"] === "workshop"), `${preset} ${seed}: ${l.type} household`);
+        // A claim never takes a merchant plot (wealth >= WEALTH_MERCHANT) or a plot another claim (civic or other trade) holds.
+        assert.ok(lots.every((x) => Number(x.tags?.["wealth"] ?? 0) < WEALTH_MERCHANT), `${preset} ${seed}: ${l.type} claim took a merchant plot`);
+        for (const x of lots) assert.ok(!civicLots.has(x.id), `${preset} ${seed}: ${l.type} claim took a civic lot ${x.id}`);
       }
     }
     assert.ok(sites >= SEEDS.length, `${preset}: ${sites} noxious sites`);
