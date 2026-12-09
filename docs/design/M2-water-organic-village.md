@@ -3410,6 +3410,7 @@ Evidence (CI 48230654539 at f210e17; parked reds and Alexey's questions excluded
 - landfirst "reserves, plots and calibration on city s0–s2": "city s0: fan 43.5 deg" (limit 15°). Likely a planned wide plot on a bend (29c2 narrowed some, not all).
 - landfirst "exercised market rows, back lanes, garden belts, parks, both churchyard forms, merges, ribbons": a kind is no longer exercised; name it.
 - town "port-town × s0…s19": "lots fronting a quay" fails on some seed (find it). Likely 29e/30f's through plots taking the quay frontage (their `frontage` is the street). Decide with FR-36 whether a through plot's `back` counts as fronting.
+- landfirst-plots town (after 29f2, 850610a): town s2 rank-4 share 25.0% vs the 10–25% band. §6.5.1 step 8 measures rank 4 over plots inside the outline; suburb ribbons are outside it. Make the test follow the doc (exclude plots outside the outline), and report the shares again. 29f2 also notes infill is almost never hit in generation (0 in ~20 runs): report whether that is expected (served pass finds nothing) or a bug.
 - civic and landfirst-repair hit the 2 700 s job deadline (city ~78 s per generate; perf is Alexey's decision). Report per-case times only.
 Do:
 - Reproduce on HEAD (one case per call, `timeout 115`; hand back what doesn't fit, with a probe command).
