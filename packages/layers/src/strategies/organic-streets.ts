@@ -357,12 +357,15 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   const inCore = (q: Vec): boolean => (ring !== null ? pointInPolygon(q, ring) : inPolys(lf.fp.polygon, q));
   const gateSites = lf.ms.mains.filter((m) => m.kind === "approach").map((m) => m.path[0]!);
   const reservedPolys = [...grow([plaza], 0.3), ...(temple !== null ? grow([temple.poly], 0.3) : []), ...(citadel !== null ? grow([citadel.poly], 3) : [])];
-  return finishTown(ctx, site, g, {
+  const lfo = { wired, inCore, gateSites, sites: lf.sites, field: lf.field, fieldCtx: lf.fieldCtx };
+  const out = finishTown(ctx, site, g, {
     // The plaza block is inset 0.15 m: market-row lots are rounded to the 0.1 m grid along its edge (INV-L2).
     size, population: P, market, marketNode: w.marketNode, plaza: { outer: offsetConvex(plaza.outer, -0.15).map(qVec) }, temple, citadel, coreRadius: rCore, growthRadius: rCore * (1 + SUBURB_ARM_RCORE) + 50, envelope: env,
     walled, shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
-    ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: { wired, inCore, gateSites, sites: lf.sites, field: lf.field },
+    ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: lfo,
   });
+  lf.field = lfo.field; // the field in force after the walls and gates (Step 30b3)
+  return out;
 }
 
 const inFrame = (site: Site, v: Vec, m: number): boolean => v[0] > site.frame.minX + m && v[0] < site.frame.maxX - m && v[1] > site.frame.minY + m && v[1] < site.frame.maxY - m;

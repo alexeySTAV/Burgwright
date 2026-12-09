@@ -10,6 +10,7 @@
 // The cathedral rule's point is fixed once the step 7 reserves exist (`cathedralSite`).
 import { streamFor } from "@burgwright/core";
 import type { WaterBody } from "@burgwright/core";
+import { qVec, qPolygon } from "@burgwright/core/geom";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { CultureProfile } from "../../culture/index.ts";
@@ -324,7 +325,7 @@ export function cathedralSite(sites: Sites, reserves: Reserves, streets: readonl
 }
 
 /** Land-value sources (§6.5.8) of the sites and what the pass has placed so far. */
-export function siteSources(s: Sites, o: { market: Vec; citadel: Polygon | null; quays: readonly (readonly Vec[])[]; reserves: Reserves }): AttractorSource[] {
+function siteSourcesRaw(s: Sites, o: { market: Vec; citadel: Polygon | null; quays: readonly (readonly Vec[])[]; reserves: Reserves }): AttractorSource[] {
   const src: AttractorSource[] = [{ type: "market-main", id: "market", at: o.market }];
   if (o.citadel !== null) src.push({ type: "castle", id: "castle", at: areaCentroid(o.citadel) });
   s.gates.forEach((p, i) => src.push({ type: "gate", id: `g${i}`, at: p }));
@@ -339,4 +340,15 @@ export function siteSources(s: Sites, o: { market: Vec; citadel: Polygon | null;
     if (b.kind === "church" && b.church === "cathedral") src.push({ type: "cathedral", id: `k:${b.id}`, at: areaCentroid(b.polygon) });
   }
   return src;
+}
+
+/** Every attractor source on the model grid (0.1 m), so generation and the emitted entities share coordinates (Step 30b3). */
+export function siteSources(s: Sites, o: { market: Vec; citadel: Polygon | null; quays: readonly (readonly Vec[])[]; reserves: Reserves }): AttractorSource[] {
+  return siteSourcesRaw(s, o).map((x) => {
+    const r: AttractorSource = { ...x };
+    if (x.at !== undefined) r.at = qVec(x.at);
+    if (x.line !== undefined) r.line = x.line.map(qVec);
+    if (x.area !== undefined) r.area = qPolygon(x.area);
+    return r;
+  });
 }

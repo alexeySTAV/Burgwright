@@ -42,7 +42,8 @@ import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
 import { repairLandFirst } from "./landfirst/repair.ts";
 import type { WiredLots } from "./landfirst/wire.ts";
 import type { Sites } from "./landfirst/sites.ts";
-import { attractorSpec } from "./landvalue/index.ts";
+import { attractorSpec, buildLandValueField } from "./landvalue/index.ts";
+import type { AttractorSource, FieldContext } from "./landvalue/index.ts";
 import type { LandValueField } from "./landvalue/index.ts";
 
 export interface TownPlan {
@@ -81,7 +82,7 @@ export interface TownPlan {
   inTown?(p: Vec): boolean;
   /** Land-first (§6.5.1, Amendment 20, Step 28e): the wired blocks and lots, the core test (footprint or wall ring)
    *  and the gate-market sites of an unwalled town. When set, quays, blocks, lots and selection come from here. */
-  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[]; sites: Sites | null; field: LandValueField | null };
+  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[]; sites: Sites | null; field: LandValueField | null; fieldCtx?: FieldContext | null };
 }
 
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
@@ -702,6 +703,18 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   for (const gt of gates) {
     const street = [...a.edgeId].find(([gid]) => g.edges[gid]!.alive && (g.edges[gid]!.a === gt.node || g.edges[gid]!.b === gt.node));
     gateEnts.push({ id: ctx.ids.next("gates"), layer: L, origin: "generated", wall: wallIds[gt.wall]!, at: g.nodes[gt.node]!.at, ...(street !== undefined ? { street: street[1] } : {}), tags: { attractor: "gate" } });
+  }
+  // The field is re-issued once the entities that carry gate, quay-head and bridgehead tags exist (a gate is a wall x street
+  // crossing, a tag goes to the nearest street node, quay edges get cut back or removed), with their stored positions and, in a walled town, the wall interior
+  // as the outline, so it equals `landValueFromModel` (Step 30b3). The 7b field stands for the choices made before.
+  if (LF?.fieldCtx != null) {
+    const ctx0 = LF.fieldCtx, ring = plan.wallRing ?? [];
+    const own: AttractorSource[] = [];
+    a.nodes.forEach((n) => { const t = n.tags?.["attractor"]; if (t === "gate" || t === "quay-head" || t === "bridgehead") own.push({ type: t, id: `node:${n.id}`, at: [n.at[0], n.at[1]] }); });
+    a.edges.forEach((e) => { if (e.tags?.["attractor"] === "quay") own.push({ type: "quay", id: `edge:${e.id}`, line: e.path.map((v): Vec => [v[0], v[1]]) }); });
+    gateEnts.forEach((ge, i) => own.push({ type: "gate", id: `gate:${i}`, at: [ge.at[0], ge.at[1]] }));
+    const rest = ctx0.sources.filter((s) => s.type !== "gate" && s.type !== "quay-head" && s.type !== "bridgehead" && s.type !== "quay");
+    LF.field = buildLandValueField({ ...ctx0, sources: [...rest, ...own], outline: walls.length > 0 && ring.length >= 3 ? [{ outer: ring }] : ctx0.outline });
   }
   if (plan.citadel !== null) {
     wallEnts.push({ id: ctx.ids.next("walls"), layer: L, origin: "generated", path: plan.citadel.poly.outer, closed: true, type: "wall", tags: { role: "citadel" } });

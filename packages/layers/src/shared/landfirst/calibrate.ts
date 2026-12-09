@@ -11,7 +11,7 @@
 // plan (shanty lots are placed elsewhere; non-residential uses are taken from these plots in equivalents, as town.ts
 // does); ribbons take RIBBON_SHARE of N. The raw plot count is reported alongside.
 import { streamFor } from "@burgwright/core";
-import { polygonArea } from "@burgwright/core/geom";
+import { areaCentroid, polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
@@ -32,7 +32,7 @@ import type { Reserves } from "./reserves.ts";
 import { cathedralSite, placeSites, siteSources } from "./sites.ts";
 import type { Sites } from "./sites.ts";
 import { buildLandValueField } from "../landvalue/index.ts";
-import type { LandValueField } from "../landvalue/index.ts";
+import type { FieldContext, LandValueField } from "../landvalue/index.ts";
 import type { CultureProfile } from "../../culture/index.ts";
 import type { WaterBody } from "@burgwright/core";
 import { splitBlocks } from "./split.ts";
@@ -63,6 +63,8 @@ export interface LandFirstPass {
   /** Step 5b sites (null without a culture profile) and the step 7b land-value field built from them. */
   sites: Sites | null;
   field: LandValueField | null;
+  /** The context the step 7b field was built from (a walled town rebuilds it once its gates exist). */
+  fieldCtx: FieldContext | null;
   aCore: number;
   fp: Footprint;
   ms: MainsResult;
@@ -106,11 +108,13 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
   let field: LandValueField | null = null;
+  let fieldCtx: FieldContext | null = null;
   if (sites !== null) {
     cathedralSite(sites, reserves, split.streets);
-    // Step 7b. The outline is the footprint here (the wall ring is drawn after the land-first pass).
+    // Step 7b. The outline is the footprint here (the wall ring is drawn after the land-first pass). The market source is the plaza centroid, where the market landmark is emitted.
     const rivers = site.water.bodies.filter((w): w is WaterBody => w.type === "river");
-    field = buildLandValueField({ sources: siteSources(sites, { market, citadel, quays: inp.quays ?? [], reserves }), outline: fp.polygon, rivers, terrain: site.terrain, year: inp.year ?? 1800 });
+    fieldCtx = { sources: siteSources(sites, { market: areaCentroid(plaza), citadel, quays: split.edges.filter((e) => e.role === "quay").map((e) => e.path), reserves }), outline: fp.polygon, rivers, terrain: site.terrain, year: inp.year ?? 1800 };
+    field = buildLandValueField(fieldCtx);
   }
   const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer });
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
@@ -126,11 +130,22 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const inP = ch.plots.filter((p) => p.kind === "plot");
   const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
   const ribbon = ribbonEq(ribM);
-  return { sites, field, aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
+  return { sites, field, fieldCtx, aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
 }
 
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */
 export function landFirst(inp: LandFirstInput): LandFirstResult {
+  const r = landFirstRun(inp);
+  landFirstTap.last = r;
+  landFirstTap.input = inp;
+  return r;
+}
+
+/** Test tap (never read by generation): the result of the latest `landFirst` call, so a test can compare the generation
+ *  field with the one rebuilt from the model it produced (Step 30b3). */
+export const landFirstTap: { last: LandFirstResult | null; input: LandFirstInput | null } = { last: null, input: null };
+
+function landFirstRun(inp: LandFirstInput): LandFirstResult {
   const plan = sizePlan(inp.population, "town", { shanty: inp.shanty === true });
   // × LF_COUNT_BIAS: the model's FR-21 count (kerb frontage of each lot on its one frontage edge, residential lots only)
   // comes out below this pass measure (corner lots, churchyards, parks, joined back land); Step 28e, measured.

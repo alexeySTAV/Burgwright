@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { StreetEdge } from "@burgwright/core";
 import type { Settlement } from "@burgwright/core";
 import {
-  attractorSpec, buildLandValueField, hump, landValueFromModel, registerAttractor, streetFactor,
+  attractorSpec, buildLandValueField, hump, landValueFromModel, modelOutline, registerAttractor, streetFactor,
 } from "../src/shared/landvalue/index.ts";
 import type { AttractorSource, FieldContext } from "../src/shared/landvalue/index.ts";
 
@@ -141,28 +141,45 @@ test("a hand-built model with tagged entities rebuilds the same field", () => {
   assert.throws(() => landValueFromModel(m, "town"), /nope/);
 });
 
-// [Step 30b2] §13 Land value: the generation field (step 7b) equals `landValueFromModel` at plot frontage points.
-// KNOWN GAP (30b2 hand-back): the 7b field uses the footprint polygon and pre-quantisation site points, the rebuild the
-// closed core-lot outline and the entities' stored positions, so the two differ (town s1: |ΔC| 4e-3, |ΔA| 1e-1).
-// Marked `todo` (its failure does not fail the run) until generation builds the field from the finished model.
-test("generation field equals landValueFromModel at frontage points (town s1)", { todo: "30b2: outline and position mismatch, see comment" }, async () => {
-  const { landFirst } = await import("../src/shared/landfirst/calibrate.ts");
-  const { requireCulture } = await import("../src/culture/index.ts");
-  const { genCached, inputs } = await import("./landfirst-input.ts");
-  const m = genCached("town", "s1");
-  const inp = inputs(m);
-  const L = m.layers.find((l) => l.id === "town")!;
-  const p = L.params as { culture?: string };
-  const r = landFirst({ site: inp.site, plaza: inp.plaza, market: inp.market, citadel: inp.citadel, approaches: inp.routes, population: inp.population, shanty: inp.shanty, seed: m.seed, layer: "town", quays: [], quayW: 18, culture: requireCulture(p.culture as never), year: L.era?.to ?? 1800 });
+// [Step 30b3] §13 Land value: the field in force after generation (step 7b, re-issued once the gates, quay-head and quay
+// edges exist) equals `landValueFromModel` at plot frontage points. C is exact; A differs only by the periphery term
+// (the footprint polygon vs the model's raster outline of the closed core lots, or the wall ring vs the chained wall paths),
+// and the A assertion stays `todo` until its tolerance is set (§13).
+async function fieldDiff(preset: string): Promise<{ dC: number; dA: number; dADeep: number; n: number }> {
+  const { landFirstTap } = await import("../src/shared/landfirst/calibrate.ts");
+  const { gen } = await import("./sweep.ts");
+  const { pointInPolygon, polygonEdges, distPointSegment } = await import("@burgwright/core/geom");
+  const m = gen(preset, "s1");
+  const fld = landFirstTap.last!.field!;
   const f = landValueFromModel(m, "town");
-  let dC = 0, dA = 0, n = 0;
+  const o = modelOutline(m, "town");
+  let dC = 0, dA = 0, dADeep = 0, n = 0;
   for (const l of Object.values(m.lots)) {
     const e = m.streetEdges[l.frontage];
     if (e === undefined || l.layer !== "town") continue;
     const q = e.path[Math.floor(e.path.length / 2)]!;
-    const a = r.field!.at([q[0], q[1]]), b = f.at([q[0], q[1]]);
-    dC = Math.max(dC, Math.abs(a.C - b.C)); dA = Math.max(dA, Math.abs(a.A - b.A)); n++;
+    const p: [number, number] = [q[0], q[1]];
+    const a = fld.at(p), b = f.at(p);
+    dC = Math.max(dC, Math.abs(a.C - b.C));
+    dA = Math.max(dA, Math.abs(a.A - b.A));
+    // Far from every outline edge (periphery term 0 on both sides) the A fields must agree.
+    const polys = o.outline.length > 0 ? o.outline : landFirstTap.last!.fp.polygon;
+    let din = -1;
+    for (const pl of polys) if (pointInPolygon(p, pl)) { let bd = Infinity; for (const [u, v] of polygonEdges(pl)) bd = Math.min(bd, distPointSegment(p, u, v)); din = Math.max(din, bd); }
+    if (Math.min(din, o.outlineDepth !== undefined ? o.outlineDepth(p) : din) >= 165) dADeep = Math.max(dADeep, Math.abs(a.A - b.A));
+    n++;
   }
-  assert.ok(n > 100);
-  assert.ok(dC <= 1e-9 && dA <= 1e-9, `max |ΔC| ${dC}, |ΔA| ${dA} over ${n} points`);
-});
+  return { dC, dA, dADeep, n };
+}
+for (const preset of ["town", "walled-town", "port-town"]) {
+  test(`generation field C equals landValueFromModel at frontage points (${preset} s1)`, async () => {
+    const r = await fieldDiff(preset);
+    assert.ok(r.n > 100);
+    assert.ok(r.dC <= 1e-9, `max |ΔC| ${r.dC} over ${r.n} points`);
+    assert.ok(r.dADeep <= 1e-9, `deep-interior max |ΔA| ${r.dADeep}`);
+  });
+  test(`generation field A equals landValueFromModel at frontage points (${preset} s1)`, { todo: "periphery outline residual; tolerance is Alexey's decision (§13)" }, async () => {
+    const r = await fieldDiff(preset);
+    assert.ok(r.dA <= 1e-9, `max |ΔA| ${r.dA}`);
+  });
+}

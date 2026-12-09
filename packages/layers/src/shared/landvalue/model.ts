@@ -11,11 +11,10 @@ import { attractorSpec } from "./registry.ts";
 import { buildLandValueField, type AttractorSource, type LandValueField } from "./field.ts";
 import { LV_DEFAULT_YEAR } from "./constants.ts";
 
-const OUTLINE_STEP_M = 10;
+const OUTLINE_STEP_M = 4;
 
-export function landValueFromModel(model: ReadonlyModel, layer: LayerId): LandValueField {
-  const lay = model.layers.find((l) => l.id === layer);
-  const year = lay?.era?.to ?? LV_DEFAULT_YEAR;
+/** The attractor sources a layer's entities carry (§6.5.8). */
+export function modelSources(model: ReadonlyModel, layer: LayerId): AttractorSource[] {
   const sources: AttractorSource[] = [];
   const add = (kind: string, id: string, tags: Readonly<Record<string, string>> | undefined, geo: Partial<AttractorSource>): void => {
     const type = tags?.attractor;
@@ -32,9 +31,25 @@ export function landValueFromModel(model: ReadonlyModel, layer: LayerId): LandVa
   for (const id of Object.keys(model.streetEdges)) { const e = model.streetEdges[id]!; if (live(e)) add("edge", id, e.tags, { line: e.path.map((v): Vec => [v[0], v[1]]) }); }
   for (const id of Object.keys(model.lots)) { const e = model.lots[id]!; if (live(e)) add("lot", id, e.tags, { area: e.area as Polygon }); }
 
+  return sources;
+}
+
+export function landValueFromModel(model: ReadonlyModel, layer: LayerId): LandValueField {
+  const lay = model.layers.find((l) => l.id === layer);
+  const year = lay?.era?.to ?? LV_DEFAULT_YEAR;
+  const sources = modelSources(model, layer);
   const rivers: WaterBody[] = [];
   for (const id of Object.keys(model.water)) { const w = model.water[id]!; if (w.type === "river") rivers.push(w as WaterBody); }
 
+  const { outline, outlineDepth } = modelOutline(model, layer);
+  const ctx: Parameters<typeof buildLandValueField>[0] = { sources, outline, rivers, year };
+  if (model.terrain !== null) ctx.terrain = model.terrain as Terrain;
+  if (outlineDepth !== undefined) ctx.outlineDepth = outlineDepth;
+  return buildLandValueField(ctx);
+}
+
+/** The town outline of a layer as the field sees it: the wall interior, else a signed-depth function over the raster outline. */
+export function modelOutline(model: ReadonlyModel, layer: LayerId): { outline: Polygon[]; outlineDepth?: (p: Vec) => number } {
   let outline: Polygon[] = [];
   let outlineDepth: ((p: Vec) => number) | undefined;
   const wall = wallInterior(model, layer);
@@ -56,8 +71,5 @@ export function landValueFromModel(model: ReadonlyModel, layer: LayerId): LandVa
       };
     }
   }
-  const ctx: Parameters<typeof buildLandValueField>[0] = { sources, outline, rivers, year };
-  if (model.terrain !== null) ctx.terrain = model.terrain as Terrain;
-  if (outlineDepth !== undefined) ctx.outlineDepth = outlineDepth;
-  return buildLandValueField(ctx);
+  return outlineDepth === undefined ? { outline } : { outline, outlineDepth };
 }
