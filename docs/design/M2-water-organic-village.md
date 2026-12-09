@@ -3473,6 +3473,21 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; the runs above green or each red named; town s1, port-town s1, city s16 validate clean; culture re-pin (city command handed back).
 Out of scope: perf; wealth calibration; §13 household numbers; A tolerance and rank bands; parked reds.
 
+**Step 30i2 — Reds from CI 48268435851 (at b3818d1, after 30i1's footprint re-close).**  model: sonnet · parallel-ok: no · depends: Step 30i1 · Amendments 22, 23, 24
+Goal: the new reds are fixed at the cause, or named with a cause and handed back.
+Read: §6.5.1 steps 8 (Strips, Waterfront), 9; §6.5.5 (through plots); §6.6 (built cover); §7.4 (INV-05); FR-36; §13 (Households)
+Files: whatever the cause needs among packages/layers/src/shared/{town,assemble,gates}.ts, src/shared/landfirst/{footprint,plots,calibrate}.ts; failing tests only if a test is wrong (report it); test/culture.test.ts (pins only)
+Evidence (CI 48268435851; parked reds and Alexey's questions excluded):
+- landfirst-repair "ribbons at the corners of the width × depth range": narrow-shallow city s0 "street edge town.0.sedb enters water base.0.wa2 without a crossing" (INV-05). City s16 had the same message (sed1, wa2) at CI 48249418697 and now passes; find the producer of street edges entering water without a crossing.
+- households.test "city: through plots exercised" fails over 5 city seeds. Suspect 30i1's through-plot filter (area ≥ 120 m², area / longest bbox extent ≥ 5.5): check that it fits city plot shapes, and the city corner test passes alongside it.
+- landfirst-plots "exercised market rows, back lanes, …": 9 kinds vs 12. Name the missing kinds and why (the town s0 rank-1 failure in the same file may stop its counts; rank bands are Alexey's decision).
+- built-cover: walled-town core built cover median 0.348, outside [0.35, 0.5] (0.344, 0.341, 0.368, 0.36, 0.348). Moved by the footprint re-close; find the cause.
+Do:
+- Reproduce on HEAD (one case per call, `timeout 115`; hand back what doesn't fit, with a probe command).
+- Fix each at its cause.
+Done-check: typecheck rc 0; detlint rc 0; each red's case green (commands listed; orchestrator runs the long ones); town s1, port-town s1 validate clean; culture re-pin (commands handed back).
+Out of scope: perf; wealth calibration; §13 household numbers; A tolerance and rank bands (town s0 rank 1 20.0%, city rank 1 7.7%); parked reds (port-town s8 dead end, city s17 degree-5, M3a).
+
 **Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48177208972 (expected to clear: wealth deciles/courtyard, markets city s17 spacing; parked: gates, confluence ≥ 2 crossings, port-town s19 dead end and quay-fronting lots, city s19 degree-5 junction, M3a sweeps); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) with land-value panes for Alexey's review (checkpoint cp6).
 
 ## Section 11 — Extensibility Notes
