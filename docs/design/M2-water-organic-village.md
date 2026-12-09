@@ -827,6 +827,12 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      (`MARKET_ROW_M` 50 m, the band's target; was 30 m in this doc and 60 m in code); otherwise
      there is no back lane, and the next street lies about two plot depths away (New Salisbury
      "lacked the back lanes"; plots reached through passages). The strip floor (step 5b) applies.
+     - **Market-ring corners** [doc fix 2026-12-10, Alexey]. In the cells between the plaza and the
+       back lane (or the next street), a plaza/main corner is owned by one corner plot that takes both
+       frontages and the corner itself; the plots beside it on the main and on the plaza run full
+       depth to the back lane or the block's back. There are no corner-bisector wedges in these
+       cells: the step 8 bisector rule does not apply here. The corner plot's depth is measured from
+       its owner frontage and counts toward the market-front minimum (≥ 25 m).
    - **Churchyards.** Each churchyard is one piece: either a whole small block, or an octagon cut
      from a block on its street side. It never lies across the outline.
    - **Parks.** 1–6 parks, each a whole small block of 1 200–5 500 m², at least 250 m apart.
@@ -841,7 +847,13 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      served pass's connectivity guard needs it. Never across a main, spine, approach route, bridge,
      quay or an edge tagged `attractor`. A piece of 35–45 m takes one row: its plots run from the
      main to the street behind (no opposite series), keeping their rank. Invariant: no plot
-     fronting a main or the plaza lies in a piece thinner than 35 m; counted per seed.
+     fronting a main or the plaza lies in a piece thinner than 35 m **whose back is a lesser
+     street**; counted per seed [doc fix 2026-12-10, Alexey]. Pieces whose back is another main,
+     the citadel or a wall are reported, not asserted: wedges between mains are prevented by the
+     **mains spacing** rule (two mains that are not meeting at a junction run no closer than
+     `STRIP_MIN_M` along more than `STRIP_MIN_M` of their length; a later main that would, is
+     rerouted or joins the earlier one, in `mains.ts`), and the plaza–citadel distance belongs to
+     the castle placement (Step 32c).
 7b. **Land-value field** [Amendment 24]. Build the §6.5.8 field from the sources placed so far
    (steps 2, 5, 5b, 7) and the footprint outline. It runs once per calibration pass, and the last
    pass's field is kept for steps 9–10.
@@ -3798,16 +3810,52 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; households depth numbers within §13 on town, walled-town, port-town (3 seeds); landfirst.test town; town s1, port-town s1 validate clean; culture re-pin; 20-seed sweeps handed back as commands.
 Out of scope: plaza area (32a); secondary markets, castle (32c); welds (31b2).
 
-**Step 32c — Secondary markets and castle per research.**  model: sonnet · parallel-ok: no · depends: Step 32b · Amendment 27
+**Step 32c — Secondary markets and castle per research.**  model: sonnet · parallel-ok: no · depends: Step 32b2 · Amendment 27
 Goal: secondary markets by the new count, 600–3 000 m², 40–420 m from the main market; castles 0.5–2 / 1.5–6 ha with an esplanade, edge castles on the outline/wall, central castles with the plaza 100–250 m from the gate.
 Read: FR-34, FR-35; §6.5.1 step 5b; §6.5.4; §6.5.7 (citadel spine); §7.4 (INV-T1, INV-T2); §8.2; §13 (Markets, Holes, Spines)
 Files: packages/layers/src/tuning.ts, src/shared/{markets,walls}.ts, src/strategies/organic-streets.ts (castle sites), src/shared/landfirst/{sites,reserves}.ts, test/{markets,castle,spines}.test.ts, test/culture.test.ts (pins)
 Do:
 - Market count/size/spacing per FR-35 and §6.5.4; tune `MARKET_SPACING_M` aim, report.
+- Citadel distance [doc fix 2026-12-10]: the citadel reserve lies at least `STRIP_MIN_M` + a lane from the plaza edge, so no plaza/main strip is pinned under 35 m against it (walled-town s2 at 32b: citadel 23 m from the plaza, 12 thin plots). Report the strip histogram of walled-town s0-s2.
 - Castle: measure today's castle area first (report); size by P; esplanade yard (`esplanade=1`); edge centroid 0.4–1.0 R_core with the outer edge on the outline; central plaza 100–250 m on the approach axis. Check INV-T2's distance against the esplanade width; report if they conflict (do not loosen INV-T2).
 - Tests per §13 Markets; castle area and esplanade in castle.test.
 Done-check: typecheck rc 0; detlint rc 0; markets town s0–s2 and city s0 (command handed back if over 115 s); castle.test walled-town and castle-town cases 3 seeds; spines town; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: strip floor (32b); parish counts, precincts, market shapes and middle rows (RF R8–R13, a later amendment).
+
+**Doc fix 2026-12-10 cards** (Alexey took the recommendations on 32b's two questions; CI 48367411248 at 3b6102b and ci 48380293857 at bfeb16d).
+
+**Step 30k3 — City s0 INV-05 and new landfirst reds (CI 48367411248 at 3b6102b).**  model: sonnet · parallel-ok: no · depends: Step 32b · Amendments 22, 23, 27
+Goal: city s0 validates clean again; the landfirst reds that are new since CI 48326444517 (53dfeed) are fixed at their cause or named with one.
+Read: §6.4 (Crossings); §6.5.1 steps 3 (mains), 5b, 8 (Infill, Ribbons), 9 (Block conservation); §7.4 (INV-05, INV-T3); §13 (Landfirst)
+Files: packages/layers/src/shared/landfirst/{calibrate,mains,split,plots}.ts, src/shared/{crossings,town,served}.ts (only where the cause is); test/landfirst.test.ts (only if a test is wrong); test/culture.test.ts (pins)
+Evidence: new between 53dfeed and 3b6102b (cards 31a2–30k2): city s0 INV-05 "street edge town.0.seaf does not cross its crossing.over base.0.wa2". It turns city.test, markets, civic, spines, streetnet, wealth (city) and the M3a city sweeps red. Suspect 30k2's QUAY_STRIP_M footprint widening (calibrate.ts) or 31b3/32b cuts moving a bridge main. Also new in landfirst.test: "footprint and mains on city s0–s2" (block c2.0.1.1.0.0.0.1 22967 m² > 1.4 × max 15337; river-town s0 block c0.0 21915 > 1.4 × 13118); "exercised … a bridge main"; "block conservation" (city s0 wall-trimmed block at (-464,582) keeps no plotted lot); "infill and ribbon plots keep the 6-10 m width rule" (132 of 165 outside, town s0-s2).
+Do:
+- Bisect the INV-05 by probe on city s0 (generate + validate; `timeout 115`; one call) against the suspects; fix at the cause.
+- For each landfirst red: reproduce on one seed, fix or name the cause in the progress entry.
+Done-check: typecheck rc 0; detlint rc 0; city s0 validates clean; landfirst.test town and river-town green except reds this card names with a cause; town s1, port-town s1 validate clean; culture re-pin incl. city (`scripts/_29c1h.ts city`, or hand the command back).
+Out of scope: market-front depth and rank 1 depth (32b1); wealth numbers (31a5); open/yard share (31d/31e).
+
+**Step 32b1 — Market-ring corner ownership.**  model: sonnet · parallel-ok: no · depends: Step 30k3 · Amendment 27, doc fix 2026-12-10
+Goal: rank 1 median depth 30–45 m on town, walled-town, port-town (3 seeds); market-front depth min ≥ 25 on town, river-town, port-town, city s0.
+Read: §6.5.1 steps 7 (Market rows, Market-ring corners, Thin strips), 8 (Depth, Corners, V and triangular blocks, Remainders); §13 (Households depth)
+Files: packages/layers/src/shared/landfirst/{plots,sites,reserves}.ts, src/tuning.ts, test/{households,landfirst-plots}.test.ts, test/culture.test.ts (pins)
+Evidence (32b): every town rank 1 plot lies in the market-ring cells (plaza to back lane, T ≈ 50); main-front plots there are corner-bisector triangles 4–20 m deep, plaza plots at short plaza sides between two mains likewise. Numbers at 32b: rank 1 median town 25.5/22.8/43.0, walled-town 32.4/24.0/26.5; market-front min town s0 8.4, river-town s0 9.9, port-town s0 4.4, city s0 8.6.
+Do:
+- Market-ring cells: one corner plot per plaza/main corner (takes the corner); main and plaza series run full depth to the back lane / block back; no bisector wedges.
+- Report per preset (3 seeds): rank 1 median, market-front median/min, corner plots in ring cells, FR-21.
+Done-check: typecheck rc 0; detlint rc 0; households rank 1 median hard test green on town, walled-town, port-town (`HH_SEEDS=s0,s1,s2`); landfirst-plots market-front asserts green on town s0–s2 (others handed back as commands if over 115 s); town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: strip count scope and mains spacing (32b2); citadel distance (32c).
+
+**Step 32b2 — Strip count scope and mains spacing.**  model: sonnet · parallel-ok: no · depends: Step 32b1 · Amendment 27, doc fix 2026-12-10
+Goal: the thin-strip invariant counts only pieces whose back is a lesser street and is 0 on every seed; no wedge between two mains thinner than 35 m.
+Read: §6.5.1 steps 3 (mains), 5b (Strip floor), 7 (Thin strips); §13 (Households depth)
+Files: packages/layers/src/shared/landfirst/{mains,reserves}.ts, src/tuning.ts, test/landfirst-plots.test.ts, test/culture.test.ts (pins)
+Evidence (32b): port-town s0 c7 wedge between two mains, T 32 after one merge, 22 thin plots; walled-town s2 citadel 23 m from the plaza, 12 thin plots (that one is 32c's).
+Do:
+- Test: count thin plots by the back of their piece (lesser street → asserted 0; main / citadel / wall → reported).
+- mains.ts: the mains spacing rule (§6.5.1 step 7, Thin strips); report pieces between mains per preset before/after.
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots thin-strip assert green on town, walled-town, port-town s0–s2 (handed back if over 115 s); port-town s0 wedge ≥ 35 m or gone; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: corner ownership (32b1); castle (32c).
 
 **Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32c · Amendments 22, 23, 25
 Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
