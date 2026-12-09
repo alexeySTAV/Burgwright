@@ -166,8 +166,8 @@ export const COURTYARD_PLOT_MIN_M2 = 600;
 /** Household draw weights by street rank 1..4 (§6.5.5 table; spike weights). Invariant: cottages and row houses are the
  *  majority; merchant houses about 5% and inns about 3% of town households (RESEARCH §3). [VERIFY] */
 export const HOUSEHOLD_WEIGHTS: readonly (readonly (readonly [string, number])[])[] = [
-  [["shop-house", 25], ["row-house", 12], ["workshop", 8], ["cottage", 2], ["merchant", 140], ["inn", 10], ["smithy", 0], ["hall-house", 5]],
-  [["shop-house", 30], ["row-house", 28], ["workshop", 20], ["cottage", 8], ["merchant", 14], ["inn", 8], ["smithy", 4], ["hall-house", 0]],
+  [["shop-house", 50], ["row-house", 12], ["workshop", 8], ["cottage", 2], ["merchant", 12], ["inn", 4], ["smithy", 0], ["hall-house", 5]],
+  [["shop-house", 30], ["row-house", 28], ["workshop", 20], ["cottage", 8], ["merchant", 4], ["inn", 4], ["smithy", 4], ["hall-house", 0]],
   [["shop-house", 12], ["row-house", 40], ["workshop", 15], ["cottage", 25], ["merchant", 0], ["inn", 0], ["smithy", 2], ["hall-house", 0]],
   [["shop-house", 0], ["row-house", 15], ["workshop", 10], ["cottage", 70], ["merchant", 0], ["inn", 0], ["smithy", 0], ["hall-house", 0]],
 ];
@@ -175,8 +175,6 @@ export const HOUSEHOLD_WEIGHTS: readonly (readonly (readonly [string, number])[]
 export const MERCHANT_W_M: readonly [number, number] = [10, 16];
 export const INN_W_M: readonly [number, number] = [12, 22];
 export const COURTYARD_W_MAX_M = 22;
-/** A merchant slot with wealth at least this aims for a courtyard plot (>= COURTYARD_PLOT_MIN_M2). [VERIFY] */
-export const WEALTH_COURTYARD = 0.85;
 /** Wharf mix on quay frontage (§6.6): merchant house, warehouse, shop house. [VERIFY] */
 export const WHARF_MIX: readonly (readonly [string, number])[] = [["merchant", 40], ["warehouse", 30], ["shop-house", 30]];
 /** A block between a street and a quay is cut as through plots when its depth is at most this multiple of the depth cap (§6.5.1 step 8). */
@@ -322,9 +320,12 @@ export const CROFT_MIN_W_M = 6;
 export const RANK1_QUAY_M = 150;
 export const RANK1_RCORE = 0.4;
 export const RANK4_G = 0.8;
-/** Street rank from the frontage value V (§6.5.1 step 8, Amendment 24): rank 1 at V ≥ RANK1_V, rank 4 below RANK4_V. [VERIFY] */
-export const RANK1_V = 0.615; // provisional, 30c closest set; bands pending Alexey (2026-12-09)
-export const RANK4_V = 0.40; // provisional, 30c closest set; bands pending Alexey (2026-12-09)
+/** Street rank from the frontage value V (§6.5.1 step 8, Amendment 25): rank 1 at V >= V1, rank 4 below V4 (length quantiles of V per town). */
+export const RANK1_SHARE = 0.14; // Amendment 25: shares of the frontage inside the outline, by decision (Alexey 2026-12-09)
+export const RANK4_SHARE = 0.17;
+/** Household gates (§6.5.5, Amendment 25): percentiles of W over the town's frontage samples. Tune W_MERCHANT_PCT within 0.85-0.95. */
+export const W_MERCHANT_PCT = 0.9;
+export const W_COURTYARD_PCT = 0.98;
 /** Frontage series end where the boundary turns by more than this (degrees). */
 export const FRONTAGE_TURN_DEG = 13;
 /** Informal (shanty) plot widths (m): no module (§6.5.1 step 8). */

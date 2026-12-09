@@ -112,13 +112,16 @@ for (const preset of PRESETS) {
         const dm = (p: typeof rP[number]): number => Math.min(...srcs.map((s) => Math.hypot(p.front!.a[0] - s[0], p.front!.a[1] - s[1]))) / rc;
         const r1farM = rP.filter((p) => p.rank === 1 && p.front !== null && dm(p) > 0.6).reduce((t, p) => t + p.frontM, 0) / Math.max(1, fr[1]!);
         const r4 = rP.filter((p) => p.rank === 4 && p.front !== null), r4far = r4.filter((p) => dm(p) > 0.6).length / Math.max(1, r4.length);
-        const r4pct = 100 * n[4]! / rP.length;
+        const r4pct = 100 * fr[4]! / tot;
         console.log(`rank bands ${tag}: r1far ${(100 * r1farM).toFixed(1)}% r4 plots ${r4pct.toFixed(1)}% r4 beyond 0.6 ${(100 * r4far).toFixed(0)}%`);
-        if (preset === "town") {
-          const s1 = 100 * fr[1]! / tot;
-          assert.ok(s1 >= 8 && s1 <= 20, `${tag}: rank 1 ${s1.toFixed(1)}% of core frontage (8-20)`);
+        {
+          // Shares (Amendment 25) are quantiles of the 1 m frontage samples of the pass (plaza and unlotted frontage included), so
+          // they are asserted on those; the plot-frontage shares above are lower for rank 1 (plaza has no plots) and printed only.
+          const s1 = r.partition.rankShare1!, s4 = r.partition.rankShare4!;
+          console.log(`rank sample shares ${tag}: r1 ${s1.toFixed(1)}% r4 ${s4.toFixed(1)}% V1 ${r.partition.rankV1?.toFixed(3)} V4 ${r.partition.rankV4?.toFixed(3)} W_mer ${r.partition.wMerchant?.toFixed(3)} W_court ${r.partition.wCourtyard?.toFixed(3)}`);
+          assert.ok(s1 >= 11 && s1 <= 17, `${tag}: rank 1 ${s1.toFixed(1)}% of sampled frontage (11-17)`);
+          assert.ok(s4 >= 14 && s4 <= 20, `${tag}: rank 4 ${s4.toFixed(1)}% of sampled frontage (14-20)`);
           assert.equal(r1farM, 0, `${tag}: rank 1 frontage beyond 0.6 R_core`);
-          assert.ok(r4pct >= 10 && r4pct <= 25, `${tag}: rank 4 ${r4pct.toFixed(1)}% of plots (10-25)`);
           assert.ok(r4far >= 0.8, `${tag}: rank 4 beyond 0.6 R_core ${(100 * r4far).toFixed(0)}% (>= 80)`);
         }
       }

@@ -19,8 +19,8 @@ import { difference, intersection, intersectConvex, union } from "../../geom2/bo
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
-  RANK1_QUAY_M, RANK1_RCORE, RANK1_V, RANK4_G, RANK4_V, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
-  SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M, WEALTH_COURTYARD,
+  RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, W_MERCHANT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
+  SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
 import type { Grid } from "../outline.ts";
@@ -387,6 +387,8 @@ export interface PartitionInput {
 }
 
 export interface PartitionStats {
+  /** Town thresholds of the pass (§6.5.1 step 8): realised sample shares (%) of rank 1 and rank 4, V1, V4, W_merchant, W_courtyard. */
+  rankShare1?: number; rankShare4?: number; rankV1?: number; rankV4?: number; wMerchant?: number; wCourtyard?: number;
   quantKept: number; quantPinched?: number; clipFallback: number;
   /** Series cut, plots cut, series with a relaxed width (one plot of 10–12 m). */
   series: number; strips: number; relaxed: number;
@@ -441,7 +443,9 @@ export function seriesWidths(L: number, rank: number, r: () => number): { w: num
 }
 
 export interface SlotOut { rank: number; wealth?: number; household: string }
-type SlotFn = (si: number, p: Vec, g: number) => { rank: number; W: number };
+/** Slot rank and wealth base at a frontage point, with the town's household gates (W_merchant, W_courtyard; Infinity: none). */
+type SlotRes = { rank: number; W: number; wMer?: number; wCourt?: number };
+type SlotFn = (si: number, p: Vec, g: number) => SlotRes;
 
 /** The series walk (§6.5.5): each slot, in order, gets its wealth and rank at its frontage point, then its household,
  *  then its width: a module width for ordinary types, a planned wide plot for merchant houses and inns. The last
@@ -452,14 +456,14 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
   if (L < lo) return { w: [], relaxed: false, slots: [] };
   const depth = 0.75 * lerp2(PLOT_DEPTH_MAX_M, g);
   const w: number[] = [], planned: boolean[] = [], slots: SlotOut[] = [];
-  const mkSlot = (q: number, u: number, first: boolean, last: boolean, allowPlanned: boolean): { sl: SlotOut; r: () => number; W: number } => {
+  const mkSlot = (q: number, u: number, first: boolean, last: boolean, allowPlanned: boolean): { sl: SlotOut; r: () => number; W: number; wCourt: number } => {
     const at = pointAt(pts as Vec[], Math.max(0, Math.min(L, u)), cum as number[]).pt;
     const f = slotOf(si, at, g);
     const wealth = f.W < 0 ? undefined : Math.round(Math.min(1, Math.max(0, f.W + streamFor(inp.seed, inp.layer, "wealth", pre, String(sidx), String(q)).float(-0.05, 0.05))) * 100) / 100;
     const rs = streamFor(inp.seed, inp.layer, "household", pre, String(sidx), String(q));
     const near = (inp.gates ?? []).some((v) => dst(v, at) <= SMITHY_GATE_M);
-    const household = inp.streets[si]!.role === "quay" ? drawWharf(rs.float(0, 1), allowPlanned) : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { corner: first || last, nearGate: near, planned: allowPlanned });
-    return { sl: { rank: f.rank, ...(wealth !== undefined ? { wealth } : {}), household }, r: () => rs.float(0, 1), W: wealth ?? 0 };
+    const household = inp.streets[si]!.role === "quay" ? drawWharf(rs.float(0, 1), allowPlanned) : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { corner: first || last, nearGate: near, planned: allowPlanned, rich: (wealth ?? 0) >= (f.wMer ?? Infinity) });
+    return { sl: { rank: f.rank, ...(wealth !== undefined ? { wealth } : {}), household }, r: () => rs.float(0, 1), W: wealth ?? 0, wCourt: f.wCourt ?? Infinity };
   };
   const add = (x: number, d: { sl: SlotOut }, p: boolean): void => { w.push(x); slots.push(d.sl); planned.push(p); };
   if (L <= hi + 1e-9 || L < 2 * lo) {
@@ -485,7 +489,7 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
     if (hh === "merchant" || hh === "inn") {
       stats.hhPlanned++;
       const [a, b] = hh === "merchant" ? MERCHANT_W_M : INN_W_M;
-      const court = hh === "merchant" && d.W >= WEALTH_COURTYARD;
+      const court = hh === "merchant" && d.W >= d.wCourt;
       const maxW = court ? Math.max(b, COURTYARD_W_MAX_M) : b;
       let want = a + d.r() * (b - a);
       if (court) want = Math.max(want, Math.min(COURTYARD_W_MAX_M, COURTYARD_PLOT_MIN_M2 / depth));
@@ -713,6 +717,44 @@ const FACING_M = 0.5;
 /** A split street as the land-value field sees it (§6.5.8 street factor): quay class, role main/plaza. */
 const fedge = (st: SplitStreet): StreetEdge => ({ class: st.role === "quay" ? "quay" : st.cls, ...(st.role === "main" || st.role === "plaza" ? { tags: { role: st.role } } : {}) } as unknown as StreetEdge);
 
+/** Per-town thresholds from the frontage samples (§6.5.1 step 8, Amendment 25): V1 and V4 are length quantiles of V
+ *  (rank 1 share RANK1_SHARE, plaza first; rank 4 share RANK4_SHARE), wMer and wCourt percentiles of W. A sample is 1 m of
+ *  one side of a non-path street inside the outline. */
+export function frontageThresholds(streets: readonly SplitStreet[], fld: LandValueField, outside: (p: Vec) => boolean): { V1: number; V4: number; wMer: number; wCourt: number; n: number; share1: number; share4: number } {
+  interface Sm { V: number; W: number; k: number; first: boolean; wide: boolean }
+  const all: Sm[] = [];
+  for (const st of streets) {
+    if (st.cls === "path" || st.pl.length < 2) continue;
+    const fe = fedge(st), cum = arcLengths(st.pl), L = cum[cum.length - 1]!;
+    const first = st.role === "plaza", wide = st.cls === "street" || st.role === "quay";
+    for (let u = 0.5; u < L; u += 1) {
+      const { pt, dir } = pointAt(st.pl, u, cum);
+      const n = perp(dir);
+      for (const sd of [1, -1]) {
+        const q: Vec = [pt[0] + sd * n[0] * st.widthM / 2, pt[1] + sd * n[1] * st.widthM / 2];
+        if (outside(q)) continue;
+        const f = fld.frontage(q, fe);
+        all.push({ V: f.V, W: f.W, k: all.length, first, wide });
+      }
+    }
+  }
+  const total = all.length;
+  if (total === 0) return { V1: Infinity, V4: -Infinity, wMer: Infinity, wCourt: Infinity, n: 0, share1: 0, share4: 0 };
+  // V1: plaza first, then highest V, over plaza / street-or-wider / quay samples, until RANK1_SHARE of all samples.
+  const need1 = RANK1_SHARE * total;
+  const pool = all.filter((x) => x.first || x.wide).sort((x, y) => (x.first !== y.first ? (x.first ? -1 : 1) : y.V - x.V || x.k - y.k));
+  let V1 = Infinity;
+  for (let i = 0; i < pool.length && i < need1; i++) { if (!pool[i]!.first) V1 = pool[i]!.V; }
+  // V4: the lowest samples, RANK4_SHARE of all; V4 is the V of the first sample not taken, so V < V4 covers the taken ones.
+  const asc = all.slice().sort((x, y) => x.V - y.V || x.k - y.k);
+  const take4 = Math.min(total - 1, Math.max(0, Math.round(RANK4_SHARE * total)));
+  const V4 = asc[take4]!.V;
+  const ws = all.map((x) => x.W).sort((x, y) => x - y);
+  const at = (q: number): number => ws[Math.min(total - 1, Math.floor(q * total))]!;
+  const share1 = (100 * all.filter((x) => x.V >= V4 && (x.first || (x.wide && x.V >= V1))).length) / total, share4 = (100 * all.filter((x) => x.V < V4).length) / total;
+  return { V1, V4, wMer: at(W_MERCHANT_PCT), wCourt: at(W_COURTYARD_PCT), n: total, share1, share4 };
+}
+
 /** Plot of the series partition before emission. */
 interface SPlot {
   series: number; sub: number; idx: number; rank: number; wealth?: number; household?: string; si: number;
@@ -739,18 +781,20 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
   const fld = inp.field ?? null;
   const outside = (p: Vec): boolean => inp.outline !== undefined && !inp.outline.some((q) => pointInPolygon(p, q));
   /** Rank (§6.5.1 step 8) and wealth base (§6.5.5) of a slot at frontage point p on street si. */
-  const slotOf = (si: number, p: Vec, g: number): { rank: number; W: number } => {
+  const thr = fld !== null ? frontageThresholds(inp.streets, fld, outside) : null;
+  if (thr !== null) { stats.rankShare1 = thr.share1; stats.rankShare4 = thr.share4; stats.rankV1 = thr.V1; stats.rankV4 = thr.V4; stats.wMerchant = thr.wMer; stats.wCourtyard = thr.wCourt; }
+  const slotOf = (si: number, p: Vec, g: number): SlotRes => {
     const st = inp.streets[si]!;
-    if (fld !== null) {
+    if (fld !== null && thr !== null) {
       const f = fld.frontage(p, fedge(st));
       const out = outside(p);
       const wide = st.cls !== "lane" && st.cls !== "path";
       let rank: number;
-      if (out || f.V < RANK4_V) rank = 4;
-      else if (st.role === "plaza" || (wide && f.V >= RANK1_V)) rank = 1;
+      if (out || f.V < thr.V4) rank = 4;
+      else if (st.role === "plaza" || (wide && f.V >= thr.V1)) rank = 1;
       else rank = wide ? 2 : 3;
-      if (st.role === "quay" && !out) rank = f.V >= RANK1_V ? 1 : 2; // FR-36: quay plots are rank 1-2
-      return { rank, W: out ? Math.min(f.W * 0.6, 0.5) : f.W };
+      if (st.role === "quay" && !out) rank = f.V >= thr.V1 ? 1 : 2; // FR-36: quay plots are rank 1-2
+      return { rank, W: out ? Math.min(f.W * 0.6, 0.5) : f.W, wMer: thr.wMer, wCourt: thr.wCourt };
     }
     let rank = 4;
     if (g >= RANK4_G) rank = 4;
@@ -778,7 +822,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
 
 type PartOut = Omit<Plot, "block" | "g">;
 
-function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: (si: number, p: Vec, g: number) => { rank: number; W: number }, cosTurn: number, stats: PartitionStats): PartOut[] {
+function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: SlotFn, cosTurn: number, stats: PartitionStats): PartOut[] {
   const r = B.outer, n = r.length, g = blk.g;
   const cap = lerp2(PLOT_DEPTH_MAX_M, g);
   // Ring edges: the street each fronts (market-row blocks front the plaza, not the back lane), and the street each

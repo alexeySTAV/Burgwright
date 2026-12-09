@@ -88,6 +88,9 @@ const f2 = (x: number): string => x.toFixed(2);
 for (const preset of ["town", "city"]) {
   test(`${preset} × ${SEEDS.length}: §13 Wealth: gap, rank, noxious, households, courtyard`, () => {
     const seen = { nox: 0, courtyard: 0, merchant: 0, inn: 0, planned: 0 };
+    for (const seed of SEEDS) { const s = statsOf(preset, seed);
+      console.log(`${preset} ${seed}: n ${s.n} gap ${f2(s.gap)} (${s.nInner}/${s.nOuter}) deciles ${s.decileTop.toFixed(1)}/${s.decileBot.toFixed(1)} = ${f2(s.frontRatio)} core ${f2(s.coreRatio)} rank12-rank3 ${f2(s.rank12Gap)} (${s.rankBlocks} blocks) nox ${s.noxN} near ${s.noxNear} gap ${f2(s.noxGap)} merchant ${f2(s.merchantPct)}% inn ${f2(s.innPct)}% courtyard ${s.courtyard} V ${f2(s.vTopMedian)}/${f2(s.v90)} hh ${JSON.stringify(s.households)}`);
+    }
     for (const seed of SEEDS) {
       const s = statsOf(preset, seed);
       console.log(`${preset} ${seed}: n ${s.n} gap ${f2(s.gap)} (${s.nInner}/${s.nOuter}) deciles ${s.decileTop.toFixed(1)}/${s.decileBot.toFixed(1)} = ${f2(s.frontRatio)} core ${f2(s.coreRatio)} rank12-rank3 ${f2(s.rank12Gap)} (${s.rankBlocks} blocks) nox ${s.noxN} near ${s.noxNear} gap ${f2(s.noxGap)} merchant ${f2(s.merchantPct)}% inn ${f2(s.innPct)}% courtyard ${s.courtyard} V ${f2(s.vTopMedian)}/${f2(s.v90)} hh ${JSON.stringify(s.households)}`);

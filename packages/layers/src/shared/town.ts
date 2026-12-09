@@ -619,7 +619,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       hhCount.set(l.edge, k + 1);
       const e = g.edges[l.edge]!;
       rk = e.role === "quay" ? 2 : !core ? 4 : e.cls === "lane" || e.cls === "path" ? 3 : 2;
-      hh = drawHousehold(rng("household", l.edge, k).float(0, 1), rk, wl, { corner: false, nearGate: false, planned: false });
+      hh = drawHousehold(rng("household", l.edge, k).float(0, 1), rk, wl, { corner: false, nearGate: false, planned: false, rich: false });
     }
     if (nx !== undefined) hh = "workshop";
     const backId = l.back !== undefined ? String(l.back) : undefined; // the graph edge id; assemble maps it to the model id

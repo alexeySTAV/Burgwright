@@ -8,7 +8,7 @@ export const LV_W0 = -0.1;
 export const LV_WA = 0.3;
 export const LV_WC = 1.3;
 /** Above this frontage value the hump falls (the rich live in a ring just off the busiest frontage). */
-export const LV_RING_V = 0.75;
+export const LV_RING_V = 0.6;
 /** Drop of h(1) below LV_RING_V, lerped over era.to LV_DROP_YEAR0 → LV_DROP_YEAR1. */
 export const LV_DROP0 = 0.1;
 export const LV_DROP1 = 0.35;
