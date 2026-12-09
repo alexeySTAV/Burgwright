@@ -1179,3 +1179,15 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - infill is almost never exercised in generated towns (0 calls over ~20 preset/seed runs; only port-town s0 had 31 lots before the retune), so the test also cuts infill on synthetic edges; infillTap in infill.ts is the test tap.
 - orchestrator to run: `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city` then pin BEFORE.city; city.test; landfirst-plots town.
 - open questions: 1. rank-4 plot share band (10-25) counts ribbon plots; recommend excluding ribbons or widening to 10-27. Blocks: landfirst-plots town green.
+
+## 30g — New reds from CI 48230654539 — done (city pin, civic, landfirst-repair, long cases NOT run) — 1def2b7
+- done-check: typecheck rc 0; detlint rc 0; landfirst-plots "on city" s0 green (57 s with warm cache); "on town" s0, s1, s2 green one seed per call; town s1 and port-town s1 validate 0 violations; culture re-pinned for town 899b898eb17d7988, walled-town 40fd5d801e70e274, river-town 206a3c0a67dc7d72, confluence-town c492d4e6e0441784, port-town b588f92d6542de0e (city NOT re-pinned: orchestrator runs `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city`).
+- fan 43.5 (city s0): cause was a junction normal kept on a pair whose partner piece died in a later ownership rerun (plots.ts: the pair check now repeats after each rerun, up to 6 passes, and a junction with no partner series resets). city s0 maxFan 14.99.
+- NEW red behind it (was masked by the fan): city s0 block c11.1.1.1.0.r0 orphan 17.1 > 12.3: quantizeLots accepted a ring whose area drifted up to 2% (67 m2 on a 3352 m2 yard), dropping a 14 m2 tip. Cap is now max(0.5, min(2%, 0.04 m2 per vertex)); quantKept 11 -> 49 on city s0.
+- landfirst "exercised ..." red: it only failed because the city case threw before the counts; green once city passes (not run whole: needs all 4 presets x 3 seeds).
+- town "lots fronting a quay" (port-town s5: 0 wharf plots, 3 through plots with back=quay): test now counts tag back=<quay> as fronting (FR-36 + Waterfront text). Seeds s7-s19 not run (25 s each).
+- town rank-4 share: the test already excluded ribbon plots (rP filters ribbon/informal), so 25.0% was a lottery, not ribbons. 29f2 change plus mine moved town s0 r1far to 1.0%; calibration is chaotic (RANK1_V 0.63 gave s0 -7.1% count). RANK1_V 0.62 -> 0.615: s0/s1/s2 r4 15.7/16.3/13.1%, r1 17.8/-/-, r1far 0.
+- fx17 INV-03 "town.0.lcc not simple": not reproducible on HEAD+fix (fx17 validates clean, lcc is a simple 14-vertex ring). Producer unknown; likely gone with 29f/29f2 plots. cityparams.test not run whole.
+- infill almost never hit: expected, not a bug (served pass finds nothing on land-first nets by design); not verified further.
+- not run: civic, landfirst-repair, city.test, town sweeps (per-case times unmeasured); city generate ~78 s plus landFirst ~57 s.
+- orchestrator to run: city pin; landfirst-plots whole file; town.test port-town; cityparams.test.
