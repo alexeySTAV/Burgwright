@@ -749,6 +749,12 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       if (!done) for (const c of cands.slice(4)) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, fl)) { done = true; break; }
     }
     if (!done) for (const c of frontageCuts(cell.poly)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
+    // Last resort (Step 30k3): a cell over 1.4 x its maximum area is cut even if every cut breaks the strip floor (a floor
+    // is a preference; an unsplit oversize block is an INV-T3-class loss of structure).
+    if (!done && polygonArea(cell.poly) > 1.4 * maxA) {
+      for (const c of cands) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, 0)) { done = true; break; }
+      if (!done) for (const c of frontageCuts(cell.poly)) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, 0)) { done = true; break; }
+    }
     if (!done) { stats.unsplit++; blocks.push({ cell, g, maxA }); }
   }
 

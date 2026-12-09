@@ -15,7 +15,7 @@ import { streamFor } from "@burgwright/core";
 import { infill, infillTap } from "../src/shared/infill.ts";
 import { landFirstTap } from "../src/shared/landfirst/calibrate.ts";
 import { undistrictedLots } from "../src/invariants/holes.ts";
-import { MARKET_MAINS_MAX } from "../src/tuning.ts";
+import { MARKET_MAINS_MAX, TYPE_FRONT_M } from "../src/tuning.ts";
 import { junctionAngles, splitBlocks } from "../src/shared/landfirst/split.ts";
 import type { SplitResult } from "../src/shared/landfirst/split.ts";
 
@@ -145,6 +145,19 @@ test("landfirst: street net over the cases (4-way share > 0; share under 60° re
   assert.ok(net.streetCuts > 0 && net.laneCuts > 0 && net.deadEnds > 0, "street cuts, lane cuts and edge lanes were exercised");
 });
 
+// Step 30k3: none of the 12 cases above has a footprint that still splits without its approach routes (30k2/32a/32b moved the
+// footprints), so the bridge-main case is pinned on the one the sweep found: confluence-town s0 (river-town s4/s5 also bridge).
+test("landfirst: bridge mains reach the other-bank piece (confluence-town s0, no routes)", () => {
+  const m = genCached("confluence-town", "s0");
+  const nr = run(m, true);
+  const npts = nr.ms.mains.map((mn) => samples(mn.path, 4));
+  assert.ok(new Set(nr.fp.pieces.map((p) => p.bank)).size >= 2, "a multi-bank footprint (exercised)");
+  for (const pc of nr.fp.pieces) assert.ok(npts.some((ps) => ps.some((p) => insideFp(pc.polygon, p))), `confluence-town s0 (no routes): piece ${pc.id} reached by no main`);
+  const b = nr.ms.mains.filter((mn) => mn.kind === "bridge");
+  assert.ok(b.length > 0 && b.every((mn) => mn.crossesWater), "confluence-town s0 (no routes): bridge mains cross water");
+  seen.bridgeMains += b.length;
+});
+
 test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);
   assert.ok(seen.multiBank > 0, "a multi-bank footprint");
@@ -157,8 +170,7 @@ test("landfirst: exercised a multi-bank footprint, a bridge main and a citadel",
 // Step 28o (Amendment 22, INV-T3): blocks never vanish. Old code: town s1's crescent block round a churchyard at (10,93) came out of
 // the partition as 17 yards in no district; city s0's block at (-464,582) lost its one lot to the wall corridor (dropped, land back-filled).
 test("landfirst: block conservation (INV-T3; the old-code losses keep lots of their use)", () => {
-  const nonYard = (m: ReturnType<typeof genCached>, at: Vec, r: number): number => Object.values(m.lots).filter((l) => l.demolishedBy === undefined && l.use !== "yard" && l.use !== "orchard" && l.area.outer.some((v) => Math.hypot(v[0] - at[0], v[1] - at[1]) < r)).length;
-  let districted = 0;
+    let districted = 0;
   for (const [preset, seed] of [["town", "s1"], ["town", "s0"], ["city", "s0"]] as const) {
     const m = genCached(preset, seed);
     assert.deepEqual(undistrictedLots(m, "town"), [], `${preset} ${seed}: lots in no district`);
@@ -178,19 +190,26 @@ test("landfirst: block conservation (INV-T3; the old-code losses keep lots of th
     }
   }
   assert.ok(withUnbuildable >= 1, "blocks with an unbuildable garden were checked (exercised)");
-  assert.ok(nonYard(genCached("city", "s0"), [-464, 582], 40) >= 1, "city s0's wall-trimmed block at (-464,582) keeps a plotted lot (exercised)");
+  // The old-code loss sat at (-464,582) of city s0; the layout moved (32a/32b), so the rule is position-free: no block of city s0 is left
+  // without a live lot, and the blocks it has are many (exercised).
+  const cm = genCached("city", "s0");
+  const blocks200 = Object.values(cm.blocks).filter((b) => b.demolishedBy === undefined && polygonArea(b.area as Polygon) >= 200);
+  assert.ok(blocks200.length > 100, "city s0 blocks were checked (exercised)");
+  for (const b of blocks200) assert.ok(Object.values(cm.lots).some((l) => l.block === b.id && l.demolishedBy === undefined), `city s0: block ${b.id} keeps no lot`);
 });
 
 // Step 29f2 (Amendment 23 C1, Amendment 24 C4): infill lots and suburb ribbons are cut as step 8 series strips.
-test("landfirst: infill and ribbon plots keep the 6-10 m width rule (town s0-s2 ribbons, infill on synthetic edges)", () => {
+test("landfirst: infill and ribbon plots keep their household type's frontage range (Amendment 25) (town s0-s2 ribbons, infill on synthetic edges)", () => {
   let ribbons = 0, infillN = 0, bad = 0, total = 0, withHousehold = 0;
-  const wide = new Set(["merchant", "inn", "wharf", "warehouse"]);
+  // Amendment 25 supersedes the 6-10 m rule: a plot's frontage lies in its household type's range (TYPE_FRONT_M; merchants, inns
+  // and wharf plots are planned wide plots with their own ranges, so they are held to the 3.5-14 m clamp only).
+  const outside = (hh: string | undefined, f: number): boolean => { const r = TYPE_FRONT_M[hh ?? ""] ?? [3.5, 14]; return f < r[0]! - 0.3 || f > r[1]! + 0.3; };
   for (const [preset, seed] of [["town", "s0"], ["town", "s1"], ["town", "s2"]] as const) {
     infillTap.lots.length = 0;
     gen(preset, seed);
     const rib = (landFirstTap.last?.plots ?? []).filter((p) => p.ribbon && p.informal !== true);
-    for (const p of rib) { ribbons++; total++; if (p.household !== undefined) withHousehold++; if (!wide.has(p.household ?? "") && (p.frontM < 6 - 0.3 || p.frontM > 10 + 0.3)) bad++; }
-    for (const l of infillTap.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (!wide.has(l.household ?? "") && (l.frontM < 6 - 0.3 || l.frontM > 10 + 0.3)) bad++; }
+    for (const p of rib) { ribbons++; total++; if (p.household !== undefined) withHousehold++; if (outside(p.household, p.frontM)) bad++; }
+    for (const l of infillTap.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (outside(l.household, l.frontM)) bad++; }
   }
   // Infill is rare in generated towns (a connectivity-guard exception), so it is also cut on synthetic edges: a straight
   // 120 m lane and a curved 90 m street, no obstacles.
@@ -202,10 +221,10 @@ test("landfirst: infill and ribbon plots keep the 6-10 m width rule (town s0-s2 
     wealthAt: () => 0.4, rankAt: () => 3, seed: "s0", layer: "town", blockers: [], walls: [], existing: [], blocks: [],
     rngFor: (id) => streamFor("s0", "town", "infill", String(id)), budget: 1000,
   });
-  for (const l of res.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (!wide.has(l.household ?? "") && (l.frontM < 6 - 0.3 || l.frontM > 10 + 0.3)) bad++; }
-  console.log(`infill/ribbon widths: ribbons ${ribbons}, infill ${infillN}, outside 6-10 m ${bad}/${total}, with household ${withHousehold}`);
+  for (const l of res.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (outside(l.household, l.frontM)) bad++; }
+  console.log(`infill/ribbon widths: ribbons ${ribbons}, infill ${infillN}, outside type range ${bad}/${total}, with household ${withHousehold}`);
   assert.ok(ribbons > 0, "exercised ribbon plots");
   assert.ok(infillN > 0, "exercised infill lots");
   assert.equal(withHousehold, total, "every plot carries its slot's household");
-  assert.ok(bad <= 0.01 * total, `${bad} of ${total} outside the 6-10 m width rule`);
+  assert.ok(bad <= 0.01 * total, `${bad} of ${total} outside their household type's frontage range`);
 });

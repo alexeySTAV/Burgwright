@@ -22,6 +22,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 29c2 (per-slot households, planned wide plots, replot retired); the city pin is stale until the orchestrator runs _29c1h.ts city.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32b (strip floor, thin-strip merge, one-row strips; Amendment 27); city pin stale until _29c1h.ts city is run.
+// walled-town, river-town, city re-pinned in Step 30k3 (unsplit oversize cells are cut past the strip floor; a shanty path never splits a crossing).
 // port-town re-pinned in Step 29e (wharf mix, through plots with a `back` tag, customhouse on the quay); the other presets are unchanged.
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28l (hook-free cut ends, quay links, far quay link).
@@ -65,11 +66,11 @@ const BEFORE: Record<string, string> = {
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
   "town": "7611453b7bf8f7e0",
-  "walled-town": "d3953b78245f69f4",
-  "river-town": "9793c7248d3e097b",
+  "walled-town": "648201c00748abf3",
+  "river-town": "44bd0b0601c5d7d7",
   "confluence-town": "e0d490486fd479b8",
   "port-town": "24634f2e3d4ca6e7",
-  "city": "22ce87980ed82455",
+  "city": "e4e9aa1536bf386f",
 };
 
 const hash = (preset: string, params?: object): string => {

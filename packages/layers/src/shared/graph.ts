@@ -389,8 +389,16 @@ export class StreetGraph {
       const nearStart = h.s - stops[stops.length - 1]!.s < 1, nearEnd = total - h.s < 1;
       const startOver = nearStart && stops.length === 1 && bare(stops[0]!.node) && !nearEnd;
       if ((nearStart && !startOver) || (nearEnd && endHit !== null)) continue;
-      const host = this.nearestEdge(h.pt, 0.05, (e) => !ignore.has(e.id));
-      if (host === null) continue;
+      const host0 = this.nearestEdge(h.pt, 0.05, (e) => !ignore.has(e.id));
+      if (host0 === null) continue;
+      // A crossing is never split (Step 30k3: the bank-side piece would not enter the water, INV-05): the line joins the
+      // crossing's end node when the hit is within 8 m of it, else the hit is skipped.
+      let host = host0;
+      if (host0.e.crossing !== undefined) {
+        const L = arcLengths(host0.e.path).at(-1)!;
+        if (host0.s > 8 && host0.s < L - 8) continue;
+        host = { ...host0, s: host0.s <= 8 ? 0 : L };
+      }
       if (nearEnd) {
         const t = this.attach(pts[pts.length - 1]!, 0.3);
         if (t !== null) continue;
