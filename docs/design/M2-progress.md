@@ -1204,3 +1204,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: typecheck rc 0; detlint rc 0; landvalue-town "town" cases pass (C 0 on s0–s2, river-town, port-town s0); gen validates (asserted in test); culture town pattern run passes (full culture.test exceeds 115 s, other presets and city NOT re-run).
 - cause: the market-main source was the 7b plaza centroid (-0.9, 0.7); the emitted landmark sits at the centroid of the 0.15 m inset plaza, quantised (-0.9, 0.8). town.ts field re-issue now takes market-main from the landmark.
 - hashes: culture town pin unchanged in the run; city pin not checked (orchestrator: `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city`).
+
+## 30i1 — Finish 30i: verify, corner tags, city s16 — partly done — see git log (2 commits)
+- done-check: typecheck rc 0; detlint rc 0; town/walled-town/river-town/confluence-town/port-town (3 seeds) green; households town s0,s1 exercised green (corner tag: s0 29 corners, 27 measured; s1 17/16); landvalue-town C equality green (town, river-town, port-town s0); town s1, port-town s1 validate clean. NOT run (over 115 s): city s16, built-cover, culture re-pin, cityparams whole (fx6 alone: clean).
+- dropped the tiny-block unbuildable-tag hunk (no case needed it; city s0 b3o not reproduced).
+- footprint re-close slack 20 m grew a port-town s0 dead end into empty land (served.ts deadEnds.into); slack 10 passes it and cityparams fx6; slack 0 fails fx6 (INV-T1 hole 33.9 m).
+- corner tag: LotOut.corner (graph edge) -> town tags corner -> assemble maps to model id -> buildings.ts uses its path as the side street with half width added (deriveHousehold 4th arg sideHalfW); sideStreet untouched; households.test uses the tag too.
+- REDS from the footprint re-close (town s0 calibration is chaotic; slack 0/5/8/12/15 also red or fx6 red): landfirst-plots "on town" s0 "rank 1 20.0% of core frontage (8-20)"; landvalue-town town "rank bands" s0 "rank 4 27.3% (10-25)". Both passed before 30i's re-close.
+- city s16 INV-05: not reproduced (city generate exceeds 115 s). Run: `node --experimental-strip-types packages/layers/scripts/_30j1.ts city s16` (probe, ignored; prints violations).
+- orchestrator to run: city s16 (above); `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city` pin; culture.test; built-cover.test; city households (`HH_SEEDS=s0`); 20-seed sweeps of all land-first presets (re-close moves every footprint).
+- open questions: 1. town s0 r1/r4 calibration reds: recommend one retune card (RANK1_V / bands) after the footprint settles, or drop re-close and fix fx6 INV-T1 at the validator side; blocks landfirst-plots town + landvalue-town bands green.
