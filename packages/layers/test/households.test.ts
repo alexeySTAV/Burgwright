@@ -129,7 +129,7 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
     assert.ok(sumOf("corner") > 0, `${preset}: corner plots exercised`);
     assert.ok(sumOf("amalgamated") > 0, `${preset}: amalgamated plots exercised`);
     assert.ok(sumOf("shallow") > 0, `${preset}: shallow-retyped plots exercised`);
-    if (preset === "port-town" || preset === "city") assert.ok(sumOf("through") > 0, `${preset}: through plots exercised`);
+    if (preset === "port-town") assert.ok(sumOf("through") > 0, `${preset}: through plots exercised`); // the city is no port: no quay, no through plot (Step 30i2)
     if (preset === "port-town") {
       assert.ok(sumOf("throughWh") >= 1, "port-town: >= 1 through plot with a warehouse");
       assert.ok(sumOf("wharfMerchant") >= 1, "port-town: >= 1 wharf merchant house");

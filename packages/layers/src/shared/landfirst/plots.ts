@@ -1823,6 +1823,11 @@ export function shantyPaths(inp: ShantyPathInput): { paths: Vec[][]; plots: Plot
     const trimmed: Vec[] = [s0, ...line.slice(0, 1)];
     for (let i = 1; i < line.length; i++) { if (cum[i]! < endAt) trimmed.push(line[i]!); }
     trimmed.push(pointAt(line, endAt, cum).pt);
+    // The spur and the footway stay on land (Step 30i2: a spur ended in a river, INV-05 on a street edge).
+    const tcum = arcLengths(trimmed);
+    let wet = false;
+    for (let t = 0; t <= tcum[tcum.length - 1]! && !wet; t += 2) wet = inp.site.waterDist(pointAt(trimmed, t, tcum).pt, 1) === 0;
+    if (wet) continue;
     paths.push(trimmed);
     for (const p of mine) { out.push(p); placed.push({ poly: p.polygon, bb: bbox(p.polygon) }); }
   }
