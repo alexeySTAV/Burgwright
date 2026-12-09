@@ -107,6 +107,7 @@ test("streetnet: tracks and dead-end rules were exercised", () => {
   assert.ok(cutBackTracks > 0, "no cut-back track exercised");
   assert.ok(routesWalked > 0 && routeCrossings > 0, `class dip: walked ${routesWalked} routes, ${routeCrossings} with a crossing`);
   // The sweep median over all town presets and city (§13), not per preset.
+  assert.ok(allShares.length > 0, "no settlement was measured (the per-preset tests above failed before recording)");
   allShares.sort((a, b) => a - b);
   const med = allShares[Math.floor(allShares.length / 2)]!;
   assert.ok(med <= 0.1, `median share of junctions under 60 deg ${med.toFixed(3)} over ${allShares.length} settlements`);
