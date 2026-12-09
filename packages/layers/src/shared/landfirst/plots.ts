@@ -175,6 +175,8 @@ function clipHalfPieces(ring: readonly Vec[], h: (p: Vec) => number, d: Vec): Ve
   return out;
 }
 /** Diagnostics: clips that fell back to the quantized intersectConvex. */
+/** Smallest plot (area, and area over its longest extent) that is tagged through to a quay. */
+const THROUGH_MIN_AREA_M2 = 120, THROUGH_MIN_SPAN_M = 5.5;
 export const clipStats = { fallback: 0 };
 /** subject ∩ convex ring, exact (clipHalfPieces per edge, area-checked), else intersectConvex's quantized result. */
 export function clipConvexExact(subject: Polygon, convex: readonly Vec[]): Polygon[] {
@@ -1189,6 +1191,11 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     }
     let backAt: Vec | undefined;
     let bestB = 1.5;
+    // A through plot carries a street range and a quay-end warehouse (§6.6): a sliver or a small plot is no through plot (Step 30i).
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (const v of poly.outer) { bx0 = Math.min(bx0, v[0]); by0 = Math.min(by0, v[1]); bx1 = Math.max(bx1, v[0]); by1 = Math.max(by1, v[1]); }
+    const pa = Math.abs(polygonArea(poly));
+    if (pa < THROUGH_MIN_AREA_M2 || pa / Math.max(bx1 - bx0, by1 - by0) < THROUGH_MIN_SPAN_M) bestB = Infinity;
     for (const i of throughQuay) {
       const l = sharedLen(poly.outer, [r[i]!, r[(i + 1) % n]!]);
       if (l >= bestB) { bestB = l; backAt = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2]; }

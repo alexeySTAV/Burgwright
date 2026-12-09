@@ -300,8 +300,18 @@ export function footprint(site: Site, plaza: Polygon, citadel: Polygon | null, a
         if (j > 0) st.push(k - g.nx);
         if (j < g.ny - 1) st.push(k + g.nx);
       }
-      const mask = new Uint8Array(N);
+      let mask = new Uint8Array(N);
       for (let k = 0; k < N; k++) mask[k] = outside[k] === 0 && wet[k] === 0 ? 1 : 0;
+      // The town outline (INV-T1) is the closing of the lots by the same radius: a notch the closed footprint left open (cells
+      // that were steep, banned or dropped) is part of it, so it is filled here, with 20 m of slack for the grids' rounding (Step 30i).
+      for (let it = 0; it < 2; it++) {
+        const c2 = closeMask(mask, g, FOOTPRINT_CLOSE_M + 20);
+        let grew = false;
+        const m2 = new Uint8Array(mask);
+        for (let k = 0; k < N; k++) if (c2[k] === 1 && mask[k] === 0 && wet[k] === 0 && steep[k] === 0 && banned[k] === 0) { m2[k] = 1; grew = true; }
+        if (!grew) break;
+        mask = m2;
+      }
       const comp = components(N, g.nx, g.ny, (k) => mask[k] === 1);
       const pieces = comp.sizes.map((cells, id) => ({ cells, bank: banks.lab[comp.first[id]!]!, anchored: false, first: comp.first[id]! }));
       for (let k = 0; k < N; k++) if (seedMask[k] === 1 && comp.lab[k]! >= 0) pieces[comp.lab[k]!]!.anchored = true;
