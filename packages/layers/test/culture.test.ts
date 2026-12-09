@@ -56,16 +56,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // port-town re-pinned in Step 30k (a quay's link to its street is a street edge, not a quay edge); the other presets are unchanged.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31a3 (rich-slot mix draws merchants and inns); city pin stale until _29c1h.ts city is run.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31b (weighted depth ownership, rank depth caps, research widths, LOT_DIMS.core); city pin stale until _29c1h.ts city is run.
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31a4 (RICH_SLOT_PCT 0.25, mix 60/35/5); city pin stale.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "35a52da4c4af614c",
-  "walled-town": "f5e16ece6681321d",
-  "river-town": "6b1d13d38711bc02",
-  "confluence-town": "01fba7d30126a536",
-  "port-town": "7b591d927b144c70",
+  "town": "73c49aad9817f615",
+  "walled-town": "bf30bcbdfb0caabf",
+  "river-town": "2f4760e87f376bec",
+  "confluence-town": "36c600a1c2985026",
+  "port-town": "651c60f5aecf57a9",
   "city": "22ce87980ed82455",
 };
 
