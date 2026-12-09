@@ -487,13 +487,31 @@ export function assemble(
     }
     return best;
   };
+  // A block never ends up with unbuildable gardens only (INV-T3, Step 29b7): when every residential/commercial lot of a block fails
+  // the footprint test, the largest keeps its use (the plot partition judged it against another front).
+  const keepUse = new Set<number>();
+  {
+    const per = new Map<string, { all: boolean; top: number; area: number }>();
+    lots.forEach((l, i) => {
+      const u = attrs(l, i).use;
+      if (u !== "residential" && u !== "commercial") return;
+      const fe = frontEdge(l, lotPoly[i]!);
+      const bad = !canHostBuilding(lotPoly[i]!, g.edges[fe]?.path ?? []);
+      const r = per.get(lotBlock[i]!) ?? { all: true, top: i, area: -1 };
+      per.set(lotBlock[i]!, r);
+      const A = polygonArea(lotPoly[i]!);
+      if (!bad) r.all = false;
+      if (A > r.area) { r.area = A; r.top = i; }
+    });
+    for (const r of per.values()) if (r.all) keepUse.add(r.top);
+  }
   lots.forEach((l, i) => {
     const fe = frontEdge(l, lotPoly[i]!);
     const front = edgeId.get(fe);
     if (front === undefined) throw new Error(`assemble: lot ${i} fronts a dead edge ${l.edge}`);
     const a0 = attrs(l, i);
     // §6.6 Unbuildable lots (Amendment 22): a residential or commercial lot no sound footprint fits is a garden.
-    const unbuildable = (a0.use === "residential" || a0.use === "commercial") && !canHostBuilding(lotPoly[i]!, g.edges[fe]?.path ?? []);
+    const unbuildable = !keepUse.has(i) && (a0.use === "residential" || a0.use === "commercial") && !canHostBuilding(lotPoly[i]!, g.edges[fe]?.path ?? []);
     const a = unbuildable ? { ...a0, use: "yard", density: 0, tags: { ...(a0.tags ?? {}), garden: "1", unbuildable: "1" } } : a0;
     const id = ids.next("lots");
     lotId.set(i, id);

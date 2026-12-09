@@ -291,6 +291,7 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
   const byBlock = new Map<string, number[]>();
   out.forEach((p, i) => { if (p !== null && p.block !== null && p.kind === "plot") byBlock.set(p.block, [...(byBlock.get(p.block) ?? []), i]); });
   let merged = 0, gardens = 0;
+  const gardened = new Map<string, { i: number; p: Plot }[]>();
   for (let i = 0; i < out.length; i++) {
     const p = out[i];
     if (p === null || p === undefined) continue;
@@ -318,9 +319,20 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
       out[i] = null;
       merged++;
     } else if (garden) {
+      const gl = gardened.get(p.block ?? "") ?? [];
+      gardened.set(p.block ?? "", gl);
+      gl.push({ i, p });
       out[i] = { ...p, kind: "yard", garden: true, unbuildable: true, marketRow: false };
       gardens++;
     }
+  }
+  // A block never becomes gardens only (INV-T3, Step 29b7): when every plot of a block was turned into a garden, its largest stays a plot.
+  for (const [b, gs] of gardened) {
+    if (b === "" || (byBlock.get(b) ?? []).some((j) => out[j]?.kind === "plot")) continue;
+    let top = gs[0]!;
+    for (const g of gs) if (polygonArea(g.p.polygon) > polygonArea(top.p.polygon)) top = g;
+    out[top.i] = top.p;
+    gardens--;
   }
   return { plots: out.filter((p): p is Plot => p !== null), merged, gardens };
 }
