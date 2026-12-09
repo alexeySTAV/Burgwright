@@ -83,7 +83,7 @@ export function replot(lots: readonly LotOut[], idx: readonly number[], c: Replo
     if (r !== undefined) res.push(...r);
     else if (!skipped.has(i)) {
       const l = lots[i]!;
-      res.push({ ...l, wealth: c.wealthAt(areaCentroid(l.poly), c.edges[l.edge]!, 0) });
+      res.push({ ...l, wealth: l.wealth ?? c.wealthAt(areaCentroid(l.poly), c.edges[l.edge]!, 0) });
     }
   }
   return courtyardPlots(res, c);

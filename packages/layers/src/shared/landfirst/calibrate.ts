@@ -116,7 +116,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
     fieldCtx = { sources: siteSources(sites, { market: areaCentroid(plaza), citadel, quays: split.edges.filter((e) => e.role === "quay").map((e) => e.path), reserves }), outline: fp.polygon, rivers, terrain: site.terrain, year: inp.year ?? 1800 };
     field = buildLandValueField(fieldCtx);
   }
-  const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer });
+  const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer, field, outline: fp.polygon });
   const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
   // Step 29b6: a sliver that cannot host a building joins its strip plot before rounding; the rest is merged below.
   const pre = mergeUnbuildable(part.plots, split.streets, false);

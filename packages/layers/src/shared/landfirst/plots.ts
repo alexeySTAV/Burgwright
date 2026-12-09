@@ -19,12 +19,14 @@ import { difference, intersection, intersectConvex, union } from "../../geom2/bo
 import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, PLOT_FAN_MAX_DEG,
-  RANK1_QUAY_M, RANK1_RCORE, RANK4_G, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
+  RANK1_QUAY_M, RANK1_RCORE, RANK1_V, RANK4_G, RANK4_V, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
 import type { Grid } from "../outline.ts";
 import type { Site } from "../site.ts";
+import type { LandValueField } from "../landvalue/index.ts";
+import type { StreetEdge } from "@burgwright/core";
 import { cellAt } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
 import type { ResBlock } from "./reserves.ts";
@@ -63,6 +65,8 @@ export interface Plot {
   chord?: { run: number; x0: number; x1: number };
   /** Street rank of the frontage (§6.5.1 step 8): 1 plaza/main near the market … 4 edge, lanes outside, ribbons. */
   rank?: number;
+  /** Wealth of the plot's first slot (§6.5.5, from the land-value field): quantised to 0.01. */
+  wealth?: number;
   /** Corner plot: the second frontage's street index and a point on it (§6.5.1 step 8, `corner=` tag). */
   corner?: number;
   cornerAt?: Vec;
@@ -342,6 +346,9 @@ export interface PartitionInput {
   /** Streams [seed, layer, "series", blockId, sideIdx]. */
   seed: string;
   layer: string;
+  /** Land-value field (§6.5.8) and the town outline: rank and wealth come from it. Absent: the old distance rank, no wealth tag. */
+  field?: LandValueField | null;
+  outline?: readonly Polygon[];
 }
 
 export interface PartitionStats {
@@ -539,9 +546,12 @@ const ekey = (a: number, b: number): string => `${a}>${b}`;
 /** Two plots of different series face each other when each frontage midpoint lies at most this far (m) behind the other's street line. */
 const FACING_M = 0.5;
 
+/** A split street as the land-value field sees it (§6.5.8 street factor): quay class, role main/plaza. */
+const fedge = (st: SplitStreet): StreetEdge => ({ class: st.role === "quay" ? "quay" : st.cls, ...(st.role === "main" || st.role === "plaza" ? { tags: { role: st.role } } : {}) } as unknown as StreetEdge);
+
 /** Plot of the series partition before emission. */
 interface SPlot {
-  series: number; sub: number; idx: number; rank: number; si: number;
+  series: number; sub: number; idx: number; rank: number; wealth?: number; si: number;
   /** Frontage piece (on the block ring), boundary points and side normals, chord normal and direction. */
   pts: Vec[]; a: Vec; e: Vec; nA: Vec; nB: Vec; c: Vec; u: Vec; F: number;
   quad: Vec[]; bb: BB; relaxed: boolean;
@@ -562,14 +572,29 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
   const stats: PartitionStats = { quantKept: 0, clipFallback: 0, series: 0, strips: 0, relaxed: 0, corners: 0, vApex: 0, crofts: 0, residual: 0, remSplit: 0, remWhole: 0, noOwner: 0, traceFallback: 0, yards: 0, noFrontBlocks: 0, maxFanDeg: 0 };
   const out: Plot[] = [];
   const cosTurn = cos(deg(FRONTAGE_TURN_DEG));
-  const rankOf = (si: number, mid0: Vec, g: number): number => {
+  const fld = inp.field ?? null;
+  const outside = (p: Vec): boolean => inp.outline !== undefined && !inp.outline.some((q) => pointInPolygon(p, q));
+  /** Rank (§6.5.1 step 8) and wealth base (§6.5.5) of a slot at frontage point p on street si. */
+  const slotOf = (si: number, p: Vec, g: number): { rank: number; W: number } => {
     const st = inp.streets[si]!;
-    if (g >= RANK4_G) return 4;
-    if (st.role === "plaza") return 1;
-    if (st.role === "quay") return dst(mid0, inp.market) <= RANK1_QUAY_M ? 1 : 2;
-    if (st.role === "main" && dst(mid0, inp.market) <= RANK1_RCORE * inp.rCore) return 1;
-    if (st.cls === "street") return 2;
-    return st.cls === "lane" ? 3 : 4;
+    if (fld !== null) {
+      const f = fld.frontage(p, fedge(st));
+      const out = outside(p);
+      const wide = st.cls !== "lane" && st.cls !== "path";
+      let rank: number;
+      if (out || f.V < RANK4_V) rank = 4;
+      else if (st.role === "plaza" || (wide && f.V >= RANK1_V)) rank = 1;
+      else rank = wide ? 2 : 3;
+      return { rank, W: out ? Math.min(f.W * 0.6, 0.5) : f.W };
+    }
+    let rank = 4;
+    if (g >= RANK4_G) rank = 4;
+    else if (st.role === "plaza") rank = 1;
+    else if (st.role === "quay") rank = dst(p, inp.market) <= RANK1_QUAY_M ? 1 : 2;
+    else if (st.role === "main" && dst(p, inp.market) <= RANK1_RCORE * inp.rCore) rank = 1;
+    else if (st.cls === "street") rank = 2;
+    else rank = st.cls === "lane" ? 3 : 4;
+    return { rank, W: -1 };
   };
   for (const blk of inp.blocks) {
     const base = { block: blk.id, garden: false, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1, g: blk.g };
@@ -578,7 +603,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
     const parts = holeFree({ outer: ccw(blk.polygon.outer), ...(blk.polygon.holes !== undefined ? { holes: blk.polygon.holes } : {}) });
     for (const [pi, B0] of parts.entries()) {
       const pre = parts.length > 1 ? `${blk.id}.h${pi}` : blk.id;
-      const res = partPlots({ outer: ccw(B0.outer) }, blk, pre, inp, sg, rankOf, cosTurn, stats);
+      const res = partPlots({ outer: ccw(B0.outer) }, blk, pre, inp, sg, slotOf, cosTurn, stats);
       out.push(...res.map((p) => ({ ...base, ...p })));
     }
   }
@@ -588,7 +613,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
 
 type PartOut = Omit<Plot, "block" | "g">;
 
-function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, rankOf: (si: number, m: Vec, g: number) => number, cosTurn: number, stats: PartitionStats): PartOut[] {
+function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: (si: number, p: Vec, g: number) => { rank: number; W: number }, cosTurn: number, stats: PartitionStats): PartOut[] {
   const r = B.outer, n = r.length, g = blk.g;
   const cap = lerp2(PLOT_DEPTH_MAX_M, g);
   // Ring edges: the street each fronts (market-row blocks front the plaza, not the back lane), and the street each
@@ -626,7 +651,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const D = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) + 10;
   const plans = sers.map((s, sidx) => {
     const cum = arcLengths(s.pts), L = cum[cum.length - 1]!;
-    const rank = rankOf(s.si, pointAt(s.pts, L / 2, cum).pt, g);
+    // A series takes the rank of its first slot (about half a module along) for its module draw.
+    const rank = slotOf(s.si, pointAt(s.pts, Math.min(L / 2, 4), cum).pt, g).rank;
     const rng = streamFor(inp.seed, inp.layer, "series", pre, String(sidx));
     return { cum, L, rank, pl: seriesWidths(L, rank, () => rng.float(0, 1)) };
   });
@@ -687,7 +713,9 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       for (const v of fpts) ext = Math.max(ext, 0.5 - dot(c, sub(v, a)));
       const na = nA[q]!, nb = nB[q]!;
       const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, Math.min(D, cap));
-      plots.push({ series: sidx, sub: subOf[q]!, idx: q, rank, si: s.si, pts: fpts, a, e, nA: na, nB: nb, c, u, F, quad, bb: qb, relaxed: pl.relaxed, ext, nA0: q === 0 ? nA00 : na, nB0: q === k - 1 ? nB00 : nb, mid: pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, piece: null, frontLen: 0, jStart: q === 0 && jS !== undefined ? sidx : -1, jEnd: q === k - 1 && jE !== undefined ? (sidx + 1) % sers.length : -1 });
+      const sl = slotOf(s.si, pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, g);
+      const wealth = sl.W < 0 ? undefined : Math.round(Math.min(1, Math.max(0, sl.W + streamFor(inp.seed, inp.layer, "wealth", pre, String(sidx), String(q)).float(-0.05, 0.05))) * 100) / 100;
+      plots.push({ series: sidx, sub: subOf[q]!, idx: q, rank: sl.rank, ...(wealth !== undefined ? { wealth } : {}), si: s.si, pts: fpts, a, e, nA: na, nB: nb, c, u, F, quad, bb: qb, relaxed: pl.relaxed, ext, nA0: q === 0 ? nA00 : na, nB0: q === k - 1 ? nB00 : nb, mid: pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, piece: null, frontLen: 0, jStart: q === 0 && jS !== undefined ? sidx : -1, jEnd: q === k - 1 && jE !== undefined ? (sidx + 1) % sers.length : -1 });
     }
   });
   if (plots.length === 0) {
@@ -999,7 +1027,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       id: `${pre}.p${pk++}`, polygon: poly, kind: "plot", garden: false,
       marketRow: blk.marketRow && inp.streets[owner.si]!.role === "plaza", ribbon: false, frontSi: owner.si,
       front: { a: owner.a, u: owner.u, nn: owner.c }, widthM: fr.get(owner.series)!, frontM: frontage(poly, inp.streets[owner.si]!), side: owner.series,
-      rank: owner.rank, ...(cornerSi === undefined ? { fanDeg: fan } : {}), ...(owner.relaxed ? { relaxed: true } : {}),
+      rank: owner.rank, ...(owner.wealth !== undefined ? { wealth: owner.wealth } : {}), ...(cornerSi === undefined ? { fanDeg: fan } : {}), ...(owner.relaxed ? { relaxed: true } : {}),
       ...(cornerSi !== undefined ? { corner: cornerSi, cornerAt: cornerAt! } : {}), ...(gV[o] && cornerSi !== undefined ? { vApex: true } : {}),
       ...(!corner && gResid[o] ? { residual: true } : {}),
     });

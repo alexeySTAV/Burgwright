@@ -304,6 +304,9 @@ export const CROFT_MIN_W_M = 6;
 export const RANK1_QUAY_M = 150;
 export const RANK1_RCORE = 0.4;
 export const RANK4_G = 0.8;
+/** Street rank from the frontage value V (§6.5.1 step 8, Amendment 24): rank 1 at V ≥ RANK1_V, rank 4 below RANK4_V. [VERIFY] */
+export const RANK1_V = 0.68;
+export const RANK4_V = 0.39;
 /** Frontage series end where the boundary turns by more than this (degrees). */
 export const FRONTAGE_TURN_DEG = 13;
 /** Informal (shanty) plot widths (m): no module (§6.5.1 step 8). */

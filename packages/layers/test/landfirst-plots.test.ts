@@ -21,8 +21,9 @@ import { genCached, inputs } from "./landfirst-input.ts";
 
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
-const SEEDS = ["s0", "s1", "s2"];
+const SEEDS = process.env["BURGWRIGHT_PLOT_SEEDS"]?.split(",") ?? ["s0", "s1", "s2"];
 const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0, green: 0 };
+const rankSeen = [0, 0, 0, 0];
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
 const bbox = (p: Polygon): [number, number, number, number] => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -85,12 +86,27 @@ for (const preset of PRESETS) {
     for (const seed of SEEDS) {
       const m = genCached(preset, seed);
       const inp = inputs(m);
-      const lfIn = { site: inp.site, plaza: inp.plaza, market: inp.market, citadel: inp.citadel, approaches: inp.routes, population: inp.population, shanty: inp.shanty, seed: m.seed, layer: "town" };
+      const lfIn = { site: inp.site, plaza: inp.plaza, market: inp.market, citadel: inp.citadel, approaches: inp.routes, population: inp.population, shanty: inp.shanty, seed: m.seed, layer: "town", ...inp.lf };
       const t0 = performance.now();
       const r = landFirst(lfIn);
       const ms = performance.now() - t0;
       const tag = `${preset} ${seed}`;
       lotInvariants(tag, m, r);
+      // §6.5.1 step 8 rank bands (Amendment 24): shares of core frontage per rank, rank 1 near the market, wealth gap.
+      {
+        const rP = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.informal !== true && p.rank !== undefined);
+        const fr = [0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0];
+        for (const p of rP) { fr[p.rank!]! += p.frontM; n[p.rank!]!++; }
+        const tot = fr[1]! + fr[2]! + fr[3]! + fr[4]!;
+        const sh = [1, 2, 3, 4].map((k) => (100 * fr[k]! / tot).toFixed(1));
+        const rc = Math.sqrt(r.aCore / Math.PI), mk = (p: typeof rP[number]): number => Math.hypot(p.front!.a[0] - inp.market[0], p.front!.a[1] - inp.market[1]);
+        const far = Math.max(0, ...rP.filter((p) => p.rank === 1).map(mk)) / rc;
+        const wM = (f: (d: number) => boolean): number => { const w = rP.filter((p) => p.wealth !== undefined && p.front !== null && f(mk(p) / rc)).map((p) => p.wealth!); return w.reduce((a, b) => a + b, 0) / Math.max(1, w.length); };
+        const gap = wM((d) => d <= 0.3) - wM((d) => d >= 0.7);
+        console.log(`rank shares ${tag}: r1 ${sh[0]}% r2 ${sh[1]}% r3 ${sh[2]}% r4 ${sh[3]}% (plots ${n.slice(1)}), farthest rank 1 ${far.toFixed(2)} R_core, wealth core-edge gap ${gap.toFixed(2)}`);
+        for (let k = 1; k <= 4; k++) rankSeen[k - 1]! += n[k]!;
+        assert.ok(gap > 0, `${tag}: wealth gap core vs edge ${gap.toFixed(2)}`);
+      }
       // Lot count (FR-21 base-plot equivalents) within ±5% of N.
       const count = r.inside + r.ribbon;
       assert.ok(Math.abs(count / r.target - 1) <= 0.05, `${tag}: ${count.toFixed(0)} base-plot equivalents vs N ${r.target} (${(100 * (count / r.target - 1)).toFixed(1)}%), passes ${JSON.stringify(r.passes.map((p) => [Math.round(p.aCore), Math.round(p.count)]))}`);
@@ -169,5 +185,6 @@ for (const preset of PRESETS) {
 test("landfirst: exercised market rows, back lanes, garden belts, parks, both churchyard forms, merges, ribbons", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);
   assert.equal(seen.cases, PRESETS.length * SEEDS.length);
+  for (let k = 0; k < 4; k++) assert.ok(rankSeen[k]! > 0, `rank ${k + 1} exercised`);
   for (const k of ["marketRow", "backLanes", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
 });

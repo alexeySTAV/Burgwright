@@ -7,6 +7,8 @@ import { streamFor } from "@burgwright/core";
 import type { LayerContext, Settlement } from "@burgwright/core";
 import { areaCentroid } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
+import { requireCulture } from "../src/culture/index.ts";
+import { QUAY_OFFSET_M } from "../src/shared/quays.ts";
 import { makeSite } from "../src/shared/site.ts";
 import { coreArea, footprint } from "../src/shared/landfirst/footprint.ts";
 import { mains } from "../src/shared/landfirst/mains.ts";
@@ -73,7 +75,11 @@ export function inputs(m: Settlement, noRoutes = false) {
   const castle = lms.find((l) => l.type === "castle" && l.footprint !== undefined);
   const citadel = castle !== undefined ? (castle.footprint as Polygon) : null;
   const routes = noRoutes ? [] : approaches(m, market);
-  return { site, plaza, market, citadel, routes, population: P, shanty };
+  // Step 29c1: the culture and port inputs that switch the 7b land-value field on (rank and wealth, §6.5.8).
+  const lp = L.params as { culture?: string; port?: boolean; mint?: boolean };
+  const quays = Object.keys(m.streetEdges).sort().map((k) => m.streetEdges[k]!).filter((e) => e.class === "quay" && e.layer === "town").map((e) => e.path as Vec[]);
+  const lf = { culture: requireCulture(lp.culture), port: lp.port === true, mint: lp.mint === true, year: L.era?.to ?? 1800, ...(lp.port === true ? { quays, quayW: 2 * QUAY_OFFSET_M } : {}) };
+  return { site, plaza, market, citadel, routes, population: P, shanty, lf };
 }
 
 /** `noRoutes`: run without approach routes (field and bridge mains only), to exercise bridge mains on a split footprint. */

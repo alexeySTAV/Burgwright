@@ -4,7 +4,7 @@
 // The shared second half of the organic strategies (M2 FR-31…FR-38): quays, walls and gates, extra
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
-import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, StreetNode, Wall } from "@burgwright/core";
+import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, StreetEdge, StreetNode, Wall } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { difference, intersectionArea } from "../geom2/boolean.ts";
@@ -128,6 +128,17 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const plazaR = plan.plaza !== null ? Math.max(...plan.plaza.outer.map((v) => dist(v, plan.market))) : 0;
   const noiseCache = new Map<string, number>();
   const wealthOf = (p: Vec, e: GEdge, cell: number): number => {
+    // Land-first towns (§6.5.5, Amendment 24): W from the land-value field, noise from the edge's stream, suburb clamp.
+    const fld = plan.lf?.field ?? null;
+    if (fld !== null) {
+      const fe = { class: e.cls, ...(e.role === "main" || e.role === "plaza" ? { tags: { role: e.role } } : {}) } as unknown as StreetEdge;
+      const key = `${e.id}:${cell}`;
+      let nz = noiseCache.get(key);
+      if (nz === undefined) { nz = rng("wealth", e.id, cell).float(-0.05, 0.05); noiseCache.set(key, nz); }
+      let w = Math.min(1, Math.max(0, fld.frontage(p, fe).W + nz));
+      if (!plan.lf!.inCore(p)) w = Math.min(w * 0.6, 0.5);
+      return Math.round(w * 100) / 100;
+    }
     const base = Math.max(0, 1 - dist(p, plan.market) / plan.coreRadius);
     // base^1.5 as base·√base on purpose (IEEE-exact, engine-independent; det.ts `pow` is still a stub).
     let w = base * Math.sqrt(base);
