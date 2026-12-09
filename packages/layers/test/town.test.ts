@@ -118,7 +118,7 @@ for (const [preset, check] of TOWN_CHECKS) {
       planar += assertPlanarTown(m, `${preset} ${seed}`);
       assertServed(m, `${preset} ${seed}`, tally);
       assertBridges(m, `${preset} ${seed}`, btally);
-      check(m);
+      try { check(m); } catch (e) { throw new Error(`${preset} ${seed}: ${(e as Error).message}`, { cause: e }); }
     }
     assert.ok(planar > 0, "town street edges tested for crossings");
     assert.ok(median(rec.core) >= CORE_MEDIAN_MIN, `median core compactness ${median(rec.core).toFixed(2)}`);

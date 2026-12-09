@@ -60,6 +60,9 @@ export const midpointOf = (e: GEdge): Vec => {
   return pointAt(e.path, cum[cum.length - 1]! / 2, cum).pt;
 };
 
+/** Length (m) from which a quay is never pruned for lack of frontage. */
+const QUAY_KEEP_M = 60;
+
 /** Runs the pruning; returns counts of removed streets and bridges and of exceptions kept for connectivity. */
 export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: number; bridges: number; exceptions: number; exceptionEdges: number[]; guardedEdges: number[] } {
   let front = new Set<number>();
@@ -96,9 +99,12 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     const at = g.edgesAt(n).filter((x) => x.id !== e.id && x.alive);
     return !at.some((x) => x.role === "plaza") && at.some((x) => x.role !== "plaza" && CLASS_RANK[x.cls] >= CLASS_RANK.street);
   });
-  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && e.role !== "track" && !front.has(e.id) && !lastPlazaAt(e);
+  // A quay of QUAY_KEEP_M or more stays without frontage: FR-36 wants the port to have a quay, and infill (below) gives the
+  // house-less exception wharf lots (port-town s2, s4: every lot on the quay was dropped and the pass took the whole quay).
+  const quayKept = (e: GEdge): boolean => e.role === "quay" && arcLengths(e.path).at(-1)! >= QUAY_KEEP_M;
+  const fails = (e: GEdge): boolean => e.alive && e.crossing === undefined && !isApproachEdge(e) && e.role !== "track" && !front.has(e.id) && !lastPlazaAt(e) && !quayKept(e);
   // Edges whose loss would be a disconnection: those carrying lots, approach routes and surviving bridges.
-  const needed = (e: GEdge): boolean => o.carry.has(e.id) || isApproachEdge(e) || e.crossing !== undefined;
+  const needed = (e: GEdge): boolean => o.carry.has(e.id) || quayKept(e) || isApproachEdge(e) || e.crossing !== undefined;
   const reachable = (): { inMarket: Set<number>; frame: Set<number> } => {
     const adj = new Map<number, number[]>();
     for (const e of g.live()) {
@@ -192,7 +198,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       const cut = g.live().filter((x) => !r.inMarket.has(x.a) && !r.frame.has(x.a));
       const cutIds = new Set(cut.map((x) => x.id));
       const stubLots = o.lotPoints.filter((l) => cutIds.has(l.edge)).length;
-      if (cut.length > 0 && cut.length <= STUB_EDGES && stubLotsGone + stubLots <= o.stubBudget && !cut.some((x) => isApproachEdge(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
+      if (cut.length > 0 && cut.length <= STUB_EDGES && stubLotsGone + stubLots <= o.stubBudget && !cut.some((x) => isApproachEdge(x) || quayKept(x) || o.fixed.has(x.id) || x.crossing !== undefined)) {
         removeIsland(g, o.marketNode);
         stubLotsGone += stubLots;
         out.streets++; did = true; changed = true;

@@ -17,13 +17,16 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
 import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
 
+/** Strip (m) either side of a quay centreline that the footprint includes. */
+const QUAY_STRIP_M = 32;
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
 import { coreArea, footprint } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
 import { mains } from "./mains.ts";
 import type { MainsResult } from "./mains.ts";
-import { grow } from "../../geom2/buffer.ts";
+import { bufferPolyline, grow } from "../../geom2/buffer.ts";
+import { difference, union } from "../../geom2/boolean.ts";
 import { capGreenHoles, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
@@ -102,7 +105,11 @@ function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: numb
 
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
   const { site, plaza, market, citadel, approaches, population, seed, layer } = inp;
-  const fp = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
+  const fp0 = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
+  // A quay lies 4.5 m inland of the water; the smoothed outline can stop short of it, leaving the quay no block beside it
+  // (port-town s2, Step 30k2: every wharf plot ended on the quay link). The outline takes in QUAY_STRIP_M along each quay.
+  const fp: Footprint = inp.quays === undefined || inp.quays.length === 0 ? fp0
+    : { ...fp0, polygon: difference(union(...fp0.polygon, ...inp.quays.flatMap((q) => bufferPolyline(q, QUAY_STRIP_M))), ...site.water.pieces.map((w) => w.poly)) };
   const ms = mains({ site, fp, plaza, market, approaches, population, citadel, rng: streamFor(seed, layer, "mains") });
   const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path))];
   const rCoreP = Math.sqrt(aCore / Math.PI);
