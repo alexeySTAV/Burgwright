@@ -20,7 +20,7 @@ import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } fro
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
   RANK1_QUAY_M, RANK1_RCORE, RANK1_V, RANK4_G, RANK4_V, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
-  SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M, WEALTH_COURTYARD,
+  SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M, WEALTH_COURTYARD,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
 import type { Grid } from "../outline.ts";
@@ -1642,4 +1642,97 @@ export function ribbons(inp: RibbonInput): Plot[] {
     }
   }
   return out;
+}
+
+export interface ShantyPathInput {
+  site: Site;
+  fp: Footprint;
+  routes: readonly (readonly Vec[])[];
+  roadW: number;
+  /** The road-row shanty plots (ids `shanty<arm>.<n>`, from `ribbons` with key "shanty"). */
+  row: readonly Plot[];
+  /** Path-row plots wanted at most. */
+  cap: number;
+  w: readonly [number, number];
+  d: readonly [number, number];
+  seed: string;
+  layer: string;
+  avoid: readonly Polygon[];
+}
+
+/**
+ * Shanty paths (FR-37, Amendment 23 C8): behind each side of a road-row run of shanty plots a footway runs parallel to the
+ * road, joined to it by a spur past the run's outer end, and a second row of informal plots fronts the footway. A footway
+ * ends at its last plot. Returns the footway polylines (from the road) and the plots (rank 4, `informal`).
+ */
+export function shantyPaths(inp: ShantyPathInput): { paths: Vec[][]; plots: Plot[] } {
+  const paths: Vec[][] = [], out: Plot[] = [];
+  if (inp.cap <= 0) return { paths, plots: out };
+  const water = inp.site.waterCut(), fr = inp.site.frame;
+  const o = inp.roadW / 2 + 0.5, off = o + inp.d[1] + 1 + SHANTY_PATH_W_M / 2 - 1;
+  const o2 = SHANTY_PATH_W_M / 2 + 0.1;
+  const obstacles = [...inp.row.map((p) => p.polygon), ...inp.avoid];
+  const obb2 = obstacles.map(bbox);
+  const placed: { poly: Polygon; bb: BB }[] = [];
+  const keys = new Set<string>();
+  for (const p of inp.row) if (p.front !== null) keys.add(`${p.id.slice(0, p.id.indexOf("."))}|${p.side}`);
+  for (const k of [...keys].sort()) {
+    if (out.length >= inp.cap) break;
+    const [arm, sdS] = k.split("|") as [string, string];
+    const ri = Number(arm.slice("shanty".length)), sd = Number(sdS);
+    const route = inp.routes[ri];
+    if (route === undefined) continue;
+    const rowP = inp.row.filter((p) => p.front !== null && p.side === sd && p.id.startsWith(`${arm}.`));
+    if (rowP.length < 3) continue;
+    // The run: consecutive plots (the arm runs outward in id order, both sides interleaved); a jump over 12 m starts a new run.
+    const mids = rowP.map((p) => ({ m: [p.front!.a[0] + p.front!.u[0] * p.widthM / 2, p.front!.a[1] + p.front!.u[1] * p.widthM / 2] as Vec, p }));
+    let run: typeof mids = [], best: typeof mids = [];
+    for (const x of mids) {
+      if (run.length > 0 && dst(run[run.length - 1]!.m, x.m) > 12) { if (run.length > best.length) best = run; run = []; }
+      run.push(x);
+    }
+    if (run.length > best.length) best = run;
+    if (best.length < 3) continue;
+    const n2 = best[0]!.p.front!.nn, uOut = best[best.length - 1]!.p.front!.u;
+    const last = best[best.length - 1]!;
+    const lift = (m: Vec): Vec => [m[0] + n2[0] * off, m[1] + n2[1] * off];
+    // Spur: from the road, 4 m past the run's outer end, across to the footway line.
+    const q: Vec = [last.m[0] + uOut[0] * (last.p.widthM / 2 + 4), last.m[1] + uOut[1] * (last.p.widthM / 2 + 4)];
+    const s0 = closestOnPolyline(q, route as Vec[]).pt;
+    const line: Vec[] = [lift(q), ...[...best].reverse().map((x) => lift(x.m))];
+    const cum = arcLengths(line), L = cum[cum.length - 1]!;
+    const rng = streamFor(inp.seed, inp.layer, "shanty-paths", k);
+    const mine: Plot[] = [];
+    let s = 2, endAt = 0;
+    const wR = [Math.max(inp.w[0], INFORMAL_W_M[0]), Math.min(inp.w[1], INFORMAL_W_M[1])] as const;
+    while (s < L - 4 && out.length + mine.length < inp.cap) {
+      const wl = rng.float(wR[0], wR[1]), dp = rng.float(inp.d[0], inp.d[1]);
+      const a = pointAt(line, s, cum).pt, b = pointAt(line, Math.min(L, s + wl), cum).pt;
+      const s1 = s;
+      s += wl;
+      const u = norm(sub(b, a)), nn = perp(u), w = dst(a, b);
+      if (w < 0.7 * wl) continue;
+      const n3: Vec = dot(nn, n2) >= 0 ? nn : [-nn[0], -nn[1]];
+      const ring = ccw(quadAlong(a, u, n3, 0.1, w - 0.1, o2, o2 + dp).map(qVec));
+      const qp: Polygon = { outer: ring };
+      const c = areaCentroid(qp);
+      if (c[0] < fr.minX || c[0] > fr.maxX || c[1] < fr.minY || c[1] > fr.maxY || inp.site.slope(c) > FOOTPRINT_MAX_SLOPE) continue;
+      if (inp.fp.polygon.some((f) => pointInPolygon(c, f) || intersection(qp, f).some((x) => polygonArea(x) > 0.05))) continue;
+      if (water.length > 0 && water.some((wp) => polygonsOverlap(qp, wp))) continue;
+      if (inp.routes.some((rt) => ring.some((v) => closestOnPolyline(v, rt as Vec[]).d < inp.roadW / 2) || closestOnPolyline(c, rt as Vec[]).d < inp.roadW / 2 + 2)) continue;
+      const bb = bbox(qp);
+      if (obb2.some((ob, i) => bbTouch(bb, ob, 0) && clipArea(obstacles[i]!.outer, ring) > 0.05)) continue;
+      if (placed.some((x) => bbTouch(bb, x.bb, 0) && clipArea(x.poly.outer, ring) > 0.05) || mine.some((x) => clipArea(x.polygon.outer, ring) > 0.05)) continue;
+      mine.push({ id: `shantyp${ri}.${sd > 0 ? "a" : "b"}.${mine.length}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n3 }, widthM: w, frontM: w, side: sd, g: 1, rank: 4, informal: true });
+      endAt = s1 + w;
+    }
+    if (mine.length < 2) continue;
+    // The footway ends at its last plot.
+    const trimmed: Vec[] = [s0, ...line.slice(0, 1)];
+    for (let i = 1; i < line.length; i++) { if (cum[i]! < endAt) trimmed.push(line[i]!); }
+    trimmed.push(pointAt(line, endAt, cum).pt);
+    paths.push(trimmed);
+    for (const p of mine) { out.push(p); placed.push({ poly: p.polygon, bb: bbox(p.polygon) }); }
+  }
+  return { paths, plots: out };
 }

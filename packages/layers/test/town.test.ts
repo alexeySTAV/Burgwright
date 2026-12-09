@@ -122,3 +122,20 @@ test("port-town waterfront: through plots with warehouses and wharf merchant hou
   assert.ok(through >= 1 && withWarehouse >= 0.95 * through, `through plots with a warehouse (>= 95%): ${withWarehouse}/${through}`);
   assert.ok(wharfMerchants >= 1, "a wharf merchant house");
 });
+
+test("shantytown paths: every informal lot fronts a street or a path >= 1.5 m, and paths carry lots (3 seeds)", () => {
+  let onPath = 0, informal = 0;
+  for (const seed of SEEDS.slice(0, 3)) {
+    const m = gen("town", seed, { town: { shanty: true } });
+    lotAccuracy(m, "town");
+    const byEdge = new Map<string, number>();
+    for (const l of Object.values(m.lots)) {
+      if (l.tags?.["informal"] !== "1") continue;
+      const e = m.streetEdges[l.frontage];
+      assert.ok(e !== undefined, `${seed}: informal lot without a street or path`);
+      informal++;
+      if (e.class === "path") { assert.ok(e.widthM >= 1.5); onPath++; byEdge.set(l.frontage, (byEdge.get(l.frontage) ?? 0) + 1); }
+    }
+  }
+  assert.ok(onPath >= 6 && informal > onPath, `informal ${informal}, on a path ${onPath}`);
+});

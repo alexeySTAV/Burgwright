@@ -329,6 +329,9 @@ export const RANK4_V = 0.40; // provisional, 30c closest set; bands pending Alex
 export const FRONTAGE_TURN_DEG = 13;
 /** Informal (shanty) plot widths (m): no module (§6.5.1 step 8). */
 export const INFORMAL_W_M: readonly [number, number] = [4, 6];
+/** Shanty paths (FR-37, Step 29f): footway width (m, ≥ 1.5), and the share of the shanty plots on the road row (the rest line the paths). [VERIFY] */
+export const SHANTY_PATH_W_M = 2;
+export const SHANTY_ROAD_ROW_SHARE = 0.67;
 /** Suburb ribbons: share of the lot budget, arm length ≤ RIBBON_ARM_RCORE × R_core, plot width and depth (m). [VERIFY] */
 export const RIBBON_SHARE = 0.05;
 export const RIBBON_ARM_RCORE = 0.5;

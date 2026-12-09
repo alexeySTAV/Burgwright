@@ -9,6 +9,17 @@ import { assertServed, assertTally, newTally } from "./served.ts";
 import { assertBridgeTally, assertBridges, newBridgeTally } from "./bridges.ts";
 import { CITY_FLOORS, CITY_CORE_MEDIAN_MIN as CORE_MEDIAN_MIN, CITY_OVERALL_MEDIAN_MIN as OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
 
+const paths = { onPath: 0, lots: 0 };
+/** FR-37: every informal lot fronts a street or a `path` of >= 1.5 m. */
+export function shantyPathCheck(m: ReturnType<typeof gen>, tag: string, t: { onPath: number; lots: number }): void {
+  for (const [id, l] of Object.entries(m.lots)) {
+    if (l.tags?.["informal"] !== "1") continue;
+    const e = m.streetEdges[l.frontage];
+    assert.ok(e !== undefined, `${tag}: informal lot ${id} has no street or path`);
+    t.lots++;
+    if (e.class === "path") { assert.ok(e.widthM >= 1.5, `${tag}: shanty path ${l.frontage} is ${e.widthM} m`); t.onPath++; }
+  }
+}
 const tally = newTally();
 const btally = newBridgeTally();
 test(`city × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, cathedral + shanty district`, () => {
@@ -23,9 +34,12 @@ test(`city × ${SEEDS[0]}…${SEEDS[SEEDS.length - 1]}: valid, on target, cathed
     assert.ok(Object.values(m.districts).some((d) => d.use === "shanty"), "shanty district");
     assert.ok(Object.values(m.lots).some((l) => l.tags?.["informal"] === "1"), "informal lots");
     assert.ok(Object.keys(m.gates).length >= 2, "gates");
+    shantyPathCheck(m, `city ${seed}`, paths);
   }
   assert.ok(median(rec.core) >= CORE_MEDIAN_MIN && median(rec.overall) >= OVERALL_MEDIAN_MIN, `median compactness ${median(rec.core).toFixed(2)} / ${median(rec.overall).toFixed(2)}`);
 });
+
+test("shanty paths: exercised on city seeds", () => assert.ok(paths.onPath > 0 && paths.lots > paths.onPath, `informal lots on a path: ${paths.onPath} of ${paths.lots}`));
 
 test("served streets and bridges: exercised over all city seeds", () => assertTally(tally, "city", false));
 

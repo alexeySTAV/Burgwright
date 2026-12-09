@@ -25,13 +25,13 @@ import { requireCulture } from "../culture/index.ts";
 import { finishTown } from "../shared/town.ts";
 import { landFirst } from "../shared/landfirst/calibrate.ts";
 import { coreArea as lfCoreArea } from "../shared/landfirst/footprint.ts";
-import { ribbons } from "../shared/landfirst/plots.ts";
+import { ribbons, shantyPaths } from "../shared/landfirst/plots.ts";
 import type { Plot } from "../shared/landfirst/plots.ts";
 import { inPolys, routePolylines, wireLots, wireStreets } from "../shared/landfirst/wire.ts";
 import { QUAY_OFFSET_M, quayLines } from "../shared/quays.ts";
 import { tightWallRing } from "../shared/walls.ts";
 import { OUTLINE_CLOSE_M } from "../shared/outline.ts";
-import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE } from "../tuning.ts";
+import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE, SHANTY_PATH_W_M, SHANTY_ROAD_ROW_SHARE } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
 import { CASTLE_CENTRAL_RCORE, CASTLE_EDGE_RADIUS, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
@@ -340,15 +340,24 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   phase(ctx, "land-first streets", { ...w.stats });
   // Shantytown: ribbons of shanty plots beyond the suburb arms (§6.5.1 step 10, FR-37).
   let shanty: Plot[] = [];
+  let shantyPathLines: Vec[][] = [];
   if (p.shanty === true && size.shanty > 0) {
-    shanty = ribbons({ site, fp: lf.fp, routes: routes.map((r) => r.pl), target: size.shanty, rCore, roadW, seed: ctx.below.seed, layer: layerKey, key: "shanty",
-      startM: RIBBON_ARM_RCORE * rCore + 10, armM: 3 * rCore, w: LOT_DIMS.shanty.width, d: LOT_DIMS.shanty.depth, avoid: lf.plots.filter((x) => x.ribbon).map((x) => x.polygon) });
+    const shIn = { site, fp: lf.fp, routes: routes.map((r) => r.pl), rCore, roadW, seed: ctx.below.seed, layer: layerKey, key: "shanty",
+      startM: RIBBON_ARM_RCORE * rCore + 10, armM: 3 * rCore, w: LOT_DIMS.shanty.width, d: LOT_DIMS.shanty.depth, avoid: lf.plots.filter((x) => x.ribbon).map((x) => x.polygon) };
+    // A road row, then footways behind it with a second row of informal plots (FR-37); the road row alone if that falls short.
+    const row = ribbons({ ...shIn, target: Math.ceil(SHANTY_ROAD_ROW_SHARE * size.shanty) });
+    const sp = shantyPaths({ site, fp: lf.fp, routes: shIn.routes, roadW, row, cap: size.shanty - row.length, w: shIn.w, d: shIn.d, seed: ctx.below.seed, layer: layerKey, avoid: shIn.avoid });
+    if (row.length + sp.plots.length >= Math.ceil(0.9 * size.shanty)) {
+      shanty = [...row, ...sp.plots];
+      shantyPathLines = sp.paths;
+    } else shanty = ribbons({ ...shIn, target: size.shanty });
     if (shanty.length < Math.ceil(0.9 * size.shanty)) return fail(`only ${shanty.length} of ${size.shanty} shantytown lots fit`);
   }
   // The principal church is the cathedral's churchyard, else the churchyard nearest the market (the temple landmark).
   const yards = lf.plots.filter((x) => x.kind === "churchyard").sort((a, b) => Number(b.church === "cathedral") - Number(a.church === "cathedral") || dist(areaCentroid(a.polygon), market) - dist(areaCentroid(b.polygon), market));
   const principal = p.temple !== false ? yards[0] ?? null : null;
   const temple = principal !== null ? { poly: principal.polygon, type: (principal.church === "cathedral" || P >= CATHEDRAL_POPULATION ? "cathedral" : "church") as "church" | "cathedral" } : null;
+  for (const pl of shantyPathLines) g.insertSplitting(pl, { cls: "path", role: "track", depth: 3, width: SHANTY_PATH_W_M });
   const wired = wireLots(g, lf, shanty);
   if (principal !== null) wired.lots = wired.lots.filter((l) => l.poly !== principal.polygon);
   const walled = p.walls === "wall" || (p.walls === "auto" && P >= WALLS_AUTO_POPULATION);
