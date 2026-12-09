@@ -135,6 +135,11 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
       assert.ok(sumOf("wharfMerchant") >= 1, "port-town: >= 1 wharf merchant house");
     }
   });
+  // Step 32b (Amendment 27): the rank 1 depth band is a hard assert on town, walled-town and port-town.
+  if (preset !== "city") test(`households ${preset} (${SEEDS.length} seeds): median rank 1 depth 30-45 m`, { timeout: 3_000_000 }, () => {
+    const bad = rowsOf(preset).filter((r) => !((r["depth1Median"] as number) >= 30 && (r["depth1Median"] as number) <= 45)).map((r) => `${r.seed} ${(r["depth1Median"] as number).toFixed(1)}`);
+    assert.deepEqual(bad, [], `${preset}: median rank 1 depth outside 30-45 m`);
+  });
   // The measured numbers (printed per seed above) miss several §13 bounds on the current generator; they stay `todo` with the
   // measurements until Alexey decides whether to tune the generator or the bounds (hand-back, 29i).
   test(`households ${preset} (${SEEDS.length} seeds): §13 numbers`, { timeout: 3_000_000, todo: "measured numbers miss widths 99%, depth 25-40, frontage 90%, wings 85%, corner 90% on some seeds; see progress 29i" }, () => {

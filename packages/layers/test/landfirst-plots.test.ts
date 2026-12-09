@@ -13,6 +13,8 @@ import { HOLE_GRID_M, HOLE_MAX_R_M } from "../src/invariants/holes.ts";
 import { INF, edt2, fillPolys } from "../src/shared/outline.ts";
 import type { Grid } from "../src/shared/outline.ts";
 import { landFirst } from "../src/shared/landfirst/calibrate.ts";
+import { SegGrid, stripThickness } from "../src/shared/landfirst/split.ts";
+import { STRIP_MERGE_M } from "../src/tuning.ts";
 import type { LandFirstResult } from "../src/shared/landfirst/calibrate.ts";
 import { GREEN_SHARE } from "../src/tuning.ts";
 import { validate } from "@burgwright/core";
@@ -23,7 +25,7 @@ const PRESETS = ["town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = process.env["BURGWRIGHT_PLOT_SEEDS"]?.split(",") ?? ["s0", "s1", "s2"];
 const lanesBy: Record<string, number> = {};
-const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0, green: 0 };
+const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, thinMerged: 0, oneRow: 0, mainPlots: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0, green: 0 };
 const rankSeen = [0, 0, 0, 0];
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
 const bbox = (p: Polygon): [number, number, number, number] => {
@@ -102,6 +104,20 @@ for (const preset of PRESETS) {
         assert.ok(Math.abs(pa / law - 1) <= 0.1, `${tag}: plaza ${pa.toFixed(0)} vs law ${law.toFixed(0)}`);
         assert.ok(mr.length > 0 && med >= 30 && med <= 45, `${tag}: market-front depth median ${med.toFixed(1)}`);
         assert.ok(mr[0]! >= 25, `${tag}: market-front depth min ${mr[0]!.toFixed(1)}`);
+      }
+      // Step 32b (Amendment 27): no plot fronting a main or the plaza lies in a block whose strip (main/plaza frontage to the
+      // next street, reserve or outline) is thinner than STRIP_MERGE_M.
+      {
+        const sg = new SegGrid(r.split.streets);
+        r.split.streets.forEach((_, i) => sg.add(i));
+        const onMain = (a: Vec, b: Vec): boolean => { const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6); return nb !== null && (r.split.streets[nb.si]!.role === "main" || r.split.streets[nb.si]!.role === "plaza"); };
+        const T = new Map(r.reserves.blocks.filter((b) => b.kind === "plots").map((b) => [b.id, stripThickness(b.polygon, onMain)] as const));
+        const mp = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.block !== null && p.frontSi >= 0 && ["main", "plaza"].includes(r.split.streets[p.frontSi]!.role));
+        const thin = mp.filter((p) => { const t = T.get(p.block!); return t !== undefined && t.len >= 10 && t.t < STRIP_MERGE_M; });
+        const thinB = [...new Set(thin.map((p) => p.block!))];
+        console.log(`strips ${tag}: main/plaza plots ${mp.length}, in thin strips ${thin.length} (${thinB.map((b) => `${b} ${T.get(b)!.t.toFixed(0)} m`).join(", ")}), merged ${r.reserves.stats.thinMerged}, kept ${r.reserves.stats.thinKept}, one-row ${r.reserves.stats.oneRow}`);
+        seen.thinMerged += r.reserves.stats.thinMerged; seen.oneRow += r.reserves.stats.oneRow; seen.mainPlots += mp.length;
+        assert.equal(thin.length, 0, `${tag}: plots fronting a main/plaza in strips under ${STRIP_MERGE_M} m: ${thinB.join(", ")}`);
       }
       // §6.5.1 step 8 rank bands (Amendment 24): shares of core frontage per rank, rank 1 near the market, wealth gap.
       {
@@ -220,5 +236,5 @@ test("landfirst: exercised market rows, back lanes, garden belts, parks, both ch
   // Step 32a: a back lane is optional per seed (it exists only where it fits 45-60 m from the plaza edge) but every preset shows one on some seed.
   for (const pr of PRESETS) assert.ok((lanesBy[pr] ?? 0) > 0, `${pr}: a market back lane on at least one seed (${JSON.stringify(lanesBy)})`);
   for (let k = 0; k < 4; k++) assert.ok(rankSeen[k]! > 0, `rank ${k + 1} exercised`);
-  for (const k of ["marketRow", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
+  for (const k of ["mainPlots", "marketRow", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
 });
