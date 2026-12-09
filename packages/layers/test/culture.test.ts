@@ -33,6 +33,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // All presets but m2-smoke re-pinned in Step 23s (a free piece or merged lot drops a hair-thin wedge over 1 m² when despiked).
 // walled-town, river-town, confluence-town, city re-pinned in Step 23v (duplicate `perimeter` in lots.ts had disabled Step 23i under Bun since 23s).
 // walled-town, port-town, city re-pinned in Step 26c (tight wall round the core outline; intra-mural gardens, Amendment 19).
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30g (junction normals revalidated after each ownership rerun; rounding area drift capped per vertex; RANK1_V 0.615); city pin stale until _29c1h.ts city is run.
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e2 (organic.streets is land-first; Amendment 20).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e3c (ribbon arms stop at water, Step 28e3b; final lot/block repair pass).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28e5a (wealth re-plot re-cuts land-first strip plots by chord).
@@ -55,11 +56,11 @@ const BEFORE: Record<string, string> = {
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "e8e06b59fcad6865",
-  "walled-town": "89fce7a59bd79b12",
-  "river-town": "87ec09dbd4e6ea79",
-  "confluence-town": "f62060ee7e93df0c",
-  "port-town": "55f922397eff41fc",
+  "town": "899b898eb17d7988",
+  "walled-town": "40fd5d801e70e274",
+  "river-town": "206a3c0a67dc7d72",
+  "confluence-town": "c492d4e6e0441784",
+  "port-town": "b588f92d6542de0e",
   "city": "b0ff314d2350fb73",
 };
 

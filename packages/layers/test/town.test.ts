@@ -98,7 +98,9 @@ export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
   ["port-town", (m) => {
     const quays = new Set(edges(m).filter((e) => e.class === "quay").map((e) => e.id));
     assert.ok(quays.size >= 1, "quay edges");
-    assert.ok(Object.values(m.lots).some((l) => quays.has(l.frontage)), "lots fronting a quay");
+    // FR-36 + §6.5.1 step 8 (Waterfront): a wharf plot fronts the quay; a through plot fronts the street and reaches the quay at its
+    // back (tag back=<quay edge id>), which counts as fronting it (s5 has only through plots on its quays).
+    assert.ok(Object.values(m.lots).some((l) => quays.has(l.frontage) || quays.has(l.tags?.["back"] ?? "")), "lots fronting a quay");
     assert.ok(Object.values(m.water).some((w) => w.type === "basin"), "harbour basin");
   }],
 ];

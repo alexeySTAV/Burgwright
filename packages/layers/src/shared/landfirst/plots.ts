@@ -927,11 +927,19 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   // A junction pair whose pieces share no side (the street bends at the corner, so nearer-street-line ownership leaves
   // remainder between them) is no corner plot: both get their own street normals back (a plot's sides stay within
   // PLOT_FAN_MAX_DEG) and ownership runs again.
+  // The check repeats after each ownership rerun: a rerun can drop a partner's piece, which breaks a pair kept before.
+  for (let pass = 0; pass < 6; pass++) {
   let rerun = false;
   for (const p of plots) {
     if (p.jEnd < 0) continue;
     const q = plots.find((x) => x.jStart === p.jEnd);
-    if (q === undefined) continue;
+    if (q === undefined) {
+      p.nB = p.nB0; p.jEnd = -1;
+      const sq = stripQuad(p.a, p.e, p.nA, p.nB, p.ext, Math.min(D, cap));
+      p.quad = sq.quad; p.bb = sq.bb;
+      rerun = true;
+      continue;
+    }
     if (p.piece !== null && q.piece !== null && sharedLen(p.piece.outer, q.piece.outer) >= 0.5) continue;
     for (const [x, side] of [[p, "B"], [q, "A"]] as const) {
       if (side === "A") { x.nA = x.nA0; x.jStart = -1; } else { x.nB = x.nB0; x.jEnd = -1; }
@@ -940,7 +948,19 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     }
     rerun = true;
   }
-  if (rerun) { for (const p of plots) p.piece = null; own(); }
+  // A junction normal with no partner series ending there (the other side's series is absent) is no corner: the
+  // plot keeps its own street normal, or it would fan past PLOT_FAN_MAX_DEG.
+  for (const q of plots) {
+    if (q.jStart < 0 || plots.some((p) => p.jEnd === q.jStart)) continue;
+    q.nA = q.nA0; q.jStart = -1;
+    const sq = stripQuad(q.a, q.e, q.nA, q.nB, q.ext, Math.min(D, cap));
+    q.quad = sq.quad; q.bb = sq.bb;
+    rerun = true;
+  }
+  if (!rerun) break;
+  for (const p of plots) p.piece = null;
+  own();
+  }
   const live = plots.filter((p) => p.piece !== null);
   // Exact remainder: the part ring and the plot pieces on one vertex table; ring edges no plot covers and plot edges
   // with no plot across them bound the remainder.
@@ -1375,7 +1395,7 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
       // The resolved loops must keep the area: the exact ring's within 0.5 m², or the rounded ring's own (rounding a long
       // ring moves its area by ~1%, and its neighbours share the rounded vertices, so that opens no gap).
       const A0 = polygonArea(plots[i]!.polygon), Ar = ringSigned(r);
-      const okA = (t: number): boolean => Math.abs(t - A0) <= 0.5 || (Ar > 0 && Math.abs(t - Ar) <= 0.5 && Math.abs(t - A0) <= QROUND_REL * A0);
+      const okA = (t: number): boolean => Math.abs(t - A0) <= 0.5 || (Ar > 0 && Math.abs(t - Ar) <= 0.5 && Math.abs(t - A0) <= Math.max(0.5, Math.min(QROUND_REL * A0, 0.04 * r.length)));
       if (loops.length === 0 || !okA(tot)) {
         // Else the clipper resolves the rounded ring (its input is on the grid already, so its vertices stay put).
         loops = r.length >= 3 ? union({ outer: r }).filter((x) => (x.holes ?? []).length === 0).map((x) => ccw(x.outer)) : [];
