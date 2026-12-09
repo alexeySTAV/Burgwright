@@ -58,7 +58,7 @@ const BEFORE: Record<string, string> = {
   "river-town": "c8d79f4106486a8c",
   "confluence-town": "f16c15df50a6b2ac",
   "port-town": "262a2d2b4666dcac",
-  "city": "bd0d4793b5c0911c",
+  "city": "4732f09df9d173cd",
 };
 
 const hash = (preset: string, params?: object): string => {
