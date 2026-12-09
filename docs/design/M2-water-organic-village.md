@@ -3439,6 +3439,22 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; `node --experimental-strip-types --test --test-name-pattern="town" packages/layers/test/landvalue-town.test.ts` passes (C asserted on s0–s2); town s0, s1 validate clean; culture re-pin if hashes move (city command handed back).
 Out of scope: the A tolerance (Alexey).
 
+**Step 30i — New reds from CI 48249418697 (at adf89e2).**  model: sonnet · parallel-ok: no · depends: Step 30h · Amendments 22, 23, 24
+Goal: the new reds are fixed at the cause, or named with a cause and handed back.
+Read: §6.5.1 steps 5b, 8 (Strips, Waterfront), 9 (Block conservation), 10; §6.5.5 (corner plots); §7.4 (INV-05, INV-T1, INV-T3); FR-36; §13 (Households)
+Files: whatever the cause needs among packages/layers/src/shared/{town,assemble,quays,civic,gates}.ts, src/shared/landfirst/{plots,calibrate,sites}.ts, src/shared/derive/households.ts; failing tests only if a test is wrong (report it); test/culture.test.ts (pins only)
+Evidence (CI 48249418697 at adf89e2; parked reds and Alexey's questions excluded):
+- city s16 (city, markets, spines, streetnet sweeps): INV-05 "street edge town.0.sed1 enters water base.0.wa2 without a crossing". New since CI 48230654539; the city-gates red is gone, so suspect 29g's gate-cut crossings (or 30h).
+- cityparams fx6: INV-T1 "empty disk of radius 33.9 m at (45, -133) in layer town" (fx17's not-simple polygon is gone).
+- landfirst "block conservation (INV-T3)": "city s0: block town.0.b3o is only unbuildable gardens".
+- households.test.ts:128 "city: corner plots exercised" fails over 5 city seeds (29i's test; first CI run). Find why city has no corner plots (§6.5.5) when town has them.
+- town "port-town waterfront": "through plots with a warehouse (>= 95%): 32/37" (town.test.ts:159).
+Do:
+- Reproduce on HEAD (one case per call, `timeout 115`; hand back what doesn't fit, with a probe command).
+- Fix each at its cause.
+Done-check: typecheck rc 0; detlint rc 0; each red's case green (commands listed; orchestrator runs the long ones); town s1, port-town s1, city s16 validate clean; culture re-pin and list (city command handed back).
+Out of scope: perf (civic job deadline); wealth calibration (deciles, merchant share); §13 household numbers; A tolerance and rank bands; parked reds (confluence ≥ 2 crossings, port-town dead ends, city degree-5, M3a).
+
 **Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48177208972 (expected to clear: wealth deciles/courtyard, markets city s17 spacing; parked: gates, confluence ≥ 2 crossings, port-town s19 dead end and quay-fronting lots, city s19 degree-5 junction, M3a sweeps); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) with land-value panes for Alexey's review (checkpoint cp6).
 
 ## Section 11 — Extensibility Notes
