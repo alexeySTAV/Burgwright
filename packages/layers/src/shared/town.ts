@@ -725,11 +725,13 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     a.nodes.forEach((n) => { const t = n.tags?.["attractor"]; if (t === "gate" || t === "quay-head" || t === "bridgehead") own.push({ type: t, id: `node:${n.id}`, at: [n.at[0], n.at[1]] }); });
     a.edges.forEach((e) => { if (e.tags?.["attractor"] === "quay") own.push({ type: "quay", id: `edge:${e.id}`, line: e.path.map((v): Vec => [v[0], v[1]]) }); });
     gateEnts.forEach((ge, i) => own.push({ type: "gate", id: `gate:${i}`, at: [ge.at[0], ge.at[1]] }));
+    // The main market is where the (inset) plaza landmark is emitted, not the 7b plaza centroid (Step 30h).
+    landmarks.forEach((lm) => { if (lm.tags?.["attractor"] === "market-main") own.push({ type: "market-main", id: "market", at: [lm.at[0], lm.at[1]] }); });
     // Parks are the final park lots (the assemble cover pass grows them over freed land, Step 30d), not the reserve blocks.
     a.lots.forEach((lot) => { if (lot.tags?.["attractor"] === "park") own.push({ type: "park", id: `lot:${lot.id}`, area: lot.area }); });
     // The outline is the wall interior as the model chains the stored wall paths (INV: equals landValueFromModel).
     const wallsIn = chainWalls(wallEnts.filter((w) => w.tags?.["role"] === "town").map((w) => ({ id: w.id, closed: w.closed, path: w.path.map((v): Vec => qVec(v)) })));
-    const rest = ctx0.sources.filter((s) => s.type !== "gate" && s.type !== "quay-head" && s.type !== "bridgehead" && s.type !== "quay" && s.type !== "park");
+    const rest = ctx0.sources.filter((s) => s.type !== "gate" && s.type !== "quay-head" && s.type !== "bridgehead" && s.type !== "quay" && s.type !== "park" && s.type !== "market-main");
     LF.fieldCtx = { ...ctx0, sources: [...rest, ...own], outline: wallsIn !== null ? [wallsIn] : walls.length > 0 && ring.length >= 3 ? [{ outer: ring }] : ctx0.outline };
     LF.field = buildLandValueField(LF.fieldCtx);
   }
