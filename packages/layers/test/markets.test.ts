@@ -30,6 +30,12 @@ for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
       const ms = markets(m);
       assert.equal(ms.filter((l) => l.tags?.["attractor"] === "market-main").length, 1, `${preset} ${seed}: one market-main`);
       assert.equal(ms.length, want, `${preset} ${seed}: markets ${ms.length}`);
+      // Step 32a (Amendment 27): the main plaza is within 10% of clamp(0.9 P, 1 500, 12 000) m2.
+      const mainM = ms.find((l) => l.tags?.["attractor"] === "market-main")!;
+      const P = (m.layers.find((l) => l.id === "town")!.params as { population: number }).population;
+      const law = Math.min(12000, Math.max(1500, 0.9 * P)), pa = polygonArea(m.lots[mainM.lot ?? ""]!.area);
+      console.log(`${preset} ${seed}: plaza ${pa.toFixed(0)} m2, law ${law.toFixed(0)}`);
+      assert.ok(Math.abs(pa / law - 1) <= 0.1, `${preset} ${seed}: plaza ${pa.toFixed(0)} vs law ${law.toFixed(0)}`);
       const typed = ms.filter((l) => l.tags?.["goods"] !== undefined);
       assert.equal(typed.length, want - 1, `${preset} ${seed}: typed`);
       for (const l of typed) {

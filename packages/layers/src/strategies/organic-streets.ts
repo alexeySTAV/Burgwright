@@ -6,7 +6,7 @@
 // main streets meeting at a plaza ringed by streets; side streets grow outward in rings; then walls,
 // gates, citadel, quays, crossings, blocks and lots, pruning to the size target, landmarks, districts.
 import type { Json, LayerContext, LayerOutput, LayerStrategy, Rng } from "@burgwright/core";
-import { areaCentroid, dist, distPointSegment, isCCW, pointInPolygon, qVec } from "@burgwright/core/geom";
+import { areaCentroid, dist, distPointSegment, isCCW, pointInPolygon, polygonArea, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { grow } from "../geom2/buffer.ts";
 import { add, angleOf as angleOfV, closestOnPolyline, dirOf, norm, perp, sub } from "../geom2/util.ts";
@@ -135,7 +135,10 @@ export function plazaPolygon(c: Vec, area: number, rng: Rng): Polygon {
   const hw = Math.sqrt(area / aspect) / 2, hl = hw * aspect;
   const u = dirOf(theta), v = perp(u);
   const j = (k: number): number => k * rng.float(0.85, 1.1);
-  let ring = [add(add(c, u, -j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, j(hw)), add(add(c, u, -j(hl)), v, j(hw))].map(qVec);
+  let ring = [add(add(c, u, -j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, -j(hw)), add(add(c, u, j(hl)), v, j(hw)), add(add(c, u, -j(hl)), v, j(hw))];
+  // Step 32a: the jitter shrinks the area; scale about the centre so the polygon has the requested area (Amendment 27: ±10% of the law).
+  const k = Math.sqrt(area / Math.abs(polygonArea({ outer: ring })));
+  ring = ring.map((q) => qVec([c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k]));
   if (!isCCW(ring)) ring = ring.reverse();
   return { outer: ring };
 }
@@ -241,8 +244,8 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
     entries = ge.entries;
   } else entries = chooseEntries(site, p.approaches ?? defaultApproaches(rivers), rng("entries"));
   if (entries.length === 0) return fail("no frame edge can take a road");
-  // Step 7: the plaza is clamp(1 300 + 0.14·P, 1 500, 6 000) m².
-  const plazaArea = Math.min(6000, Math.max(1500, 1300 + 0.14 * P));
+  // Step 7 [Amendment 27]: the plaza is clamp(0.9·P, 1 500, 12 000) m².
+  const plazaArea = Math.min(12000, Math.max(1500, 0.9 * P));
   const plazaR = Math.sqrt(plazaArea / Math.PI) * 1.3;
   const market0 = chooseMarket(site, entries, p.port === true, plazaR + 20, rng("market"), builtR);
   if (market0 === null) return fail("no market site (dry, gentle, ≥ 30 m from water" + (p.port === true ? ", ≤ 150 m from a bank)" : ")"));

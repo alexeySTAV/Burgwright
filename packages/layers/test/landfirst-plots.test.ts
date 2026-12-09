@@ -22,6 +22,7 @@ import { genCached, inputs } from "./landfirst-input.ts";
 const PRESETS = ["town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = process.env["BURGWRIGHT_PLOT_SEEDS"]?.split(",") ?? ["s0", "s1", "s2"];
+const lanesBy: Record<string, number> = {};
 const seen = { marketRow: 0, backLanes: 0, gardenBelts: 0, parks: 0, churchWhole: 0, churchOctagon: 0, corners: 0, vApex: 0, crofts: 0, remSplit: 0, informal: 0, plotsChecked: 0, blocksChecked: 0, ribbons: 0, ribbonFlex: 0, multiPass: 0, cases: 0, green: 0 };
 const rankSeen = [0, 0, 0, 0];
 const area = (ps: readonly Polygon[]): number => ps.reduce((t, p) => t + polygonArea(p), 0);
@@ -92,6 +93,16 @@ for (const preset of PRESETS) {
       const ms = performance.now() - t0;
       const tag = `${preset} ${seed}`;
       lotInvariants(tag, m, r);
+      // Step 32a (Amendment 27): the plaza is within 10% of clamp(0.9 P, 1 500, 12 000) m2; market-front plots are 30-45 m deep (min 25).
+      {
+        const law = Math.min(12000, Math.max(1500, 0.9 * inp.population)), pa = polygonArea(inp.plaza);
+        const mr = r.plots.filter((p) => p.marketRow && p.kind === "plot" && !p.garden && p.front !== null).map((p) => Math.max(...p.polygon.outer.map((q) => (q[0] - p.front!.a[0]) * p.front!.nn[0] + (q[1] - p.front!.a[1]) * p.front!.nn[1]))).sort((a, b) => a - b);
+        const med = mr.length > 0 ? mr[mr.length >> 1]! : 0;
+        console.log(`market ${tag}: plaza ${pa.toFixed(0)} m2 (law ${law.toFixed(0)}), front plots ${mr.length}, depth median ${med.toFixed(1)} min ${(mr[0] ?? 0).toFixed(1)}, back lanes ${r.lanes.length}`);
+        assert.ok(Math.abs(pa / law - 1) <= 0.1, `${tag}: plaza ${pa.toFixed(0)} vs law ${law.toFixed(0)}`);
+        assert.ok(mr.length > 0 && med >= 30 && med <= 45, `${tag}: market-front depth median ${med.toFixed(1)}`);
+        assert.ok(mr[0]! >= 25, `${tag}: market-front depth min ${mr[0]!.toFixed(1)}`);
+      }
       // §6.5.1 step 8 rank bands (Amendment 24): shares of core frontage per rank, rank 1 near the market, wealth gap.
       {
         const rP = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.informal !== true && p.rank !== undefined && p.front !== null);
@@ -189,6 +200,7 @@ for (const preset of PRESETS) {
       seen.cases++;
       seen.marketRow += r.plots.filter((p) => p.marketRow).length;
       seen.backLanes += r.lanes.length;
+      lanesBy[preset] = (lanesBy[preset] ?? 0) + r.lanes.length;
       seen.gardenBelts += r.plots.filter((p) => p.garden && p.id.includes(".g")).length;
       seen.parks += r.reserves.stats.parks;
       seen.churchWhole += r.reserves.stats.churchWhole;
@@ -205,6 +217,8 @@ for (const preset of PRESETS) {
 test("landfirst: exercised market rows, back lanes, garden belts, parks, both churchyard forms, merges, ribbons", () => {
   console.log(`exercised: ${JSON.stringify(seen)}`);
   assert.equal(seen.cases, PRESETS.length * SEEDS.length);
+  // Step 32a: a back lane is optional per seed (it exists only where it fits 45-60 m from the plaza edge) but every preset shows one on some seed.
+  for (const pr of PRESETS) assert.ok((lanesBy[pr] ?? 0) > 0, `${pr}: a market back lane on at least one seed (${JSON.stringify(lanesBy)})`);
   for (let k = 0; k < 4; k++) assert.ok(rankSeen[k]! > 0, `rank ${k + 1} exercised`);
-  for (const k of ["marketRow", "backLanes", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
+  for (const k of ["marketRow", "parks", "churchWhole", "churchOctagon", "corners", "vApex", "crofts", "remSplit", "plotsChecked", "blocksChecked", "ribbons", "multiPass", "green"] as const) assert.ok(seen[k] > 0, `exercised ${k}`);
 });

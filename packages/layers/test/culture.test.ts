@@ -57,16 +57,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31a3 (rich-slot mix draws merchants and inns); city pin stale until _29c1h.ts city is run.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31b (weighted depth ownership, rank depth caps, research widths, LOT_DIMS.core); city pin stale until _29c1h.ts city is run.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31a4 (RICH_SLOT_PCT 0.25, mix 60/35/5); city pin stale.
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32a (plaza 0.9 P exact area, MARKET_ROW_M 50); city pin stale.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "305469ecce6328e0",
-  "walled-town": "46dc08c79cdf181f",
-  "river-town": "5432266a0cfc6094",
-  "confluence-town": "ab4712d8cced8dc9",
-  "port-town": "57e4b885a6816427",
+  "town": "af27161e9a195f22",
+  "walled-town": "f2618dc51b4323ac",
+  "river-town": "c6f5bf7e3731e461",
+  "confluence-town": "2956982ca92a4bf0",
+  "port-town": "503c9539a8493a38",
   "city": "22ce87980ed82455",
 };
 

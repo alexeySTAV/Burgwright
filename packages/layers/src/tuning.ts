@@ -227,7 +227,7 @@ export const MAINS_CITY_POPULATION = 20_000;
 /** At most this many mains end on the plaza; the others end on a main at least MARKET_ROW_M from it. [VERIFY] */
 export const MARKET_MAINS_MAX = 5;
 /** Market-row plot depth (m): the plaza's back lane distance and the nearest a capped main may join another. */
-export const MARKET_ROW_M = 60;
+export const MARKET_ROW_M = 50;
 /** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
 export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
 /** A cell whose neighbourhood holds two water bodies (a confluence: their polygons overlap) costs this times more: no crossing edge can lie over just one of them (Step 28i). */
