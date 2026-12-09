@@ -1164,3 +1164,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - crossing cause (wire.ts): a route ended a few metres past the approach main's outer end, ON the main, and the link edge host->entry ran back over the main. Now the route joins the main at that point and the main's outer piece is dropped.
 - test: town.test `assertFieldMainsGated` (free ends of main streets within 40 m of the town wall are gates; s16 has >= 1 cut-back main gate).
 - orchestrator to run: `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city` then pin BEFORE.city; city.test (gates >= 2) at 3 seeds.
+
+## 29h — Gallery legend by household; zooms; land-value pane — done — 046b7bf
+- done-check: typecheck: no errors in scripts/ (rc 1 only from 29f2's in-progress plots.ts/town.ts); detlint rc 0; town s1 and port-town s0 rendered (core/water zoom, lv pane) and viewed. Ran from a clean HEAD worktree because 29f2's tree did not compile.
+- change: debug-svg.ts household hues (assertPalette extended: pairwise and vs lot fills/block dE >= 15; min 15.6), wing/outbuilding/inn-wing/barn (and warehouse on non-warehouse lots) = same hue x0.55; neutral building #3a3a3a; legend group "Buildings (household)"; noxious-trade lots outlined black/red, trade landmarks ringed red; `mode: "landvalue"` (lots by wealth ramp, attractors as crossed diamonds by type, read from `attractor` tags = modelSources set); `zoomView(m, "core"|"water", 150)`. gallery.ts writes <preset>-<seed>-{core,water,lv}.svg for town-type presets (water for port-town, city), links in index; `--no-zoom` skips.
+- gallery.yml not touched (no new args needed).
+- open questions: none.
