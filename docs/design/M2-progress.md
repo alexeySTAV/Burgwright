@@ -1199,3 +1199,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - households numbers (model measures, approximations): widths 6-10 m only 0.90-0.92 (>= 0.99); core median depth 19-26 (25-40); built frontage 0.84-0.90 (>= 0.9); wings 0.78-0.83 (>= 0.85); corner building 0.5-1 over 1-5 corner plots; open/yard share up to 8% in walled-town/port-town (<= 1%). Corner plots are rare (1-6 per seed). Shallow-retyped = row-house/cottage on rank 1-2 (proxy). Port-town: through 1-26/seed, wharf merchants 0-1.
 - river-town rank bands s0: r1 8.9%, r4 35.7% (10-25). port-town s0: r1 48.3% of core frontage (quays rank 1-2, FR-36). A tolerance: dA 0.010-0.013 (river-town s2 0.26).
 - orchestrator to run: `HH_SEEDS=s0,s1 node --experimental-strip-types --test --test-name-pattern="households city" packages/layers/test/households.test.ts`; same for `landvalue city:` (LV_SEEDS=s0); built-cover.test whole; culture.test.
+
+## 30h — Town s0 field C differs from the model — done — 0bb0bc5
+- done-check: typecheck rc 0; detlint rc 0; landvalue-town "town" cases pass (C 0 on s0–s2, river-town, port-town s0); gen validates (asserted in test); culture town pattern run passes (full culture.test exceeds 115 s, other presets and city NOT re-run).
+- cause: the market-main source was the 7b plaza centroid (-0.9, 0.7); the emitted landmark sits at the centroid of the 0.15 m inset plaza, quantised (-0.9, 0.8). town.ts field re-issue now takes market-main from the landmark.
+- hashes: culture town pin unchanged in the run; city pin not checked (orchestrator: `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city`).
