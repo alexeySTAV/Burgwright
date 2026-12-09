@@ -119,6 +119,6 @@ test("port-town waterfront: through plots with warehouses and wharf merchant hou
   console.log(`port-town waterfront: quay lots ${quayLots}, wharf merchants ${wharfMerchants}, wharf warehouses ${wharfWarehouses}, through ${through}, with warehouse ${withWarehouse}`);
   assert.ok(quayLots >= 1, "quay edges still fronted");
   assert.ok(quayTop >= 0.9 * quayLots, `quay plots are rank 1-2 (FR-36): ${quayTop}/${quayLots}`);
-  assert.ok(through >= 1 && withWarehouse >= 1, `through plots with a warehouse: ${withWarehouse}/${through}`);
+  assert.ok(through >= 1 && withWarehouse >= 0.95 * through, `through plots with a warehouse (>= 95%): ${withWarehouse}/${through}`);
   assert.ok(wharfMerchants >= 1, "a wharf merchant house");
 });

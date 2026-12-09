@@ -214,35 +214,57 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     return null;
   };
 
+  // Waterfront (§6.6): a through plot gets a warehouse range of 4-8 m at its quay end, full width less a 2.6 m cart passage (none on a
+  // plot under 9 m wide); the samples are inset when the quay end is ragged (Step 30f).
+  const placeWarehouse = (): boolean => {
+    const wd0 = 6 + 2 * rs[9]!;
+    const cartLeft = wside === 0, noCart = W < 9;
+    const su = cartLeft && !noCart ? 2.6 : 0, sv = cartLeft || noCart ? W : W - 2.6;
+    let done = false;
+    for (const ins of [0.2, 0.8, 1.6]) {
+      const ta = maxT(f, lot.area.outer, su + ins), tb = maxT(f, lot.area.outer, sv - ins);
+      if (ta === null || tb === null) continue;
+      for (const wdp of [wd0, 6.5, 6, 5, 4.5, 4]) {
+        for (let back = 0.3; back <= 3.3 && !done; back += 1) {
+          done = accept(piece(su + ins, sv - ins, Math.min(ta, tb) - back - wdp, Math.min(ta, tb) - back), 2, "warehouse")
+            || accept(piece(su + ins, sv - ins, ta - back - wdp, ta - back, tb - back - wdp, tb - back), 2, "warehouse");
+        }
+        if (done) break;
+      }
+      if (done) break;
+    }
+    // A skewed quay end: the part between the lot's own side lines at the warehouse's two depths.
+    const tTop = Math.max(...lot.area.outer.map((v) => (v[0] - f.o[0]) * f.n[0] + (v[1] - f.o[1]) * f.n[1]));
+    for (let wdp = wd0; !done && wdp >= 4; wdp -= 1) {
+      for (let back = 0.3; back <= 6.3 && !done; back += 1) {
+        const tb1 = tTop - back, tb0 = tb1 - wdp, r0 = sRange(tb0 + 0.01), r1 = sRange(tb1 - 0.01);
+        if (r0 === null || r1 === null) continue;
+        const lo = Math.max(r0[0], r1[0]) + 0.4, hi = Math.min(r0[1], r1[1]) - 0.4;
+        if (hi - lo >= 3.4) done = accept(piece(lo, Math.min(hi, lo + 30), tb0, tb1), 2, "warehouse");
+      }
+    }
+    return done;
+  };
+
   // Street range.
   const sdT = spec.sd[0] + (spec.sd[1] - spec.sd[0]) * rs[3]!;
   let sd = Math.min(sdT, 0.62 * Dm);
+  // A through plot keeps room for a quay-end warehouse of at least 4 m behind its street range (Step 30f).
+  if (lot.through === true && type !== "warehouse") sd = Math.min(sd, Math.max(4, Dm - 5.2));
   if (sd < 4) sd = Math.min(4.6, Dm - 0.5);
   let ring: Vec[] | null = null;
   for (; sd >= 4 - 1e-9 && ring === null; sd -= 0.7) ring = band(su0, su1, sd);
   sd += 0.7;
-  if (ring === null) return null;
+  if (ring === null) {
+    // A through plot whose street range does not fit (a curved lane frontage) still carries its quay-end warehouse.
+    if (lot.through === true && type !== "warehouse" && placeWarehouse()) return out;
+    return null;
+  }
   if (!accept(ring, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) return null;
   const tc = COVER(rank, rs[4]!);
   const t0 = tEnd + 0.1;
 
-  // Waterfront (§6.6): a through plot gets a warehouse range of 6-8 m at its quay end, full width less a 2.6 m cart passage.
-  if (lot.through === true && type !== "warehouse") {
-    const wd0 = 6 + 2 * rs[9]!;
-    const cartLeft = wside === 0;
-    const su = cartLeft ? 2.6 : 0, sv = cartLeft ? W : W - 2.6;
-    const ta = maxT(f, lot.area.outer, su + 0.2), tb = maxT(f, lot.area.outer, sv - 0.2);
-    let done = false;
-    if (ta !== null && tb !== null) {
-      for (const wdp of [wd0, 6.5, 6, 5]) {
-        for (let back = 0.3; back <= 3.3 && !done; back += 1) {
-          done = accept(piece(su, sv, Math.min(ta, tb) - back - wdp, Math.min(ta, tb) - back), 2, "warehouse")
-            || accept(piece(su, sv, ta - back - wdp, ta - back, tb - back - wdp, tb - back), 2, "warehouse");
-        }
-        if (done) break;
-      }
-    }
-  }
+  if (lot.through === true && type !== "warehouse") placeWarehouse();
 
   // Inn: galleried wing and barn.
   if (type === "inn") {

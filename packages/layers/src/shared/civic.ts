@@ -43,6 +43,8 @@ export interface CivicInput {
 /** A civic claim takes plots whose frontage lies within this many metres of its site point (§6.5.1 step 10). */
 export const CIVIC_CLAIM_M = 15;
 export const CIVIC_CLAIM_FALLBACK_M = 45;
+/** Reach (m) of the customhouse's claim on quay-fronted and through lots (Step 30f). */
+export const CIVIC_QUAY_REACH_M = 250;
 /** A noxious claim: 2–6 plots whose frontage midpoint lies within this many metres of its site point. */
 export const NOXIOUS_CLAIM_M = 40;
 
@@ -136,7 +138,11 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
     // Within 15 m first (§6.5.1 step 10); a site that fits nothing there widens to CIVIC_CLAIM_FALLBACK_M (DECISIONS 30b).
     const wide = byFront(at, CIVIC_CLAIM_FALLBACK_M).filter((l) => l.courtyard !== true && !cands.includes(l));
     // The customhouse takes wharf plots first (1-3 lots of the quay edge, merged by build), not a street lot nearby (Step 29e).
-    const wharfFirst = (ls: LotOut[]): LotOut[] => rule.site === "quay" ? [...ls.filter((l) => g.edges[l.edge]?.role === "quay"), ...ls.filter((l) => g.edges[l.edge]?.role !== "quay")] : ls;
+    const onQuay = (l: LotOut): boolean => g.edges[l.edge]?.role === "quay" || (l.back !== undefined && g.edges[l.back]?.role === "quay");
+    // The site point is fixed before the split, where no lot may front the quay within 45 m of it: a quay-fronted or through lot
+    // within CIVIC_QUAY_REACH_M still takes the customhouse before any street lot (Step 30f).
+    const wharf = rule.site === "quay" ? byFront(at, CIVIC_QUAY_REACH_M).filter((l) => onQuay(l) && l.courtyard !== true) : [];
+    const wharfFirst = (ls: LotOut[]): LotOut[] => (wharf.length === 0 ? ls : [...rank(wharf), ...ls.filter((l) => !wharf.includes(l))]);
     const order = wharfFirst([...rank(cands), ...rank(wide)]);
     for (const l of order) {
       if (taken.has(l)) continue;

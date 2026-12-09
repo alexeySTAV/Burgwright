@@ -6,7 +6,7 @@
 // (a capital's default is the planner's); no rule fires below its population or without its precondition.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { polygonArea } from "@burgwright/core/geom";
+import { polygonArea, distPointSegment } from "@burgwright/core/geom";
 import type { Settlement } from "@burgwright/core";
 import { SEEDS, gen } from "./sweep.ts";
 import { WEALTH_MERCHANT } from "../src/tuning.ts";
@@ -46,6 +46,23 @@ for (const [preset, P, port] of [["city", 40000, false], ["port-town", 10000, tr
     if (preset === "town") for (const t of ["guildhall", "almshouse", "exchange"]) assert.ok(!got.has(t), `town has ${t}`);
   });
 }
+
+// Step 30f: the customhouse's lot fronts or backs onto a quay (a lot vertex within 35 m of a quay edge's path: a through plot's quay end lies one depth cap away, and the civic lot keeps no `back` tag).
+test("port-town: the customhouse lot fronts or backs onto a quay (3 seeds)", () => {
+  let n = 0;
+  for (const seed of SEEDS.slice(0, 3)) {
+    const m = genM("port-town", seed);
+    const quays = Object.values(m.streetEdges).filter((e) => e.class === "quay");
+    const ch = Object.values(m.landmarks).filter((l) => l.type === "customhouse" && l.lot !== undefined && l.lot !== null);
+    for (const l of ch) {
+      n++;
+      let d = Infinity;
+      for (const v of m.lots[l.lot!]!.area.outer) for (const q of quays) for (let k = 1; k < q.path.length; k++) d = Math.min(d, distPointSegment(v, q.path[k - 1]!, q.path[k]!));
+      assert.ok(d <= 35, `port-town ${seed}: customhouse ${l.lot} is ${d.toFixed(1)} m from the nearest quay`);
+    }
+  }
+  assert.ok(n >= 2, `customhouses exercised: ${n}`);
+});
 
 test("mint follows the mint param: capital with mint false has none, mint true on a non-capital has one", () => {
   let withMint = 0, without = 0;
