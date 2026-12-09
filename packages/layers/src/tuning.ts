@@ -260,10 +260,17 @@ export const BLOCK_MIN_MEAN_W_M = 3;
 export const PLOT_DEPTH_MIN_M = 20;
 /** Score added to a cut candidate that leaves a core piece thinner than 2 × PLOT_DEPTH_MIN_M (heavy: above the 300 of a sharp junction). */
 export const THIN_PENALTY = 400;
-/** Min length (m) of a piece side on a main/plaza/back street for the main-front thickness rule (Step 31b3). */
-export const MAIN_FRONT_MIN_M = 30;
-/** Block thickness (m) a core piece fronting a main keeps where it can: rank 1 aim + the opposite side's aim + 3 (Step 31b3). */
-export const MAIN_BLOCK_T_M = 62;
+/** Strip floor (Amendment 27, RF §6.1 R4–R5): land between a main/plaza frontage and the next street, reserve edge or
+ *  outline, along the frontage normal, is at least this (m); a cut that would leave a thinner main-front piece is
+ *  rejected, and reserves keep their edge this far from a main they do not front. Aim 55–90 m. */
+export const STRIP_MIN_M = 45;
+/** Strip aim (m): cut candidates are tried first at this floor, then at STRIP_MIN_M (Amendment 27: aim 55–90 m). */
+export const STRIP_AIM_M = 55;
+/** A main/plaza-front piece still thinner than this (m) after reserves is merged across its lesser back street;
+ *  a piece of STRIP_MERGE_M–STRIP_MIN_M takes one row of plots (Amendment 27). */
+export const STRIP_MERGE_M = 35;
+/** Main/plaza frontage (m) a piece needs before the strip floor applies to it. */
+export const STRIP_FRONT_MIN_M = 10;
 /** Cuts at gradient g below this are the core (thickness rule). */
 export const CORE_G = 0.6;
 /** Per-cell size factor range (stream [seed, layer, "split", cellId]). */

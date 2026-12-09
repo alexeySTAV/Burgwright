@@ -15,14 +15,15 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import { cos, sin } from "@burgwright/core/math";
 import { difference, intersectConvex, union } from "../../geom2/boolean.ts";
 import { rdp } from "../../geom2/simplify.ts";
-import { convexHull, dot, norm, obb, sub } from "../../geom2/util.ts";
+import { sausage } from "../../geom2/buffer.ts";
+import { closestOnPolyline, convexHull, dot, norm, obb, slice, sub } from "../../geom2/util.ts";
 import {
   CATHEDRAL_POPULATION, CHURCHYARD_R_M, CHURCHYARD_WHOLE_BLOCK, LF_WIDTH, MARKET_ROW_M, PARISH_POPULATION, PARK_AREA_M2,
-  PARK_GAP_M, PARK_MAX_HALF_W_M, PARK_MIN_MARKET_M, PARK_PER_M2, PARK_SHARE,
+  PARK_GAP_M, PARK_MAX_HALF_W_M, PARK_MIN_MARKET_M, PARK_PER_M2, PARK_SHARE, STRIP_FRONT_MIN_M, STRIP_MERGE_M, STRIP_MIN_M,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
-import { SegGrid } from "./split.ts";
-import type { Block, SplitResult } from "./split.ts";
+import { SegGrid, buildGraph, stripThickness } from "./split.ts";
+import type { Block, SplitResult, SplitStreet } from "./split.ts";
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
 /** A castle ring lane is added only for a citadel with no street within this many metres (or a central one). */
@@ -84,7 +85,8 @@ export function backLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null)
 
 /**
  * The castle ring lane (Step 28n, INV-T2): a lane round the citadel (its 4 m reserve plus half a lane and 0.5 m), kept
- * where it lies inside the footprint (≥ 6 m from its edge), clear of the plaza (8 m + a lane) and of `avoid` (water).
+ * where it lies inside the footprint (≥ 6 m from its edge), STRIP_MIN_M + half a lane clear of the plaza (strip floor,
+ * Amendment 27; was 8 m + a lane) and clear of `avoid` (water).
  * Without it a central castle can sit in one frontless block, walled by yards (walled-town s14: 39 % reached).
  */
 export function castleLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null, avoid: readonly Polygon[], streets: readonly (readonly Vec[])[] = []): Vec[][] {
@@ -101,7 +103,7 @@ export function castleLane(fp: Footprint, plaza: Polygon, citadel: Polygon | nul
     const a = ring[i]!, b = ring[(i + 1) % ring.length]!, n = Math.max(1, Math.ceil(dst(a, b) / 3));
     for (let t = 0; t < n; t++) pts.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
   }
-  const ok = pts.map((p) => fp.polygon.some((q) => pointInPolygon(p, q)) && distToPolys(p, fp.polygon) >= 6 && distToPolys(p, [plaza]) >= 8 + LF_WIDTH.lane && (avoid.length === 0 || distToPolys(p, avoid) >= 3));
+  const ok = pts.map((p) => fp.polygon.some((q) => pointInPolygon(p, q)) && distToPolys(p, fp.polygon) >= 6 && distToPolys(p, [plaza]) >= STRIP_MIN_M + LF_WIDTH.lane / 2 && (avoid.length === 0 || distToPolys(p, avoid) >= 3));
   const runs: Vec[][] = [];
   if (ok.every((x) => x)) runs.push([...pts, pts[0]!]);
   else {
@@ -125,6 +127,9 @@ export interface ResBlock extends Block {
   church?: "church" | "cathedral";
   /** Touches the plaza edge (market-row block). */
   marketRow: boolean;
+  /** A main/plaza-front strip thinner than STRIP_MIN_M: one row of plots, from the main to the street behind
+   *  (§6.5.1 step 7 Thin strips, Amendment 27). */
+  oneRow?: boolean;
 }
 
 export interface ReservesInput {
@@ -139,7 +144,7 @@ export interface ReservesInput {
 
 export interface Reserves {
   blocks: ResBlock[];
-  stats: { churchyards: number; churchWhole: number; churchOctagon: number; churchRefused: number; parks: number; parkM2: number };
+  stats: { churchyards: number; churchWhole: number; churchOctagon: number; churchRefused: number; parks: number; parkM2: number; thinMerged: number; thinKept: number; oneRow: number };
 }
 
 /** Churchyards and parks on the split's blocks (§6.5.1 step 7). Blocks are returned sorted by id. */
@@ -149,10 +154,11 @@ export function placeReserves(inp: ReservesInput): Reserves {
   const sg = new SegGrid(split.streets);
   split.streets.forEach((_, i) => sg.add(i));
   const frontOf = (a: Vec, b: Vec): number => { const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6); return nb === null ? -1 : nb.si; };
+  const onMain = (a: Vec, b: Vec): boolean => { const si = frontOf(a, b); return si >= 0 && (split.streets[si]!.role === "main" || split.streets[si]!.role === "plaza"); };
   const hasFront = (p: Polygon): boolean => p.outer.some((a, i) => { const b = p.outer[(i + 1) % p.outer.length]!; return dst(a, b) > 2 && frontOf(a, b) >= 0; });
   const touchesPlaza = (p: Polygon): boolean => p.outer.some((a, i) => { const b = p.outer[(i + 1) % p.outer.length]!; const si = frontOf(a, b); return si >= 0 && split.streets[si]!.role === "plaza"; });
   const blocks: ResBlock[] = split.blocks.map((b) => ({ ...b, kind: "plots", marketRow: touchesPlaza(b.polygon) }));
-  const stats = { churchyards: 0, churchWhole: 0, churchOctagon: 0, churchRefused: 0, parks: 0, parkM2: 0 };
+  const stats = { churchyards: 0, churchWhole: 0, churchOctagon: 0, churchRefused: 0, parks: 0, parkM2: 0, thinMerged: 0, thinKept: 0, oneRow: 0 };
   const fpArea = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
 
   // Churchyards: the main church (cathedral from CATHEDRAL_POPULATION) nearest the market, then parishes spread out.
@@ -198,6 +204,10 @@ export function placeReserves(inp: ReservesInput): Reserves {
         cy = u[0]!;
       }
       if (!ok || keep.length === 0) { stats.churchRefused++; continue; }
+      // Strip floor (§6.5.1 step 5b, Amendment 27): a rest piece fronting a main or the plaza keeps STRIP_MIN_M (or the
+      // block's own thickness); otherwise the churchyard moves on along its candidates.
+      const tB = stripThickness(B, onMain).t;
+      if (keep.some((p) => { const s = stripThickness(p, onMain); return s.len >= STRIP_FRONT_MIN_M && s.t < STRIP_MIN_M && s.t < 0.9 * tB; })) { stats.churchRefused++; continue; }
       const id = x.b.id;
       blocks.splice(x.i, 1,
         { id: `${id}.cy`, polygon: cy, g: x.b.g, maxAreaM2: x.b.maxAreaM2, depth: x.b.depth + 1, kind: "church", church: type, marketRow: false },
@@ -221,5 +231,124 @@ export function placeReserves(inp: ReservesInput): Reserves {
     b.kind = "park"; stats.parkM2 += bi.A; stats.parks++; parkAt.push(bi.c);
   }
   blocks.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  thinStrips(split, blocks, stats);
   return { blocks, stats };
+}
+
+/** Roles of a lesser street a thin strip may be merged across (never a main, spine, approach, quay, plaza or track). */
+const LESSER = new Set(["cut", "through", "back"]);
+
+/** Connected parts of the street graph (tracks excluded). */
+function components(streets: readonly SplitStreet[]): number {
+  const g = buildGraph(streets.filter((s) => s.role !== "track"));
+  const up = new Map<string, string>();
+  const find = (x: string): string => { let r = x; while (up.has(r) && up.get(r) !== r) r = up.get(r)!; up.set(x, r); return r; };
+  for (const n of g.nodes) up.set(n.id, n.id);
+  for (const e of g.edges) { const a = find(e.from), b = find(e.to); if (a !== b) up.set(a < b ? b : a, a < b ? a : b); }
+  return new Set(g.nodes.map((n) => find(n.id))).size;
+}
+
+/**
+ * Thin strips (§6.5.1 step 7, Amendment 27): a plots block fronting a main or the plaza (≥ STRIP_FRONT_MIN_M) whose strip
+ * thickness is under STRIP_MERGE_M is merged with the blocks across its lesser back street (the street most of its
+ * strip rays end on): that street is removed between the junctions round the strip and its carriageway joins the
+ * block. Refused (the strip is kept, counted in `thinKept`) when the back is no lesser street, another street ends on
+ * the removed stretch, a reserve lies across, the union is not one piece, or the removal would disconnect the street
+ * graph (DECISIONS 32b: no path passage). Blocks still under STRIP_MIN_M afterwards take one row (`oneRow`).
+ * Mutates `split` (streets, nodes, edges) and `blocks` (sorted by id).
+ */
+function thinStrips(split: SplitResult, blocks: ResBlock[], stats: Reserves["stats"]): void {
+  const tried = new Set<string>();
+  for (let guard = 0; guard < 200; guard++) {
+    const streets = split.streets;
+    const sg = new SegGrid(streets);
+    streets.forEach((_, i) => sg.add(i));
+    const near = (a: Vec, b: Vec): number => { const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6); return nb === null ? -1 : nb.si; };
+    const onMain = (a: Vec, b: Vec): boolean => { const si = near(a, b); return si >= 0 && (streets[si]!.role === "main" || streets[si]!.role === "plaza"); };
+    let B: ResBlock | undefined, hits = new Map<number, number>();
+    for (const b of blocks) {
+      if (b.kind !== "plots" || tried.has(b.id)) continue;
+      const h = new Map<number, number>(), s = stripThickness(b.polygon, onMain, h);
+      if (s.len >= STRIP_FRONT_MIN_M && s.t < STRIP_MERGE_M) { B = b; hits = h; break; }
+    }
+    if (B === undefined) break;
+    tried.add(B.id);
+    if (!mergeOne(split, blocks, B, hits, near)) stats.thinKept++;
+    else { stats.thinMerged++; tried.delete(B.id); }
+  }
+  // One row (Amendment 27): a main/plaza-front block still under STRIP_MIN_M.
+  const sg = new SegGrid(split.streets);
+  split.streets.forEach((_, i) => sg.add(i));
+  const onMain = (a: Vec, b: Vec): boolean => { const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6); return nb !== null && (split.streets[nb.si]!.role === "main" || split.streets[nb.si]!.role === "plaza"); };
+  for (const b of blocks) {
+    if (b.kind !== "plots") continue;
+    const s = stripThickness(b.polygon, onMain);
+    if (s.len >= STRIP_FRONT_MIN_M && s.t < STRIP_MIN_M) { b.oneRow = true; stats.oneRow++; }
+  }
+}
+
+function mergeOne(split: SplitResult, blocks: ResBlock[], B: ResBlock, hits: Map<number, number>, near: (a: Vec, b: Vec) => number): boolean {
+  const streets = split.streets, o = B.polygon.outer;
+  // The back street: the street most strip-ray length ends on. A wedge whose rays end on another main or the plaza is
+  // merged across the lesser street that closes it instead (its longest lesser side, then the next).
+  const w = new Map<number, number>();
+  for (const [m, l] of hits) { const si = m < 0 ? -1 : near(o[m]!, o[(m + 1) % o.length]!); w.set(si, (w.get(si) ?? 0) + l); }
+  let back = -1, bw = 0;
+  for (const [k, l] of [...w.entries()].sort((x, y) => x[0] - y[0])) if (l > bw) { bw = l; back = k; }
+  if (back >= 0 && LESSER.has(streets[back]!.role)) return mergeAcross(split, blocks, B, back, near);
+  if (back >= 0 && streets[back]!.role !== "main" && streets[back]!.role !== "plaza") return false;
+  const side = new Map<number, number>();
+  for (let i = 0; i < o.length; i++) { const a = o[i]!, b = o[(i + 1) % o.length]!, si = near(a, b); if (si >= 0 && LESSER.has(streets[si]!.role)) side.set(si, (side.get(si) ?? 0) + dst(a, b)); }
+  for (const [si] of [...side.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])) if (mergeAcross(split, blocks, B, si, near)) return true;
+  return false;
+}
+
+function mergeAcross(split: SplitResult, blocks: ResBlock[], B: ResBlock, si: number, near: (a: Vec, b: Vec) => number): boolean {
+  const streets = split.streets, o = B.polygon.outer;
+  const st = streets[si]!, pl = st.pl, L = plLen(pl);
+  // The stretch of the back street along B, widened to the junctions round it.
+  let s0 = Infinity, s1 = -Infinity;
+  for (let i = 0; i < o.length; i++) {
+    const a = o[i]!, b = o[(i + 1) % o.length]!;
+    if (dst(a, b) < 0.5 || near(a, b) !== si) continue;
+    for (const p of [a, b]) { const s = closestOnPolyline(p, pl).s; s0 = Math.min(s0, s); s1 = Math.max(s1, s); }
+  }
+  if (!(s1 > s0) || s1 - s0 > 0.6 * L) return false;
+  const tS = [0, L, ...st.ts.map((t) => closestOnPolyline(t, pl).s)].sort((x, y) => x - y);
+  const sLo = Math.max(...tS.filter((s) => s <= s0 + 2)), sHi = Math.min(...tS.filter((s) => s >= s1 - 2));
+  if (!isFinite(sLo) || !isFinite(sHi) || sHi - sLo < 4) return false;
+  if (tS.some((s) => s > sLo + 0.5 && s < sHi - 0.5)) return false;
+  const mid = slice(pl, sLo, sHi);
+  // The blocks across: plots blocks (not B) with an edge on the removed stretch.
+  const across: ResBlock[] = [];
+  for (const b of blocks) {
+    if (b === B) continue;
+    const r = b.polygon.outer;
+    const on = r.some((a, i) => { const c = r[(i + 1) % r.length]!; return dst(a, c) > 0.5 && closestOnPolyline([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], mid).d <= st.widthM / 2 + 1.6; });
+    if (!on) continue;
+    if (b.kind !== "plots") return false;
+    across.push(b);
+  }
+  if (across.length === 0) return false;
+  // The street without the stretch: the two remaining pieces, T points shared out.
+  const ts0 = st.ts.filter((t) => closestOnPolyline(t, pl).s <= sLo + 0.5), ts1 = st.ts.filter((t) => closestOnPolyline(t, pl).s >= sHi - 0.5);
+  const rest: SplitStreet[] = [];
+  if (sLo > 0.5) rest.push({ ...st, pl: slice(pl, 0, sLo), ts: ts0 });
+  if (L - sHi > 0.5) rest.push({ ...st, pl: slice(pl, sHi, L), ts: ts1 });
+  const next = [...streets.slice(0, si), ...rest, ...streets.slice(si + 1)];
+  if (components(next) > components(streets)) return false;
+  // The carriageway of the stretch, less every other street's carriageway.
+  const others = next.filter((x) => x.role !== "track" && x.widthM > 0).flatMap((x) => sausage(x.pl, x.widthM / 2));
+  const R = difference(sausage(mid, st.widthM / 2 + 0.3), ...others);
+  const u = union(B.polygon, ...across.map((b) => b.polygon), ...R).filter((p) => polygonArea(p) > 1);
+  if (u.length !== 1) return false;
+  // Commit.
+  streets.splice(0, streets.length, ...next);
+  const g = buildGraph(streets);
+  split.nodes = g.nodes; split.edges = g.edges;
+  const gone = new Set(across);
+  const merged: ResBlock = { ...B, polygon: u[0]!, marketRow: B.marketRow || across.some((b) => b.marketRow) };
+  const keep = blocks.filter((b) => !gone.has(b)).map((b) => (b === B ? merged : b));
+  blocks.splice(0, blocks.length, ...keep);
+  return true;
 }

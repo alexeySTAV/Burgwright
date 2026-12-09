@@ -841,6 +841,19 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     near.push(nb === null ? -1 : nb.si);
     front.push(nb === null || (blk.marketRow && inp.streets[nb.si]!.role === "back") ? -1 : nb.si);
   }
+  // One row (§6.5.1 step 7 Thin strips, Amendment 27): in a main/plaza-front strip thinner than STRIP_MIN_M the plots run
+  // from the main to the street behind; a lesser street edge facing the main frontage (opposite direction) is no frontage.
+  if (blk.oneRow === true) {
+    const isMain = (i: number): boolean => near[i]! >= 0 && (inp.streets[near[i]!]!.role === "main" || inp.streets[near[i]!]!.role === "plaza");
+    let mx = 0, my = 0;
+    for (let i = 0; i < n; i++) if (isMain(i)) { mx += r[(i + 1) % n]![0] - r[i]![0]; my += r[(i + 1) % n]![1] - r[i]![1]; }
+    const ml = Math.sqrt(mx * mx + my * my);
+    if (ml > 1e-9) for (let i = 0; i < n; i++) {
+      if (front[i]! < 0 || isMain(i)) continue;
+      const a = r[i]!, b = r[(i + 1) % n]!, l = dst(a, b);
+      if (l > 1e-9 && ((b[0] - a[0]) * mx + (b[1] - a[1]) * my) / (l * ml) < -0.5) front[i] = -1;
+    }
+  }
   // Through plots (§6.5.1 step 8, Waterfront): a block between a street and a quay, at most THROUGH_DEPTH_FACTOR depth caps
   // across, is cut from the street side only; its plots run on to the quay (the unfronted quay edges stay their back).
   const quayEdge = (i: number): boolean => near[i]! >= 0 && inp.streets[near[i]!]!.role === "quay";

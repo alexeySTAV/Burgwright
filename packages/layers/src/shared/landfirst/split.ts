@@ -24,7 +24,7 @@ import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } fro
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
-  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G, MAIN_BLOCK_T_M, MAIN_FRONT_MIN_M,
+  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G, STRIP_AIM_M, STRIP_FRONT_MIN_M, STRIP_MIN_M,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
 import type { Main } from "./mains.ts";
@@ -56,6 +56,46 @@ export function stripDepth(ring: readonly Vec[]): number {
   }
   ds.sort((m1, m2) => m1 - m2);
   return ds[3]!;
+}
+
+/** Strip thickness (m) of a piece along its main/plaza frontage (§6.5.1 step 5b Strip floor, Amendment 27): rays from
+ *  points every 2 m along each ring edge `isFront` accepts (edges under 4 m skipped), inward along the edge normal, to
+ *  the nearest crossing of any ring of the piece; the length-weighted median. `len` is the frontage length; t is
+ *  Infinity when len is 0. `hits` (optional) gathers the ray length per outer-ring edge hit (-1: a hole). */
+export function stripThickness(poly: Polygon, isFront: (a: Vec, b: Vec) => boolean, hits?: Map<number, number>): { t: number; len: number } {
+  const o = poly.outer, rings = [o, ...(poly.holes ?? [])];
+  let a2 = 0;
+  for (let i = 0; i < o.length; i++) { const p = o[i]!, q = o[(i + 1) % o.length]!; a2 += p[0] * q[1] - q[0] * p[1]; }
+  const sgn = a2 >= 0 ? 1 : -1;
+  const samples: { d: number; w: number }[] = [];
+  let len = 0;
+  for (let i = 0; i < o.length; i++) {
+    const a = o[i]!, b = o[(i + 1) % o.length]!, l = dst(a, b);
+    if (l < 4 || !isFront(a, b)) continue;
+    len += l;
+    const u: Vec = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n: Vec = [-u[1] * sgn, u[0] * sgn];
+    const k = Math.max(1, Math.round(l / 2));
+    for (let j = 0; j < k; j++) {
+      const f = (j + 0.5) / k, p: Vec = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      let best = Infinity, bm = -1;
+      for (const r of rings) for (let m = 0; m < r.length; m++) {
+        if (r === o && m === i) continue;
+        const c = r[m]!, e = sub(r[(m + 1) % r.length]!, c), den = n[0] * e[1] - n[1] * e[0];
+        if (Math.abs(den) < 1e-12) continue;
+        const w = sub(c, p), s = (w[0] * e[1] - w[1] * e[0]) / den, t = (w[0] * n[1] - w[1] * n[0]) / den;
+        if (t < 0 || t > 1 || s <= 0.05) continue;
+        if (s < best) { best = s; bm = r === o ? m : -1; }
+      }
+      if (isFinite(best)) samples.push({ d: best, w: l / k });
+      if (hits !== undefined && isFinite(best)) hits.set(bm, (hits.get(bm) ?? 0) + l / k);
+    }
+  }
+  if (samples.length === 0) return { t: Infinity, len };
+  samples.sort((x, y) => x.d - y.d);
+  const tot = samples.reduce((t, x) => t + x.w, 0);
+  let acc = 0;
+  for (const x of samples) { acc += x.w; if (acc >= tot / 2) return { t: x.d, len }; }
+  return { t: samples[samples.length - 1]!.d, len };
 }
 
 /** The two rings of a convex-or-not ring clipped by the half planes either side of the line a + t·dir. */
@@ -138,7 +178,7 @@ export interface SplitResult {
   nodes: SplitNode[];
   edges: SplitEdge[];
   blocks: Block[];
-  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number; refusedReserve: number; refusedCross: number };
+  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number; refusedReserve: number; refusedCross: number; refusedFloor: number };
 }
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
@@ -150,7 +190,6 @@ const ringLen = (r: readonly Vec[]): number => { let s = 0; for (let i = 0; i < 
 /** A cell no plot fits in (mean width 2A/P under BLOCK_MIN_MEAN_W_M, Step 28e3) is unplottable land, not a block (FR-32). */
 const plottable = (p: Polygon, minA: number): boolean => { const A = polygonArea(p); return A > minA && (2 * A) / [p.outer, ...(p.holes ?? [])].reduce((t, r) => t + ringLen(r), 0) >= BLOCK_MIN_MEAN_W_M; };
 const MAX_DEGREE = 4;
-const MAIN_THIN_PENALTY = 15;
 
 /** Uniform-grid index of street segments (tracks are never frontage). */
 export class SegGrid {
@@ -449,7 +488,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   };
   const queue: Cell[] = cells0.map((c, i) => mkCell(`c${i}`, c, 0));
   const blocks: { cell: Cell; g: number; maxA: number }[] = [];
-  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0, refusedReserve: 0, refusedCross: 0 };
+  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0, refusedReserve: 0, refusedCross: 0, refusedFloor: 0 };
 
   let head = 0;
   /** Cuts square off the cell's longest frontage sides (from the side's middle across the cell), longest first. */
@@ -492,18 +531,24 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     return [sa, sb];
   };
 
-  /** A ring has a side of at least MAIN_FRONT_MIN_M on a main, plaza or back-lane street (Step 31b3). */
-  const frontsMain = (ring: readonly Vec[]): boolean => {
-    let len = 0;
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i]!, b = ring[(i + 1) % ring.length]!, l = dst(a, b);
-      if (l < 6) continue;
-      const en = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
-      if (en === null) continue;
-      const role = streets[en.si]!.role;
-      if (role === "main" || role === "plaza" || role === "back") len += l;
+  /** A ring edge on a main or the plaza (the strip floor's frontage, Amendment 27). */
+  const onMain = (a: Vec, b: Vec): boolean => {
+    const en = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
+    if (en === null) return false;
+    const role = streets[en.si]!.role;
+    return role === "main" || role === "plaza";
+  };
+  /** Strip floor (§6.5.1 step 6, Amendment 27): a piece fronting a main or the plaza (≥ STRIP_FRONT_MIN_M) left thinner
+   *  than STRIP_MIN_M, and thinner than 0.9 × the cell (a cut across the strip keeps its thickness), breaks the floor. */
+  const breaksFloor = (cellPoly: Polygon, pieces: readonly Polygon[], floor: number): boolean => {
+    let tCell: number | null = null;
+    for (const p of pieces) {
+      const s = stripThickness(p, onMain);
+      if (s.len < STRIP_FRONT_MIN_M || s.t >= floor) continue;
+      tCell ??= stripThickness(cellPoly, onMain).t;
+      if (s.t < 0.9 * tCell) return true;
     }
-    return len >= MAIN_FRONT_MIN_M;
+    return false;
   };
   const hasFront = (p: Polygon, extra: readonly Vec[], extraW: number): boolean => p.outer.some((a, i) => {
     const b = p.outer[(i + 1) % p.outer.length]!;
@@ -513,7 +558,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   });
 
   /** Apply a cut from pa to pb (on the cell boundary) with its street ends; false if refused. */
-  const applyCut = (cell: Cell, pa: Vec, pb: Vec, ends: End[], through: boolean, startQ?: Vec): boolean => {
+  const applyCut = (cell: Cell, pa: Vec, pb: Vec, ends: End[], through: boolean, startQ?: Vec, floor = STRIP_MIN_M): boolean => {
     const rng = cell.rng;
     // Degree cap: an end may not raise a junction to degree 5.
     const at: [Vec | null, Vec | null] = [startQ ?? (ends[0] ? ends[0].q : null), ends[1] ? ends[1].q : null];
@@ -591,6 +636,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const opens = pieces.length === 1 && (pieces[0]!.holes ?? []).length < (cell.poly.holes ?? []).length;
     if (pieces.length < 2 && !opens) return false;
     if (!pieces.every((p) => hasFront(p, pl, w))) return false;
+    if (breaksFloor(cell.poly, pieces, floor)) { stats.refusedFloor++; return false; }
     // A snapped or bent cut may clip a reserve's corner (the citadel: a street through its wall without a gate, Step 28e).
     const plS: Vec[] = [snapped[0] ?? pl[0]!, ...pl.slice(1, -1), snapped[1] ?? pl[pl.length - 1]!];
     if ((inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior(plS, r))) { stats.refusedReserve++; return false; }
@@ -689,8 +735,6 @@ export function splitBlocks(inp: SplitInput): SplitResult {
           if (h.length < 3 || polygonArea({ outer: h }) < 200) continue;
           const t = stripDepth(h);
           if (t < 2 * PLOT_DEPTH_MIN_M && t < 0.9 * tCell) score += THIN_PENALTY;
-          // Step 31b3: a piece fronting a main, the plaza or the back lane keeps rank 1's aim plus the opposite side's.
-          else if (t < MAIN_BLOCK_T_M && t < 0.9 * tCell && frontsMain(h)) score += MAIN_THIN_PENALTY * (MAIN_BLOCK_T_M - t);
         }
       }
       cands.push({ score, pa, pb, ends: near.map((x) => (x ? { si: x.si, q: x.q } : null)) });
@@ -698,9 +742,12 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     }
     cands.sort((a, b) => a.score - b.score);
     let done = false;
-    for (const c of cands.slice(0, 4)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
-    // Fallback (DECISIONS 28c): the rest of the candidates, then cuts square off the cell's longest frontage sides.
-    if (!done) for (const c of cands.slice(4)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
+    // Strip floor (Amendment 27): every candidate is first tried at the aim STRIP_AIM_M, then at the floor STRIP_MIN_M.
+    for (const fl of [STRIP_AIM_M, STRIP_MIN_M]) {
+      if (!done) for (const c of cands.slice(0, 4)) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, fl)) { done = true; break; }
+      // Fallback (DECISIONS 28c): the rest of the candidates, then cuts square off the cell's longest frontage sides.
+      if (!done) for (const c of cands.slice(4)) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, fl)) { done = true; break; }
+    }
     if (!done) for (const c of frontageCuts(cell.poly)) if (applyCut(cell, c.pa, c.pb, c.ends, false)) { done = true; break; }
     if (!done) { stats.unsplit++; blocks.push({ cell, g, maxA }); }
   }
@@ -715,7 +762,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
 }
 
 /** Street graph: each street split at its T points; nodes merged on a 0.5 m key. */
-function buildGraph(streets: readonly SplitStreet[]): { nodes: SplitNode[]; edges: SplitEdge[] } {
+export function buildGraph(streets: readonly SplitStreet[]): { nodes: SplitNode[]; edges: SplitEdge[] } {
   const ids = new Map<string, SplitNode>();
   const nodeAt = (p: Vec): string => {
     const key = Math.round(p[0] * 2) + "," + Math.round(p[1] * 2);
