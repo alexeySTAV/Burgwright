@@ -1223,3 +1223,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - built-cover walled-town core median 0.348: no systematic cause. Per seed (HEAD) 0.344 0.341 0.368 0.360 0.348; with the re-close off (probe) 0.356 0.341 0.382 0.364 0.343 (median 0.356). Footprint changes move each seed by up to ±0.02 (chaotic, same as the rank bands), so the median sits on the 0.35 bound by luck. Not changed (cover comes from §13 household numbers, out of scope).
 - orchestrator to run: city narrow-shallow (landfirst-repair, 4 presets x 3 seeds; long), households city, `_29c1h.ts city` pin, city.test (city hash moves: shanty footways dropped where wet), culture.test (non-shanty presets unchanged by construction).
 - open questions: 1. built-cover core band: recommend widening the lower bound to 0.33 (doc §6.6/§13, Alexey) or accepting the lottery; blocks built-cover green. 2. rank bands (town s0) unchanged, still Alexey's.
+
+## 30j1 — Finish 30j: verify and commit lot/building WIP — partly done — 34e1b5b
+- done-check: typecheck rc 0; detlint rc 0; lots-sound green on town, walled-town, river-town, confluence-town, port-town (3 seeds; port-town one seed per call); town s1, port-town s1 validate clean; culture pins of the five presets updated (hash script, full culture.test not run; city pin stale: orchestrator runs `_29c1h.ts city`).
+- confluence s2 household 47 m from street: a rank-2 plot deeper than the depth cap (~70 m) with no street to front a croft kept its deep back. Now (plots.ts emission) the back beyond the cap becomes garden yards when no croft fits and the front part is compact.
+- hair tails: NOT fixed. Still reported by lots-sound (area/hull < 0.35): town 4-5, walled-town 10, river-town 10, port-town 1-6 per 3 seeds. Cause not located (lot ids are assigned in assemble; plot of origin not traced). Not asserted.
+- empty corners: not investigated (no crop made).
+- notes: no 20-seed sweeps run (plots.ts is shared by all land-first presets: orchestrator should sweep them / CI); landfirst-plots rank bands and built-cover not re-run.
+- open questions: 1. tails and empty corners need a follow-up card (recommend: trace plot id per tail with a probe, then yard or merge). Blocks lots-sound asserting hull.
