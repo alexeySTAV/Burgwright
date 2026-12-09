@@ -10,6 +10,10 @@ import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@bu
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { intersection } from "../src/geom2/boolean.ts";
 import { genCached, run } from "./landfirst-input.ts";
+import { gen } from "./sweep.ts";
+import { streamFor } from "@burgwright/core";
+import { infill, infillTap } from "../src/shared/infill.ts";
+import { landFirstTap } from "../src/shared/landfirst/calibrate.ts";
 import { undistrictedLots } from "../src/invariants/holes.ts";
 import { MARKET_MAINS_MAX } from "../src/tuning.ts";
 import { junctionAngles, splitBlocks } from "../src/shared/landfirst/split.ts";
@@ -175,4 +179,33 @@ test("landfirst: block conservation (INV-T3; the old-code losses keep lots of th
   }
   assert.ok(withUnbuildable >= 1, "blocks with an unbuildable garden were checked (exercised)");
   assert.ok(nonYard(genCached("city", "s0"), [-464, 582], 40) >= 1, "city s0's wall-trimmed block at (-464,582) keeps a plotted lot (exercised)");
+});
+
+// Step 29f2 (Amendment 23 C1, Amendment 24 C4): infill lots and suburb ribbons are cut as step 8 series strips.
+test("landfirst: infill and ribbon plots keep the 6-10 m width rule (town s0-s2 ribbons, infill on synthetic edges)", () => {
+  let ribbons = 0, infillN = 0, bad = 0, total = 0, withHousehold = 0;
+  const wide = new Set(["merchant", "inn", "wharf", "warehouse"]);
+  for (const [preset, seed] of [["town", "s0"], ["town", "s1"], ["town", "s2"]] as const) {
+    infillTap.lots.length = 0;
+    gen(preset, seed);
+    const rib = (landFirstTap.last?.plots ?? []).filter((p) => p.ribbon && p.informal !== true);
+    for (const p of rib) { ribbons++; total++; if (p.household !== undefined) withHousehold++; if (!wide.has(p.household ?? "") && (p.frontM < 6 - 0.3 || p.frontM > 10 + 0.3)) bad++; }
+    for (const l of infillTap.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (!wide.has(l.household ?? "") && (l.frontM < 6 - 0.3 || l.frontM > 10 + 0.3)) bad++; }
+  }
+  // Infill is rare in generated towns (a connectivity-guard exception), so it is also cut on synthetic edges: a straight
+  // 120 m lane and a curved 90 m street, no obstacles.
+  infillTap.lots.length = 0;
+  const curve: Vec[] = Array.from({ length: 10 }, (_, i): Vec => [i * 10, 0.02 * (i * 10) ** 2 / 10]);
+  const edges = [{ id: 1, path: [[0, 0], [120, 0]] as Vec[], width: 6, cls: "lane", role: undefined }, { id: 2, path: curve, width: 8, cls: "street", role: undefined }] as never[];
+  const res = infill({
+    g: { live: () => edges } as never, edges, dimsAt: () => ({ width: [8, 12], depth: [20, 32] }) as never,
+    wealthAt: () => 0.4, rankAt: () => 3, seed: "s0", layer: "town", blockers: [], walls: [], existing: [], blocks: [],
+    rngFor: (id) => streamFor("s0", "town", "infill", String(id)), budget: 1000,
+  });
+  for (const l of res.lots) { infillN++; total++; if (l.household !== undefined) withHousehold++; if (!wide.has(l.household ?? "") && (l.frontM < 6 - 0.3 || l.frontM > 10 + 0.3)) bad++; }
+  console.log(`infill/ribbon widths: ribbons ${ribbons}, infill ${infillN}, outside 6-10 m ${bad}/${total}, with household ${withHousehold}`);
+  assert.ok(ribbons > 0, "exercised ribbon plots");
+  assert.ok(infillN > 0, "exercised infill lots");
+  assert.equal(withHousehold, total, "every plot carries its slot's household");
+  assert.ok(bad <= 0.01 * total, `${bad} of ${total} outside the 6-10 m width rule`);
 });

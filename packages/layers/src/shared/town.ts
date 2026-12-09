@@ -438,6 +438,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       const inf = infill({
         g, edges: wantEdges, blocks: [...blocks, ...extraBlocks],
         dimsAt: (p) => (isCore(p) ? LOT_DIMS.core : LOT_DIMS.suburb), wealthAt: wealthOf,
+        rankAt: (p, e) => (!isCore(p) ? 4 : e.cls === "lane" || e.cls === "path" ? 3 : 2),
+        seed: ctx.below.seed, layer: ctx.layer.id, ...(plan.lf?.sites?.gates !== undefined ? { gates: plan.lf.sites.gates } : {}),
         blockers: [...grow(waterCut, 2.7), ...extraBlocks, ...plan.reservedPolys],
         walls: walls.map((w) => (w.closed ? [...w.path, w.path[0]!] : w.path)),
         existing: allLots.map((l) => l.poly), rngFor: (id) => rng("infill", id),

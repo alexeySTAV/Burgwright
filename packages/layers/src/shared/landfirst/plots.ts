@@ -426,7 +426,7 @@ export function seriesWidths(L: number, rank: number, r: () => number): { w: num
   return { w: Array.from({ length: n }, () => L / n), relaxed: false };
 }
 
-interface SlotOut { rank: number; wealth?: number; household: string }
+export interface SlotOut { rank: number; wealth?: number; household: string }
 type SlotFn = (si: number, p: Vec, g: number) => { rank: number; W: number };
 
 /** The series walk (§6.5.5): each slot, in order, gets its wealth and rank at its frontage point, then its household,
@@ -523,6 +523,34 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
     return { w, relaxed: false, slots };
   }
   return { w, relaxed: false, slots };
+}
+
+/** The part of polyline `pts` between arc lengths s0 and s1 (cum = arcLengths(pts)). */
+export function subPolyline(pts: readonly Vec[], cum: readonly number[], s0: number, s1: number): Vec[] {
+  const out: Vec[] = [pointAt(pts as Vec[], s0, cum as number[]).pt];
+  for (let i = 0; i < pts.length; i++) if (cum[i]! > s0 + 1e-6 && cum[i]! < s1 - 1e-6) out.push(pts[i]!);
+  out.push(pointAt(pts as Vec[], s1, cum as number[]).pt);
+  return out;
+}
+
+export interface SeriesPlanOpts {
+  seed: string; layer: string;
+  /** Stream key parts (a series is keyed by these, never by draw order). */
+  key: readonly string[];
+  quay?: boolean;
+  gates?: readonly Vec[];
+  /** Rank (§6.5.1 step 8) and wealth base W (-1: none) at a frontage point. */
+  slot(p: Vec): { rank: number; W: number };
+}
+
+/** A series walk (§6.5.5) over a free polyline (infill edges, suburb ribbons): widths and per-slot rank, wealth, household. */
+export function seriesPlan(pts: readonly Vec[], o: SeriesPlanOpts): { w: number[]; slots: SlotOut[] } {
+  const cum = arcLengths(pts as Vec[]);
+  const inp = { blocks: [], streets: [{ role: o.quay === true ? "quay" : "street" }], market: [0, 0], rCore: 1, seed: o.seed, layer: o.layer, ...(o.gates !== undefined ? { gates: o.gates } : {}) } as unknown as PartitionInput;
+  const stats = { hhPlanned: 0, hhFallback: 0 } as PartitionStats;
+  const [pre, ...rest] = o.key;
+  const r = walkSeries(pts, cum, 0, pre!, Number(rest[0] ?? 0), 1, inp, (_si, p) => o.slot(p), stats);
+  return { w: r.w, slots: r.slots };
 }
 
 /** Unit vector v pulled into the cone of half-angle HALF_FAN round c (both unit). */
@@ -1550,6 +1578,9 @@ export interface RibbonInput {
   d?: readonly [number, number];
   key?: string;
   avoid?: readonly Polygon[];
+  /** Land-value field (wealth per slot) and gate points (smithies), for suburb ribbons. */
+  field?: LandValueField | null;
+  gates?: readonly Vec[];
 }
 
 /** Suburb ribbons (§6.5.1 step 9): plots on both sides of each approach route, from the outline outward. */
@@ -1603,6 +1634,58 @@ export function ribbons(inp: RibbonInput): Plot[] {
   });
   const o = inp.roadW / 2 + 0.5;
   const avoidBB = (inp.avoid ?? []).map(bbox);
+  /** Cuts one plot on side sd at a (unit direction u, width w, depth dp); false when it does not fit. */
+  const place = (a: Vec, u: Vec, sd: number, w: number, dp: number, id: string, extra: Partial<Plot>): boolean => {
+    const nn = perp(u);
+    const n2: Vec = [nn[0] * sd, nn[1] * sd];
+    // A 0.1 m gap each side and a 0.05 m² overlap limit: neighbours on a bend fan out, and rounding to the
+    // 0.1 m grid must not push them over INV-L1's 0.5 m² (Step 28e).
+    // Quantized here, so the overlap test sees the emitted geometry (the block is the lot itself).
+    const ring = ccw(quadAlong(a, u, n2, 0.1, w - 0.1, o, o + dp).map(qVec));
+    const qp: Polygon = { outer: ring };
+    const c = areaCentroid(qp);
+    if (c[0] < fr.minX || c[0] > fr.maxX || c[1] < fr.minY || c[1] > fr.maxY || site.slope(c) > FOOTPRINT_MAX_SLOPE) return false;
+    if (fp.polygon.some((q) => pointInPolygon(c, q) || intersection(qp, q).some((x) => polygonArea(x) > 0.05))) return false;
+    if (water.length > 0 && site.waterDist(c, 60) < dp / 2 + 4 && water.some((wp) => polygonsOverlap(qp, wp))) return false;
+    // Clear of every route's carriageway (other arms may run alongside).
+    if (routes.some((rt) => ring.some((v) => closestOnPolyline(v, rt as Vec[]).d < inp.roadW / 2) || closestOnPolyline(c, rt as Vec[]).d < inp.roadW / 2 + 2)) return false;
+    const bb = bbox(qp);
+    // Raw clipped area (no clean-up): intersectConvex drops thin slivers, which INV-L1 still counts (Step 28e).
+    if (out.some((p, k) => bbTouch(bb, bbs[k]!, 0) && clipArea(p.polygon.outer, ring) > 0.05)) return false;
+    if (avoidBB.some((ab, k) => bbTouch(bb, ab, 0) && clipArea(inp.avoid![k]!.outer, ring) > 0.05)) return false;
+    out.push({ id, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1, rank: 4, ...extra });
+    bbs.push(bb);
+    return true;
+  };
+  if (inp.key === undefined) {
+    // Suburb ribbons (§6.5.1 step 9): rank-4 series, one per side of each arm, cut as step 8 strips (module widths, per-slot
+    // wealth and household). Round-robin over the series, one plot each, so arms with room make up for blocked ones.
+    const fld = inp.field ?? null;
+    const ss = arms.flatMap((arm) => [1, -1].map((sd) => {
+      const cum = arcLengths(arm.pl), L = cum[cum.length - 1]!;
+      const pts = L - 6 > 2 ? subPolyline(arm.pl, cum, 2, L - 6) : [];
+      const sp = pts.length >= 2 ? seriesPlan(pts, {
+        seed: inp.seed, layer: inp.layer, key: ["ribbons", `${arm.ri}${sd > 0 ? "a" : "b"}`], ...(inp.gates !== undefined ? { gates: inp.gates } : {}),
+        slot: (p) => ({ rank: 4, W: fld === null ? -1 : Math.min(fld.frontage(p, { class: "street" } as unknown as StreetEdge).W * 0.6, 0.5) }),
+      }) : { w: [], slots: [] };
+      const rng = streamFor(inp.seed, inp.layer, "ribbons", String(arm.ri), sd > 0 ? "a" : "b");
+      return { arm, sd, sp, rng, s: 2, q: 0, made: 0 };
+    }));
+    while (out.length < inp.target && ss.some((x) => x.q < x.sp.w.length)) {
+      for (const x of ss) {
+        if (out.length >= inp.target || x.q >= x.sp.w.length) continue;
+        const w0 = x.sp.w[x.q]!, sl = x.sp.slots[x.q]!;
+        const cum = arcLengths(x.arm.pl), L = cum[cum.length - 1]!;
+        const a = pointAt(x.arm.pl, x.s, cum).pt, b = pointAt(x.arm.pl, Math.min(L, x.s + w0), cum).pt;
+        x.s += w0; x.q++;
+        const w = dst(a, b);
+        if (w < 0.7 * w0) continue;
+        const dp = x.rng.float(...(inp.d ?? ribbonRange.d) as [number, number]);
+        if (place(a, norm(sub(b, a)), x.sd, w, dp, `rb${x.arm.ri}${x.sd > 0 ? "a" : "b"}.${x.made}`, { household: sl.household, ...(sl.wealth !== undefined ? { wealth: sl.wealth } : {}) })) x.made++;
+      }
+    }
+    return out;
+  }
   // Round-robin over the arms, one frontage step (both sides) each, so arms with room make up for blocked ones.
   const st = arms.map((arm) => ({ arm, rng: streamFor(inp.seed, inp.layer, inp.key ?? "ribbons", String(arm.ri)), cum: arcLengths(arm.pl), s: 2, made: 0, done: false }));
   while (out.length < inp.target && st.some((x) => !x.done)) {
@@ -1615,29 +1698,11 @@ export function ribbons(inp: RibbonInput): Plot[] {
       const wl = rng.float(WR[0], WR[1]), dp = rng.float(DR[0], DR[1]);
       const a = pointAt(arm.pl, x.s, cum).pt, b = pointAt(arm.pl, Math.min(L, x.s + wl), cum).pt;
       x.s += wl;
-      const u = norm(sub(b, a)), nn = perp(u), w = dst(a, b);
+      const u = norm(sub(b, a)), w = dst(a, b);
       if (w < 0.7 * wl) continue;
       for (const sd of [1, -1]) {
         if (out.length >= inp.target) break;
-        const n2: Vec = [nn[0] * sd, nn[1] * sd];
-        // A 0.1 m gap each side and a 0.05 m² overlap limit: neighbours on a bend fan out, and rounding to the
-        // 0.1 m grid must not push them over INV-L1's 0.5 m² (Step 28e).
-        // Quantized here, so the overlap test sees the emitted geometry (the block is the lot itself).
-        const ring = ccw(quadAlong(a, u, n2, 0.1, w - 0.1, o, o + dp).map(qVec));
-        const qp: Polygon = { outer: ring };
-        const c = areaCentroid(qp);
-        if (c[0] < fr.minX || c[0] > fr.maxX || c[1] < fr.minY || c[1] > fr.maxY || site.slope(c) > FOOTPRINT_MAX_SLOPE) continue;
-        if (fp.polygon.some((q) => pointInPolygon(c, q) || intersection(qp, q).some((x) => polygonArea(x) > 0.05))) continue;
-        if (water.length > 0 && site.waterDist(c, 60) < dp / 2 + 4 && water.some((wp) => polygonsOverlap(qp, wp))) continue;
-        // Clear of every route's carriageway (other arms may run alongside).
-        if (routes.some((rt) => ring.some((v) => closestOnPolyline(v, rt as Vec[]).d < inp.roadW / 2) || closestOnPolyline(c, rt as Vec[]).d < inp.roadW / 2 + 2)) continue;
-        const bb = bbox(qp);
-        // Raw clipped area (no clean-up): intersectConvex drops thin slivers, which INV-L1 still counts (Step 28e).
-        if (out.some((p, k) => bbTouch(bb, bbs[k]!, 0) && clipArea(p.polygon.outer, ring) > 0.05)) continue;
-        if (avoidBB.some((ab, k) => bbTouch(bb, ab, 0) && clipArea(inp.avoid![k]!.outer, ring) > 0.05)) continue;
-        out.push({ id: `${inp.key === undefined ? "rb" : inp.key}${arm.ri}.${x.made}`, block: null, polygon: qp, kind: "plot", garden: false, marketRow: false, ribbon: true, frontSi: -1, front: { a, u, nn: n2 }, widthM: w, frontM: w, side: sd, g: 1, rank: 4, ...(inp.key === "shanty" ? { informal: true } : {}) });
-        bbs.push(bb);
-        x.made++;
+        if (place(a, u, sd, w, dp, `${inp.key}${arm.ri}.${x.made}`, inp.key === "shanty" ? { informal: true } : {})) x.made++;
       }
     }
   }

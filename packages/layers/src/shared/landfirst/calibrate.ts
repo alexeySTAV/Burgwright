@@ -15,7 +15,7 @@ import { areaCentroid, polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, ribbonRange, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
 
 const mid = (r: readonly number[]): number => (r[0]! + r[1]!) / 2;
 import type { Site } from "../site.ts";
@@ -91,10 +91,13 @@ export interface LandFirstResult extends LandFirstPass {
   ribbonFlex: boolean;
 }
 
-/** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about mid(ribbonRange.w) ÷ mid(suburb width) eq). */
-function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: number) {
+/** Mean frontage of a rank-4 series plot (§6.5.1 step 8: module 6-10 m: its midpoint), for the ribbon plot target. */
+const RIBBON_MEAN_W_M = 7;
+
+/** Ribbon input for `eq` base-plot equivalents of ribbons (a ribbon plot is about RIBBON_MEAN_W_M ÷ mid(suburb width) eq). */
+function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: number, field: LandValueField | null = null, gates?: readonly Vec[]) {
   const big = inp.population >= MAINS_CITY_POPULATION, rCore = Math.sqrt(aCore / Math.PI);
-  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / mid(ribbonRange.w)), rCore, roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer };
+  return { site: inp.site, fp, routes: inp.approaches, target: Math.round((eq * mid(LOT_DIMS.suburb.width)) / RIBBON_MEAN_W_M), rCore, roadW: LF_WIDTH.main[big ? 1 : 0], seed: inp.seed, layer: inp.layer, field, ...(gates !== undefined ? { gates } : {}) };
 }
 
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
@@ -117,7 +120,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
     field = buildLandValueField(fieldCtx);
   }
   const part = partition({ blocks: reserves.blocks, streets: split.streets, market, rCore: Math.sqrt(aCore / Math.PI), seed, layer, field, outline: fp.polygon, ...(sites !== null ? { gates: sites.gates } : {}) });
-  const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target));
+  const rib = ribbons(ribbonInput(inp, fp, aCore, RIBBON_SHARE * target, field, sites?.gates));
   // Step 29b6: a sliver that cannot host a building joins its strip plot before rounding; the rest is merged below.
   const pre = mergeUnbuildable(part.plots, split.streets, false);
   const qz = quantizeLots(pre.plots, reserves.blocks);
@@ -197,9 +200,9 @@ function landFirstRun(inp: LandFirstInput): LandFirstResult {
   // Ribbons flexed within their normal range [0, SUBURB_SHARE·N] (DECISIONS 28d, 28e3), bounded by what the arms hold;
   // the arms keep their nominal length (FR-84: ≤ RIBBON_ARM_RCORE·R_core).
   const want = target - b.inside;
-  const cap = ribbonEq(ribbons(ribbonInput(inp, b.fp, b.aCore, Math.min(Math.max(want, 0), SUBURB_SHARE * target))));
+  const cap = ribbonEq(ribbons(ribbonInput(inp, b.fp, b.aCore, Math.min(Math.max(want, 0), SUBURB_SHARE * target), b.field, b.sites?.gates)));
   const ribEq = Math.max(0, Math.min(cap, want));
-  const rib = mergeUnbuildable(ribbons(ribbonInput(inp, b.fp, b.aCore, ribEq)), b.split.streets).plots;
+  const rib = mergeUnbuildable(ribbons(ribbonInput(inp, b.fp, b.aCore, ribEq, b.field, b.sites?.gates)), b.split.streets).plots;
   return { ...b, plots: [...b.plots.filter((p) => !p.ribbon), ...rib], ribbon: ribbonEq(rib), ribbonPlots: rib.length, target, passes, ribbonFlex: true };
 }
 

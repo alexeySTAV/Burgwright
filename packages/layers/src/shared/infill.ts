@@ -11,6 +11,7 @@ import type { Rng } from "@burgwright/core";
 import { contained, intersectionArea } from "../geom2/boolean.ts";
 import { add, arcLengths, ccw, dot, norm, perp, pointAt, sub } from "../geom2/util.ts";
 import type { GEdge, StreetGraph } from "./graph.ts";
+import { seriesPlan, subPolyline } from "./landfirst/plots.ts";
 import { touches } from "./lots.ts";
 import type { LotDims, LotOut } from "./lots.ts";
 
@@ -21,6 +22,11 @@ export interface InfillCtx {
   /** Zone dims at a point (core or suburb). */
   dimsAt(p: Vec): LotDims;
   wealthAt(p: Vec, e: GEdge, cell: number): number;
+  /** Rank (§6.5.1 step 8) of a frontage point on edge e. */
+  rankAt(p: Vec, e: GEdge): number;
+  seed: string;
+  layer: string;
+  gates?: readonly Vec[];
   /** Polygons no lot may overlap: water grown by the bank clearance, the plaza, special sites, reserved areas. */
   blockers: readonly Polygon[];
   /** Wall centrelines (lots keep 3.5 m off). */
@@ -40,12 +46,27 @@ function bbOf(poly: Polygon): [number, number, number, number] {
   return [x0, y0, x1, y1];
 }
 
+/** Arc length of the point on the polyline closest to p (for the wealth noise cell). */
+function closestS(path: readonly Vec[], cum: readonly number[], p: Vec): number {
+  let best = Infinity, bs = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i]!, b = path[i + 1]!, dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+    const d = Math.sqrt((p[0] - a[0] - t * dx) ** 2 + (p[1] - a[1] - t * dy) ** 2);
+    if (d < best) { best = d; bs = cum[i]! + t * Math.sqrt(l2); }
+  }
+  return bs;
+}
+
 const GAP = 0.1;
 const CORNER = 1.5;
 /** Narrowest lot cut to fill the last gap of an edge (m). */
 const MIN_FILL = 4;
 /** Shallowest infill lot (m). */
 const MIN_DEPTH = 10;
+
+/** Test tap: the lots of every infill call since the process started. */
+export const infillTap: { lots: LotOut[]; calls: number } = { lots: [], calls: 0 };
 
 /** Cuts infill lots along the given edges; returns the lots and the edges that received at least one. */
 export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBlocks: Polygon[] } {
@@ -105,16 +126,16 @@ export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBloc
     for (const side of [1, -1]) {
       const d = c.dimsAt(pointAt(e.path, total / 2, cum).pt);
       const corner = total < 10 ? 0.3 : CORNER;
+      // One series per side (§6.5.1 step 8): module widths, wealth, rank and household per slot.
+      if (total - 2 * corner < 6) continue;
+      const sp = seriesPlan(subPolyline(e.path, cum, corner, total - corner), {
+        seed: c.seed, layer: c.layer, key: ["infill", `${e.id}${side > 0 ? "a" : "b"}`], quay: e.role === "quay", ...(c.gates !== undefined ? { gates: c.gates } : {}),
+        slot: (p) => ({ rank: e.role === "quay" ? 2 : c.rankAt(p, e), W: c.wealthAt(p, e, Math.floor(closestS(e.path, cum, p) / 20)) }),
+      });
       let s = corner;
-      // The previous lot's far side (front and back corner) and where it ends along the edge: a lot cut
-      // right after it shares that side exactly, so the two neither gap nor overlap (FR-32).
       let prev: { s: number; f: Vec; k: Vec } | null = null;
-      for (let guard = 0; guard < 500 && lots.length < c.budget; guard++) {
-        let w = rng.float(d.width[0], d.width[1]);
-        const room = total - corner - s;
-        if (room < (total < 10 ? 3 : MIN_FILL)) break;
-        // The last gap is filled by one narrower lot rather than left empty.
-        if (w > room || room - w < MIN_FILL) w = room;
+      for (let q = 0; q < sp.w.length && lots.length < c.budget; q++) {
+        const w = sp.w[q]!, sl = sp.slots[q]!;
         const a = pointAt(e.path, s, cum).pt, b = pointAt(e.path, s + w, cum).pt;
         const u = norm(sub(b, a));
         const n = perp(u);
@@ -139,11 +160,10 @@ export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBloc
             if (bi >= 0) { poly = q; far = add(b0, nn, off + depth); break; }
           }
         }
-        if (poly === null) { s += w * 0.5; continue; }
+        if (poly === null) { s += w; continue; }
         prev = { s: s + w, f: add(b0, nn, off), k: far };
         const mid = areaCentroid(poly);
-        const wealth = c.wealthAt(mid, e, Math.floor(s / 20));
-        lots.push({ poly, block: bi, edge: e.id, kind: "strip", frontM: w, at: a0, wealth });
+        lots.push({ poly, block: bi, edge: e.id, kind: "strip", frontM: w, at: a0, ...(sl.wealth !== undefined ? { wealth: sl.wealth } : {}), household: sl.household, rank: sl.rank });
         placed.push({ poly, c: mid });
         got++;
         s += w;
@@ -151,5 +171,7 @@ export function infill(c: InfillCtx): { lots: LotOut[]; edges: number[]; newBloc
     }
     if (got > 0) done.push(e.id);
   }
+  infillTap.calls++;
+  infillTap.lots.push(...lots);
   return { lots, edges: done, newBlocks };
 }
