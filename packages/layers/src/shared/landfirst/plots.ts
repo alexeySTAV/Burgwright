@@ -1387,6 +1387,21 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
         if (r.length >= 3 && isSimpleRing(r) && polygonArea({ outer: r }) > 0) res[i] = { ...plots[i]!, polygon: { outer: r } };
       }
     }
+    // A kept (exact) ring must stay simple once the model rounds it to the 0.1 m grid (Step 30e: city s11 l20d had a sub-0.1 m
+    // spur that rounding turned into repeated points and a fold-back). When the rounded ring is not simple, the clipper
+    // resolves it: the largest loop stays the lot, the other loops become yards of the block.
+    for (const k of keptK) {
+      const i = idx[k]!, r = res[i]!.polygon.outer.map((v): Vec => [g(v[0]), g(v[1])]);
+      if (isSimpleRing(r)) continue;
+      const f = foldFree(r);
+      if (f.length >= 3 && isSimpleRing(f) && ringSigned(f) > 0) { res[i] = { ...res[i]!, polygon: { outer: f } }; continue; }
+      const loops = f.length >= 3 ? union({ outer: f }).filter((x) => (x.holes ?? []).length === 0).map((x) => ccw(x.outer)).filter((l) => l.length >= 3 && isSimpleRing(l)) : [];
+      if (loops.length === 0) continue;
+      loops.sort((x, y) => ringSigned(y) - ringSigned(x));
+      res[i] = { ...res[i]!, polygon: { outer: loops[0]! } };
+      loops.slice(1).forEach((l, q) => extra.push({ ...res[i]!, id: `${res[i]!.id}.m${q}`, polygon: { outer: l }, kind: "yard", garden: true, unbuildable: true, frontSi: -1, front: null, widthM: 0, frontM: 0 }));
+      pinched++;
+    }
     // INV-L3 (Step 28e3): inward rounding shaves a sliver along the block's edges (port-town s2: 7 m² on a thin block).
     // Each lot then takes the strip in front of its own edges on the grid (hugFront); its shared vertices stay put.
     const lotA = idx.reduce((t, i) => t + polygonArea(res[i]!.polygon), 0) + extra.slice(ex0).reduce((t, p) => t + (p.block === b.id ? polygonArea(p.polygon) : 0), 0);

@@ -54,11 +54,11 @@ const BEFORE: Record<string, string> = {
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "cd489bad72cf9124",
+  "town": "65c5663bf9fc04d9",
   "walled-town": "4d813ba64a316bf1",
-  "river-town": "c8d79f4106486a8c",
-  "confluence-town": "f16c15df50a6b2ac",
-  "port-town": "4ac6a011ea6840c4",
+  "river-town": "b1440f8c039fc5e2",
+  "confluence-town": "447a09f968eaa5bd",
+  "port-town": "a626810ea84b376b",
   "city": "4732f09df9d173cd",
 };
 

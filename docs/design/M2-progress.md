@@ -1125,3 +1125,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - DEVIATION (DECISIONS): THROUGH_DEPTH_FACTOR 1, doc says 2 (at 2 no wharf plots remain on s0). Amend §6.5.1 step 8 or keep.
 - not fully met: only 3/5 (s0) and 8/19 (s15) through lots get a warehouse (ragged quay ends; inn and row-house through lots fall back); customhouse of s0 and s15 still sits on a street-fronted lot (lwy, lxx), not a quay lot: its site point is not at the quay edge there (civic.test passes). Recommend a fix card for both. No sweeps of other presets (only port-town geometry changes, hashes equal elsewhere).
 - orchestrator to run: `node --experimental-strip-types --test packages/layers/test/culture.test.ts`, landfirst-plots on port-town.
+
+## 30e — City s11 non-simple lot — done (city culture pin and landfirst-plots town NOT confirmed) — see git log
+- done-check: typecheck rc 0; detlint rc 0; city s11, town s1, port-town s1 validate 0 violations. landfirst-plots town run exceeded 115 s (orchestrator).
+- cause: quantizeLots' "kept" path leaves a lot ring on exact coordinates; the model's 0.1 m rounding turned a sub-0.1 m spur of l20d into repeated points + a fold-back. Fix: after the kept block, a rounded kept ring that is not simple is foldFree'd, else resolved by the clipper (largest loop stays, the rest become yards `.mN`). DECISIONS entry added.
+- hashes (s1): town 65c5663bf9fc04d9, river-town b1440f8c039fc5e2, confluence-town 447a09f968eaa5bd, port-town a626810ea84b376b moved and are re-pinned; walled-town unchanged. City NOT re-hashed (110 s+).
+- orchestrator to run: `node --experimental-strip-types packages/layers/scripts/_29c1h.ts city` then pin BEFORE.city; `node --experimental-strip-types --test --test-name-pattern="town" packages/layers/test/landfirst-plots.test.ts`.
