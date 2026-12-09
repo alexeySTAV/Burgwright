@@ -3292,6 +3292,7 @@ Evidence (CI 48201512160, log summary in the progress entry by the orchestrator;
 - landvalue (30b3 tests): "generation field C equals landValueFromModel (port-town s1)" fails (ΔC ≠ 0 after 29c1's provisional sources); an asserted "deep-interior max |ΔA| 0.011" fails. The ΔA-vs-periphery tests stay todo.
 - landfirst-plots: "c2.0.0.0.0.1.0: orphan 115.4 overlap 0.0 over 308 vertices" and the exercised-kinds count 9 (12 expected; 10 at CI 48190520869): name the missing kinds and why.
 - town: a street-edge crossing "town.0.seg × town.0.se1a at 22.1,66.9" (find the preset and seed in the town sweep).
+- landvalue.test cases 12 and 14 (after 29c2, 5acbade): deep-interior ΔA walled-town s1 0.006, port-town s1 0.013 (passed at 30c1). Deep interior means ≥ 165 m inside both outlines, where only non-periphery terms act, so any ΔA there is a source mismatch, not the outline.
 - civic: job timeout 2 700 s at 20 seeds (was green at 20 seeds before 30b2's city cases): measure per-case time and report; reduce the test's city cases only if the per-case time is unchanged.
 Do:
 - Reproduce on HEAD (one case per call, `timeout 115`; hand back runs that don't fit). Some may already be gone after 29b7, 30c1 and 29c2: report those as gone with the command that shows it.
