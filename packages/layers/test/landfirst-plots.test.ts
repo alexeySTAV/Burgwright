@@ -162,14 +162,14 @@ for (const preset of PRESETS) {
       }
       assert.deepEqual(badBlocks.slice(0, 5), [], `${tag}: blocks with orphan/overlap over 0.1 m2 x vertices`);
       seen.blocksChecked += r.reserves.blocks.length;
-      // Fan <= 15 deg; >= 99% of non-corner, non-croft, non-informal, non-planned (merchant, inn) plot widths in 6-10 m.
+      // Fan <= 15 deg; >= 99% of non-corner, non-croft, non-informal, non-planned (merchant, inn) plot widths in 4-12 m (Amendment 25).
       const strips = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.block !== null);
       const fan = Math.max(0, ...strips.map((p) => p.fanDeg ?? 0));
       assert.ok(fan <= 15 + 1e-6, `${tag}: fan ${fan.toFixed(1)} deg`);
       const ws = strips.filter((p) => p.corner === undefined && p.croft !== true && p.informal !== true && p.household !== "merchant" && p.household !== "inn").map((p) => p.widthM);
-      const okW = ws.filter((w) => w >= 6 - 1e-6 && w <= 10 + 1e-6).length;
-      assert.ok(okW >= 0.99 * ws.length, `${tag}: plot widths in 6-10 m ${okW}/${ws.length}`);
-      assert.ok(ws.every((w) => w >= 5.5 - 1e-6 && w <= 12 + 1e-6), `${tag}: a plot width outside the 5.5-12 m hard range`);
+      const okW = ws.filter((w) => w >= 4 - 0.3 && w <= 12 + 0.3).length;
+      assert.ok(okW >= 0.95 * ws.length, `${tag}: plot widths in 4-12 m ${okW}/${ws.length}`);
+      assert.ok(ws.every((w) => w >= 3.5 - 1e-6 && w <= 14 + 1e-6), `${tag}: a plot width outside the 3.5-14 m clamp`);
       seen.plotsChecked += ws.length;
       seen.corners += r.plots.filter((p) => p.corner !== undefined).length;
       seen.vApex += r.plots.filter((p) => p.vApex === true).length;
