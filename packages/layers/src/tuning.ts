@@ -94,7 +94,7 @@ export const crossingSearchM = (widthM: number): number => Math.max(3 * widthM, 
 /** Frontage width and depth ranges (m) per lot class. Invariant: the core is narrow and deep (burgage
  *  plots), suburbs wider and shallower, farms 20–40 × 60–120 m. [VERIFY] */
 export const LOT_DIMS = {
-  core: { width: [6, 10.4], depth: [24, 36] },
+  core: { width: [5.2, 7.2], depth: [20, 28] },
   suburb: { width: [8, 12], depth: [20, 32] },
   shanty: { width: [4, 7], depth: [8, 16] },
   farm: { width: [20, 40], depth: [60, 120] },
@@ -227,7 +227,7 @@ export const MAINS_CITY_POPULATION = 20_000;
 /** At most this many mains end on the plaza; the others end on a main at least MARKET_ROW_M from it. [VERIFY] */
 export const MARKET_MAINS_MAX = 5;
 /** Market-row plot depth (m): the plaza's back lane distance and the nearest a capped main may join another. */
-export const MARKET_ROW_M = 30;
+export const MARKET_ROW_M = 60;
 /** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
 export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
 /** A cell whose neighbourhood holds two water bodies (a confluence: their polygons overlap) costs this times more: no crossing edge can lie over just one of them (Step 28i). */
@@ -257,7 +257,7 @@ export const BLOCK_MIN_SPLIT_M2 = 1_500;
 export const BLOCK_MIN_MEAN_W_M = 3;
 /** Minimum plot depth (m) of a core plot (Amendment 23). Invariant: the median core plot depth is 25–40 m, so a core
  *  piece needs 2 × PLOT_DEPTH_MIN_M between opposite frontages. [VERIFY] */
-export const PLOT_DEPTH_MIN_M = 25;
+export const PLOT_DEPTH_MIN_M = 20;
 /** Score added to a cut candidate that leaves a core piece thinner than 2 × PLOT_DEPTH_MIN_M (heavy: above the 300 of a sharp junction). */
 export const THIN_PENALTY = 400;
 /** Cuts at gradient g below this are the core (thickness rule). */
@@ -296,13 +296,23 @@ export const PARK_MIN_MARKET_M = 150;
 export const GREEN_SHARE: readonly [number, number, number] = [0.03, 0.05, 0.08];
 export const PARK_SHARE = 0.015;
 // --- Series strip plots (§6.5.1 step 8, Amendment 23) ------------------------------------------------------------
-/** Plot depth cap (m) along g (core → edge): land past it on a street no series fronts becomes a croft. [VERIFY] */
-export const PLOT_DEPTH_MAX_M: readonly [number, number] = [40, 60];
-/** Series plot widths (m): the module range, and the module split (ranks 1–2 draw above it, ranks 3–4 below). */
-export const SERIES_W_M: readonly [number, number] = [6, 10];
-export const SERIES_MODULE_SPLIT_M = 7.5;
-/** Plot width = module × fraction, weights from Conzen's Alnwick Table I (renormalised). */
-export const SERIES_FRACTIONS: readonly (readonly [number, number])[] = [[0.75, 10], [1, 38], [1.25, 15], [1.5, 13]];
+/** Plot depth cap (m) by rank 1-4: land past it on a street no series fronts becomes a croft. [VERIFY] */
+export const PLOT_DEPTH_MAX_M: readonly [number, number, number, number] = [45, 40, 30, 30];
+/** Depth aim (m) by rank 1-4: a point belongs to the plot with the smallest d / DEPTH_AIM_M[rank] (Amendment 25). [VERIFY] */
+export const DEPTH_AIM_M: readonly [number, number, number, number] = [37, 32, 22, 22];
+/** Series module range (m) by rank 1-4 (Amendment 25): ranks 1-2 in [4.5, 6.5], ranks 3-4 in [3.6, 5]. Invariant: median plot
+ *  width rank 1 6-7.5, rank 2 5.5-7.5, ranks 3-4 4.5-6 m (BR §2). [VERIFY] */
+export const SERIES_W_M: readonly (readonly [number, number])[] = [[4.5, 6.5], [4.5, 6.5], [3.6, 5], [3.6, 5]];
+/** Plot width clamp (m): a series under the minimum is no series; a plot is at most the maximum. */
+export const PLOT_W_CLAMP_M: readonly [number, number] = [3.5, 14];
+/** Ordinary household plots are drawn at least this wide (m) where their type's range allows, so 95% of formal plots are 4-12 m (§6.5.1 step 8 invariant). */
+export const PLOT_W_FORMAL_MIN_M = 4;
+/** Plot width = module × fraction, weights from Conzen's Alnwick Table I (raw 0.5a-1.75a renormalised to 96) plus BR's 2a at 4. */
+export const SERIES_FRACTIONS: readonly (readonly [number, number])[] = [[0.5, 6], [0.75, 8], [1, 33], [1.25, 16], [1.5, 18], [1.75, 15], [2, 4]];
+/** Frontage range (m) of a household type's plot (BR §3); merchant and inn use their planned ranges. */
+export const TYPE_FRONT_M: Readonly<Record<string, readonly [number, number]>> = {
+  cottage: [3.3, 5.5], "row-house": [3.3, 6.5], "shop-house": [5, 9], workshop: [4.5, 8], smithy: [4.5, 7], "hall-house": [7, 10], warehouse: [5, 10],
+};
 /** Neighbouring side lines are relaxed until they differ by at most this (°); a plot's two sides by at most PLOT_FAN_MAX_DEG. */
 export const SIDE_RELAX_DEG = 8;
 export const PLOT_FAN_MAX_DEG = 15;

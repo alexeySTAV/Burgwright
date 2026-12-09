@@ -18,8 +18,8 @@ import { acos, cos, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
-  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
-  RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, RICH_SLOT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
+  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
+  RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, RICH_SLOT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_W_M, PLOT_W_CLAMP_M, PLOT_W_FORMAL_MIN_M, TYPE_FRONT_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
@@ -430,6 +430,8 @@ export interface PartitionStats {
   maxFanDeg: number;
   /** Planned wide plots drawn (merchant house, inn), and those that fell back to a shop house (§6.5.5). */
   hhPlanned: number; hhFallback: number;
+  /** Ordinary household slots, and those whose plot width could not be drawn within the type's frontage range (§6.5.1 step 8). */
+  hhRangeN: number; hhRange: number;
 }
 
 const lerpT = (lo: number, hi: number, t: number): number => lo + (hi - lo) * t;
@@ -440,86 +442,69 @@ const COS_HALF_FAN = cos(HALF_FAN), SIN_HALF_FAN = sin(HALF_FAN);
 const COS_FAN = cos(deg(PLOT_FAN_MAX_DEG));
 const COS_V = cos(deg(180 - V_APEX_DEG));
 
-/** Plot frontage widths of a series of length L (§6.5.1 step 8): module m × Conzen fraction, clamped to the module range;
- *  the last plot absorbs the remainder (re-spread when it cannot). */
-export function seriesWidths(L: number, rank: number, r: () => number): { w: number[]; relaxed: boolean } {
-  const [lo, hi] = SERIES_W_M;
-  if (L < lo) return { w: [], relaxed: false };
-  if (L <= hi + 1e-9) return { w: [L], relaxed: false };
-  if (L < 2 * lo) return { w: [L], relaxed: true };
-  const m = rank <= 2 ? lerpT(SERIES_MODULE_SPLIT_M, hi, r()) : lerpT(lo, SERIES_MODULE_SPLIT_M, r());
-  const tot = SERIES_FRACTIONS.reduce((t, [, x]) => t + x, 0);
-  const pick = (): number => { let x = r() * tot; for (const [f, wt] of SERIES_FRACTIONS) { x -= wt; if (x < 0) return f; } return SERIES_FRACTIONS[SERIES_FRACTIONS.length - 1]![0]; };
-  const w: number[] = [];
-  let s = 0;
-  for (;;) {
-    const x = Math.min(hi, Math.max(lo, m * pick()));
-    if (s + x > L - lo + 1e-9) break;
-    w.push(x); s += x;
-  }
-  const rem = L - s;
-  if (rem <= hi + 1e-9) { w.push(rem); return { w, relaxed: false }; }
-  if (rem >= 2 * lo - 1e-9) { w.push(rem / 2, rem / 2); return { w, relaxed: false }; }
-  // rem in (hi, 2·lo): the excess goes to plots with room, else two last plots take land from plots with slack.
-  const room = w.reduce((t, x) => t + (hi - x), 0), ex = rem - hi;
-  if (room >= ex - 1e-9 && room > 0) { const k = ex / room; for (let i = 0; i < w.length; i++) w[i]! += (hi - w[i]!) * k; w.push(hi); return { w, relaxed: false }; }
-  const slack = w.reduce((t, x) => t + (x - lo), 0), need = 2 * lo - rem;
-  if (slack >= need - 1e-9 && slack > 0) { const k = need / slack; for (let i = 0; i < w.length; i++) w[i]! -= (w[i]! - lo) * k; w.push(lo, lo); return { w, relaxed: false }; }
-  const n = Math.max(Math.ceil(L / hi - 1e-9), Math.min(Math.floor(L / lo + 1e-9), w.length + 1));
-  return { w: Array.from({ length: n }, () => L / n), relaxed: false };
-}
-
 export interface SlotOut { rank: number; wealth?: number; household: string }
 /** Slot rank and wealth base at a frontage point, with the town's household gates (W_merchant, W_courtyard; Infinity: none). */
 type SlotRes = { rank: number; W: number; wMer?: number; wCourt?: number };
 type SlotFn = (si: number, p: Vec, g: number) => SlotRes;
 
 /** The series walk (§6.5.5): each slot, in order, gets its wealth and rank at its frontage point, then its household,
- *  then its width: a module width for ordinary types, a planned wide plot for merchant houses and inns. The last
- *  plots absorb the remainder as in seriesWidths. */
+ *  then its width: a module × Conzen fraction restricted to the household type's frontage range for ordinary types
+ *  (§6.5.1 step 8, Plot widths and Type fits frontage), a planned wide plot for merchant houses and inns. A remainder
+ *  under the plot minimum goes to the last plot; a type that cannot take the room left is redrawn once among the types that fit. */
 function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre: string, sidx: number, g: number, inp: PartitionInput, slotOf: SlotFn, stats: PartitionStats): { w: number[]; relaxed: boolean; slots: SlotOut[] } {
   const L = cum[cum.length - 1]!;
-  const [lo, hi] = SERIES_W_M;
-  if (L < lo) return { w: [], relaxed: false, slots: [] };
-  const depth = 0.75 * lerp2(PLOT_DEPTH_MAX_M, g);
+  const [MINW, MAXW] = PLOT_W_CLAMP_M;
+  if (L < MINW) return { w: [], relaxed: false, slots: [] };
   const w: number[] = [], planned: boolean[] = [], slots: SlotOut[] = [];
-  const mkSlot = (q: number, u: number, first: boolean, last: boolean, allowPlanned: boolean): { sl: SlotOut; r: () => number; W: number; wCourt: number } => {
+  const mkSlot = (q: number, u: number, first: boolean, last: boolean, allowPlanned: boolean): { sl: SlotOut; r: () => number; W: number; wCourt: number; redraw: (fits: (t: string) => boolean) => string } => {
     const at = pointAt(pts as Vec[], Math.max(0, Math.min(L, u)), cum as number[]).pt;
     const f = slotOf(si, at, g);
     const wealth = f.W < 0 ? undefined : Math.round(Math.min(1, Math.max(0, f.W + streamFor(inp.seed, inp.layer, "wealth", pre, String(sidx), String(q)).float(-0.05, 0.05))) * 100) / 100;
     const rs = streamFor(inp.seed, inp.layer, "household", pre, String(sidx), String(q));
     const near = (inp.gates ?? []).some((v) => dst(v, at) <= SMITHY_GATE_M);
-    const household = inp.streets[si]!.role === "quay" ? drawWharf(rs.float(0, 1), allowPlanned) : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { corner: first || last, nearGate: near, planned: allowPlanned, rich: (wealth ?? 0) >= (f.wMer ?? Infinity) });
-    return { sl: { rank: f.rank, ...(wealth !== undefined ? { wealth } : {}), household }, r: () => rs.float(0, 1), W: wealth ?? 0, wCourt: f.wCourt ?? Infinity };
+    const quay = inp.streets[si]!.role === "quay";
+    const ctx = { corner: first || last, nearGate: near, planned: allowPlanned, rich: (wealth ?? 0) >= (f.wMer ?? Infinity) };
+    const household = quay ? drawWharf(rs.float(0, 1), allowPlanned) : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, ctx);
+    const redraw = (fits: (t: string) => boolean): string => quay ? (fits("shop-house") ? "shop-house" : "row-house") : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { ...ctx, rich: false, planned: false, fits });
+    return { sl: { rank: f.rank, ...(wealth !== undefined ? { wealth } : {}), household }, r: () => rs.float(0, 1), W: wealth ?? 0, wCourt: f.wCourt ?? Infinity, redraw };
   };
   const add = (x: number, d: { sl: SlotOut }, p: boolean): void => { w.push(x); slots.push(d.sl); planned.push(p); };
-  if (L <= hi + 1e-9 || L < 2 * lo) {
-    const d = mkSlot(0, L / 2, true, true, false);
-    add(L, d, false);
-    return { w, relaxed: L > hi + 1e-9, slots };
-  }
   const rank0 = slotOf(si, pointAt(pts as Vec[], Math.min(L / 2, 4), cum as number[]).pt, g).rank;
   const rng = streamFor(inp.seed, inp.layer, "series", pre, String(sidx));
   const r = (): number => rng.float(0, 1);
-  const m = rank0 <= 2 ? lerpT(SERIES_MODULE_SPLIT_M, hi, r()) : lerpT(lo, SERIES_MODULE_SPLIT_M, r());
-  const tot = SERIES_FRACTIONS.reduce((t, [, x]) => t + x, 0);
-  const pick = (): number => { let x = r() * tot; for (const [f, wt] of SERIES_FRACTIONS) { x -= wt; if (x < 0) return f; } return SERIES_FRACTIONS[SERIES_FRACTIONS.length - 1]![0]; };
+  const mr = SERIES_W_M[Math.min(4, Math.max(1, rank0)) - 1]!;
+  const m = lerpT(mr[0], mr[1], r());
+  const rangeOf = (t: string): [number, number] => { const q = TYPE_FRONT_M[t] ?? [MINW, MAXW]; const b = Math.min(MAXW, q[1]); return [Math.min(b, Math.max(PLOT_W_FORMAL_MIN_M, q[0])), b]; };
+  const fitsRoom = (room: number) => (t: string): boolean => { const [a, b] = rangeOf(t); return room >= a - 1e-9 && room <= b + 1e-9; };
+  /** m × a Conzen fraction within the type's range (and at most maxX); no fraction fits: the nearest, clamped (ok false). */
+  const fracWidth = (t: string, u: number, maxX: number): { x: number; ok: boolean } => {
+    const [a, b0] = rangeOf(t), b = Math.min(b0, maxX);
+    const fit = SERIES_FRACTIONS.filter(([f]) => m * f >= a - 1e-9 && m * f <= b + 1e-9);
+    if (fit.length === 0) {
+      let best = SERIES_FRACTIONS[0]!, bd = Infinity;
+      for (const e of SERIES_FRACTIONS) { const dd = Math.abs(m * e[0] - (a + b) / 2); if (dd < bd - 1e-12) { bd = dd; best = e; } }
+      return { x: Math.min(Math.max(b, MINW), Math.max(a, m * best[0])), ok: false };
+    }
+    const tot = fit.reduce((t0, [, x]) => t0 + x, 0);
+    let y = u * tot;
+    for (const [f, wt] of fit) { y -= wt; if (y < 0) return { x: m * f, ok: true }; }
+    return { x: m * fit[fit.length - 1]![0], ok: true };
+  };
   let s = 0;
   for (;;) {
-    const x = Math.min(hi, Math.max(lo, m * pick()));
     const room = L - s;
     if (room <= 1e-9) break;
     const q = w.length;
-    const d = mkSlot(q, s + x / 2, q === 0, false, room >= MERCHANT_W_M[0] - 1e-9);
-    let width = x, isPlanned = false;
-    const hh = d.sl.household;
+    const d = mkSlot(q, s + m / 2, q === 0, room < m + MINW + 1, room >= MERCHANT_W_M[0] - 1e-9);
+    let width = 0, isPlanned = false;
+    let hh = d.sl.household;
     if (hh === "merchant" || hh === "inn") {
       stats.hhPlanned++;
       const [a, b] = hh === "merchant" ? MERCHANT_W_M : INN_W_M;
       const court = hh === "merchant" && d.W >= d.wCourt;
       const maxW = court ? Math.max(b, COURTYARD_W_MAX_M) : b;
       let want = a + d.r() * (b - a);
-      if (court) want = Math.max(want, Math.min(COURTYARD_W_MAX_M, COURTYARD_PLOT_MIN_M2 / depth));
+      if (court) want = Math.max(want, Math.min(COURTYARD_W_MAX_M, COURTYARD_PLOT_MIN_M2 / (0.75 * PLOT_DEPTH_MAX_M[Math.min(4, Math.max(1, d.sl.rank)) - 1]!)));
       const step = m / 4;
       want = Math.min(maxW, Math.max(a, Math.round(want / step) * step));
       // A wide plot on a bend would fan past PLOT_FAN_MAX_DEG: it takes the widest width whose end normals stay within 80% of it.
@@ -527,47 +512,39 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
       while (want > a + 1e-9 && !bendOk(want)) want = Math.max(a, want - step);
       let take = bendOk(want) ? want : -1;
       const rest = room - take;
-      if (take > 0 && rest > 1e-9 && rest < lo) take = room <= maxW + 1e-9 ? room : room - lo >= a - 1e-9 ? room - lo : -1;
+      if (take > 0 && rest > 1e-9 && rest < MINW) take = room <= maxW + 1e-9 ? room : room - MINW >= a - 1e-9 ? room - MINW : -1;
       if (take >= a - 1e-9 && take <= room + 1e-9 && bendOk(take)) { width = take; isPlanned = true; }
-      else { stats.hhFallback++; d.sl.household = "shop-house"; }
+      else { stats.hhFallback++; hh = d.sl.household = "shop-house"; }
     }
-    if (!isPlanned && s + width > L - lo + 1e-9) break;
+    if (!isPlanned) {
+      let [, tb] = rangeOf(hh);
+      let fallback = false;
+      if (room < rangeOf(hh)[0] - 1e-9) {
+        // The room left cannot take the type's minimum: redraw once among the types that fit, then a row house or a cottage.
+        const h2 = d.redraw(fitsRoom(room));
+        if (fitsRoom(room)(h2)) hh = h2; else { hh = fitsRoom(room)("row-house") ? "row-house" : "cottage"; fallback = true; }
+        d.sl.household = hh; [, tb] = rangeOf(hh);
+      }
+      const fw = fracWidth(hh, d.r(), room);
+      let x = fw.x;
+      if (!fw.ok) fallback = true;
+      const rest = room - x;
+      if (rest < PLOT_W_FORMAL_MIN_M - 1e-9) {
+        // A remainder under the plot minimum goes to this plot, retyped once when it leaves the type's range.
+        x = room > MAXW + 1e-9 ? room - PLOT_W_FORMAL_MIN_M : room;
+        if (x > tb + 1e-9 && x <= MAXW) {
+          const h2 = d.redraw(fitsRoom(x));
+          if (fitsRoom(x)(h2)) { hh = h2; d.sl.household = h2; fallback = false; } else fallback = true;
+        }
+      }
+      stats.hhRangeN++;
+      if (fallback) stats.hhRange++;
+      width = x;
+    }
     add(width, d, isPlanned);
     s += width;
   }
-  const rem = L - s;
-  if (rem > 1e-9) {
-    if (rem <= hi + 1e-9) { add(rem, mkSlot(w.length, s + rem / 2, false, true, false), false); return { w, relaxed: false, slots }; }
-    if (rem >= 2 * lo - 1e-9) {
-      add(rem / 2, mkSlot(w.length, s + rem / 4, false, false, false), false);
-      add(rem / 2, mkSlot(w.length, s + (3 * rem) / 4, false, true, false), false);
-      return { w, relaxed: false, slots };
-    }
-    // rem in (hi, 2·lo): the excess goes to ordinary plots with room, else two last plots take land from plots with slack.
-    const ord = w.map((_, i) => i).filter((i) => !planned[i]);
-    const room = ord.reduce((t, i) => t + (hi - w[i]!), 0), ex = rem - hi;
-    if (room >= ex - 1e-9 && room > 0) {
-      const k = ex / room;
-      for (const i of ord) w[i]! += (hi - w[i]!) * k;
-      add(hi, mkSlot(w.length, s + rem - hi / 2, false, true, false), false);
-      return { w, relaxed: false, slots };
-    }
-    const slack = ord.reduce((t, i) => t + (w[i]! - lo), 0), need = 2 * lo - rem;
-    if (slack >= need - 1e-9 && slack > 0) {
-      const k = need / slack;
-      for (const i of ord) w[i]! -= (w[i]! - lo) * k;
-      add(lo, mkSlot(w.length, s + rem - lo * 1.5, false, false, false), false);
-      add(lo, mkSlot(w.length, s + rem - lo / 2, false, true, false), false);
-      return { w, relaxed: false, slots };
-    }
-    // Even spread over every plot (planned ones too: their household stays, their width drifts by a few percent).
-    const n = Math.max(Math.ceil(L / hi - 1e-9), Math.min(Math.floor(L / lo + 1e-9), w.length + 1));
-    const ex2 = n - w.length;
-    for (let i = 0; i < ex2; i++) add(0, mkSlot(w.length, L - (ex2 - i - 0.5) * (L / n), false, i === ex2 - 1, false), false);
-    for (let i = 0; i < w.length; i++) w[i] = L / n;
-    return { w, relaxed: false, slots };
-  }
-  return { w, relaxed: false, slots };
+  return { w, relaxed: w.length === 1 && L > 10.5, slots };
 }
 
 /** The part of polyline `pts` between arc lengths s0 and s1 (cum = arcLengths(pts)). */
@@ -592,7 +569,7 @@ export interface SeriesPlanOpts {
 export function seriesPlan(pts: readonly Vec[], o: SeriesPlanOpts): { w: number[]; slots: SlotOut[] } {
   const cum = arcLengths(pts as Vec[]);
   const inp = { blocks: [], streets: [{ role: o.quay === true ? "quay" : "street" }], market: [0, 0], rCore: 1, seed: o.seed, layer: o.layer, ...(o.gates !== undefined ? { gates: o.gates } : {}) } as unknown as PartitionInput;
-  const stats = { hhPlanned: 0, hhFallback: 0 } as PartitionStats;
+  const stats = { hhPlanned: 0, hhFallback: 0, hhRangeN: 0, hhRange: 0 } as PartitionStats;
   const [pre, ...rest] = o.key;
   const r = walkSeries(pts, cum, 0, pre!, Number(rest[0] ?? 0), 1, inp, (_si, p) => o.slot(p), stats);
   return { w: r.w, slots: r.slots };
@@ -803,7 +780,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
   const sg = new SegGrid(inp.streets as SplitStreet[]);
   inp.streets.forEach((_, i) => sg.add(i));
   const fb0 = clipStats.fallback;
-  const stats: PartitionStats = { quantKept: 0, clipFallback: 0, series: 0, strips: 0, relaxed: 0, corners: 0, vApex: 0, crofts: 0, residual: 0, remSplit: 0, remWhole: 0, noOwner: 0, traceFallback: 0, yards: 0, noFrontBlocks: 0, maxFanDeg: 0, hhPlanned: 0, hhFallback: 0 };
+  const stats: PartitionStats = { quantKept: 0, clipFallback: 0, series: 0, strips: 0, relaxed: 0, corners: 0, vApex: 0, crofts: 0, residual: 0, remSplit: 0, remWhole: 0, noOwner: 0, traceFallback: 0, yards: 0, noFrontBlocks: 0, maxFanDeg: 0, hhPlanned: 0, hhFallback: 0, hhRangeN: 0, hhRange: 0 };
   const out: Plot[] = [];
   const cosTurn = cos(deg(FRONTAGE_TURN_DEG));
   const fld = inp.field ?? null;
@@ -852,7 +829,7 @@ type PartOut = Omit<Plot, "block" | "g">;
 
 function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: SlotFn, cosTurn: number, stats: PartitionStats): PartOut[] {
   const r = B.outer, n = r.length, g = blk.g;
-  const cap = lerp2(PLOT_DEPTH_MAX_M, g);
+  const capOf = (rank: number): number => PLOT_DEPTH_MAX_M[Math.min(4, Math.max(1, rank)) - 1]!;
   // Ring edges: the street each fronts (market-row blocks front the plaza, not the back lane), and the street each
   // lies on at all (crofts may front a back lane).
   const near: number[] = [], front: number[] = [];
@@ -870,7 +847,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const quayIdx = r.map((_, i) => i).filter((i) => quayEdge(i) && dst(r[i]!, r[(i + 1) % n]!) > 1e-9);
     const other = r.map((_, i) => i).filter((i) => front[i]! >= 0 && !quayEdge(i) && dst(r[i]!, r[(i + 1) % n]!) > 1e-9);
     const dm = (i: number): number => { const m: Vec = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2]; return Math.min(...other.map((j) => distPointSegment(m, r[j]!, r[(j + 1) % n]!))); };
-    if (quayIdx.length > 0 && other.length > 0 && Math.max(...quayIdx.map(dm)) <= THROUGH_DEPTH_FACTOR * cap) {
+    const capStreet = other.length === 0 ? 0 : capOf(slotOf(front[other[0]!]!, [(r[other[0]!]![0] + r[(other[0]! + 1) % n]![0]) / 2, (r[other[0]!]![1] + r[(other[0]! + 1) % n]![1]) / 2], g).rank);
+    if (quayIdx.length > 0 && other.length > 0 && Math.max(...quayIdx.map(dm)) <= THROUGH_DEPTH_FACTOR * capStreet) {
       for (const i of quayIdx) { front[i] = -1; throughQuay.push(i); }
     }
   }
@@ -911,7 +889,19 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     if (plans[sidx]!.pl.w.length === 0 || plans[t]!.pl.w.length === 0 || (s.edges[s.edges.length - 1]! + 1) % n !== nx.edges[0]) return;
     const dA = norm(sub(s.pts[s.pts.length - 1]!, s.pts[s.pts.length - 2]!)), dB = norm(sub(nx.pts[1]!, nx.pts[0]!));
     const b: Vec = [-dA[1] - dB[1], dA[0] + dB[0]];
-    if (Math.sqrt(dot(b, b)) > 1e-3) joinAt.set(t, norm(b));
+    if (Math.sqrt(dot(b, b)) > 1e-3) {
+      // Weighted bisector (Amendment 25): the corner line is where d ÷ DEPTH_AIM_M agrees for both streets, so it tilts toward the lower-rank frontage's side.
+      const nAv: Vec = [-dA[1], dA[0]], nBv: Vec = [-dB[1], dB[0]];
+      const aA = DEPTH_AIM_M[Math.min(4, Math.max(1, plans[sidx]!.pl.slots[plans[sidx]!.pl.slots.length - 1]!.rank)) - 1]!, aB = DEPTH_AIM_M[Math.min(4, Math.max(1, plans[t]!.pl.slots[0]!.rank)) - 1]!;
+      const det = nAv[0] * nBv[1] - nAv[1] * nBv[0];
+      let jb = norm(b);
+      if (Math.abs(det) >= 0.5) {
+        const v: Vec = [(aA * nBv[1] - aB * nAv[1]) / det, (nAv[0] * aB - nBv[0] * aA) / det];
+        const vn = Math.sqrt(dot(v, v));
+        if (vn > 1e-9 && dot(norm(v), jb) >= cos(deg(30))) jb = norm(v);
+      }
+      joinAt.set(t, jb);
+    }
   });
   sers.forEach((s, sidx) => {
     const { cum, L, pl } = plans[sidx]!;
@@ -959,7 +949,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       let ext = 0.5;
       for (const v of fpts) ext = Math.max(ext, 0.5 - dot(c, sub(v, a)));
       const na = nA[q]!, nb = nB[q]!;
-      const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, Math.min(D, cap));
+      const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, Math.min(D, capOf(pl.slots[q]!.rank)));
       const sl = pl.slots[q]!;
       plots.push({ series: sidx, sub: subOf[q]!, idx: q, rank: sl.rank, household: sl.household, ...(sl.wealth !== undefined ? { wealth: sl.wealth } : {}), si: s.si, pts: fpts, a, e, nA: na, nB: nb, c, u, F, quad, bb: qb, relaxed: pl.relaxed, ext, nA0: q === 0 ? nA00 : na, nB0: q === k - 1 ? nB00 : nb, mid: pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, piece: null, frontLen: 0, jStart: q === 0 && jS !== undefined ? sidx : -1, jEnd: q === k - 1 && jE !== undefined ? (sidx + 1) % sers.length : -1 });
     }
@@ -972,6 +962,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   // Ownership: a point belongs to the plot whose street line is nearer (other series: the bisector of the chord lines);
   // within one series, a strip stays between the side lines of the plots round it.
   const dP = (p: SPlot, x: Vec): number => dot(p.c, sub(x, p.a));
+  const aimOf = (rank: number): number => DEPTH_AIM_M[Math.min(4, Math.max(1, rank)) - 1]!;
   const own = (): void => { for (const p of plots) {
     let cell: Vec[] = ccw(p.quad);
     for (const q of plots) {
@@ -981,7 +972,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         if (Math.abs(q.idx - p.idx) <= 1) continue;
         if (q.idx > p.idx) { const t: Vec = [q.nA[1], -q.nA[0]]; cell = clipHalf(cell, (x) => dot(t, sub(x, q.a))); }
         else { const t: Vec = [q.nB[1], -q.nB[0]]; cell = clipHalf(cell, (x) => -dot(t, sub(x, q.e))); }
-      } else if (dP(q, p.mid) >= -FACING_M && dP(p, q.mid) >= -FACING_M) cell = clipHalf(cell, (x) => dP(p, x) - dP(q, x));
+      } else if (dP(q, p.mid) >= -FACING_M && dP(p, q.mid) >= -FACING_M) cell = clipHalf(cell, (x) => dP(p, x) / aimOf(p.rank) - dP(q, x) / aimOf(q.rank));
       else {
         // Not facing (a reflex corner: one frontage lies behind the other's street line): the lower plot's side line
         // nearer the other plot separates them.
@@ -1021,7 +1012,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const q = plots.find((x) => x.jStart === p.jEnd);
     if (q === undefined) {
       p.nB = p.nB0; p.jEnd = -1;
-      const sq = stripQuad(p.a, p.e, p.nA, p.nB, p.ext, Math.min(D, cap));
+      const sq = stripQuad(p.a, p.e, p.nA, p.nB, p.ext, Math.min(D, capOf(p.rank)));
       p.quad = sq.quad; p.bb = sq.bb;
       rerun = true;
       continue;
@@ -1029,7 +1020,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     if (p.piece !== null && q.piece !== null && sharedLen(p.piece.outer, q.piece.outer) >= 0.5) continue;
     for (const [x, side] of [[p, "B"], [q, "A"]] as const) {
       if (side === "A") { x.nA = x.nA0; x.jStart = -1; } else { x.nB = x.nB0; x.jEnd = -1; }
-      const sq = stripQuad(x.a, x.e, x.nA, x.nB, x.ext, Math.min(D, cap));
+      const sq = stripQuad(x.a, x.e, x.nA, x.nB, x.ext, Math.min(D, capOf(x.rank)));
       x.quad = sq.quad; x.bb = sq.bb;
     }
     rerun = true;
@@ -1039,7 +1030,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   for (const q of plots) {
     if (q.jStart < 0 || plots.some((p) => p.jEnd === q.jStart)) continue;
     q.nA = q.nA0; q.jStart = -1;
-    const sq = stripQuad(q.a, q.e, q.nA, q.nB, q.ext, Math.min(D, cap));
+    const sq = stripQuad(q.a, q.e, q.nA, q.nB, q.ext, Math.min(D, capOf(q.rank)));
     q.quad = sq.quad; q.bb = sq.bb;
     rerun = true;
   }
@@ -1260,6 +1251,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const p = live[gOwner[o]!]!;
     let poly: Polygon = { outer: ringV };
     const dmax = Math.max(...ringV.map((v) => dot(p.c, sub(v, p.a))));
+    const cap = capOf(p.rank);
     if (dmax > cap + CROFT_MIN_W_M) {
       const h = (x: Vec): number => cap - dot(p.c, sub(x, p.a));
       const back = clipHalfPieces(ringV, h, p.u), frontP = clipHalfPieces(ringV, (x) => -h(x), [-p.u[0], -p.u[1]]);
@@ -1323,7 +1315,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, household: "cottage", croft: true });
   });
   // A plot never grows deeper than the cap by what it takes (no household far from its street).
-  const depthOk = (q: PartOut, poly: Polygon): boolean => q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= cap + 2 * CROFT_MIN_W_M;
+  const depthOk = (q: PartOut, poly: Polygon): boolean => q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= capOf(q.rank ?? 4) + 2 * CROFT_MIN_W_M;
   // Each cap back joins the neighbouring plot it shares most boundary with (union simple and compact); else it is a yard.
   for (let pass = 0; pass < 4 && capBacks.length > 0; pass++) {
     const rest: Polygon[] = [];
