@@ -288,9 +288,36 @@ export function compactLot(ring: readonly Vec[]): boolean {
   return (h < 1e-9 || a / h >= LOT_COMPACT_MIN) && 2 * a >= LOT_MEAN_WIDTH_MIN_M * per;
 }
 export const LOT_MEAN_WIDTH_MIN_M = 3;
+/** Relaxed area / hull ratio for the last pass that gives a leftover back to a neighbour rather than leaving a big garden. */
+const LOT_HULL_RELAXED = 0.45;
+function hullRatio(ring: readonly Vec[]): number { const h = Math.abs(polygonArea({ outer: convexHull(ring) })); return h < 1e-9 ? 1 : Math.abs(polygonArea({ outer: ring as Vec[] })) / h; }
 const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
 
 /** The union of two touching plots as one simple ring without holes, by the clipper; null otherwise (Step 29b6). */
+/** Union of a cap back with a plot: one simple ring, area within 0.3 m2 of the sum (cap backs, Step 30j2). */
+function joinLoose(a: Polygon, b: Polygon): Polygon | null {
+  const u = union({ outer: a.outer }, { outer: b.outer });
+  if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
+  const r = ccw(u[0]!.outer), sum = polygonArea(a) + polygonArea(b);
+  if (!isSimpleRing(r) || Math.abs(polygonArea({ outer: r }) - sum) > 0.3) return null;
+  return { outer: r };
+}
+/** The piece with every vertex within CAP_SNAP_M of the plot's ring moved onto it (the clipper's quantization leaves a 0.04 m gap along a shared back line). */
+const CAP_SNAP_M = 0.15;
+function snapTo(piece: Polygon, ring: readonly Vec[]): Polygon {
+  const outer = piece.outer.map((v): Vec => {
+    let d = CAP_SNAP_M, best: Vec | null = null;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!, ab = sub(b, a), l2 = dot(ab, ab);
+      const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, dot(sub(v, a), ab) / l2));
+      const c: Vec = [a[0] + t * ab[0], a[1] + t * ab[1]], dd = dst(v, c);
+      if (dd < d) { d = dd; best = c; }
+    }
+    return best ?? v;
+  });
+  // A snap that moves the piece's area by more than a rounding error is no snap.
+  return Math.abs(polygonArea({ outer }) - polygonArea(piece)) > 0.1 ? piece : { outer };
+}
 function joinUnion(a: Polygon, b: Polygon): Polygon | null {
   const u = union({ outer: a.outer }, { outer: b.outer });
   if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
@@ -1103,6 +1130,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   interface Reg { ring: Vec[]; owner: number; plot: number }
   const regs: Reg[] = live.map((p, k) => ({ ring: ccw(p.piece!.outer), owner: find(k), plot: k }));
   const crofts: { ring: Vec[]; si: number; frontL: number; a: Vec; u: Vec }[] = [];
+  // Land beyond the depth cap with no street to front a croft (§6.5.1 step 8): shared among the neighbouring plots, a yard only when none takes it.
+  const capBacks: Polygon[] = [];
   const yards: Polygon[] = [];
   const croftSt = (bi: number): number => (near[bi]! >= 0 && seriesOfEdge[bi]! < 0 && !throughQuay.includes(bi) ? near[bi]! : -1);
   if (rem === null) {
@@ -1132,7 +1161,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     if (owners.length < 2 || R.area < 1 || !isSimpleRing(ring)) {
       const o = [...by.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]![0];
       // A tree of slivers is nobody's back land (Step 30j): it stays a garden yard.
-      if (!compactLot(ring)) { stats.yards++; yards.push({ outer: ring }); continue; }
+      if (!compactLot(ring)) { stats.yards++; capBacks.push({ outer: ring }); continue; }
       regs.push({ ring, owner: o, plot: -1 }); stats.remWhole++; continue;
     }
     // Back line of each owner: its longest edge on the remainder; signed distance into the remainder.
@@ -1156,7 +1185,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       }
       if (cell.length < 3) continue;
       const pcs = clipConvexExact({ outer: ring }, cleanCell(cell)).filter((pc) => polygonArea(pc) > 1e-9);
-      for (const pc of pcs) { if (compactLot(pc.outer)) regs.push({ ring: ccw(pc.outer), owner: ln.o, plot: -1 }); else yards.push(pc); }
+      for (const pc of pcs) { if (compactLot(pc.outer)) regs.push({ ring: ccw(pc.outer), owner: ln.o, plot: -1 }); else capBacks.push(pc); }
       if (pcs.length > 0) got++;
     }
     if (got >= 2) stats.remSplit++; else stats.remWhole++;
@@ -1247,7 +1276,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         } else if (compactLot(frontP[0]!)) {
           // No street to front a croft: land beyond the depth cap is no plot's back (Step 30j1), it stays a garden yard.
           poly = { outer: ccw(frontP[0]!) };
-          for (const b2 of back) if (Math.abs(polygonArea({ outer: b2 })) > 1e-6) { stats.yards++; yards.push({ outer: ccw(b2) }); }
+          for (const b2 of back) if (Math.abs(polygonArea({ outer: b2 })) > 1e-6) capBacks.push({ outer: ccw(b2) });
         }
       }
     }
@@ -1292,6 +1321,93 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const poly: Polygon = { outer: c.ring };
     res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, household: "cottage", croft: true });
   });
+  // A plot never grows deeper than the cap by what it takes (no household far from its street).
+  const depthOk = (q: PartOut, poly: Polygon): boolean => q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= cap + 2 * CROFT_MIN_W_M;
+  // Each cap back joins the neighbouring plot it shares most boundary with (union simple and compact); else it is a yard.
+  for (let pass = 0; pass < 4 && capBacks.length > 0; pass++) {
+    const rest: Polygon[] = [];
+    for (const bk of capBacks) {
+      let best: { k: number; poly: Polygon; shared: number } | null = null;
+      res.forEach((q, k) => {
+        if (q.kind !== "plot" || q.garden) return;
+        const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
+        if (sh < 1 || (best !== null && sh <= best.shared + 1e-9)) return;
+        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb) ?? joinLoose(q.polygon, sb);
+        if (u === null || !depthOk(q, u) || !(pass < 3 ? compactLot(u.outer) : hullRatio(u.outer) >= LOT_HULL_RELAXED)) return;
+        best = { k, poly: u, shared: sh };
+      });
+      if (best === null) { rest.push(bk); continue; }
+      const b = best as { k: number; poly: Polygon };
+      const q = res[b.k]!;
+      res[b.k] = { ...q, polygon: b.poly, ...(q.frontSi >= 0 ? { frontM: frontage(b.poly, inp.streets[q.frontSi]!) } : {}) };
+    }
+    if (rest.length === capBacks.length) { if (pass < 3) { pass = 2; } else break; }
+    capBacks.length = 0; capBacks.push(...rest);
+  }
+  // What no neighbour takes whole is cut among the neighbours by the nearest centre of their shared boundary (a strip along many backs).
+  if (capBacks.length > 0) {
+    const rest: Polygon[] = [];
+    for (const bk of capBacks) {
+      const nb: { k: number; c: Vec }[] = [];
+      res.forEach((q, k) => {
+        if (q.kind !== "plot" || q.garden) return;
+        const ring = q.polygon.outer;
+        let L = 0, cx = 0, cy = 0;
+        for (let i = 0; i < ring.length; i++) {
+          const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+          const l = sharedLen([a, b], bk.outer);
+          if (l < 1e-6) continue;
+          // sharedLen counts a segment against a ring: the edge's own midpoint stands for its shared part.
+          L += l; cx += l * (a[0] + b[0]) / 2; cy += l * (a[1] + b[1]) / 2;
+        }
+        if (L >= 0.5) nb.push({ k, c: [cx / L, cy / L] });
+      });
+      if (nb.length < 2) { rest.push(bk); continue; }
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const v of bk.outer) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }
+      const left: Polygon[] = [];
+      for (const a of nb) {
+        let cell: Vec[] = [[x0 - 1, y0 - 1], [x1 + 1, y0 - 1], [x1 + 1, y1 + 1], [x0 - 1, y1 + 1]];
+        for (const b of nb) {
+          if (b === a || cell.length < 3) continue;
+          const mx = (a.c[0] + b.c[0]) / 2, my = (a.c[1] + b.c[1]) / 2, nx = b.c[0] - a.c[0], ny = b.c[1] - a.c[1];
+          const f = (v: Vec): number => (v[0] - mx) * nx + (v[1] - my) * ny;
+          const out: Vec[] = [];
+          for (let i = 0; i < cell.length; i++) {
+            const p0 = cell[i]!, p1 = cell[(i + 1) % cell.length]!, f0 = f(p0), f1 = f(p1);
+            if (f0 <= 0) out.push(p0);
+            if ((f0 < 0 && f1 > 0) || (f0 > 0 && f1 < 0)) { const t = f0 / (f0 - f1); out.push([p0[0] + t * (p1[0] - p0[0]), p0[1] + t * (p1[1] - p0[1])]); }
+          }
+          cell = out;
+        }
+        if (cell.length < 3) continue;
+        for (const pc of intersection(bk, { outer: cell })) {
+          if (polygonArea(pc) < 0.05) continue;
+          const q = res[a.k]!;
+          const u = joinExact(q.polygon, pc) ?? joinUnion(q.polygon, pc) ?? joinLoose(q.polygon, pc);
+          if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) res[a.k] = { ...q, polygon: u, ...(q.frontSi >= 0 ? { frontM: frontage(u, inp.streets[q.frontSi]!) } : {}) };
+          else left.push(pc);
+        }
+      }
+      rest.push(...left);
+    }
+    capBacks.length = 0; capBacks.push(...rest);
+    // A cut piece its nearest neighbour does not touch goes to the one it borders most.
+    for (const bk of capBacks.splice(0)) {
+      let best: { k: number; poly: Polygon; shared: number } | null = null;
+      res.forEach((q, k) => {
+        if (q.kind !== "plot" || q.garden) return;
+        const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
+        if (sh < 0.5 || (best !== null && sh <= best.shared + 1e-9)) return;
+        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb) ?? joinLoose(q.polygon, sb);
+        if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) best = { k, poly: u, shared: sh };
+      });
+      if (best === null) { capBacks.push(bk); continue; }
+      const b = best as { k: number; poly: Polygon }, q = res[b.k]!;
+      res[b.k] = { ...q, polygon: b.poly, ...(q.frontSi >= 0 ? { frontM: frontage(b.poly, inp.streets[q.frontSi]!) } : {}) };
+    }
+  }
+  for (const bk of capBacks) yards.push(bk);
   yards.forEach((y, q) => { stats.yards++; res.push({ id: `${pre}.y${q}`, polygon: y, kind: "yard", garden: true, unbuildable: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }); });
   return res;
 }
