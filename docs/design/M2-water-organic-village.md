@@ -3455,6 +3455,24 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each red's case green (commands listed; orchestrator runs the long ones); town s1, port-town s1, city s16 validate clean; culture re-pin and list (city command handed back).
 Out of scope: perf (civic job deadline); wealth calibration (deciles, merchant share); §13 household numbers; A tolerance and rank bands; parked reds (confluence ≥ 2 crossings, port-town dead ends, city degree-5, M3a).
 
+**Step 30i1 — Finish 30i: verify, corner tags, city s16.**  model: sonnet · parallel-ok: no · depends: Step 30i · Amendments 22, 23, 24
+Goal: 30i's three uncommitted fixes are verified and committed; city corner plots reach the model; city s16 INV-05 is fixed or named with a cause.
+Read: §6.5.1 steps 8 (Strips, Waterfront), 9 (Block conservation); §6.5.5 (corner plots); §7.4 (INV-05, INV-T1, INV-T3); §13 (Households)
+Files: packages/layers/src/shared/{wire,town,assemble,gates}.ts, src/shared/landfirst/{footprint,plots}.ts, packages/core/src/derive/buildings.ts, packages/layers/test/households.test.ts (measure only), test/culture.test.ts (pins only)
+State (30i hit its turn limit; uncommitted tree at f89f03b, backup spikes/M2/step30i-wip1.patch; typecheck and detlint rc 0):
+- footprint.ts: build() re-closes the final mask by FOOTPRINT_CLOSE_M + 20 (2 iterations), adding non-steep, non-wet, non-banned cells. Fixes cityparams fx6 INV-T1 (a notch between lobes). It moves every land-first footprint and is not swept.
+- plots.ts: backAt only when area ≥ 120 m² and area / longest bbox extent ≥ 5.5 (THROUGH_MIN_AREA_M2, THROUGH_MIN_SPAN_M). Fixes port-town through-plot warehouses (s0–s2 all with a warehouse).
+- assemble.ts: a block whose lots are all unbuildable and total < 200 m² (TINY_BLOCK_M2) loses the unbuildable tag. Aimed at the city s0 b3o conservation red; not verified on a case that still shows it. Keep it only if a case needs it, else drop it.
+- Corner plots: landfirst makes 422 on city s0, but the model has 0. wire.ts never passes corner/cornerAt into LotOut. buildings.ts sideStreet and deriveHousehold measure to the centreline with 0.5 m tolerance, missing the half width. 30i's proposal: emit a `corner` edge id wire → town → assemble, following `back`. Use it in buildings.ts, add the half width in deriveHousehold, and count the tag in households.test. Leave sideStreet alone (core/test/side-street.test.ts pins it).
+- city s16 INV-05 "street edge town.0.sed1 enters water base.0.wa2 without a crossing" (CI 48249418697): not reproduced yet; suspects 29g gate-cut crossings, then 30h.
+Do:
+- Reproduce and fix city s16 (one case per call, `timeout 115`; hand back runs that don't fit, with the command).
+- Implement the corner tag path.
+- Run town, walled-town, river-town, confluence-town, port-town at BURGWRIGHT_SWEEP_SEEDS=3; landfirst-plots, households (town), landvalue-town (C equality), built-cover, cityparams. Hand back the city runs and the 20-seed sweeps as commands.
+- Commit in two commits: 30i's three fixes, then corner + s16.
+Done-check: typecheck rc 0; detlint rc 0; the runs above green or each red named; town s1, port-town s1, city s16 validate clean; culture re-pin (city command handed back).
+Out of scope: perf; wealth calibration; §13 household numbers; A tolerance and rank bands; parked reds.
+
 **Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48177208972 (expected to clear: wealth deciles/courtyard, markets city s17 spacing; parked: gates, confluence ≥ 2 crossings, port-town s19 dead end and quay-fronting lots, city s19 degree-5 junction, M3a sweeps); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) with land-value panes for Alexey's review (checkpoint cp6).
 
 ## Section 11 — Extensibility Notes
