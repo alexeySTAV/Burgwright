@@ -31,6 +31,9 @@ export interface DeriveInput {
   year?: number;
   /** For a corner lot: the polyline of the second street running along one of its side edges. */
   sideFrontage?: readonly Vec[];
+  /** Lot tags `household`, `rank` (1–4) and `shop` (§6.6 Households): select the household derivation. */
+  household?: string;
+  rank?: number;
   /** The lot's block lies in a district of use "core" (§6.6: terraces, rear wings, Hinterhäuser). */
   core?: boolean;
 }
@@ -39,6 +42,8 @@ export interface Footprint {
   footprint: Polygon;
   storeys: number;
   use: string;
+  /** `pend=1` on a street range with a passage through its ground floor (§6.6 Households). */
+  tags?: Record<string, string>;
 }
 
 /** Minimum footprint area (m², §6.6). */
@@ -117,7 +122,7 @@ const WIDTH_FRACS = [1, 0.95, 0.9, 0.85, 0.8, 0.7, 0.6, 0.5];
 const DEPTH_FRACS = [1, 0.9, 0.8, 0.7, 0.6];
 const NO_BUILDINGS = new Set(["open", "yard"]);
 
-interface Frame {
+export interface Frame {
   o: Vec; // front edge start
   u: Vec; // along the frontage
   n: Vec; // into the lot
@@ -125,9 +130,9 @@ interface Frame {
   depth: number; // max extent along n
 }
 
-const at = (f: Frame, s: number, t: number): Vec => [f.o[0] + f.u[0] * s + f.n[0] * t, f.o[1] + f.u[1] * s + f.n[1] * t];
+export const at = (f: Frame, s: number, t: number): Vec => [f.o[0] + f.u[0] * s + f.n[0] * t, f.o[1] + f.u[1] * s + f.n[1] * t];
 
-function frameOf(lot: Polygon, frontage: readonly Vec[]): Frame | null {
+export function frameOf(lot: Polygon, frontage: readonly Vec[]): Frame | null {
   const ring = lot.outer;
   const n = ring.length;
   if (n < 3) return null;
@@ -182,7 +187,7 @@ export function insideLot(ring: readonly Vec[], lot: Polygon): boolean {
 }
 
 /** A quantized CCW rectangle [s0, s1] × [t0, t1] in the lot frame, or null if degenerate. */
-function rect(f: Frame, s0: number, s1: number, t0: number, t1: number): Vec[] | null {
+export function rect(f: Frame, s0: number, s1: number, t0: number, t1: number): Vec[] | null {
   const r = [at(f, s0, t0), at(f, s1, t0), at(f, s1, t1), at(f, s0, t1)].map(qVec);
   const ring = isCCW(r) ? r : r.reverse();
   return isSimpleRing(ring) ? ring : null;
@@ -259,12 +264,14 @@ function searchFrames(area: Polygon, frontage: readonly Vec[]): Frame[] {
 
 /** The largest sound rectangle (§6.6 Shape, ≥ 12 m²) that fits the lot whole, depth ≤ dMax, searched in every frame;
  *  null if none. `any` returns the first one found. */
-function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false): Vec[] | null {
+function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false, minD = 3): Vec[] | null {
   let best: Vec[] | null = null, bestA = 0;
-  for (const f of searchFrames(area, frontage)) {
+  const frames = searchFrames(area, frontage);
+  // A household street range (minD > 3) is square to the frontage: the frontage frame only.
+  for (const f of minD > 3 ? frames.slice(0, 1) : frames) {
     for (const df of [1, 0.75, 0.55, 0.4]) {
       const dd = Math.min(dMax, f.depth - 0.4) * df;
-      if (dd < 3) continue;
+      if (dd < minD) continue;
       for (let k = 0; k < 16; k++) {
         const w = (f.width - 0.6) * pow(0.88, k);
         if (w < 3.5 || w * dd <= bestA) break;
@@ -289,8 +296,9 @@ function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any =
 const fitFallback = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14);
 
 /** §6.6 Unbuildable lots: true when a footprint meeting the Shape rule and ≥ 12 m² fits the lot. */
-export function canHostBuilding(area: Polygon, frontage: readonly Vec[] = []): boolean {
-  return (area.holes ?? []).length === 0 && bestFit(area, frontage, 14, true) !== null;
+export function canHostBuilding(area: Polygon, frontage: readonly Vec[] = [], household?: string): boolean {
+  // A household lot (§6.6 Households) takes a street range at least 4 m deep (a cottage), whole inside the lot.
+  return (area.holes ?? []).length === 0 && bestFit(area, frontage, 14, true, household === undefined ? 3 : 4) !== null;
 }
 
 /** Derives the footprints of one lot. Pure: same input and stream → same output. A lot that could host a building

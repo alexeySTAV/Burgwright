@@ -10,12 +10,15 @@ import { streamFor } from "../rng/rng.ts";
 import type { Logger } from "../log.ts";
 import { distPointSegment } from "../geom/predicates.ts";
 import { deriveFootprints } from "./rules.ts";
+import { deriveHousehold, HOUSEHOLD_SPEC } from "./households.ts";
 
 export interface BuildingShape {
   lot: Id;
   footprint: Polygon;
   storeys?: number;
   use?: string;
+  /** `pend=1` on a household street range with a passage through it. */
+  tags?: Record<string, string>;
   /** Set for stored buildings: the Building entity's id. */
   id?: Id;
 }
@@ -56,6 +59,15 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
     if (ly?.era !== undefined) Object.assign(input, { year: ly.era.to ?? ly.era.from });
     const side = sideStreet(model, lot.area as Polygon, lot.frontage);
     if (side !== null) Object.assign(input, { sideFrontage: side });
+  }
+  const hh = lot.tags?.["household"];
+  if (hh !== undefined && Object.hasOwn(HOUSEHOLD_SPEC, hh) && (lot.use === "residential" || lot.use === "commercial") && (lot.area.holes ?? []).length === 0) {
+    const rk = Number(lot.tags!["rank"] ?? 4);
+    const hin = { ...input, household: hh, rank: Number.isFinite(rk) ? rk : 4 };
+    const side = sideStreet(model, lot.area as Polygon, lot.frontage);
+    // The household stream is a separate substream so a fallback to the rules below draws from the untouched stream.
+    const fp = deriveHousehold(hin, streamFor(model.seed, "buildings", lotId, "household"), side);
+    if (fp !== null) return fp.map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use, ...(b.tags !== undefined ? { tags: b.tags } : {}) }));
   }
   return deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
 }

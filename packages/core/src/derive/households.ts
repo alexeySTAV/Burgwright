@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: idea — ref:vanegas2012; ref:conzen1960
+// Street range across the frontage, pend or gap passage, rear wing solved from a cover target, abutting outbuildings, open tail,
+// L corner house: from the repo's own spike spikes/M2/buildings (RESEARCH §1–§4, REPORT iterations 2–3); code written fresh.
+//
+// Household buildings (M2 §6.6 Households). A lot tagged `household=<type>` is read in its own frame (u along the frontage,
+// v inward) and gets a street range over the whole frontage, a rear wing, an abutting outbuilding and, on a corner, an L with
+// a return range. `deriveHousehold` returns null when no street range fits; the caller then uses the untagged rules.
+import { dist, polygonArea, isCCW } from "../geom/basic.ts";
+import { distPointSegment, isSimpleRing, polygonsOverlap } from "../geom/predicates.ts";
+import { qVec } from "../geom/quantize.ts";
+import type { Polygon, Vec } from "../geom/types.ts";
+import type { Rng } from "../rng/rng.ts";
+import { at, footprintSound, frameOf, insideLot, MIN_FOOTPRINT_M2, rect, type DeriveInput, type Footprint, type Frame } from "./rules.ts";
+
+interface Spec {
+  sd: [number, number];
+  wing?: { w: [number, number]; len: [number, number]; p?: number };
+  /** Passage width (m) and the smallest frontage that takes one; 0 = none. */
+  pass: number;
+  passMinF: number;
+  /** Merchant and inn: the passage is always a pend (carriage arch). */
+  arch?: boolean;
+  shed: boolean;
+}
+
+export const HOUSEHOLD_SPEC: Record<string, Spec> = {
+  cottage: { sd: [4, 6], pass: 0, passMinF: 99, shed: true },
+  "row-house": { sd: [6, 8], wing: { w: [3, 3], len: [3, 5], p: 0.9 }, pass: 1.5, passMinF: 7, shed: true },
+  "shop-house": { sd: [6, 9], wing: { w: [4, 5], len: [5, 10] }, pass: 2.2, passMinF: 8, shed: true },
+  "hall-house": { sd: [4.5, 5.5], wing: { w: [6, 7.5], len: [10, 12] }, pass: 2.2, passMinF: 8, shed: true },
+  workshop: { sd: [5, 7], wing: { w: [4, 5], len: [7, 9] }, pass: 2, passMinF: 7, shed: true },
+  smithy: { sd: [6, 8], wing: { w: [3.5, 4.5], len: [4, 6] }, pass: 2, passMinF: 7, shed: true },
+  merchant: { sd: [8, 10], wing: { w: [6, 7], len: [10, 13] }, pass: 3, passMinF: 0, arch: true, shed: true },
+  inn: { sd: [9, 9], pass: 3.2, passMinF: 0, arch: true, shed: false },
+};
+
+const COVER = (rank: number, r: number): number => (rank <= 2 ? 0.7 + 0.12 * r : rank === 3 ? 0.64 + 0.09 * r : 0.3 + 0.11 * r);
+
+/** Lowest t of the lot's ring on the line s = const (the frontage side), or null. */
+function minT(f: Frame, ring: readonly Vec[], s: number): number | null {
+  let best: number | null = null;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const sa = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1], sb = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1];
+    if ((sa - s) * (sb - s) > 0 || sa === sb) continue;
+    const ta = (a[0] - f.o[0]) * f.n[0] + (a[1] - f.o[1]) * f.n[1], tb = (b[0] - f.o[0]) * f.n[0] + (b[1] - f.o[1]) * f.n[1];
+    const t = ta + ((tb - ta) * (s - sa)) / (sb - sa);
+    if (best === null || t < best) best = t;
+  }
+  return best;
+}
+
+/** The frame of the frontage chord: on a curved frontage (several lot vertices along the street) u runs from the first to the last of them,
+ *  so the street range is square to the chord rather than to its first segment. Straight frontages keep the frame. */
+function chordFrame(ring: readonly Vec[], frontage: readonly Vec[], f: Frame): Frame {
+  if (frontage.length < 2) return f;
+  const near: { v: Vec; s: number }[] = [];
+  for (const v of ring) {
+    let d = Infinity;
+    for (let k = 1; k < frontage.length; k++) d = Math.min(d, distPointSegment(v, frontage[k - 1]!, frontage[k]!));
+    if (d <= 0.6) near.push({ v, s: (v[0] - f.o[0]) * f.u[0] + (v[1] - f.o[1]) * f.u[1] });
+  }
+  if (near.length < 3) return f;
+  near.sort((x, y) => x.s - y.s);
+  const a = near[0]!.v, b = near[near.length - 1]!.v, L = dist(a, b);
+  if (L < 3) return f;
+  const u: Vec = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const sg = f.n[0] * -u[1] + f.n[1] * u[0] >= 0 ? 1 : -1;
+  const n: Vec = [-u[1] * sg, u[0] * sg];
+  let s0 = 0, s1 = L, depth = 0;
+  for (const v of ring) {
+    s0 = Math.min(s0, (v[0] - a[0]) * u[0] + (v[1] - a[1]) * u[1]);
+    s1 = Math.max(s1, (v[0] - a[0]) * u[0] + (v[1] - a[1]) * u[1]);
+    depth = Math.max(depth, (v[0] - a[0]) * n[0] + (v[1] - a[1]) * n[1]);
+  }
+  return { o: [a[0] + u[0] * s0, a[1] + u[1] * s0], u, n, width: s1 - s0, depth };
+}
+
+/** A quadrilateral from (s, t) corners, quantized and CCW, or null. */
+function quad(f: Frame, pts: [number, number][]): Vec[] | null {
+  const r = pts.map(([s, t]) => qVec(at(f, s, t)));
+  const ring = isCCW(r) ? r : r.reverse();
+  return isSimpleRing(ring) ? ring : null;
+}
+
+/** Household footprints of a lot, or null when no street range of at least 4 m depth fits (the untagged rules apply then). */
+export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[] | null | undefined): Footprint[] | null {
+  const type0 = lot.household ?? "";
+  if (!Object.hasOwn(HOUSEHOLD_SPEC, type0)) return null;
+  const f0 = frameOf(lot.area, lot.frontage);
+  if (f0 === null) return null;
+  const f = chordFrame(lot.area.outer, lot.frontage, f0);
+  // Fixed draw order, so a failed placement never shifts a later draw.
+  const rs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => rng.float(0, 1));
+  const rank = Math.min(4, Math.max(1, Math.round(lot.rank ?? 4)));
+  const W = f.width, D = f.depth;
+  const A = Math.abs(polygonArea(lot.area));
+  const Dm = Math.min(D, A / Math.max(W, 1));
+  if (Dm < 4.6 || W < 3.4) return null;
+  let type = type0;
+  if (HOUSEHOLD_SPEC[type]!.sd[0] > 0.62 * Dm) type = Dm >= 6.5 ? "row-house" : "cottage";
+  const spec = HOUSEHOLD_SPEC[type]!;
+  const st = lot.storeys ?? 2;
+  const out: Footprint[] = [];
+  const placed: Polygon[] = [];
+  let built = 0;
+  const accept = (ring: Vec[] | null, storeys: number, use: string, tags?: Record<string, string>): boolean => {
+    if (ring === null) return false;
+    const p: Polygon = { outer: ring };
+    const a = polygonArea(p);
+    if (a < MIN_FOOTPRINT_M2 || !footprintSound(ring) || !insideLot(ring, lot.area)) return false;
+    // Short side >= 3 m (sheds under 20 m2 excepted), aspect <= 5 (the inn wing is a named long type).
+    let short = Infinity, long = 0;
+    for (let k = 0; k < ring.length; k++) { const e = dist(ring[k]!, ring[(k + 1) % ring.length]!); short = Math.min(short, e); long = Math.max(long, e); }
+    if (!(use === "outbuilding" && a < 20) && short < 3.05) return false;
+    if (use !== "inn-wing" && long > 5 * short) return false;
+    if (placed.some((o) => polygonsOverlap(o, p))) return false;
+    placed.push(p);
+    built += a;
+    out.push({ footprint: p, storeys, use, ...(tags !== undefined ? { tags } : {}) });
+    return true;
+  };
+  const tailT = rank <= 3 ? 0.7 * Dm : Dm;
+
+  // Corner: the lot edge along the second street (not the frontage), left (0) or right (1) of the frontage.
+  let cornerSide: 0 | 1 | null = null;
+  if (side !== null && side !== undefined && side.length >= 2) {
+    const r = lot.area.outer;
+    for (let i = 0; i < r.length && cornerSide === null; i++) {
+      const a = r[i]!, b = r[(i + 1) % r.length]!;
+      const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (dist(a, b) < 4) continue;
+      let dm = Infinity;
+      for (let k = 1; k < side.length; k++) {
+        const p = side[k - 1]!, q = side[k]!, dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy;
+        const tt = L2 > 0 ? Math.min(1, Math.max(0, ((m[0] - p[0]) * dx + (m[1] - p[1]) * dy) / L2)) : 0;
+        dm = Math.min(dm, dist(m, [p[0] + tt * dx, p[1] + tt * dy]));
+      }
+      const sm = (m[0] - f.o[0]) * f.u[0] + (m[1] - f.o[1]) * f.u[1], tm = (m[0] - f.o[0]) * f.n[0] + (m[1] - f.o[1]) * f.n[1];
+      if (dm <= 0.5 && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
+    }
+  }
+
+  // Passage: a pend (ground-floor passage, no gap) in rank 1-2 and for arches; a real gap on rank 3-4 (50%) or on 6% of wide rank 1-2 plots.
+  let pw = 0, pend = false;
+  if (spec.pass > 0 && W >= spec.passMinF && cornerSide === null) {
+    const gapP = spec.arch === true ? 0 : rank <= 2 ? (W >= 8.5 ? 0.06 : 0) : 0.5;
+    if (rs[0]! < gapP) pw = spec.pass >= 2 ? 2.6 + 1.2 * rs[1]! : 1.5;
+    else if (rank <= 2 || spec.arch === true) pend = true;
+  }
+  const wside: 0 | 1 = cornerSide !== null ? ((1 - cornerSide) as 0 | 1) : rs[2]! < 0.5 ? 0 : 1;
+  const ps = 1 - wside;
+  const su0 = pw > 0 && ps === 0 ? pw : 0, su1 = pw > 0 && ps === 1 ? W - pw : W;
+
+  /** The lot's extent along s on the line t = const, or null. */
+  const sRange = (t: number): [number, number] | null => {
+    let lo = Infinity, hi = -Infinity;
+    const ring = lot.area.outer;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+      const ta = (a[0] - f.o[0]) * f.n[0] + (a[1] - f.o[1]) * f.n[1], tb = (b[0] - f.o[0]) * f.n[0] + (b[1] - f.o[1]) * f.n[1];
+      if ((ta - t) * (tb - t) > 0 || ta === tb) continue;
+      const sa = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1], sb = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1];
+      const s = sa + ((sb - sa) * (t - ta)) / (tb - ta);
+      lo = Math.min(lo, s); hi = Math.max(hi, s);
+    }
+    return lo <= hi ? [lo, hi] : null;
+  };
+  const TAN10 = 0.1763;
+  /** A part over [s0, s1] x [t0, t1]: a rectangle, else a quadrilateral whose sides follow the lot's side lines, tapering by
+   *  at most 10 degrees from the rectangle (a lot's side lines are rarely square to the frontage). */
+  const piece = (s0: number, s1: number, t0: number, t1: number, tr0 = t0, tr1 = t1): Vec[] | null => {
+    for (const ins of [0, 0.15, 0.3]) {
+      const r = rect(f, s0 + ins, s1 - ins, t0, t1);
+      if (r !== null && insideLot(r, lot.area) && footprintSound(r)) return r;
+    }
+    const f0 = sRange(t0), f1 = sRange(tr0), b0 = sRange(t1), b1 = sRange(tr1);
+    if (f0 === null || f1 === null || b0 === null || b1 === null) return null;
+    const lf = Math.max(s0, f0[0]) + 0.1, rf = Math.min(s1, f1[1]) - 0.1, lb = Math.max(s0, b0[0]) + 0.1, rb = Math.min(s1, b1[1]) - 0.1;
+    const d = t1 - t0;
+    if (rf - lf < 3 || rb - lb < 3) return null;
+    if (Math.abs(tr0 - t0) > TAN10 * (rf - lf) || Math.abs(lb - lf) > TAN10 * d || Math.abs(rb - rf) > TAN10 * d) return null;
+    const q = quad(f, [[lf, t0], [rf, tr0], [rb, tr1], [lb, t1]]);
+    return q !== null && insideLot(q, lot.area) && footprintSound(q) ? q : null;
+  };
+  /** The street range band over [s0, s1] and depth d, following a curved frontage. */
+  let tEnd = 0;
+  const band = (s0: number, s1: number, d: number): Vec[] | null => {
+    const r = piece(s0, s1, 0.3, 0.3 + d);
+    if (r !== null) { tEnd = 0.3 + d; return r; }
+    const ta = minT(f, lot.area.outer, s0 + 0.2), tb = minT(f, lot.area.outer, s1 - 0.2);
+    if (ta === null || tb === null) return null;
+    for (const dt of [0.2, 0.5, 1]) {
+      const q = piece(s0, s1, ta + dt, ta + dt + d, tb + dt, tb + dt + d);
+      if (q !== null) { tEnd = Math.max(ta, tb) + dt + d; return q; }
+    }
+    return null;
+  };
+
+  // Street range.
+  const sdT = spec.sd[0] + (spec.sd[1] - spec.sd[0]) * rs[3]!;
+  let sd = Math.min(sdT, 0.62 * Dm);
+  if (sd < 4) sd = Math.min(4.6, Dm - 0.5);
+  let ring: Vec[] | null = null;
+  for (; sd >= 4 - 1e-9 && ring === null; sd -= 0.7) ring = band(su0, su1, sd);
+  sd += 0.7;
+  if (ring === null) return null;
+  if (!accept(ring, st, "house", pend ? { pend: "1" } : undefined)) return null;
+  const tc = COVER(rank, rs[4]!);
+  const t0 = tEnd + 0.1;
+
+  // Inn: galleried wing and barn.
+  if (type === "inn") {
+    const ww = 5.5;
+    const maxLen = Math.min(20 - sd, Math.max(0, 0.7 * Dm - sd));
+    let wing = false;
+    if (maxLen >= 6) {
+      for (const sIdx of [wside, 1 - wside]) {
+        const u0 = sIdx === 0 ? su0 : su1 - ww;
+        for (let L = Math.min(maxLen, 12 + 8 * rs[5]!); L >= 6 && !wing; L -= 1.5) wing = accept(piece(u0, u0 + ww, t0, t0 + L), Math.max(1, st - 1), "inn-wing");
+        if (wing) break;
+      }
+    }
+    for (let L = 5; L >= 4; L -= 1) {
+      const d1 = 0.92 * Dm;
+      if (d1 - L > t0 + 7 && accept(piece(W * 0.2, W * 0.8, d1 - L, d1), 1, "barn")) break;
+    }
+    return out;
+  }
+
+  // Corner house: a return range of the same depth on the corner frontage, then a side-street house beyond it.
+  let cornerUsed = false;
+  if (cornerSide !== null) {
+    const thick = Math.min(sd, Math.max(3.4, W - 3.4));
+    const Lr = Math.min(Math.max(0.35 * Dm, 5), 12);
+    const c0 = cornerSide === 0 ? su0 : su1 - thick;
+    if (accept(piece(c0, c0 + thick, t0 - 0.05, t0 + Lr), Math.max(1, st), "house")) {
+      cornerUsed = true;
+      const avail = D - (t0 + Lr);
+      if (avail > 12) accept(piece(c0, c0 + Math.min(5.5, Math.max(4.2, thick)), t0 + Lr, t0 + Lr + Math.min(avail - 1, 9)), st, "house");
+    }
+  }
+
+  // Courtyard house: a merchant house on a plot of at least 600 m2, ranges round a court of at least 25% of the enclosed area.
+  let court = false;
+  if (type === "merchant" && A >= 600 && cornerSide === null && pw === 0 && W >= 18) {
+    const rw = 6;
+    const Lc = Math.min(0.66 * Dm - t0 - rw, 20);
+    if (Lc >= 8 && (W - 2 * rw) * Lc >= 0.25 * W * (t0 + Lc + rw)) {
+      court = accept(piece(0.05, rw, t0, t0 + Lc), st, "wing") && accept(piece(W - rw, W - 0.05, t0, t0 + Lc), st, "wing") && accept(piece(0.05, W - 0.05, t0 + Lc, t0 + Lc + rw), st, "wing");
+      if (!court) { out.length = 1; placed.length = 1; built = polygonArea(placed[0]!); }
+    }
+  }
+
+  // Rear wing along one side line, away from a corner end; its length is solved from the rank cover target.
+  let wingEnd = 0, wu0 = 0, wd = 0, wingDone = false;
+  const sw = su1 - su0;
+  const cap = Math.min(20, tailT) - t0;
+  const wantWing = spec.wing !== undefined && (spec.wing.p === undefined || rs[6]! < spec.wing.p);
+  if (!court && wantWing && sw >= 5.5 && cap >= 3.4) {
+    const ws = spec.wing!;
+    wd = Math.min(ws.w[0] + (ws.w[1] - ws.w[0]) * rs[7]!, sw - 0.2, sw * 0.75);
+    if (sw < 7) wd = Math.min(wd, sw - 0.3);
+    wd = Math.max(wd, Math.min(3.3, sw - 0.3));
+    // A deep plot cannot reach its cover target with a wing of the table's width inside the depth cap: widen it, up to 1.35x.
+    if ((tc * A - built) / wd > cap) wd = Math.min(Math.max(wd, (tc * A - built) / cap), ws.w[1] * 1.6, sw * 0.75, sw - 0.3);
+    let L0 = Math.max(ws.len[0] * 0.6, (tc * A - built) / wd);
+    L0 = Math.min(L0, cap);
+    const sides = cornerSide !== null ? [wside] : [wside, 1 - wside];
+    for (const sIdx of sides) {
+      wu0 = sIdx === 0 ? su0 : su1 - wd;
+      for (let L = Math.max(L0, Math.min(3.5, cap)); L >= 3.4 && !wingDone; L -= 1) {
+        wingDone = accept(piece(wu0, wu0 + wd, t0, t0 + L), Math.max(1, st - 1), "wing");
+        if (wingDone) wingEnd = t0 + L;
+      }
+      if (wingDone) break;
+    }
+  }
+
+  // Outbuildings abutting the wing's end and the street range's back, against the side lines, stacked while the rank's cover
+  // target is not met; the tail stays open.
+  if (spec.shed && !(cornerUsed && !wingDone) && !court && rs[8]! < (rank <= 2 ? 0.9 : 0.8)) {
+    const slots: { from: number; sa: number; w: number }[] = [];
+    if (wingDone) slots.push({ from: wingEnd, sa: wu0, w: wd });
+    else {
+      const w0 = Math.min(sw - 0.2, sw >= 9 ? 4.2 + 1.2 * rs[9]! : 3.6 + 1.2 * rs[9]!);
+      slots.push({ from: t0, sa: wside === 0 ? su0 : su1 - w0, w: w0 });
+      if (sw >= 9.5 && cornerSide === null) { const w1 = Math.min(5, sw - w0 - 0.4); if (w1 >= 3.4) slots.push({ from: t0, sa: wside === 0 ? su1 - w1 : su0, w: w1 }); }
+    }
+    for (let k = 0; k < 4 && slots.length > 0 && built / A < tc; k++) {
+      slots.sort((x, y) => x.from - y.from);
+      const sl = slots[0]!;
+      const shd = Math.min(3.5 + 1.3 * ((rs[9]! * 7 + k * 0.37) % 1), tailT - sl.from);
+      if (shd < 3.2 || sl.w < 3 || !accept(piece(sl.sa, sl.sa + sl.w, sl.from, sl.from + shd), 1, "outbuilding")) { slots.shift(); continue; }
+      sl.from += shd;
+    }
+  }
+  return out;
+}

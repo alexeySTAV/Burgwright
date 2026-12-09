@@ -8,6 +8,7 @@ import { streamFor } from "@burgwright/core";
 import { isCCW, isQuantized, isSimplePolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { lcg } from "./testrng.ts";
+import { deriveHousehold } from "../src/derive/households.ts";
 import { canHostBuilding, deriveFootprints, footprintSound, insideLot, MIN_FOOTPRINT_M2 } from "../src/derive/rules.ts";
 
 const USES = ["residential", "commercial", "agricultural", "religious", "civic", "open", "yard"];
@@ -148,4 +149,85 @@ test("Shape (Amendment 22): every footprint of random acute, triangular and skew
   assert.ok(lots > 3000 && tri > 1500, "acute and triangular lots exercised");
   assert.ok(shapes > 1500 && hosted > 300, `footprints exercised (${shapes}, hosted ${hosted})`);
   assert.ok(refused > 300 && residentialNone > 100, `rejected cases exercised (refused ${refused}, none ${residentialNone})`);
+});
+
+// M2 §6.6 Households (Step 29d): strip, corner and curved-frontage lots.
+const HH_TYPES = ["cottage", "row-house", "shop-house", "hall-house", "workshop", "smithy", "merchant", "inn"];
+const NAMED_LONG = new Set(["inn-wing", "warehouse"]);
+
+function householdLot(rnd: () => number, kind: "strip" | "corner" | "curved"): { area: Polygon; frontage: Vec[]; side: Vec[] | null } {
+  const w = 6 + rnd() * 14, d = 14 + rnd() * 30;
+  const bend = kind === "curved" ? 40 + rnd() * 80 : 0; // radius of the frontage arc (m)
+  const yAt = (x: number): number => (bend > 0 ? ((x - w / 2) * (x - w / 2)) / (2 * bend) : 0);
+  const front: Vec[] = [];
+  const nF = bend > 0 ? 4 : 1;
+  for (let k = 0; k <= nF; k++) { const x = (w * k) / nF; front.push([x, yAt(x)]); }
+  const sk = (rnd() - 0.5) * 0.04 * d; // side lines up to ~1° off the street normal
+  const pts: Vec[] = [...front, [w + sk, d], [-sk, d]];
+  const ang = rnd() * Math.PI * 2;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const ox = (rnd() - 0.5) * 2000, oy = (rnd() - 0.5) * 2000;
+  const tr = (p: Vec): Vec => qVec([ox + p[0] * c - p[1] * s, oy + p[0] * s + p[1] * c]);
+  const side: Vec[] | null = kind === "corner" ? [tr([w + sk * 0.5, -2]), tr([w + sk * 0.5, d + 2])] : null;
+  let ring = pts.map(tr);
+  if (!isCCW(ring)) ring = ring.reverse();
+  return { area: { outer: ring }, frontage: front.map((p) => tr([p[0], p[1] - 0.2])), side };
+}
+
+/** Largest deviation (deg) of an interior angle of a convex ring from 90, via the cosine (no trig). */
+function maxRightAngleDev(ring: readonly Vec[]): number {
+  let worst = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[(i + ring.length - 1) % ring.length]!, b = ring[i]!, n = ring[(i + 1) % ring.length]!;
+    const ux = a[0] - b[0], uy = a[1] - b[1], vx = n[0] - b[0], vy = n[1] - b[1];
+    const cosA = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
+    worst = Math.max(worst, Math.abs(cosA)); // |cos| of the angle = sin of its deviation from 90
+  }
+  return worst;
+}
+
+test("household buildings: rect/L/T or <= 10 deg taper, short side >= 3 m, aspect <= 5, inside the lot, no overlaps (strip, corner, curved lots)", () => {
+  const rnd = lcg(2929);
+  const seen: Record<string, number> = {};
+  let lots = 0, corners = 0, curved = 0, pend = 0, fellBack = 0;
+  const SIN20 = 0.3420; // each side within 10 deg of the plot frame: an interior angle is within 20 deg of 90
+  for (const kind of ["strip", "corner", "curved"] as const) {
+    for (let i = 0; i < 700; i++) {
+      const lot = householdLot(rnd, kind);
+      if (!isSimplePolygon(lot.area)) continue;
+      const household = HH_TYPES[i % HH_TYPES.length]!;
+      const input = { area: lot.area, use: "residential", density: 0.8, frontage: lot.frontage, household, rank: 1 + (i % 4) };
+      const rng = () => streamFor("seed", "buildings", `${kind}${i}`, "household");
+      const fs = deriveHousehold(input, rng(), lot.side);
+      assert.deepEqual(deriveHousehold(input, rng(), lot.side), fs, "deterministic");
+      lots++;
+      if (fs === null) { fellBack++; continue; }
+      if (kind === "corner") corners++;
+      if (kind === "curved") curved++;
+      for (let a = 0; a < fs.length; a++) {
+        const f = fs[a]!;
+        seen[f.use] = (seen[f.use] ?? 0) + 1;
+        if (f.tags?.["pend"] === "1") pend++;
+        const ring = f.footprint.outer, area = polygonArea(f.footprint);
+        assert.ok(ring.length === 4, `${kind}${i}: part is a quadrilateral (rect or taper)`);
+        assert.ok(maxRightAngleDev(ring) <= SIN20 + 1e-3, `${kind}${i}: ${f.use} tapers by more than 10 deg`);
+        const e = ring.map((p, k) => Math.hypot(ring[(k + 1) % 4]![0] - p[0], ring[(k + 1) % 4]![1] - p[1]));
+        const short = Math.min(...e), long = Math.max(...e);
+        assert.ok(short >= 3 - 0.15 || (f.use === "outbuilding" && area < 20), `${kind}${i}: ${f.use} short side ${short}`);
+        assert.ok(long / short <= 5 + 0.05 || NAMED_LONG.has(f.use), `${kind}${i}: ${f.use} aspect ${long / short}`);
+        assert.ok(insideLot(ring, lot.area), `${kind}${i}: inside the lot`);
+        for (let b = a + 1; b < fs.length; b++) assert.ok(!polygonsOverlap(f.footprint, fs[b]!.footprint), `${kind}${i}: overlap`);
+      }
+    }
+  }
+  assert.ok(lots > 1800 && fellBack < lots * 0.25, `fallbacks ${fellBack}/${lots}`);
+  for (const u of ["house", "wing", "outbuilding", "inn-wing", "barn"]) assert.ok((seen[u] ?? 0) > 20, `use ${u} not exercised: ${JSON.stringify(seen)}`);
+  assert.ok(pend > 20 && corners > 300 && curved > 300, `pend ${pend} corners ${corners} curved ${curved}`);
+});
+
+test("canHostBuilding with a household: a cottage of 4 m depth fits; 3.5 m does not", () => {
+  const lot = (d: number): Polygon => ({ outer: [[0, 0], [8, 0], [8, d], [0, d]] });
+  const fr: Vec[] = [[-2, -0.2], [10, -0.2]];
+  assert.ok(canHostBuilding(lot(5), fr, "cottage"));
+  assert.ok(!canHostBuilding(lot(4.2), fr, "cottage"));
 });
