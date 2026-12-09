@@ -5,7 +5,7 @@
 // working street graph, blocks and lots that town.ts finishes. The approach routes keep their parts outside the
 // footprint (from the frame to the outline entry); inside it the approach mains replace them. A main that runs over
 // water becomes a crossing demand (§6.4): approach mains `through`, bridge mains `district`.
-import { areaCentroid, bboxOfPolygon, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, qPolygon, qRing } from "@burgwright/core/geom";
+import { areaCentroid, bboxOfPolygon, dist, distPointSegment, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, qPolygon, qRing } from "@burgwright/core/geom";
 import { difference, intersectionArea, union } from "../../geom2/boolean.ts";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { WaterBody } from "@burgwright/core";
@@ -267,6 +267,13 @@ export interface WiredLots {
   slivers: number;
 }
 
+/** Id of the quay edge nearest p within 15 m (a block edge lies a kerb offset from the centreline), or -1. */
+function quayEdgeAt(g: StreetGraph, p: Vec): number {
+  let best = -1, bd = 15;
+  g.live().forEach((e) => { if (e.role !== "quay") return; for (let k = 1; k < e.path.length; k++) { const d = distPointSegment(p, [e.path[k - 1]![0], e.path[k - 1]![1]], [e.path[k]![0], e.path[k]![1]]); if (d < bd) { bd = d; best = e.id; } } });
+  return best;
+}
+
 /** Plots → LotOut (strips: plots, ribbons, shanty, churchyards; yards: gardens, back yards, parks) on their blocks. */
 export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly Plot[]): WiredLots {
   const blocks: Polygon[] = [];
@@ -337,6 +344,7 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     else { block = blocks.length; blocks.push(poly); }
     const strip = p.kind === "plot" || p.kind === "churchyard";
     const l: LotOut = { poly, block, edge: e.id, kind: strip ? "strip" : "yard", frontM: p.frontM, at: p.front?.a ?? c, ...(p.wealth !== undefined ? { wealth: p.wealth } : {}), ...(p.household !== undefined ? { household: p.household } : {}), ...(p.rank !== undefined ? { rank: p.rank } : {}) };
+    if (p.backAt !== undefined) { const q = quayEdgeAt(g, p.backAt); if (q >= 0) l.back = q; }
     if (p.household === "merchant" && strip && polygonArea(poly) >= COURTYARD_PLOT_MIN_M2) l.courtyard = true;
     // Block strip plots carry their frontage run, so the wealth re-plot (§6.5.5) re-cuts them; ribbons, shanty and
     // churchyards are not re-plotted.

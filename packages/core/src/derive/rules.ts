@@ -34,6 +34,10 @@ export interface DeriveInput {
   /** Lot tags `household`, `rank` (1–4) and `shop` (§6.6 Households): select the household derivation. */
   household?: string;
   rank?: number;
+  /** Through plot (tag `back`, §6.6 Waterfront): runs to a quay, gets a warehouse range at its quay end. */
+  through?: boolean;
+  /** The lot fronts a quay: a merchant house has a warehouse wing. */
+  wharf?: boolean;
   /** The lot's block lies in a district of use "core" (§6.6: terraces, rear wings, Hinterhäuser). */
   core?: boolean;
 }

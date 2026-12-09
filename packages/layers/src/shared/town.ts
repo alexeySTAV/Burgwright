@@ -614,11 +614,12 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       const k = hhCount.get(l.edge) ?? 0;
       hhCount.set(l.edge, k + 1);
       const e = g.edges[l.edge]!;
-      rk = !core ? 4 : e.cls === "lane" || e.cls === "path" ? 3 : 2;
+      rk = e.role === "quay" ? 2 : !core ? 4 : e.cls === "lane" || e.cls === "path" ? 3 : 2;
       hh = drawHousehold(rng("household", l.edge, k).float(0, 1), rk, wl, { corner: false, nearGate: false, planned: false });
     }
     if (nx !== undefined) hh = "workshop";
-    return { use: u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
+    const backId = l.back !== undefined ? String(l.back) : undefined; // the graph edge id; assemble maps it to the model id
+    return { use: hh === "warehouse" ? "commercial" : u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(backId !== undefined ? { back: backId } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
   const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));

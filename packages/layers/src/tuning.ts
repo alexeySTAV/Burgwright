@@ -177,6 +177,10 @@ export const INN_W_M: readonly [number, number] = [12, 22];
 export const COURTYARD_W_MAX_M = 22;
 /** A merchant slot with wealth at least this aims for a courtyard plot (>= COURTYARD_PLOT_MIN_M2). [VERIFY] */
 export const WEALTH_COURTYARD = 0.85;
+/** Wharf mix on quay frontage (§6.6): merchant house, warehouse, shop house. [VERIFY] */
+export const WHARF_MIX: readonly (readonly [string, number])[] = [["merchant", 40], ["warehouse", 30], ["shop-house", 30]];
+/** A block between a street and a quay is cut as through plots when its depth is at most this multiple of the depth cap (§6.5.1 step 8). */
+export const THROUGH_DEPTH_FACTOR = 1;
 /** A smithy is weighted x2 within this distance (m) of a gate. */
 export const SMITHY_GATE_M = 60;
 /** Households that carry a ground-floor shop (`shop=1`). */

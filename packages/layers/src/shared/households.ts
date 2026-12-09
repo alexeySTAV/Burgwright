@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Provenance: original (weights from RESEARCH §1–§4; M2 §6.5.5).
 // Household draw for a plot slot: weighted by street rank, adjusted by wealth, corner and gate (§6.5.5).
-import { HOUSEHOLD_WEIGHTS, SHOP_HOUSEHOLDS, WEALTH_MERCHANT } from "../tuning.ts";
+import { HOUSEHOLD_WEIGHTS, SHOP_HOUSEHOLDS, WEALTH_MERCHANT, WHARF_MIX } from "../tuning.ts";
 
 export interface HouseholdCtx {
   corner: boolean;
@@ -28,3 +28,12 @@ export function drawHousehold(u: number, rank: number, wealth: number, c: Househ
 }
 
 export const hasShop = (household: string): boolean => SHOP_HOUSEHOLDS.includes(household);
+
+/** The household of a quay-frontage slot (wharf mix, §6.6); a merchant house needs room for a wide plot, else it is a shop house. */
+export function drawWharf(u: number, planned: boolean): string {
+  const ws = WHARF_MIX.map(([t, w]) => (t === "merchant" && !planned ? 0 : w));
+  const tot = ws.reduce((a, b) => a + b, 0);
+  let x = u * tot;
+  for (let i = 0; i < ws.length; i++) { x -= ws[i]!; if (x < 0) return WHARF_MIX[i]![0]; }
+  return "shop-house";
+}

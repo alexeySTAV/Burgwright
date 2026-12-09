@@ -21,6 +21,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 29c2 (per-slot households, planned wide plots, replot retired); the city pin is stale until the orchestrator runs _29c1h.ts city.
+// port-town re-pinned in Step 29e (wharf mix, through plots with a `back` tag, customhouse on the quay); the other presets are unchanged.
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 23d (re-plotting and infill share cut vertices; yards not pulled back; Amendment 12).
 // walled-town, river-town, confluence-town, port-town, city re-pinned in Step 28l (hook-free cut ends, quay links, far quay link).
 // all but m2-smoke re-pinned in Step 23e1 (freed block land goes to neighbours or gardens; blocks cut to their lots; Amendment 12).
@@ -57,7 +58,7 @@ const BEFORE: Record<string, string> = {
   "walled-town": "4d813ba64a316bf1",
   "river-town": "c8d79f4106486a8c",
   "confluence-town": "f16c15df50a6b2ac",
-  "port-town": "262a2d2b4666dcac",
+  "port-town": "4ac6a011ea6840c4",
   "city": "4732f09df9d173cd",
 };
 

@@ -4,7 +4,7 @@
 // M2 build Step 10: organic.streets preset sweeps × 20 seeds with per-preset kind assertions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Settlement } from "@burgwright/core";
+import { deriveBuildings, type Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
 import { assertServed, assertTally, newTally } from "./served.ts";
 import { assertBridgeTally, assertBridges, newBridgeTally } from "./bridges.ts";
@@ -92,3 +92,33 @@ for (const [preset, check] of TOWN_CHECKS) {
 test("served streets and bridges: exercised over all town presets and seeds", () => assertTally(tally, "town presets", false));
 
 test("bridges: demands, spacing and budget over all town presets and seeds", () => assertBridgeTally(btally, "town presets"));
+
+// Step 29e (Amendment 23 C7): port quays are lined with merchant houses and warehouses; blocks between a street and a quay are
+// through plots (tag `back`) with a warehouse range at the quay end. Counted over 3 seeds; quay edges stay fronted.
+test("port-town waterfront: through plots with warehouses and wharf merchant houses (3 seeds)", () => {
+  let through = 0, withWarehouse = 0, wharfMerchants = 0, wharfWarehouses = 0, quayLots = 0, quayTop = 0;
+  for (const seed of SEEDS.slice(0, 3)) {
+    const m = gen("port-town", seed);
+    const quays = new Set(edges(m).filter((e) => e.class === "quay").map((e) => e.id));
+    for (const l of Object.values(m.lots)) {
+      const hh = l.tags?.["household"];
+      if (quays.has(l.frontage)) {
+        quayLots++;
+        if (Number(l.tags?.["rank"] ?? 1) <= 2) quayTop++;
+        if (hh === "merchant") wharfMerchants++;
+        if (hh === "warehouse") wharfWarehouses++;
+      }
+      const back = l.tags?.["back"];
+      if (back !== undefined) {
+        through++;
+        assert.ok(quays.has(back), `lot ${l.id} back ${back} is a quay edge`);
+        if (deriveBuildings(m, l.id).some((b) => b.use === "warehouse")) withWarehouse++;
+      }
+    }
+  }
+  console.log(`port-town waterfront: quay lots ${quayLots}, wharf merchants ${wharfMerchants}, wharf warehouses ${wharfWarehouses}, through ${through}, with warehouse ${withWarehouse}`);
+  assert.ok(quayLots >= 1, "quay edges still fronted");
+  assert.ok(quayTop >= 0.9 * quayLots, `quay plots are rank 1-2 (FR-36): ${quayTop}/${quayLots}`);
+  assert.ok(through >= 1 && withWarehouse >= 1, `through plots with a warehouse: ${withWarehouse}/${through}`);
+  assert.ok(wharfMerchants >= 1, "a wharf merchant house");
+});

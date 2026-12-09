@@ -135,7 +135,9 @@ export function placeCivic(inp: CivicInput): CivicPlacement[] {
     const cands = byFront(at, CIVIC_CLAIM_M).filter((l) => l.courtyard !== true);
     // Within 15 m first (§6.5.1 step 10); a site that fits nothing there widens to CIVIC_CLAIM_FALLBACK_M (DECISIONS 30b).
     const wide = byFront(at, CIVIC_CLAIM_FALLBACK_M).filter((l) => l.courtyard !== true && !cands.includes(l));
-    const order = [...rank(cands), ...rank(wide)];
+    // The customhouse takes wharf plots first (1-3 lots of the quay edge, merged by build), not a street lot nearby (Step 29e).
+    const wharfFirst = (ls: LotOut[]): LotOut[] => rule.site === "quay" ? [...ls.filter((l) => g.edges[l.edge]?.role === "quay"), ...ls.filter((l) => g.edges[l.edge]?.role !== "quay")] : ls;
+    const order = wharfFirst([...rank(cands), ...rank(wide)]);
     for (const l of order) {
       if (taken.has(l)) continue;
       const b = build(l, rule.areaM2);

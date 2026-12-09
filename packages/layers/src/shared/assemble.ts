@@ -517,7 +517,14 @@ export function assemble(
     lotId.set(i, id);
     const lot: Lot = { id, layer, origin: "generated", area: lotPoly[i]!, block: lotBlock[i]!, frontage: front, use: a.use, buildings: "derived", density: Math.round(a.density * 100) / 100 };
     if (a.storeys !== undefined) lot.storeys = a.storeys;
-    if (a.tags !== undefined) lot.tags = a.tags;
+    if (a.tags !== undefined) {
+      lot.tags = a.tags;
+      if (a.tags["back"] !== undefined) { // a through plot's quay edge: graph id -> model id (dropped when the edge is gone)
+        const { back, ...rest } = a.tags;
+        const bid = edgeId.get(Number(back));
+        lot.tags = bid !== undefined ? { ...rest, back: bid } : rest;
+      }
+    }
     if (a.name !== undefined) lot.name = a.name;
     outLots.push(lot);
     if (a.tags?.["informal"] === "1") informal.add(i);

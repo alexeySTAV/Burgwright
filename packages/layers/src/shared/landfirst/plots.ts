@@ -18,7 +18,7 @@ import { acos, cos, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
-  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, PLOT_FAN_MAX_DEG,
+  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
   RANK1_QUAY_M, RANK1_RCORE, RANK1_V, RANK4_G, RANK4_V, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M, WEALTH_COURTYARD,
 } from "../../tuning.ts";
@@ -27,7 +27,7 @@ import type { Grid } from "../outline.ts";
 import type { Site } from "../site.ts";
 import type { LandValueField } from "../landvalue/index.ts";
 import type { StreetEdge } from "@burgwright/core";
-import { drawHousehold } from "../households.ts";
+import { drawHousehold, drawWharf } from "../households.ts";
 import { cellAt } from "./footprint.ts";
 import type { Footprint } from "./footprint.ts";
 import type { ResBlock } from "./reserves.ts";
@@ -73,6 +73,8 @@ export interface Plot {
   cornerAt?: Vec;
   /** Corner plot at a V apex (sides converging past V_APEX_DEG). */
   vApex?: boolean;
+  /** Through plot (§6.5.1 step 8 Waterfront): runs from its street to the quay; a point on the quay it reaches. */
+  backAt?: Vec;
   /** Croft: land past the depth cap fronting a street no series fronts (rank 4). */
   croft?: boolean;
   /** A series of 10–12 m cut as one plot. */
@@ -442,7 +444,7 @@ function walkSeries(pts: readonly Vec[], cum: readonly number[], si: number, pre
     const wealth = f.W < 0 ? undefined : Math.round(Math.min(1, Math.max(0, f.W + streamFor(inp.seed, inp.layer, "wealth", pre, String(sidx), String(q)).float(-0.05, 0.05))) * 100) / 100;
     const rs = streamFor(inp.seed, inp.layer, "household", pre, String(sidx), String(q));
     const near = (inp.gates ?? []).some((v) => dst(v, at) <= SMITHY_GATE_M);
-    const household = drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { corner: first || last, nearGate: near, planned: allowPlanned });
+    const household = inp.streets[si]!.role === "quay" ? drawWharf(rs.float(0, 1), allowPlanned) : drawHousehold(rs.float(0, 1), f.rank, wealth ?? 0, { corner: first || last, nearGate: near, planned: allowPlanned });
     return { sl: { rank: f.rank, ...(wealth !== undefined ? { wealth } : {}), household }, r: () => rs.float(0, 1), W: wealth ?? 0 };
   };
   const add = (x: number, d: { sl: SlotOut }, p: boolean): void => { w.push(x); slots.push(d.sl); planned.push(p); };
@@ -705,6 +707,7 @@ export function partition(inp: PartitionInput): { plots: Plot[]; stats: Partitio
       if (out || f.V < RANK4_V) rank = 4;
       else if (st.role === "plaza" || (wide && f.V >= RANK1_V)) rank = 1;
       else rank = wide ? 2 : 3;
+      if (st.role === "quay" && !out) rank = f.V >= RANK1_V ? 1 : 2; // FR-36: quay plots are rank 1-2
       return { rank, W: out ? Math.min(f.W * 0.6, 0.5) : f.W };
     }
     let rank = 4;
@@ -744,6 +747,18 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const nb = dst(a, b) < 1e-9 ? null : sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6);
     near.push(nb === null ? -1 : nb.si);
     front.push(nb === null || (blk.marketRow && inp.streets[nb.si]!.role === "back") ? -1 : nb.si);
+  }
+  // Through plots (§6.5.1 step 8, Waterfront): a block between a street and a quay, at most THROUGH_DEPTH_FACTOR depth caps
+  // across, is cut from the street side only; its plots run on to the quay (the unfronted quay edges stay their back).
+  const quayEdge = (i: number): boolean => near[i]! >= 0 && inp.streets[near[i]!]!.role === "quay";
+  const throughQuay: number[] = [];
+  if (inp.streets.some((s) => s.role === "quay") && front.some((f, i) => f >= 0 && quayEdge(i)) && front.some((f, i) => f >= 0 && !quayEdge(i) && inp.streets[f]!.role !== "back")) {
+    const quayIdx = r.map((_, i) => i).filter((i) => quayEdge(i) && dst(r[i]!, r[(i + 1) % n]!) > 1e-9);
+    const other = r.map((_, i) => i).filter((i) => front[i]! >= 0 && !quayEdge(i) && dst(r[i]!, r[(i + 1) % n]!) > 1e-9);
+    const dm = (i: number): number => { const m: Vec = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2]; return Math.min(...other.map((j) => distPointSegment(m, r[j]!, r[(j + 1) % n]!))); };
+    if (quayIdx.length > 0 && other.length > 0 && Math.max(...quayIdx.map(dm)) <= THROUGH_DEPTH_FACTOR * cap) {
+      for (const i of quayIdx) { front[i] = -1; throughQuay.push(i); }
+    }
   }
   // Series: runs of ring edges on one street, ended at bends over FRONTAGE_TURN_DEG (against the run's chord).
   interface Ser { pts: Vec[]; edges: number[]; si: number }
@@ -983,7 +998,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const regs: Reg[] = live.map((p, k) => ({ ring: ccw(p.piece!.outer), owner: find(k), plot: k }));
   const crofts: { ring: Vec[]; si: number; frontL: number; a: Vec; u: Vec }[] = [];
   const yards: Polygon[] = [];
-  const croftSt = (bi: number): number => (near[bi]! >= 0 && seriesOfEdge[bi]! < 0 ? near[bi]! : -1);
+  const croftSt = (bi: number): number => (near[bi]! >= 0 && seriesOfEdge[bi]! < 0 && !throughQuay.includes(bi) ? near[bi]! : -1);
   if (rem === null) {
     stats.traceFallback++;
     for (const pc of difference(B, ...live.map((p) => p.piece!))) yards.push(pc);
@@ -1124,6 +1139,12 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         }
       }
     }
+    let backAt: Vec | undefined;
+    let bestB = 1.5;
+    for (const i of throughQuay) {
+      const l = sharedLen(poly.outer, [r[i]!, r[(i + 1) % n]!]);
+      if (l >= bestB) { bestB = l; backAt = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2]; }
+    }
     const fr = gFrontOf[o]!;
     const corner = gCorner[o]!, owner = p;
     let cornerSi: number | undefined, cornerAt: Vec | undefined;
@@ -1144,7 +1165,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       id: `${pre}.p${pk++}`, polygon: poly, kind: "plot", garden: false,
       marketRow: blk.marketRow && inp.streets[owner.si]!.role === "plaza", ribbon: false, frontSi: owner.si,
       front: { a: owner.a, u: owner.u, nn: owner.c }, widthM: fr.get(owner.series)!, frontM: frontage(poly, inp.streets[owner.si]!), side: owner.series,
-      rank: owner.rank, ...(owner.household !== undefined ? { household: owner.household } : {}), ...(owner.wealth !== undefined ? { wealth: owner.wealth } : {}), ...(cornerSi === undefined ? { fanDeg: fan } : {}), ...(owner.relaxed ? { relaxed: true } : {}),
+      rank: owner.rank, ...(backAt !== undefined ? { backAt } : {}), ...(owner.household !== undefined ? { household: owner.household } : {}), ...(owner.wealth !== undefined ? { wealth: owner.wealth } : {}), ...(cornerSi === undefined ? { fanDeg: fan } : {}), ...(owner.relaxed ? { relaxed: true } : {}),
       ...(cornerSi !== undefined ? { corner: cornerSi, cornerAt: cornerAt! } : {}), ...(gV[o] && cornerSi !== undefined ? { vApex: true } : {}),
       ...(!corner && gResid[o] ? { residual: true } : {}),
     });

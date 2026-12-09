@@ -33,6 +33,8 @@ export const HOUSEHOLD_SPEC: Record<string, Spec> = {
   smithy: { sd: [6, 8], wing: { w: [3.5, 4.5], len: [4, 6] }, pass: 2, passMinF: 7, shed: true },
   merchant: { sd: [8, 10], wing: { w: [6, 7], len: [10, 13] }, pass: 3, passMinF: 0, arch: true, shed: true },
   inn: { sd: [9, 9], pass: 3.2, passMinF: 0, arch: true, shed: false },
+  /** Wharf mix (§6.6): a warehouse on quay frontage, cart passage 2.6 m. */
+  warehouse: { sd: [6, 8], pass: 2.6, passMinF: 8, shed: false },
 };
 
 const COVER = (rank: number, r: number): number => (rank <= 2 ? 0.7 + 0.12 * r : rank === 3 ? 0.64 + 0.09 * r : 0.3 + 0.11 * r);
@@ -47,6 +49,20 @@ function minT(f: Frame, ring: readonly Vec[], s: number): number | null {
     const ta = (a[0] - f.o[0]) * f.n[0] + (a[1] - f.o[1]) * f.n[1], tb = (b[0] - f.o[0]) * f.n[0] + (b[1] - f.o[1]) * f.n[1];
     const t = ta + ((tb - ta) * (s - sa)) / (sb - sa);
     if (best === null || t < best) best = t;
+  }
+  return best;
+}
+
+/** Highest t of the lot's ring on the line s = const (the far end from the frontage), or null. */
+function maxT(f: Frame, ring: readonly Vec[], s: number): number | null {
+  let best: number | null = null;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const sa = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1], sb = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1];
+    if ((sa - s) * (sb - s) > 0 || sa === sb) continue;
+    const ta = (a[0] - f.o[0]) * f.n[0] + (a[1] - f.o[1]) * f.n[1], tb = (b[0] - f.o[0]) * f.n[0] + (b[1] - f.o[1]) * f.n[1];
+    const t = ta + ((tb - ta) * (s - sa)) / (sb - sa);
+    if (best === null || t > best) best = t;
   }
   return best;
 }
@@ -206,9 +222,27 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   for (; sd >= 4 - 1e-9 && ring === null; sd -= 0.7) ring = band(su0, su1, sd);
   sd += 0.7;
   if (ring === null) return null;
-  if (!accept(ring, st, "house", pend ? { pend: "1" } : undefined)) return null;
+  if (!accept(ring, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) return null;
   const tc = COVER(rank, rs[4]!);
   const t0 = tEnd + 0.1;
+
+  // Waterfront (§6.6): a through plot gets a warehouse range of 6-8 m at its quay end, full width less a 2.6 m cart passage.
+  if (lot.through === true && type !== "warehouse") {
+    const wd0 = 6 + 2 * rs[9]!;
+    const cartLeft = wside === 0;
+    const su = cartLeft ? 2.6 : 0, sv = cartLeft ? W : W - 2.6;
+    const ta = maxT(f, lot.area.outer, su + 0.2), tb = maxT(f, lot.area.outer, sv - 0.2);
+    let done = false;
+    if (ta !== null && tb !== null) {
+      for (const wdp of [wd0, 6.5, 6, 5]) {
+        for (let back = 0.3; back <= 3.3 && !done; back += 1) {
+          done = accept(piece(su, sv, Math.min(ta, tb) - back - wdp, Math.min(ta, tb) - back), 2, "warehouse")
+            || accept(piece(su, sv, ta - back - wdp, ta - back, tb - back - wdp, tb - back), 2, "warehouse");
+        }
+        if (done) break;
+      }
+    }
+  }
 
   // Inn: galleried wing and barn.
   if (type === "inn") {
@@ -271,7 +305,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     for (const sIdx of sides) {
       wu0 = sIdx === 0 ? su0 : su1 - wd;
       for (let L = Math.max(L0, Math.min(3.5, cap)); L >= 3.4 && !wingDone; L -= 1) {
-        wingDone = accept(piece(wu0, wu0 + wd, t0, t0 + L), Math.max(1, st - 1), "wing");
+        wingDone = accept(piece(wu0, wu0 + wd, t0, t0 + L), Math.max(1, st - 1), lot.wharf === true && type === "merchant" ? "warehouse" : "wing");
         if (wingDone) wingEnd = t0 + L;
       }
       if (wingDone) break;
