@@ -524,6 +524,11 @@ export function assemble(
         const bid = edgeId.get(Number(back));
         lot.tags = bid !== undefined ? { ...rest, back: bid } : rest;
       }
+      if (a.tags["corner"] !== undefined) { // a corner plot's second street: graph id -> model id
+        const { corner, ...rest } = lot.tags!;
+        const cid = edgeId.get(Number(corner));
+        lot.tags = cid !== undefined ? { ...rest, corner: cid } : rest;
+      }
     }
     if (a.name !== undefined) lot.name = a.name;
     outLots.push(lot);

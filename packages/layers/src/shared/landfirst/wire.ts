@@ -356,6 +356,7 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     const strip = p.kind === "plot" || p.kind === "churchyard";
     const l: LotOut = { poly, block, edge: e.id, kind: strip ? "strip" : "yard", frontM: p.frontM, at: p.front?.a ?? c, ...(p.wealth !== undefined ? { wealth: p.wealth } : {}), ...(p.household !== undefined ? { household: p.household } : {}), ...(p.rank !== undefined ? { rank: p.rank } : {}) };
     if (p.backAt !== undefined) { const q = quayEdgeAt(g, p.backAt); if (q >= 0) l.back = q; }
+    if (p.cornerAt !== undefined) { const h = g.nearestEdge(p.cornerAt, 14, (x) => x.crossing === undefined); if (h !== null && h.e.id !== e.id) l.corner = h.e.id; }
     if (p.household === "merchant" && strip && polygonArea(poly) >= COURTYARD_PLOT_MIN_M2) l.courtyard = true;
     // Block strip plots carry their frontage run, so the wealth re-plot (§6.5.5) re-cuts them; ribbons, shanty and
     // churchyards are not re-plotted.

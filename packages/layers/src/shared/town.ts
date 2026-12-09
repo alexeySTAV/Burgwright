@@ -623,7 +623,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     }
     if (nx !== undefined) hh = "workshop";
     const backId = l.back !== undefined ? String(l.back) : undefined; // the graph edge id; assemble maps it to the model id
-    return { use: hh === "warehouse" ? "commercial" : u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(backId !== undefined ? { back: backId } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
+    const cornerId = l.corner !== undefined ? String(l.corner) : undefined;
+    return { use: hh === "warehouse" ? "commercial" : u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(backId !== undefined ? { back: backId } : {}), ...(cornerId !== undefined ? { corner: cornerId } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
   const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));

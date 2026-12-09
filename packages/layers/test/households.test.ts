@@ -34,7 +34,8 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     const hh = l.tags!["household"]!;
     const rank = Number(l.tags!["rank"] ?? 4);
     const F = frontageOf(m, l);
-    const side = sideStreet(m, l.area as never, l.frontage);
+    const ct = l.tags!["corner"];
+    const side = ct !== undefined && Object.hasOwn(m.streetEdges, ct) ? (m.streetEdges[ct]!.path as never[]) : sideStreet(m, l.area as never, l.frontage);
     const isCorner = side !== null;
     const isAm = AMALG.has(hh);
     const isThrough = l.tags!["back"] !== undefined;
@@ -80,7 +81,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
       // Corner point: a lot vertex at the fronting kerb and within 5 m of the side street.
       if (isCorner) {
         cornerPlots++;
-        const cv = l.area.outer.filter((p) => near(p) && side.some((q, i) => i + 1 < side.length && distPointSegment([p[0]!, p[1]!], q as never, side[i + 1]! as never) <= 5));
+        const cv = l.area.outer.filter((p) => near(p) && side!.some((q, i) => i + 1 < side!.length && distPointSegment([p[0]!, p[1]!], q as never, side![i + 1]! as never) <= 5 + (ct !== undefined && Object.hasOwn(m.streetEdges, ct) ? m.streetEdges[ct]!.widthM / 2 : 0)));
         if (cv.length > 0) { cornerMeasured++; if (cv.some((p) => dBuilding(p) <= 1)) cornerOk++; }
       }
     }

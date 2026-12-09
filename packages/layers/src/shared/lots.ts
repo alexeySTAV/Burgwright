@@ -41,6 +41,8 @@ export interface LotOut {
   wealth?: number;
   /** Through plot: the graph edge (a quay) its back reaches (`back=` tag, §6.5.1 step 8). */
   back?: number;
+  /** Corner plot: the graph edge of its second street (`corner=` tag, §6.5.1 step 8). */
+  corner?: number;
   /** Strips only: the frontage chord the lot was cut on (origin, unit direction, x range in m, run index in the block). */
   chord?: { run: number; o: Vec; u: Vec; x0: number; x1: number };
   /** Largest area (m²) the cover pass may grow the lot to (civic lots: their rule's size cap, §6.5.6). */

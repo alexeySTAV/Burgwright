@@ -101,7 +101,7 @@ function quad(f: Frame, pts: [number, number][]): Vec[] | null {
 }
 
 /** Household footprints of a lot, or null when no street range of at least 4 m depth fits (the untagged rules apply then). */
-export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[] | null | undefined): Footprint[] | null {
+export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[] | null | undefined, sideHalfW = 0): Footprint[] | null {
   const type0 = lot.household ?? "";
   if (!Object.hasOwn(HOUSEHOLD_SPEC, type0)) return null;
   const f0 = frameOf(lot.area, lot.frontage);
@@ -154,7 +154,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
         dm = Math.min(dm, dist(m, [p[0] + tt * dx, p[1] + tt * dy]));
       }
       const sm = (m[0] - f.o[0]) * f.u[0] + (m[1] - f.o[1]) * f.u[1], tm = (m[0] - f.o[0]) * f.n[0] + (m[1] - f.o[1]) * f.n[1];
-      if (dm <= 0.5 && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
+      if (dm <= 0.5 + sideHalfW && tm > 1) cornerSide = sm < W / 2 ? 0 : 1;
     }
   }
 
