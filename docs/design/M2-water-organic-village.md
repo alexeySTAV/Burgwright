@@ -3488,6 +3488,33 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each red's case green (commands listed; orchestrator runs the long ones); town s1, port-town s1 validate clean; culture re-pin (commands handed back).
 Out of scope: perf; wealth calibration; §13 household numbers; A tolerance and rank bands (town s0 rank 1 20.0%, city rank 1 7.7%); parked reds (port-town s8 dead end, city s17 degree-5, M3a).
 
+**Step 30j — Gallery cp6 lot and building defects (town s0).**  model: opus · parallel-ok: no · depends: Step 30i2 · Amendments 22, 23, 24
+Goal: each defect Alexey found in town s0 is fixed at its cause, or named with a cause and handed back.
+Read: §6.5.1 steps 8 (Strips, Plot widths), 9 (Served pass, Block conservation), 10; §6.5.5 (corner plots, Planned wide plots); §6.6 (building placement); §7.4 (INV-L1/L3); §13 (Households)
+Files: whatever the cause needs among packages/layers/src/shared/{town,assemble}.ts, src/shared/landfirst/{plots,calibrate,sites,wire}.ts, packages/core/src/derive/{buildings,households}.ts; test/culture.test.ts (pins only)
+Evidence (Alexey's review of gallery cp6, rendered at adf89e2; spikes/M2/gallery-cp6/town-s0.svg; HEAD has since changed the footprint, through plots and corner tags, so reproduce on HEAD first with scripts/inspect.ts crops):
+- A stray lot about 100 m east of the church is served by no street, path or lane, and holds a building.
+- In the north, one lot takes both a small corner at an intersection and a large chunk to the north; its building sits illogically in that chunk.
+- About 50 m west of the tannery, a workshop building is cut up by lot borders so it reads as 1 × 10 m.
+- Some buildings run their walls along their lot borders whatever the lot's shape, so they come out absurd (slivers, odd outlines).
+- Empty block corners remain here and there (a known, still open defect).
+Do:
+- Reproduce each on HEAD (crop render + diagnostics, at most one small image per defect per iteration; `timeout 115`).
+- Fix each at its cause. Add an assertion that would have caught each (unserved built lot, lot made of disjoint or near-disjoint parts, building narrower than the §6.6 minimum) to the relevant test, swept over town presets at 3 seeds.
+Done-check: typecheck rc 0; detlint rc 0; one crop per defect after the fix; the new assertions pass on town, walled-town, river-town, confluence-town, port-town at 3 seeds; town s1, port-town s1 validate clean; culture re-pin (city command handed back).
+Out of scope: the port-town quay (Step 30k); perf; wealth and rank calibration (Alexey).
+
+**Step 30k — Port-town s0 quay inside the town (gallery cp6).**  model: sonnet · parallel-ok: no · depends: Step 30j · Amendments 22, 23, 24
+Goal: no quay sits away from the bay or a navigable bank; the cause is fixed.
+Read: §6.5.1 step 8 (Waterfront); §6.8 (quays, customhouse); FR-36; §7.4
+Files: packages/layers/src/shared/{quays,town}.ts, src/shared/landfirst/{sites,plots}.ts (only where the cause is); test/town.test.ts (a new assertion); test/culture.test.ts (pins only)
+Evidence (Alexey, gallery cp6 at adf89e2, spikes/M2/gallery-cp6/port-town-s0.svg): a quay inside port-town s0, nowhere near the bay. Also from 29j: the port s2 customhouse is 28 m off the quay.
+Do:
+- Reproduce on HEAD (crop render); find what produced the inland quay (a stale water reference, a filled or reclaimed shore, a quay line on a removed water body).
+- Fix at the cause; add an assertion that every quay edge lies within a few metres of navigable water (port-town × 20 seeds in the sweep, 3 seeds locally); check the customhouse distance.
+Done-check: typecheck rc 0; detlint rc 0; port-town s0–s2 crops; the assertion passes at 3 seeds; port-town s1 validates clean; culture re-pin.
+Out of scope: perf; calibration (Alexey).
+
 **Step 29j — 20-seed sweeps and gallery cp6.**  orchestrator (no agent): push, CI 20-seed sweep (`sweep.yml`, seeds 20), compare red lists with CI 48177208972 (expected to clear: wealth deciles/courtyard, markets city s17 spacing; parked: gates, confluence ≥ 2 crossings, port-town s19 dead end and quay-fronting lots, city s19 degree-5 junction, M3a sweeps); gallery (`gallery.yml`, set m2, seeds s0,s1,s2) with land-value panes for Alexey's review (checkpoint cp6).
 
 ## Section 11 — Extensibility Notes
