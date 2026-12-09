@@ -1231,3 +1231,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - empty corners: not investigated (no crop made).
 - notes: no 20-seed sweeps run (plots.ts is shared by all land-first presets: orchestrator should sweep them / CI); landfirst-plots rank bands and built-cover not re-run.
 - open questions: 1. tails and empty corners need a follow-up card (recommend: trace plot id per tail with a probe, then yard or merge). Blocks lots-sound asserting hull.
+
+## 30k — Port-town s0 quay inside the town — partly done — see git log
+- done-check: typecheck rc 0; detlint rc 0; new assertion (every quay edge within 9 m of water, port-town x 3 seeds, in town.test "port-town waterfront") passes; civic customhouse test green (3 seeds); port-town s1 validates clean; culture port-town pin updated (47975a7976f4d81b, hash script only, culture.test not run). Crops NOT rendered (assertion and per-edge distances used instead).
+- cause: split.ts merged a quay's 300 m link to the nearest street (QUAY_LINK_FAR_M, sea bank 300 m from the market) into the quay street, so the link was a "quay" edge. Now SplitStreet.body marks the chain's own ends and buildGraph gives link pieces cls street / role cut. In s0 the sea quay (no lots) is then pruned as unserved; the basin quay stays.
+- customhouse: civic.test (<= 35 m to a quay) green; the 28 m port s2 case not separately reproduced.
+- REDS: town.test "port-town waterfront" fails "through plots with a warehouse >= 95%: 2/3" (s1 lot lqx: a 47-vertex irregular through plot, row-house with no warehouse; 30j tail territory). Before the fix the count was inflated by link lots. Not changed.
+- orchestrator: 20-seed port-town sweep (quay lot counts moved: 26 over 3 seeds); probes _30k*.ts are ignored.
+- open questions: 1. the 2/3 warehouse red: recommend fixing at the irregular-plot source (31b2 hair tails) rather than loosening; blocks town.test waterfront green.

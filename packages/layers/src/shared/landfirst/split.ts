@@ -96,6 +96,8 @@ export interface SplitStreet {
   main?: number;
   /** Points where other streets end on this one (T points). */
   ts: Vec[];
+  /** A quay chain that was linked to a street: its own two ends (the stretches beyond them are the link, not a quay; Step 30k). */
+  body?: [Vec, Vec];
 }
 
 export interface SplitNode { id: string; at: Vec; degree: number }
@@ -402,6 +404,8 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         if (bestV !== null) { nbs[bestV.k] = bestV.nb; via[bestV.k] = bestV.via; }
       }
     }
+    const body: [Vec, Vec] = [pl[0]!, pl[pl.length - 1]!];
+    let linked = false;
     for (const k of [0, 1]) {
       const end = ends[k]!, nb = nbs[k]!;
       if (nb !== null && dst(nb.q, end) > 0.1) {
@@ -413,11 +417,12 @@ export function splitBlocks(inp: SplitInput): SplitResult {
         const hooks = pl.length > 2 && distPointSegment(at, end, nx) < 0.5 && (end[0] - at[0]) * (nx[0] - end[0]) + (end[1] - at[1]) * (nx[1] - end[1]) < 0;
         const v = via[k] ?? null;
         const near = v === null && (dst(at, end) < 3 || hooks) && pl.length > 2;
+        if (!near) linked = true;
         if (k === 0) { if (near) pl[0] = at; else if (v !== null) pl.unshift(at, v); else pl.unshift(at); } else if (near) pl[pl.length - 1] = at; else if (v !== null) pl.push(v, at); else pl.push(at);
         streets[nb.si]!.ts.push(at);
       } else nodes.attach(end, 1);
     }
-    laneSi.push(addStreet(quay ? { pl, cls: "street", role: "quay", widthM: inp.quayW ?? W.street, depth: -1, ts } : { pl, cls: "lane", role: "back", widthM: W.lane, depth: -1, ts }));
+    laneSi.push(addStreet(quay ? { pl, cls: "street", role: "quay", widthM: inp.quayW ?? W.street, depth: -1, ts, ...(linked ? { body } : {}) } : { pl, cls: "lane", role: "back", widthM: W.lane, depth: -1, ts }));
   }
 
   /** Axial field (doubled-angle blend): noise ⊕ radial to the plaza ⊕ tangent of the nearest main. */
@@ -706,7 +711,8 @@ function buildGraph(streets: readonly SplitStreet[]): { nodes: SplitNode[]; edge
   const edges: SplitEdge[] = [];
   for (const st of streets) {
     const total = plLen(st.pl);
-    const cuts = [{ s: 0, p: st.pl[0]! }, { s: total, p: st.pl[st.pl.length - 1]! }, ...st.ts.map((t) => ({ s: closestOnPolyline(t, st.pl).s, p: t }))]
+    const bodyS = st.body === undefined ? null : st.body.map((b) => closestOnPolyline(b, st.pl).s);
+    const cuts = [{ s: 0, p: st.pl[0]! }, { s: total, p: st.pl[st.pl.length - 1]! }, ...st.ts.map((t) => ({ s: closestOnPolyline(t, st.pl).s, p: t })), ...(st.body === undefined ? [] : st.body.map((b, i) => ({ s: bodyS![i]!, p: b })))]
       .sort((a, b) => a.s - b.s)
       .filter((x, i, arr) => i === 0 || x.s - arr[i - 1]!.s > 0.3);
     for (let k = 0; k + 1 < cuts.length; k++) {
@@ -714,7 +720,9 @@ function buildGraph(streets: readonly SplitStreet[]): { nodes: SplitNode[]; edge
       if (path.length < 2) continue;
       path[0] = cuts[k]!.p;
       path[path.length - 1] = cuts[k + 1]!.p;
-      edges.push({ id: `e${edges.length + 1}`, from: nodeAt(path[0]!), to: nodeAt(path[path.length - 1]!), path, cls: st.cls, role: st.role, widthM: st.widthM, ...(st.main !== undefined ? { main: st.main } : {}) });
+      // The link of a quay to its street is an ordinary street, never a quay edge (Step 30k: one ran 300 m inland).
+      const mid = (cuts[k]!.s + cuts[k + 1]!.s) / 2, isLink = bodyS !== null && (mid < bodyS[0]! - 0.01 || mid > bodyS[1]! + 0.01);
+      edges.push({ id: `e${edges.length + 1}`, from: nodeAt(path[0]!), to: nodeAt(path[path.length - 1]!), path, cls: isLink ? "street" : st.cls, role: isLink ? "cut" : st.role, widthM: st.widthM, ...(st.main !== undefined ? { main: st.main } : {}) });
     }
   }
   return { nodes: [...ids.values()], edges };

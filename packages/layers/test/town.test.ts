@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deriveBuildings, type Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
+import { closestOnPolyline } from "../src/geom2/util.ts";
 import { assertServed, assertTally, newTally } from "./served.ts";
 import { assertBridgeTally, assertBridges, newBridgeTally } from "./bridges.ts";
 import { TOWN_CORE_MEDIAN_MIN as CORE_MEDIAN_MIN, TOWN_OVERALL_MEDIAN_MIN as OVERALL_MEDIAN_MIN, assertShape, median } from "./shape.ts";
@@ -137,6 +138,16 @@ test("port-town waterfront: through plots with warehouses and wharf merchant hou
   for (const seed of SEEDS.slice(0, 3)) {
     const m = gen("port-town", seed);
     const quays = new Set(edges(m).filter((e) => e.class === "quay").map((e) => e.id));
+    // Step 30k: a quay edge lies along water (4.5 m offset): never inland (a bank link once ran 300 m from the bay).
+    const rings = Object.values(m.water).flatMap((w) => w.area.map((a) => [...a.outer, a.outer[0]!]));
+    for (const e of edges(m).filter((x) => quays.has(x.id))) {
+      for (let i = 0; i < e.path.length; i++) for (const t of i === 0 ? [0] : [0.5, 1]) {
+        const a = e.path[i - (i === 0 ? 0 : 1)]!, b = e.path[i]!;
+        const p: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const d = Math.min(...rings.map((r) => closestOnPolyline(p, r).d));
+        assert.ok(d <= 9, `port-town ${seed}: quay ${e.id} point ${p.map(Math.round)} is ${d.toFixed(0)} m from water`);
+      }
+    }
     for (const l of Object.values(m.lots)) {
       const hh = l.tags?.["household"];
       if (quays.has(l.frontage)) {
