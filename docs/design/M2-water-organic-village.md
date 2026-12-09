@@ -3488,7 +3488,7 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; each red's case green (commands listed; orchestrator runs the long ones); town s1, port-town s1 validate clean; culture re-pin (commands handed back).
 Out of scope: perf; wealth calibration; §13 household numbers; A tolerance and rank bands (town s0 rank 1 20.0%, city rank 1 7.7%); parked reds (port-town s8 dead end, city s17 degree-5, M3a).
 
-**Step 30j — Gallery cp6 lot and building defects (town s0).**  model: opus · parallel-ok: no · depends: Step 30i2 · Amendments 22, 23, 24
+**Step 30j — Gallery cp6 lot and building defects (town s0).**  model: sonnet · parallel-ok: no · depends: Step 30i2 · Amendments 22, 23, 24
 Goal: each defect Alexey found in town s0 is fixed at its cause, or named with a cause and handed back.
 Read: §6.5.1 steps 8 (Strips, Plot widths), 9 (Served pass, Block conservation), 10; §6.5.5 (corner plots, Planned wide plots); §6.6 (building placement); §7.4 (INV-L1/L3); §13 (Households)
 Files: whatever the cause needs among packages/layers/src/shared/{town,assemble}.ts, src/shared/landfirst/{plots,calibrate,sites,wire}.ts, packages/core/src/derive/{buildings,households}.ts; test/culture.test.ts (pins only)
