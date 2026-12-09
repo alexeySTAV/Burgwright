@@ -1191,3 +1191,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - infill almost never hit: expected, not a bug (served pass finds nothing on land-first nets by design); not verified further.
 - not run: civic, landfirst-repair, city.test, town sweeps (per-case times unmeasured); city generate ~78 s plus landFirst ~57 s.
 - orchestrator to run: city pin; landfirst-plots whole file; town.test port-town; cityparams.test.
+
+## 29i — Households, land value and cover tests — done (with reds reported) — see git log
+- done-check: typecheck rc 0; detlint rc 0; households.test town/walled-town (5 seeds), port-town (3 seeds): exercised cases pass; landvalue-town town/river-town/port-town run per case. built-cover.test, culture pins, city cases NOT run (over 115 s). Sweeps: covered by CI 48246832250.
+- new: test/households.test.ts (per preset: "exercised" case hard; "§13 numbers" case `todo`), test/landvalue-town.test.ts (C equality hard; A equality, rank bands of river-town/port-town/city `todo`; attractor types; field cost share town s0 passes). sweep.ts wiring not touched.
+- REAL RED: landvalue-town "C equals landValueFromModel" fails on town s0 (max |dC| 3.3e-4; s1, s2 and river-town/port-town s0-s2 are 0). Generator question; not worked around.
+- households numbers (model measures, approximations): widths 6-10 m only 0.90-0.92 (>= 0.99); core median depth 19-26 (25-40); built frontage 0.84-0.90 (>= 0.9); wings 0.78-0.83 (>= 0.85); corner building 0.5-1 over 1-5 corner plots; open/yard share up to 8% in walled-town/port-town (<= 1%). Corner plots are rare (1-6 per seed). Shallow-retyped = row-house/cottage on rank 1-2 (proxy). Port-town: through 1-26/seed, wharf merchants 0-1.
+- river-town rank bands s0: r1 8.9%, r4 35.7% (10-25). port-town s0: r1 48.3% of core frontage (quays rank 1-2, FR-36). A tolerance: dA 0.010-0.013 (river-town s2 0.26).
+- orchestrator to run: `HH_SEEDS=s0,s1 node --experimental-strip-types --test --test-name-pattern="households city" packages/layers/test/households.test.ts`; same for `landvalue city:` (LV_SEEDS=s0); built-cover.test whole; culture.test.
