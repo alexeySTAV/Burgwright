@@ -20,6 +20,7 @@ import type { StreetClass } from "@burgwright/core";
 import type { LandFirstResult } from "./calibrate.ts";
 import { joinExact } from "./plots.ts";
 import { insetReserve } from "../markets.ts";
+import { COURTYARD_PLOT_MIN_M2 } from "../../tuning.ts";
 import type { SiteMarket } from "./sites.ts";
 import type { Plot } from "./plots.ts";
 import type { SplitEdge } from "./split.ts";
@@ -335,7 +336,8 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     if (p.block !== null && bIdx.has(p.block)) block = bIdx.get(p.block)!;
     else { block = blocks.length; blocks.push(poly); }
     const strip = p.kind === "plot" || p.kind === "churchyard";
-    const l: LotOut = { poly, block, edge: e.id, kind: strip ? "strip" : "yard", frontM: p.frontM, at: p.front?.a ?? c, ...(p.wealth !== undefined ? { wealth: p.wealth } : {}) };
+    const l: LotOut = { poly, block, edge: e.id, kind: strip ? "strip" : "yard", frontM: p.frontM, at: p.front?.a ?? c, ...(p.wealth !== undefined ? { wealth: p.wealth } : {}), ...(p.household !== undefined ? { household: p.household } : {}), ...(p.rank !== undefined ? { rank: p.rank } : {}) };
+    if (p.household === "merchant" && strip && polygonArea(poly) >= COURTYARD_PLOT_MIN_M2) l.courtyard = true;
     // Block strip plots carry their frontage run, so the wealth re-plot (§6.5.5) re-cuts them; ribbons, shanty and
     // churchyards are not re-plotted.
     if (p.kind === "plot" && !sh && !p.ribbon && p.block !== null && p.front !== null && p.chord !== undefined) {

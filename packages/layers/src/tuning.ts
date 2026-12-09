@@ -21,8 +21,8 @@ export const HOUSEHOLD_SIZE = { village: 5.0, town: 4.5 } as const;
 export const HOUSEHOLDS_PER_LOT = { core: 1.8, suburb: 1.2 } as const;
 /** Share of village households that farm; the rest live in cottages. Invariant: most farm. [VERIFY] */
 export const VILLAGE_FARM_SHARE = 0.85;
-/** Share of town lots that are civic, religious or commercial. Invariant: a minority. [VERIFY] */
-export const NON_RESIDENTIAL_SHARE = 0.12;
+/** Share of town lots that are civic, religious or open (shops are `shop=1` on residential plots, Amendment 23). Invariant: a minority. [VERIFY] */
+export const NON_RESIDENTIAL_SHARE = 0.04;
 /** Built area = lots × mean lot area / this. Invariant: gross density of a walled town is about
  *  150–300 people/ha, of a village 10–40 people/ha. [VERIFY] */
 export const BUILT_FRACTION = 0.65;
@@ -94,7 +94,7 @@ export const crossingSearchM = (widthM: number): number => Math.max(3 * widthM, 
 /** Frontage width and depth ranges (m) per lot class. Invariant: the core is narrow and deep (burgage
  *  plots), suburbs wider and shallower, farms 20–40 × 60–120 m. [VERIFY] */
 export const LOT_DIMS = {
-  core: { width: [6, 9], depth: [24, 36] },
+  core: { width: [6, 10.4], depth: [24, 36] },
   suburb: { width: [8, 12], depth: [20, 32] },
   shanty: { width: [4, 7], depth: [8, 16] },
   farm: { width: [20, 40], depth: [60, 120] },
@@ -159,14 +159,28 @@ export const LOT_NECK_M = 0.15;
 export const LOT_NECK_SIDE_M2 = 1;
 /** A re-cut lot (§6.5.5) holds at least this share of its frontage's part of the run's base land, else the run
  *  keeps its base lots (a sliver at the run's wedge end, city s5). */
-/** Rich frontage (wealth >= WEALTH_MERCHANT) is re-cut this much wider than wealthWidth, so lots reach the courtyard area (FR-40, 600 m2). */
-export const REPLOT_RICH_WIDEN = 1.7;
-export const REPLOT_MIN_SHARE = 0.25;
-/** Courtyard plots (FR-40): per town, the richest lots (wealth >= WEALTH_MERCHANT, area >= COURTYARD_PLOT_MIN_M2) are
- *  trimmed to a frontage-aligned rectangle deep enough for the courtyard house's worst-case wings (rules.ts ranges:
- *  front 6.5-9, rear 5.5-8, side 4.5-6, extra court 0-4 m; mirrored in courtyardDepth, replot.ts), the rest becomes yard. */
-export const COURTYARD_PLOTS = 6;
+/** Courtyard house (FR-40, §6.6): a merchant house on a plot of at least this area (m2). */
 export const COURTYARD_PLOT_MIN_M2 = 600;
+
+// --- Households per slot (§6.5.5, Amendment 23/24) -------------------------------------------------
+/** Household draw weights by street rank 1..4 (§6.5.5 table; spike weights). Invariant: cottages and row houses are the
+ *  majority; merchant houses about 5% and inns about 3% of town households (RESEARCH §3). [VERIFY] */
+export const HOUSEHOLD_WEIGHTS: readonly (readonly (readonly [string, number])[])[] = [
+  [["shop-house", 25], ["row-house", 12], ["workshop", 8], ["cottage", 2], ["merchant", 140], ["inn", 10], ["smithy", 0], ["hall-house", 5]],
+  [["shop-house", 30], ["row-house", 28], ["workshop", 20], ["cottage", 8], ["merchant", 14], ["inn", 8], ["smithy", 4], ["hall-house", 0]],
+  [["shop-house", 12], ["row-house", 40], ["workshop", 15], ["cottage", 25], ["merchant", 0], ["inn", 0], ["smithy", 2], ["hall-house", 0]],
+  [["shop-house", 0], ["row-house", 15], ["workshop", 10], ["cottage", 70], ["merchant", 0], ["inn", 0], ["smithy", 0], ["hall-house", 0]],
+];
+/** Planned wide plots: frontage ranges (m) of a merchant house and an inn, and the widest courtyard-aiming plot. [VERIFY] */
+export const MERCHANT_W_M: readonly [number, number] = [10, 16];
+export const INN_W_M: readonly [number, number] = [12, 22];
+export const COURTYARD_W_MAX_M = 22;
+/** A merchant slot with wealth at least this aims for a courtyard plot (>= COURTYARD_PLOT_MIN_M2). [VERIFY] */
+export const WEALTH_COURTYARD = 0.85;
+/** A smithy is weighted x2 within this distance (m) of a gate. */
+export const SMITHY_GATE_M = 60;
+/** Households that carry a ground-floor shop (`shop=1`). */
+export const SHOP_HOUSEHOLDS: readonly string[] = ["shop-house", "merchant", "inn", "smithy", "hall-house"];
 
 // --- Covered blocks (FR-32, INV-L3; amendment 12, Step 23e) ------------------------------------------
 /** A block keeps the land of its street face within this distance (m) of its lots, plus every area its lots
@@ -320,9 +334,10 @@ export const RIBBON_D_M: readonly [number, number] = [40, 56];
 export const ribbonRange: { w: readonly [number, number]; d: readonly [number, number] } = { w: RIBBON_W_M, d: RIBBON_D_M };
 /** Calibration: at most this many A_core rescaling passes; stop early within CALIB_TOL of the target. The doc says 2;
  *  4 (DECISIONS 28d, open question) because the count is a noisy function of A_core (±8% between neighbouring areas). */
-/** Land-first calibration target × this: the model's FR-21 count runs ~5% under the pass measure (town presets s0,
- *  Step 28e). [VERIFY] */
-export const LF_COUNT_BIAS = 1.05;
+/** Land-first calibration target × this: the model's FR-21 count (residential lots only) against the pass measure. 1.05
+ *  at Step 28e, when non-residential was 12% of the lots; with 4% civic/religious/open (Step 29c2) the pass measure
+ *  and the model agree to a few percent. [VERIFY] */
+export const LF_COUNT_BIAS = 1.0;
 export const CALIB_PASSES = 6;
 export const CALIB_TOL = 0.02;
 /** Calibration: a next A_core within this log-ratio of a tried one is replaced by the bracket's middle (Step 28e3). */

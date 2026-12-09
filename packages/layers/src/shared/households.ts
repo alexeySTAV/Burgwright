@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Provenance: original (weights from RESEARCH §1–§4; M2 §6.5.5).
+// Household draw for a plot slot: weighted by street rank, adjusted by wealth, corner and gate (§6.5.5).
+import { HOUSEHOLD_WEIGHTS, SHOP_HOUSEHOLDS, WEALTH_MERCHANT } from "../tuning.ts";
+
+export interface HouseholdCtx {
+  corner: boolean;
+  nearGate: boolean;
+  /** Merchant houses and inns are cut as wide plots; false when the slot cannot take one. */
+  planned: boolean;
+}
+
+/** The household type for a uniform draw u in [0,1), a rank 1..4 and a wealth. */
+export function drawHousehold(u: number, rank: number, wealth: number, c: HouseholdCtx): string {
+  const row = HOUSEHOLD_WEIGHTS[Math.min(4, Math.max(1, rank)) - 1]!;
+  const ws = row.map(([t, w0]) => {
+    let w = w0;
+    if (t === "merchant" && (wealth < WEALTH_MERCHANT || !c.planned)) w = 0;
+    if (t === "inn" && !c.planned) w = 0;
+    if ((t === "inn" || t === "shop-house") && c.corner) w *= 2;
+    if (t === "smithy" && c.nearGate) w *= 2;
+    return w;
+  });
+  const tot = ws.reduce((a, b) => a + b, 0);
+  let x = u * tot;
+  for (let i = 0; i < ws.length; i++) { x -= ws[i]!; if (x < 0) return row[i]![0]; }
+  return "row-house";
+}
+
+export const hasShop = (household: string): boolean => SHOP_HOUSEHOLDS.includes(household);

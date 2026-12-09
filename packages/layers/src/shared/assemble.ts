@@ -16,7 +16,7 @@ import { grow, sausage, shrink } from "../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "./outline.ts";
 import type { Grid } from "./outline.ts";
 import type { LotOut } from "./lots.ts";
-import { segDist } from "./replot.ts";
+import { segDist } from "./lots.ts";
 
 const FRONT_TOL_M = 1.2, FRONT_MIN_M = 3;
 

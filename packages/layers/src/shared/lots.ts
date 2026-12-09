@@ -43,14 +43,24 @@ export interface LotOut {
   chord?: { run: number; o: Vec; u: Vec; x0: number; x1: number };
   /** Largest area (m²) the cover pass may grow the lot to (civic lots: their rule's size cap, §6.5.6). */
   maxM2?: number;
-  /** A courtyard plot (replot.ts): reserved for a merchant or courtyard house, never a civic site (FR-40). */
+  /** A courtyard plot (a merchant house on >= COURTYARD_PLOT_MIN_M2): reserved for a courtyard house, never a civic site (FR-40). */
   courtyard?: true;
+  /** Household type drawn for the lot's slot (§6.5.5), the street rank of its frontage, and `shop=1` where due. */
+  household?: string;
+  rank?: number;
 }
 
 /** Frontage width for a wealth value (§6.5.5): lerp(5.5, 20, w^1.5). */
 // w^1.5 as w·√w on purpose: arithmetic and Math.sqrt are IEEE-exact, so this is engine-independent,
 // unlike core math/det.ts `pow`, which still forwards to Math.pow (M1 stub). Same value in Node.
 export const wealthWidth = (w: number): number => 5.5 + (20 - 5.5) * (w * Math.sqrt(w));
+
+/** Distance from p to the segment a–b. */
+export function segDist(p: Vec, a: Vec, b: Vec): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+  const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+  return dist(p, [a[0] + t * dx, a[1] + t * dy]);
+}
 
 /** Frontage tolerance used when building lots: below INV-06's 1.0 m. */
 export const FRONT_TOL = 0.6;

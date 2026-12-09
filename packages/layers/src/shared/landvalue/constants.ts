@@ -4,9 +4,9 @@
 // Land-value constants (M2 §6.5.8, Amendment 24). All [VERIFY] against the §13 invariants (Wealth, Land value).
 
 /** Wealth base: W = clamp(LV_W0 + LV_WA·A + LV_WC·h(V), 0, 1). */
-export const LV_W0 = 0.1;
+export const LV_W0 = -0.1;
 export const LV_WA = 0.3;
-export const LV_WC = 0.8;
+export const LV_WC = 1.3;
 /** Above this frontage value the hump falls (the rich live in a ring just off the busiest frontage). */
 export const LV_RING_V = 0.75;
 /** Drop of h(1) below LV_RING_V, lerped over era.to LV_DROP_YEAR0 → LV_DROP_YEAR1. */

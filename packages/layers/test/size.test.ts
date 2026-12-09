@@ -20,7 +20,7 @@ test("size model targets and frame sizing for P ∈ {10, 100, 800, 5 000, 40 000
     } else {
       const hhPerLot = s.households / s.residential;
       assert.ok(hhPerLot >= 1 && hhPerLot <= 2, `households per lot ${hhPerLot}`);
-      assert.ok(s.nonResidential / s.total > 0.1 && s.nonResidential / s.total < 0.15, "non-residential ≈ 12%");
+      assert.ok(s.nonResidential / s.total > 0.03 && s.nonResidential / s.total < 0.05, "non-residential ≈ 4% (civic, religious, open)");
       assert.ok(density >= 150 && density <= 300, `town density ${density.toFixed(1)} p/ha`);
     }
     assert.equal(s.target, s.residential + s.farm + s.shanty);

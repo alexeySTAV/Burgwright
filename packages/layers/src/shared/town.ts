@@ -13,7 +13,7 @@ import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
 import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER, CIVIC_COVER_CAP } from "../tuning.ts";
-import { replot } from "./replot.ts";
+import { drawHousehold, hasShop } from "./households.ts";
 import type { MarketPlacement } from "./markets.ts";
 import { claimNoxious, placeCivic } from "./civic.ts";
 import type { CivicPlacement } from "./civic.ts";
@@ -408,19 +408,11 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   pruneStreets(g, used, new Set(["approach", "main", "crossing", "quay", "plaza"]));
   }
   dropOrphanCrossings(g);
-  // Wealth re-plotting (§6.5.5, amendment 6): the kept lots are re-cut within their frontage runs.
-  // Land-first: the re-plot may give a neighbour (yard, churchyard) the new lots' cut vertices in place, so the
-  // land-first kinds, keyed by polygon, are re-keyed afterwards.
-  const lfKinds = LF === undefined ? [] : lots.map((l) => ({ l, poly: l.poly, kind: LF.wired.kind.get(l.poly), church: LF.wired.church.get(l.poly) }));
-  let keptLots = replot(lots, kept, {
-    edges: g.edges, blocks, zone: (p) => (isCore(p) ? "core" : "suburb"), wealthAt: wealthOf, market: plan.market,
-    rngFor: (first) => rng("replot", first), fixed: [...yards.map((i) => lots[i]!), ...shanty], wholeRun: LF !== undefined,
-  });
-  if (LF !== undefined) for (const k of lfKinds) {
-    if (k.l.poly === k.poly) continue;
-    if (k.kind !== undefined) LF.wired.kind.set(k.l.poly, k.kind);
-    if (k.church !== undefined) LF.wired.church.set(k.l.poly, k.church);
-  }
+  // Wealth (§6.5.5): plots of the series walk carry their slot's wealth and household; ribbons, infill and the rest take
+  // their wealth from the field at the lot's frontage (replot.ts is retired, Step 29c2).
+  const keptLots0 = kept.map((i) => lots[i]!);
+  for (const l of keptLots0) if (l.wealth === undefined) l.wealth = wealthOf(areaCentroid(l.poly), g.edges[l.edge]!, 0);
+  let keptLots = keptLots0;
   const keptSet = new Set(kept.map((i) => lots[i]!));
   allLots = [...keptLots, ...allLots.filter((l) => !keptSet.has(l))];
   let infillBlocks: Polygon[] = [];
@@ -536,14 +528,6 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (civicLeft <= 0 || slots <= 0 || eqLeft <= eqOf(l) / 2) break;
     if (l.courtyard !== true && !lotUse.has(l)) { lotUse.set(l, "civic"); civicLeft--; slots--; eqLeft -= eqOf(l); }
   }
-  const mains = byMarket.filter((l) => !lotUse.has(l) && ["main", "approach", "quay"].includes(g.edges[l.edge]!.role));
-  const others = byMarket.filter((l) => !lotUse.has(l) && !mains.includes(l));
-  for (const l of [...mains, ...others]) {
-    if (slots <= 0 || eqLeft <= eqOf(l) / 2) continue;
-    lotUse.set(l, "commercial");
-    slots--;
-    eqLeft -= eqOf(l);
-  }
   // Secondary markets (§6.5.4, Amendment 24): the reserves of step 5b are already lots (wired); find the ones that survived.
   const marketLot = new Map<LotOut, MarketPlacement>();
   const gateSites: Vec[] = LF!.sites?.gates ?? [];
@@ -559,7 +543,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const isMarketLot = (l: LotOut): boolean => LF!.wired.kind.get(l.poly) === "market";
   {
     const inAll = new Set(allLots);
-    const free = keptLots.filter((l) => inAll.has(l) && l.kind === "strip" && !isMarketLot(l) && (lotUse.get(l) === undefined || lotUse.get(l) === "civic" || lotUse.get(l) === "commercial"));
+    const free = keptLots.filter((l) => inAll.has(l) && l.kind === "strip" && !isMarketLot(l) && (lotUse.get(l) === undefined || lotUse.get(l) === "civic"));
     const freeSet = new Set(free);
     const placed = placeCivic({
       g, site, culture: plan.culture, sites: LF!.sites?.civic ?? [], free, blocks: [...blocks, ...extraBlocks], rng: rng("civic"),
@@ -600,6 +584,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const shantySet = new Set(shanty);
   const wealthTag = (w: number): string => w.toFixed(2);
   const storeyRng = rng("storeys");
+  const hhCount = new Map<number, number>();
   // The castle site holds no lot, so it is no block (FR-32, INV-L3); its district comes from the citadel polygon.
   const keep = new Set(special.filter((s) => s.edge !== null).map((s) => s.block));
   const a = assemble(ctx.ids, ctx.layer.id, g, allBlocks, lotsOut, (l, i) => {
@@ -616,13 +601,24 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const cv = civicLot.get(l);
     if (cv !== undefined) return { use: cv.rule.use, density: 0.3, storeys: 2, name: cv.name, tags: { wealth: wealthTag(l.wealth ?? 0) } };
     const wl = l.wealth ?? 0;
-    if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1", wealth: wealthTag(wl) } };
+    if (shantySet.has(l)) return { use: "residential", density: 0.6, storeys: 1, tags: { informal: "1", wealth: wealthTag(wl), household: "cottage", rank: "4" } };
     const core = isCore(areaCentroid(l.poly));
     // Storeys by wealth band (§6.5.5): core < 0.3 → 2, 0.3–0.7 → 2–3, ≥ 0.7 → 3–4; suburbs 1–2.
     const st = core || wl > 0.5 ? (wl < 0.3 ? 2 : wl < 0.7 ? storeyRng.int(2, 3) : storeyRng.int(3, 4)) : storeyRng.int(size.storeys.suburb[0], size.storeys.suburb[1]);
     const u = lotUse.get(l) ?? "residential";
     const nx = noxLot.get(l);
-    return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl), ...(nx !== undefined ? { household: "workshop", trade: nx } : {}) } };
+    if (u !== "residential") return { use: u, density: core ? 0.8 : 0.5, storeys: u === "religious" ? 1 : st, tags: { wealth: wealthTag(wl) } };
+    // Household (§6.5.5): drawn per slot by the series walk; ribbon and infill lots draw here (stream keyed by the edge id and the lot's order on it).
+    let hh = l.household, rk = l.rank;
+    if (hh === undefined) {
+      const k = hhCount.get(l.edge) ?? 0;
+      hhCount.set(l.edge, k + 1);
+      const e = g.edges[l.edge]!;
+      rk = !core ? 4 : e.cls === "lane" || e.cls === "path" ? 3 : 2;
+      hh = drawHousehold(rng("household", l.edge, k).float(0, 1), rk, wl, { corner: false, nearGate: false, planned: false });
+    }
+    if (nx !== undefined) hh = "workshop";
+    return { use: u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
   const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));

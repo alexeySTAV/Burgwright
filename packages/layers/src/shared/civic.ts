@@ -8,7 +8,7 @@ import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { Rng } from "@burgwright/core";
 import { convexHull } from "../geom2/util.ts";
 import { contained, difference, intersectionArea } from "../geom2/boolean.ts";
-import { segDist } from "./replot.ts";
+import { segDist } from "./lots.ts";
 import { WEALTH_MERCHANT } from "../tuning.ts";
 import type { CultureProfile } from "../culture/index.ts";
 import type { StreetGraph } from "./graph.ts";
