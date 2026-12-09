@@ -16,7 +16,7 @@ import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonAr
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { acos, cos, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
-import { arcLengths, closestOnPolyline, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
+import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
   RANK1_QUAY_M, RANK1_RCORE, RANK1_V, RANK4_G, RANK4_V, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
@@ -277,6 +277,17 @@ export function joinExact(pa: Polygon, pb: Polygon): Polygon | null {
   return res;
 }
 
+/** A lot must read as one piece (Step 30j): its area is at least LOT_COMPACT_MIN of its convex hull's, so no tree of slivers joins a corner to a field. */
+export const LOT_COMPACT_MIN = 0.6;
+export function compactLot(ring: readonly Vec[]): boolean {
+  const a = Math.abs(polygonArea({ outer: ring as Vec[] }));
+  const h = Math.abs(polygonArea({ outer: convexHull(ring) }));
+  let per = 0;
+  for (let i = 0; i < ring.length; i++) per += dst(ring[i]!, ring[(i + 1) % ring.length]!);
+  // And no sliver: a mean width (2 A / perimeter) of at least LOT_MEAN_WIDTH_MIN_M.
+  return (h < 1e-9 || a / h >= LOT_COMPACT_MIN) && 2 * a >= LOT_MEAN_WIDTH_MIN_M * per;
+}
+export const LOT_MEAN_WIDTH_MIN_M = 3;
 const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
 
 /** The union of two touching plots as one simple ring without holes, by the clipper; null otherwise (Step 29b6). */
@@ -312,7 +323,8 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
       const q = out[j];
       if (j === i || q === null || q === undefined || q.kind !== "plot") continue;
       const u = joinExact(q.polygon, p.polygon) ?? joinUnion(q.polygon, p.polygon);
-      if (u === null) continue;
+      // A union that is a tree of slivers is no lot (Step 30j): the sliver stays a garden instead of a tail on its neighbour.
+      if (u === null || (!loop && !compactLot(u.outer))) continue;
       const shared = (ringLen(p.polygon.outer) + ringLen(q.polygon.outer) - ringLen(u.outer)) / 2;
       // The owner keeps its lot when it hosts a building alone (Step 29b6): the sliver is its back land, so the union
       // need not pass again on its own.
@@ -1064,7 +1076,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     // Remainder beyond the strips that touches a street no series fronts: a croft fronting it.
     const cs = [...cst.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0];
     // A croft no sound footprint fits (a wide field behind a narrow neck on the street) is split among the backs instead.
-    if (cs !== undefined && cs[1] >= CROFT_MIN_W_M && R.area >= CROFT_MIN_W_M * CROFT_MIN_W_M && isSimpleRing(ring) && canHostBuilding({ outer: ccw(ring) }, inp.streets[cs[0]]!.pl)) {
+    if (cs !== undefined && cs[1] >= CROFT_MIN_W_M && R.area >= CROFT_MIN_W_M * CROFT_MIN_W_M && isSimpleRing(ring) && compactLot(ring) && canHostBuilding({ outer: ccw(ring) }, inp.streets[cs[0]]!.pl)) {
       let a: Vec = ring[0]!, u: Vec = [1, 0], bl = 0;
       R.ring.forEach((v, q) => { const t = R.tags[q]!; if (t < 0 && croftSt(-1 - t) === cs[0]) { const p0 = W1.pts[v]!, p1 = W1.pts[R.ring[(q + 1) % R.ring.length]!]!; if (dst(p0, p1) > bl) { bl = dst(p0, p1); a = p0; u = norm(sub(p1, p0)); } } });
       crofts.push({ ring, si: cs[0], frontL: cs[1], a, u });
@@ -1075,6 +1087,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     // A ring the exact clip cannot take (it nearly touches itself) goes whole to one plot.
     if (owners.length < 2 || R.area < 1 || !isSimpleRing(ring)) {
       const o = [...by.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]![0];
+      // A tree of slivers is nobody's back land (Step 30j): it stays a garden yard.
+      if (!compactLot(ring)) { stats.yards++; yards.push({ outer: ring }); continue; }
       regs.push({ ring, owner: o, plot: -1 }); stats.remWhole++; continue;
     }
     // Back line of each owner: its longest edge on the remainder; signed distance into the remainder.
@@ -1098,7 +1112,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       }
       if (cell.length < 3) continue;
       const pcs = clipConvexExact({ outer: ring }, cleanCell(cell)).filter((pc) => polygonArea(pc) > 1e-9);
-      for (const pc of pcs) regs.push({ ring: ccw(pc.outer), owner: ln.o, plot: -1 });
+      for (const pc of pcs) { if (compactLot(pc.outer)) regs.push({ ring: ccw(pc.outer), owner: ln.o, plot: -1 }); else yards.push(pc); }
       if (pcs.length > 0) got++;
     }
     if (got >= 2) stats.remSplit++; else stats.remWhole++;
@@ -1186,6 +1200,10 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         if (cs !== undefined && cs[1].l >= CROFT_MIN_W_M && Math.abs(polygonArea({ outer: bk })) >= CROFT_MIN_W_M * CROFT_MIN_W_M && canHostBuilding({ outer: ccw(bk) }, inp.streets[cs[0]]!.pl)) {
           crofts.push({ ring: ccw(bk), si: cs[0], frontL: cs[1].l, a: cs[1].a, u: cs[1].u });
           poly = { outer: ccw(frontP[0]!) };
+        } else if (compactLot(frontP[0]!)) {
+          // No street to front a croft: land beyond the depth cap is no plot's back (Step 30j1), it stays a garden yard.
+          poly = { outer: ccw(frontP[0]!) };
+          for (const b2 of back) if (Math.abs(polygonArea({ outer: b2 })) > 1e-6) { stats.yards++; yards.push({ outer: ccw(b2) }); }
         }
       }
     }

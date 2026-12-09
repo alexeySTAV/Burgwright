@@ -255,6 +255,17 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   let ring: Vec[] | null = null;
   for (; sd >= 4 - 1e-9 && ring === null; sd -= 0.7) ring = band(su0, su1, sd);
   sd += 0.7;
+  // An irregular or curved lot has no band across the whole frontage: a narrower range along it, widest first (Step 30j), so the
+  // building stands in the lot's regular part instead of the generic fallback clipping a footprint to the lot's borders.
+  if (ring === null) {
+    const full = su1 - su0;
+    for (let d = Math.min(sdT, 0.62 * Dm, 9); d >= 4 - 1e-9 && ring === null; d -= 1.4) {
+      for (let ww = full * 0.85; ww >= 4 && ring === null; ww *= 0.85) {
+        const stp = Math.max(1.5, ww * 0.25);
+        for (let s0 = su0; s0 + ww <= su1 + 1e-9 && ring === null; s0 += stp) { ring = band(s0, s0 + ww, d); if (ring !== null) sd = d; }
+      }
+    }
+  }
   if (ring === null) {
     // A through plot whose street range does not fit (a curved lane frontage) still carries its quay-end warehouse.
     if (lot.through === true && type !== "warehouse" && placeWarehouse()) return out;

@@ -9,8 +9,12 @@ import type { Id, Polygon, ReadonlyModel } from "../model/types.ts";
 import { streamFor } from "../rng/rng.ts";
 import type { Logger } from "../log.ts";
 import { distPointSegment } from "../geom/predicates.ts";
-import { deriveFootprints } from "./rules.ts";
+import { deriveFootprints, fitRectangle, rectLike } from "./rules.ts";
+import { polygonsOverlap } from "../geom/predicates.ts";
 import { deriveHousehold, HOUSEHOLD_SPEC } from "./households.ts";
+
+/** A household lot's fallback building stands within this distance (m) of its frontage line. */
+export const BUILDING_MAX_FRONT_M = 30;
 
 export interface BuildingShape {
   lot: Id;
@@ -71,7 +75,26 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
     const fp = deriveHousehold(hin, streamFor(model.seed, "buildings", lotId, "household"), side, cn !== undefined && Object.hasOwn(model.streetEdges, cn) ? model.streetEdges[cn]!.widthM / 2 : 0);
     if (fp !== null) return fp.map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use, ...(b.tags !== undefined ? { tags: b.tags } : {}) }));
   }
-  return deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
+  const fb = deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
+  // A household lot whose street range did not fit falls back to the generic rules; a footprint of theirs that follows the lot's
+  // borders (not a rectangle) is replaced by the largest whole rectangle, or dropped (Step 30j; §6.6 Shape: never clip).
+  if (hh !== undefined) {
+    const near = (ring: readonly (readonly number[])[]): boolean => {
+      const cx = ring.reduce((t, q) => t + q[0]! / ring.length, 0), cy = ring.reduce((t, q) => t + q[1]! / ring.length, 0);
+      let df = Infinity;
+      for (let k = 1; k < frontage.length; k++) df = Math.min(df, distPointSegment([cx, cy], frontage[k - 1]! as never, frontage[k]! as never));
+      return df <= BUILDING_MAX_FRONT_M;
+    };
+    const good = (b: { footprint: Polygon }): boolean => rectLike(b.footprint.outer) && near(b.footprint.outer);
+    if (fb.some((b) => !good(b))) {
+      const keep = fb.filter(good);
+      const bad = fb.find((b) => !good(b))!;
+      const r = fitRectangle(lot.area as Polygon, frontage as never);
+      if (r !== null && near(r) && rectLike(r) && !keep.some((b) => polygonsOverlap(b.footprint, { outer: r }))) keep.push({ lot: lotId, footprint: { outer: r }, storeys: bad.storeys, use: bad.use });
+      return keep;
+    }
+  }
+  return fb;
 }
 
 /** A street edge other than the frontage that runs along one of the lot's edges (a corner lot's second street), or null. */

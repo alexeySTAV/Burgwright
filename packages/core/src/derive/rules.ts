@@ -297,6 +297,26 @@ function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any =
   return best;
 }
 
+/** The largest sound rectangle that fits the lot whole (depth <= 14 m), or null. For callers that must not clip a footprint to the lot's borders. */
+export const fitRectangle = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14, false, 3.1);
+
+/** A footprint that reads as one building rectangle at gallery scale: at most 4 corners (turns over 10 degrees), rectangularity >= 0.9, short side >= 3 m, aspect <= 5 (Step 30j). */
+export function rectLike(ring: readonly Vec[]): boolean {
+  let corners = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[(i + ring.length - 1) % ring.length]!, v = ring[i]!, q = ring[(i + 1) % ring.length]!;
+    const ax = v[0] - p[0], ay = v[1] - p[1], bx = q[0] - v[0], by = q[1] - v[1];
+    const l = Math.sqrt((ax * ax + ay * ay) * (bx * bx + by * by));
+    if (l < 1e-9) continue;
+    if (Math.abs(ax * by - ay * bx) / l > 0.1736) corners++;
+  }
+  if (corners > 4 || rectangularity(ring) < 0.9) return false;
+  // Short side >= 3 m (sheds under 20 m2 excepted) and aspect <= 5, as the household parts (§6.6 Shape).
+  let sh = Infinity, lg = 0;
+  for (let i = 0; i < ring.length; i++) { const a = ring[i]!, b = ring[(i + 1) % ring.length]!; const l = Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2); if (l > 0.3) { sh = Math.min(sh, l); lg = Math.max(lg, l); } }
+  return polygonArea({ outer: [...ring] }) < 20 || (sh >= 3 && lg <= 5 * sh);
+}
+
 const fitFallback = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14);
 
 /** §6.6 Unbuildable lots: true when a footprint meeting the Shape rule and ≥ 12 m² fits the lot. */
