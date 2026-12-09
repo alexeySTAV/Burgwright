@@ -54,16 +54,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // walled-town, port-town re-pinned in Step 29g (field mains gated, route/main overlap); city pinned by the orchestrator.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30j1 (compact-lot guards, depth-cap back to yards, rectangle fallback footprints); city pin stale until _29c1h.ts city is run.
 // port-town re-pinned in Step 30k (a quay's link to its street is a street edge, not a quay edge); the other presets are unchanged.
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31a3 (rich-slot mix draws merchants and inns); city pin stale until _29c1h.ts city is run.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
-  "town": "25fffb49d998ea2b",
-  "walled-town": "8ed4f16055eca482",
-  "river-town": "105566a96e98bd34",
-  "confluence-town": "53527eb83de4f208",
-  "port-town": "88320345755e05ee",
+  "town": "9453d9f6dd2957f4",
+  "walled-town": "ccbf7a57674d2cba",
+  "river-town": "130cbe866eebebf7",
+  "confluence-town": "4ade55c110ba374d",
+  "port-town": "fcab2202bd314911",
   "city": "22ce87980ed82455",
 };
 

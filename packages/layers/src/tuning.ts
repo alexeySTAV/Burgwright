@@ -323,8 +323,10 @@ export const RANK4_G = 0.8;
 /** Street rank from the frontage value V (§6.5.1 step 8, Amendment 25): rank 1 at V >= V1, rank 4 below V4 (length quantiles of V per town). */
 export const RANK1_SHARE = 0.14; // Amendment 25: shares of the frontage inside the outline, by decision (Alexey 2026-12-09)
 export const RANK4_SHARE = 0.17;
-/** Household gates (§6.5.5, Amendment 25): percentiles of W over the town's frontage samples. Tune W_MERCHANT_PCT within 0.85-0.95. */
-export const W_MERCHANT_PCT = 0.9;
+/** Rich slots (§6.5.5, Amendment 26): a rank 1-2 slot with w >= the (1 - RICH_SLOT_PCT) quantile of W over the rank 1-2 frontage samples draws from RICH_MIX. Tune within 0.06-0.15. [VERIFY] */
+export const RICH_SLOT_PCT = 0.15;
+export const RICH_MIX: readonly (readonly [string, number])[] = [["merchant", 63], ["inn", 35], ["shop-house", 2]];
+/** Courtyard gate (Amendment 25): percentile of W over the same rank 1-2 samples. */
 export const W_COURTYARD_PCT = 0.98;
 /** Frontage series end where the boundary turns by more than this (degrees). */
 export const FRONTAGE_TURN_DEG = 13;

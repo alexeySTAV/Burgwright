@@ -19,7 +19,7 @@ import { difference, intersection, intersectConvex, union } from "../../geom2/bo
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
-  RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, W_MERCHANT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
+  RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, RICH_SLOT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_MODULE_SPLIT_M, SERIES_W_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M,
 } from "../../tuning.ts";
 import { INF, edt2, fillPolys } from "../outline.ts";
@@ -748,12 +748,12 @@ const fedge = (st: SplitStreet): StreetEdge => ({ class: st.role === "quay" ? "q
  *  (rank 1 share RANK1_SHARE, plaza first; rank 4 share RANK4_SHARE), wMer and wCourt percentiles of W. A sample is 1 m of
  *  one side of a non-path street inside the outline. */
 export function frontageThresholds(streets: readonly SplitStreet[], fld: LandValueField, outside: (p: Vec) => boolean): { V1: number; V4: number; wMer: number; wCourt: number; n: number; share1: number; share4: number } {
-  interface Sm { V: number; W: number; k: number; first: boolean; wide: boolean }
+  interface Sm { V: number; W: number; k: number; first: boolean; wide: boolean; quay: boolean; wide2: boolean }
   const all: Sm[] = [];
   for (const st of streets) {
     if (st.cls === "path" || st.pl.length < 2) continue;
     const fe = fedge(st), cum = arcLengths(st.pl), L = cum[cum.length - 1]!;
-    const first = st.role === "plaza", wide = st.cls === "street" || st.role === "quay";
+    const first = st.role === "plaza", wide2 = st.cls !== "lane", quay = st.role === "quay", wide = st.cls === "street" || st.role === "quay";
     for (let u = 0.5; u < L; u += 1) {
       const { pt, dir } = pointAt(st.pl, u, cum);
       const n = perp(dir);
@@ -761,7 +761,7 @@ export function frontageThresholds(streets: readonly SplitStreet[], fld: LandVal
         const q: Vec = [pt[0] + sd * n[0] * st.widthM / 2, pt[1] + sd * n[1] * st.widthM / 2];
         if (outside(q)) continue;
         const f = fld.frontage(q, fe);
-        all.push({ V: f.V, W: f.W, k: all.length, first, wide });
+        all.push({ V: f.V, W: f.W, k: all.length, first, wide, quay, wide2 });
       }
     }
   }
@@ -776,10 +776,11 @@ export function frontageThresholds(streets: readonly SplitStreet[], fld: LandVal
   const asc = all.slice().sort((x, y) => x.V - y.V || x.k - y.k);
   const take4 = Math.min(total - 1, Math.max(0, Math.round(RANK4_SHARE * total)));
   const V4 = asc[take4]!.V;
-  const ws = all.map((x) => x.W).sort((x, y) => x - y);
-  const at = (q: number): number => ws[Math.min(total - 1, Math.floor(q * total))]!;
+  // W_merchant and W_courtyard: quantiles of W over the rank 1-2 samples (rank as in slotOf).
+  const r12 = all.filter((x) => x.quay || (x.V >= V4 && (x.first || x.wide2))).map((x) => x.W).sort((x, y) => x - y);
+  const at = (q: number): number => (r12.length === 0 ? Infinity : r12[Math.min(r12.length - 1, Math.floor(q * r12.length))]!);
   const share1 = (100 * all.filter((x) => x.V >= V4 && (x.first || (x.wide && x.V >= V1))).length) / total, share4 = (100 * all.filter((x) => x.V < V4).length) / total;
-  return { V1, V4, wMer: at(W_MERCHANT_PCT), wCourt: at(W_COURTYARD_PCT), n: total, share1, share4 };
+  return { V1, V4, wMer: at(1 - RICH_SLOT_PCT), wCourt: at(W_COURTYARD_PCT), n: total, share1, share4 };
 }
 
 /** Plot of the series partition before emission. */

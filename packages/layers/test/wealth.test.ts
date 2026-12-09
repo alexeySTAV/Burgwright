@@ -33,7 +33,7 @@ function lotsOf(m: Settlement) {
   return out;
 }
 
-for (const preset of ["town", "city"]) {
+for (const preset of ["town", "walled-town", "port-town", "city"]) {
   test(`${preset} × ${SEEDS.length}: wealth tags, gradient, frontage, storeys, districts`, () => {
     const seen = { deep: 0, rich3: 0 };
     for (const seed of SEEDS) {
@@ -85,7 +85,7 @@ const statsOf = (preset: string, seed: string): WealthStats => {
 };
 const f2 = (x: number): string => x.toFixed(2);
 
-for (const preset of ["town", "city"]) {
+for (const preset of ["town", "walled-town", "port-town", "city"]) {
   test(`${preset} × ${SEEDS.length}: §13 Wealth: gap, rank, noxious, households, courtyard`, () => {
     const seen = { nox: 0, courtyard: 0, merchant: 0, inn: 0, planned: 0 };
     for (const seed of SEEDS) { const s = statsOf(preset, seed);
