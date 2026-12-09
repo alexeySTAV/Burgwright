@@ -52,11 +52,39 @@ export const deltaE2000 = (h1: string, h2: string): number => {
 };
 /** Asserts the Amendment 22 contrast rule on the lot palette; throws naming the first failing pair. */
 export const assertPalette = (min = 15): void => {
-  const named: [string, string][] = [...Object.entries(LOT_FILL), ["garden", GARDEN_FILL], ["informal", INFORMAL_FILL], ["block", BLOCK_FILL]];
+  const named: [string, string][] = [...Object.entries(LOT_FILL), ["garden", GARDEN_FILL], ["informal", INFORMAL_FILL], ["block", BLOCK_FILL], ...Object.entries(HOUSEHOLD_FILL).map(([h, c]): [string, string] => [`household ${h}`, c]), ["building", BUILDING_FILL]];
   for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
     const de = deltaE2000(named[i]![1], named[j]![1]);
     if (de < min) throw new Error(`gallery palette: ${named[i]![0]} (${named[i]![1]}) vs ${named[j]![0]} (${named[j]![1]}) dE2000 ${de.toFixed(1)} < ${min}`);
   }
+};
+/** [Amendment 23] Building hue per household type (also asserted: dE >= 15 vs each other, the lot fills and the block paint). */
+const HOUSEHOLD_FILL: Record<string, string> = {
+  cottage: "#ebb9a0", "row-house": "#a0b9eb", "shop-house": "#3cebd2", "hall-house": "#a03c6e", workshop: "#a0a055",
+  smithy: "#873ceb", merchant: "#3c3ca0", inn: "#d2553c", warehouse: "#3cb9d2",
+};
+/** Buildings of lots with no household (landmarks, civic): the old neutral brown. */
+const BUILDING_FILL = "#3a3a3a";
+/** Building `use` values drawn as the household hue darker (wings, outbuildings, barns). */
+const DARK_USES = new Set(["wing", "outbuilding", "inn-wing", "barn", "warehouse"]);
+const darker = (hex: string): string => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, "0")).join("");
+const buildingFill = (household: string | undefined, use: string | undefined): string => {
+  const base = household !== undefined ? HOUSEHOLD_FILL[household] ?? BUILDING_FILL : BUILDING_FILL;
+  return use !== undefined && DARK_USES.has(use) && !(use === "warehouse" && household === "warehouse") ? darker(base) : base;
+};
+/** Sequential wealth ramp (0 pale to 1 dark purple) for the land-value pane. */
+const RAMP: [number, [number, number, number]][] = [[0, [255, 247, 188]], [0.35, [253, 174, 97]], [0.7, [215, 48, 39]], [1, [74, 20, 134]]];
+const rampCol = (w: number): string => {
+  const t = Math.min(1, Math.max(0, w));
+  let i = 0;
+  while (i < RAMP.length - 2 && t > RAMP[i + 1]![0]) i++;
+  const [t0, c0] = RAMP[i]!, [t1, c1] = RAMP[i + 1]!;
+  const u = (t - t0) / (t1 - t0);
+  return "#" + c0.map((v, j) => Math.round(v + (c1[j]! - v) * u).toString(16).padStart(2, "0")).join("");
+};
+const lotWealth = (l: { tags?: Record<string, string> }): number | undefined => {
+  const w = Number(l.tags?.["wealth"] ?? NaN);
+  return Number.isFinite(w) ? w : undefined;
 };
 const isGarden = (l: { tags?: Record<string, string> }): boolean => l.tags?.["garden"] === "1";
 const DISTRICT_STROKE: Record<string, string> = {
@@ -100,6 +128,43 @@ export interface SvgOptions {
   px?: number;
   /** Show only this part of the frame (default: the built extent plus 5%). */
   view?: { minX: number; minY: number; maxX: number; maxY: number };
+  /** "landvalue": lots filled by `wealth` (ramp), attractor sources marked by type, no buildings. */
+  mode?: "map" | "landvalue";
+}
+
+const centroidOf = (r: readonly Vec[]): Vec => {
+  let x = 0, y = 0;
+  for (const v of r) { x += v[0]; y += v[1]; }
+  return [x / r.length, y / r.length];
+};
+/** Attractor sources (entities tagged `attractor=<type>`, the same set `landValueFromModel` reads) with a map position. */
+function attractorPoints(m: Settlement): { type: string; at: Vec }[] {
+  const out: { type: string; at: Vec }[] = [];
+  for (const lm of live(m.landmarks)) if (lm.tags?.["attractor"] !== undefined) out.push({ type: lm.tags["attractor"], at: lm.at });
+  for (const n of live(m.streetNodes)) if (n.tags?.["attractor"] !== undefined) out.push({ type: n.tags["attractor"], at: n.at });
+  for (const g of live(m.gates)) if (g.tags?.["attractor"] !== undefined) out.push({ type: g.tags["attractor"], at: g.at });
+  for (const e of live(m.streetEdges)) if (e.tags?.["attractor"] !== undefined) out.push({ type: e.tags["attractor"], at: e.path[Math.floor(e.path.length / 2)]! });
+  for (const l of live(m.lots)) if (l.tags?.["attractor"] !== undefined) out.push({ type: l.tags["attractor"], at: centroidOf(l.area.outer) });
+  return out;
+}
+
+/** Zoom windows for the gallery: a `size` m square around the core, or the longest quay edge's midpoint. Null when the model has no such place. */
+export function zoomView(m: Settlement, where: "core" | "water", size = 150): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let c: Vec | null = null;
+  if (where === "core") {
+    const d = live(m.districts).find((x) => x.use === "core") ?? live(m.districts).find((x) => x.use === "market");
+    if (d !== undefined) c = centroidOf(d.area.outer);
+    else { const mk = live(m.landmarks).find((l) => l.type === "market"); if (mk !== undefined) c = mk.at; }
+  } else {
+    let best = 0;
+    for (const e of live(m.streetEdges)) if (e.class === "quay") {
+      let len = 0;
+      for (let i = 1; i < e.path.length; i++) len += Math.hypot(e.path[i]![0] - e.path[i - 1]![0], e.path[i]![1] - e.path[i - 1]![1]);
+      if (len > best) { best = len; c = e.path[Math.floor(e.path.length / 2)]!; }
+    }
+  }
+  if (c === null) return null;
+  return { minX: c[0] - size / 2, maxX: c[0] + size / 2, minY: c[1] - size / 2, maxY: c[1] + size / 2 };
 }
 
 /** The built extent (lots, blocks, streets, walls, gates, landmarks) plus 5% each side, clamped to the frame. */
@@ -127,6 +192,7 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   const out: string[] = [];
   let buildingParts = 0;
   const map: string[] = [];
+  const lv = opt.mode === "landvalue";
   // Terrain: height bands.
   const t = m.terrain;
   if (t !== null) {
@@ -143,14 +209,22 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   for (const wb of live(m.water)) map.push(`<path d="${wb.area.map(poly).join("")}" fill="${WATER_FILL[wb.type] ?? "#a9cbe6"}" fill-rule="evenodd" stroke="#6f9cc2" stroke-width="${f1(1 * k)}"/>`);
   for (const b of live(m.blocks)) map.push(`<path d="${poly(b.area)}" fill="${BLOCK_PAINT}" stroke="#a000a0" stroke-width="${f1(0.6 * k)}"/>`);
   for (const l of live(m.lots)) {
-    const fill = isGarden(l) ? GARDEN_FILL : l.tags?.["informal"] === "1" ? INFORMAL_FILL : LOT_FILL[l.use] ?? "#ddd";
+    const w = lv ? lotWealth(l) : undefined;
+    const fill = lv ? (w !== undefined ? rampCol(w) : "#cfcfcf") : isGarden(l) ? GARDEN_FILL : l.tags?.["informal"] === "1" ? INFORMAL_FILL : LOT_FILL[l.use] ?? "#ddd";
     map.push(`<path d="${poly(l.area)}" fill="${fill}" fill-rule="evenodd" stroke="#3a3328" stroke-opacity="0.5" stroke-width="${f1(0.4 * k)}"/>`);
   }
-  if (opt.buildings !== false) {
-    const parts: string[] = [];
-    for (const { id } of live(m.lots)) for (const b of deriveBuildings(m as unknown as ReadonlyModel, id)) parts.push(poly(b.footprint));
-    buildingParts = parts.length;
-    map.push(`<path d="${parts.join("")}" fill="#7b6a58" stroke="none"/>`);
+  if (opt.buildings !== false && !lv) {
+    // One path per fill colour (household hue; wings, outbuildings and barns the same hue darker).
+    const byFill = new Map<string, string[]>();
+    for (const l of live(m.lots)) for (const b of deriveBuildings(m as unknown as ReadonlyModel, l.id)) {
+      const fill = buildingFill(l.tags?.["household"], b.use);
+      if (!byFill.has(fill)) byFill.set(fill, []);
+      byFill.get(fill)!.push(poly(b.footprint));
+      buildingParts++;
+    }
+    for (const fill of [...byFill.keys()].sort()) map.push(`<path d="${byFill.get(fill)!.join("")}" fill="${fill}" stroke="#2a2218" stroke-opacity="0.6" stroke-width="${f1(0.25 * k)}"/>`);
+    // Noxious trades: the lot gets a heavy black-and-red outline.
+    for (const l of live(m.lots)) if (l.tags?.["trade"] !== undefined) map.push(`<path d="${poly(l.area)}" fill="none" stroke="#000" stroke-width="${f1(2.2 * k)}"/><path d="${poly(l.area)}" fill="none" stroke="#ff2020" stroke-width="${f1(1.1 * k)}"/>`);
   }
   // District outlines sit above the lots: heavy dashed lines in saturated hues no lot fill uses.
   for (const d of live(m.districts)) {
@@ -178,12 +252,19 @@ export function debugSvg(m: Settlement, opt: SvgOptions = {}): string {
   }
   const gs = Math.max(4, 3 * k);
   for (const g of live(m.gates)) map.push(`<rect x="${f1(g.at[0] - gs)}" y="${f1(g.at[1] - gs)}" width="${f1(2 * gs)}" height="${f1(2 * gs)}" fill="#2c241e"/>`);
-  // Landmarks are dots only, no names.
-  for (const lm of live(m.landmarks)) map.push(`<circle cx="${f1(lm.at[0])}" cy="${f1(lm.at[1])}" r="${f1(Math.max(3, 4 * k))}" fill="${lmCol(lm.type)}" stroke="#fff" stroke-width="${f1(1.2 * k)}"/>`);
+  if (lv) {
+    for (const a of attractorPoints(m)) {
+      const r = Math.max(5, 5 * k), col = lmCol(a.type);
+      map.push(`<path d="M${f1(a.at[0])} ${f1(a.at[1] - r)}L${f1(a.at[0] + r)} ${f1(a.at[1])}L${f1(a.at[0])} ${f1(a.at[1] + r)}L${f1(a.at[0] - r)} ${f1(a.at[1])}Z" fill="${col}" stroke="#fff" stroke-width="${f1(1.5 * k)}"/><path d="M${f1(a.at[0] - r)} ${f1(a.at[1] - r)}L${f1(a.at[0] + r)} ${f1(a.at[1] + r)}M${f1(a.at[0] - r)} ${f1(a.at[1] + r)}L${f1(a.at[0] + r)} ${f1(a.at[1] - r)}" stroke="#000" stroke-width="${f1(1 * k)}"/>`);
+    }
+  }
+  // Landmarks are dots only, no names; noxious-trade landmarks get a red ring.
+  if (!lv) for (const lm of live(m.landmarks)) if (lm.tags?.["trade"] !== undefined) map.push(`<circle cx="${f1(lm.at[0])}" cy="${f1(lm.at[1])}" r="${f1(Math.max(6, 7 * k))}" fill="none" stroke="#ff2020" stroke-width="${f1(Math.max(1.5, 2 * k))}"/>`);
+  if (!lv) for (const lm of live(m.landmarks)) map.push(`<circle cx="${f1(lm.at[0])}" cy="${f1(lm.at[1])}" r="${f1(Math.max(3, 4 * k))}" fill="${lmCol(lm.type)}" stroke="#fff" stroke-width="${f1(1.2 * k)}"/>`);
 
   // Panel below the map: title, scale bar, legend (all in metres of the map, so sizes follow k).
   const LEG_FS = 14 * k;
-  const legend = legendSvg(m, f.minX + 10 * k, w - 20 * k, k, buildingParts > 0, LEG_FS);
+  const legend = legendSvg(m, f.minX + 10 * k, w - 20 * k, k, buildingParts > 0, LEG_FS, lv);
   const headH = 30 * k;
   const panelH = headH + legend.height + 14 * k;
   const totalH = h + panelH;
@@ -231,14 +312,21 @@ const swDot = (col: string, square: boolean): LegendItem["swatch"] => (x, y, sw,
     : `<circle cx="${f1(x + sw / 2)}" cy="${f1(y + sh / 2)}" r="${f1(sh / 3)}" fill="${col}" stroke="#fff" stroke-width="${f1(sh / 12)}"/>`;
 
 /** The legend's groups at font size fs (metres); every size is linear in fs. Only kinds present are listed. */
-function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number): LegendGroup[] {
+function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number, lv = false): LegendGroup[] {
   const sh = 0.9 * fs, sk = 2 * k;
   const lots = live(m.lots);
   const lotItems: LegendItem[] = [];
   for (const u of uniq(lots.filter((l) => l.tags?.["informal"] !== "1" && !isGarden(l)).map((l) => l.use))) lotItems.push({ label: u, swatch: swArea(LOT_FILL[u] ?? "#ddd", "#b9a77d", sk) });
   if (lots.some(isGarden)) lotItems.push({ label: "garden", swatch: swArea(GARDEN_FILL, "#b9a77d", sk) });
   if (lots.some((l) => l.tags?.["informal"] === "1" && !isGarden(l))) lotItems.push({ label: "informal", swatch: swArea(INFORMAL_FILL, "#b9a77d", sk) });
-  if (buildings) lotItems.push({ label: "buildings", swatch: swArea("#7b6a58", "#7b6a58", sk) });
+  const buildingItems: LegendItem[] = [];
+  if (buildings) {
+    const hhs = uniq(lots.map((l) => l.tags?.["household"]));
+    for (const h of hhs) buildingItems.push({ label: h, swatch: swArea(HOUSEHOLD_FILL[h] ?? BUILDING_FILL, "#2a2218", sk) });
+    if (hhs.length > 0) buildingItems.push({ label: "wing/outbldg (darker)", swatch: swArea(darker(HOUSEHOLD_FILL[hhs[0]!] ?? BUILDING_FILL), "#2a2218", sk) });
+    buildingItems.push({ label: "other building", swatch: swArea(BUILDING_FILL, "#2a2218", sk) });
+    if (lots.some((l) => l.tags?.["trade"] !== undefined) || live(m.landmarks).some((l) => l.tags?.["trade"] !== undefined)) buildingItems.push({ label: "noxious trade", swatch: swArea("none", "#ff2020", 2 * k) });
+  }
   if (Object.keys(m.blocks).length > 0) lotItems.push({ label: "block (no lot)", swatch: swArea(BLOCK_PAINT, "#a000a0", sk) });
   const districtItems: LegendItem[] = uniq(live(m.districts).map((d) => d.use)).map((u) => ({
     label: u, swatch: swArea("#ffffff", DISTRICT_STROKE[u] ?? "#444", 3 * k, `${f1(sh / 3)} ${f1(sh / 6)}`),
@@ -265,8 +353,15 @@ function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number):
   for (const t of uniq(live(m.landmarks).map((lm) => lm.type))) {
     siteItems.push({ label: t, swatch: swDot(lmCol(t), false) });
   }
+  if (lv) {
+    const wItems: LegendItem[] = [0, 0.25, 0.5, 0.75, 1].map((w) => ({ label: `wealth ${w}`, swatch: swArea(rampCol(w), "#b9a77d", sk) }));
+    if (lots.some((l) => lotWealth(l) === undefined)) wItems.push({ label: "no wealth", swatch: swArea("#cfcfcf", "#b9a77d", sk) });
+    const aItems: LegendItem[] = uniq(attractorPoints(m).map((a) => a.type)).map((t) => ({ label: t, swatch: swDot(lmCol(t), true) }));
+    return [{ title: "Land value (lot wealth)", items: wItems }, { title: "Attractors", items: aItems }, { title: "Streets", items: streetItems }, { title: "Water, terrain", items: waterItems }].filter((g) => g.items.length > 0);
+  }
   return [
     { title: "Lots", items: lotItems },
+    { title: "Buildings (household)", items: buildingItems },
     { title: "Districts", items: districtItems },
     { title: "Streets", items: streetItems },
     { title: "Water, terrain", items: waterItems },
@@ -279,17 +374,17 @@ function legendGroups(m: Settlement, k: number, buildings: boolean, fs: number):
  * maxFs (metres), shrunk only if the columns would be wider than the panel. Returns svg (origin at the
  * panel's top-left x0, y 0) and its height.
  */
-function legendSvg(m: Settlement, x0: number, width: number, k: number, buildings: boolean, maxFs: number): { svg: string; height: number } {
+function legendSvg(m: Settlement, x0: number, width: number, k: number, buildings: boolean, maxFs: number, lv = false): { svg: string; height: number } {
   // Layout constants in font-size units: swatch width, gaps, padding, row height, average glyph width.
   const SW = 1.2, GAP = 0.8, PAD = 0.5, ROW = 1.4, CHAR = 0.56, ICON_GAP = 0.4;
   const widths = (groups: LegendGroup[]): number[] =>
     groups.map((g) => Math.max(g.title.length * CHAR * 1.1, ...g.items.map((it) => SW + ICON_GAP + it.label.length * CHAR)));
-  const unitGroups = legendGroups(m, k, buildings, 1);
+  const unitGroups = legendGroups(m, k, buildings, 1, lv);
   if (unitGroups.length === 0) return { svg: "", height: 0 };
   const unitW = widths(unitGroups).reduce((a, b) => a + b, 0) + GAP * (unitGroups.length - 1) + 2 * PAD;
   const unitH = 2 * PAD + ROW * (1 + Math.max(...unitGroups.map((g) => g.items.length)));
   const fs = Math.min(maxFs, width / unitW);
-  const groups = legendGroups(m, k, buildings, fs);
+  const groups = legendGroups(m, k, buildings, fs, lv);
   const sw = SW * fs, sh = 0.9 * fs, pad = PAD * fs, gap = GAP * fs, rowH = ROW * fs;
   const colW = widths(groups).map((u) => u * fs);
   const totalW = colW.reduce((a, b) => a + b, 0) + gap * (groups.length - 1) + 2 * pad;

@@ -13,7 +13,7 @@ import type { Registries } from "@burgwright/core";
 import { registerLayers, setLayersClock } from "@burgwright/layers";
 import { coverStats } from "./cover.ts";
 import type { LayerCover } from "./cover.ts";
-import { assertPalette, debugSvg, writeAtomic } from "./debug-svg.ts";
+import { assertPalette, debugSvg, writeAtomic, zoomView } from "./debug-svg.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -44,7 +44,9 @@ const M3A = ["planned-city", "ring-city", "grid-port", "open-town-1900", "haussm
 const presets = (opt("presets")?.split(",") ?? (set === "m3a" ? M3A : all)).filter((p) => reg.presets.has(p));
 mkdirSync(OUT, { recursive: true });
 
-interface Row { preset: string; seed: string; file: string; ms: number; lots: number; violations: number; firstViolations?: string[]; cover?: LayerCover[]; error?: string }
+interface Row { preset: string; seed: string; file: string; extra?: string[]; ms: number; lots: number; violations: number; firstViolations?: string[]; cover?: LayerCover[]; error?: string }
+const ZOOMED = ["town", "walled-town", "river-town", "confluence-town", "port-town", "city"];
+const WATER_ZOOM = ["port-town", "city"];
 const rows: Row[] = [];
 // --index-only rebuilds index.html from the per-map .meta.json sidecars (so presets can be rendered by parallel processes).
 const indexOnly = args.includes("--index-only");
@@ -64,7 +66,20 @@ outer: for (const preset of indexOnly ? [] : presets) {
     }
     const lots = Object.keys(r.model.lots).length;
     writeAtomic(join(OUT, file), debugSvg(r.model, { title: `${preset} / ${seed} — ${lots} lots, ${ms} ms`, px: 1400 }));
-    rows.push({ preset, seed, file, ms, lots, violations: r.violations.length, firstViolations: r.violations.slice(0, 3).map((v) => v.message.startsWith(v.invariant) ? v.message : `${v.invariant}: ${v.message}`), cover: coverStats(r.model) });
+    // [29h] Zooms (150 m, same scale) and the land-value pane, for towns and cities.
+    const extra: string[] = [];
+    if (ZOOMED.includes(preset) && !args.includes("--no-zoom")) {
+      for (const where of ["core", "water"] as const) {
+        if (where === "water" && !WATER_ZOOM.includes(preset)) continue;
+        const view = zoomView(r.model, where);
+        if (view === null) continue;
+        writeAtomic(join(OUT, `${preset}-${seed}-${where}.svg`), debugSvg(r.model, { title: `${preset} / ${seed} — ${where} zoom (150 m)`, px: 1400, view }));
+        extra.push(`${preset}-${seed}-${where}.svg`);
+      }
+      writeAtomic(join(OUT, `${preset}-${seed}-lv.svg`), debugSvg(r.model, { title: `${preset} / ${seed} — land value`, px: 1400, mode: "landvalue" }));
+      extra.push(`${preset}-${seed}-lv.svg`);
+    }
+    rows.push({ preset, seed, file, extra, ms, lots, violations: r.violations.length, firstViolations: r.violations.slice(0, 3).map((v) => v.message.startsWith(v.invariant) ? v.message : `${v.invariant}: ${v.message}`), cover: coverStats(r.model) });
     writeAtomic(join(OUT, `${preset}-${seed}.meta.json`), JSON.stringify(rows[rows.length - 1]));
     process.stderr.write(`${preset} ${seed}: ${lots} lots, ${r.violations.length} violations, ${ms} ms\n`);
   }
@@ -101,7 +116,7 @@ ferries dashed blue. Dashed saturated outlines are districts, drawn over the pas
 squares, demolished town walls dashed grey.</p>
 ${presets.map((p) => `<h2>${esc(p)}</h2><div class="grid">${rows.filter((r) => r.preset === p).map((r) => r.error !== undefined
     ? `<figure><figcaption class="err">${esc(r.seed)}: ${esc(r.error)}</figcaption></figure>`
-    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations${(r.firstViolations ?? []).map((v) => `<br><b>${esc(v)}</b>`).join("")}${coverLine(r)}</figcaption></figure>`).join("")}</div>`).join("\n")}
+    : `<figure><a href="${esc(r.file)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(p)} ${esc(r.seed)}"></a><figcaption>${esc(r.seed)} — ${r.lots} lots, ${r.violations} violations${(r.firstViolations ?? []).map((v) => `<br><b>${esc(v)}</b>`).join("")}${coverLine(r)}<br>${(r.extra ?? []).map((x) => `<a href="${esc(x)}">${esc(x.slice(r.preset.length + r.seed.length + 2, -4))}</a>`).join(" · ")}</figcaption></figure>`).join("")}</div>`).join("\n")}
 </body></html>
 `;
 if (!noIndex) writeAtomic(join(OUT, "index.html"), html);
