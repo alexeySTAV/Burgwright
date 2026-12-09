@@ -50,10 +50,20 @@ export function closeMask(mask: Uint8Array, g: Grid, r: number): Uint8Array {
  * water gaps closed by chords) into one ring; null if the layer has no town wall.
  */
 export function wallInterior(m: ReadonlyModel, layerId: string, ignoreBy?: string): Polygon | null {
-  const paths: Vec[][] = [];
+  const ws: { id: string; path: readonly (readonly [number, number])[]; closed: boolean }[] = [];
   for (const id of Object.keys(m.walls).sort()) {
     const w = m.walls[id]!;
-    if (w.layer !== layerId || (w.demolishedBy !== undefined && w.demolishedBy !== ignoreBy) || w.tags?.role !== "town" || w.path.length < 2) continue;
+    if (w.layer !== layerId || (w.demolishedBy !== undefined && w.demolishedBy !== ignoreBy) || w.tags?.role !== "town") continue;
+    ws.push({ id, path: w.path, closed: w.closed });
+  }
+  return chainWalls(ws);
+}
+
+/** The ring of town walls given as paths, in id order: the first closed wall, else the open paths chained (see wallInterior). */
+export function chainWalls(ws: readonly { id: string; path: readonly (readonly [number, number])[]; closed: boolean }[]): Polygon | null {
+  const paths: Vec[][] = [];
+  for (const w of [...ws].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    if (w.path.length < 2) continue;
     if (w.closed && w.path.length >= 3) return { outer: w.path.map((v): Vec => [v[0], v[1]]) };
     paths.push(w.path.map((v): Vec => [v[0], v[1]]));
   }

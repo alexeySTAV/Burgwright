@@ -364,6 +364,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
     walled, shanty: p.shanty === true, port: p.port === true, capital: p.capital === true, mint: p.mint === true, reserved, reservedPolys, rng, clearance: 7, culture: requireCulture(p.culture),
     ...(wallRing !== undefined ? { wallRing } : {}), inTown: inCore, lf: lfo,
   });
+  lf.fieldCtx = lfo.fieldCtx;
   lf.field = lfo.field; // the field in force after the walls and gates (Step 30b3)
   return out;
 }
