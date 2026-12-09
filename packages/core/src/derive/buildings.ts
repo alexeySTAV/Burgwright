@@ -9,7 +9,7 @@ import type { Id, Polygon, ReadonlyModel } from "../model/types.ts";
 import { streamFor } from "../rng/rng.ts";
 import type { Logger } from "../log.ts";
 import { distPointSegment } from "../geom/predicates.ts";
-import { deriveFootprints, fitRectangle, rectLike } from "./rules.ts";
+import { deriveFootprints, fitLastResort, fitRectangle, rectLike } from "./rules.ts";
 import { polygonsOverlap } from "../geom/predicates.ts";
 import { deriveHousehold, HOUSEHOLD_SPEC } from "./households.ts";
 
@@ -91,6 +91,11 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
       const bad = fb.find((b) => !good(b))!;
       const r = fitRectangle(lot.area as Polygon, frontage as never);
       if (r !== null && near(r) && rectLike(r) && !keep.some((b) => polygonsOverlap(b.footprint, { outer: r }))) keep.push({ lot: lotId, footprint: { outer: r }, storeys: bad.storeys, use: bad.use });
+      // Nothing good and near: the largest whole rectangle of aspect <= 4.9 near the frontage (Step 30j3; a household lot that canHostBuilding admits is never left empty).
+      if (keep.length === 0) {
+        const lr = fitLastResort(lot.area as Polygon, frontage as never);
+        if (lr !== null && near(lr) && rectLike(lr)) keep.push({ lot: lotId, footprint: { outer: lr }, storeys: bad.storeys, use: bad.use });
+      }
       return keep;
     }
   }
