@@ -10,7 +10,7 @@ open question 5 (bridges after 1800). M3 was split by Alexey on 2026-11-24: M3b 
 and 11 and ends at CP2.
 **Depends on:** `M1-headless-core.md` (done, amendments 1–4), `M2-water-organic-village.md` (done,
 amendments 1–12)
-**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in) Section 0 C4, C6, C8 updated for M2 Amendment 23 (2026-12-09, household plots and buildings). Section 0 C7, C8 updated and C10 added for M2 Amendment 24 (2026-12-09, land-value field; contract only, no M3a cards).
+**Amendments:** [1](M3a-planned-extension-amendment-1.md) (2026-11-26, CP-M3a review: performance, map legend, preset splits, served streets, villa quarter, E shape; folded in), [2](M3a-planned-extension-amendment-2.md) (2026-11-26, infill of empty town blocks; folded in), [3](M3a-planned-extension-amendment-3.md) (2026-11-28, CP-M3a2: filled blocks, European blocks and patchwork, baroque guarantees, M2 am. 12 restated; folded in), [4](M3a-planned-extension-amendment-4.md) (2026-12-03, residual pieces leave the block-shape metric — confirmed at CP-M3a3 by amendment 5; fix card 24b2; folded in), [5](M3a-planned-extension-amendment-5.md) (2026-12-03, CP-M3a3 calibration: baroque cover band, corridor separation and shape pool, villa lots in pairs, E/O tolerance, orientation metric, no radial diagonals; cards 25b, 25c; folded in), [7](M3a-planned-extension-amendment-7.md) (2026-12-03, corridor-separation exemption only for corridor-seeded streamlines; [8](M3a-planned-extension-amendment-8.md) (2026-12-04, CP-M3a3: ring only if bursting, inside first, compact E, INV-P8 no holes, no-delete rule, orientation report-only; approved, folded in; cards 27a–27e after M2 26g); card 25b2; folded in), [6](M3a-planned-extension-amendment-6.md) (2026-12-03, ratifies Steps 21n, 21o, 21p: wide percée search, lanes stop at kept lower streets, 24 m clearance threshold; folded in), [9](M3a-planned-extension-amendment-9.md) (2026-12-08, burst share counts streets and squares; card 27b; approved, folded in) Section 0 C4, C6, C8 updated for M2 Amendment 23 (2026-12-09, household plots and buildings). Section 0 C7, C8 updated and C10 added for M2 Amendment 24 (2026-12-09, land-value field; contract only, no M3a cards). Section 0 C6, C8, C10 updated for M2 Amendment 25 (2026-12-09, research fidelity; contract only, no M3a cards).
 
 Read `AGENTS.md` first. This doc is self-sufficient: Section 0 restates every upstream contract M3a
 uses. Do not open the M1 or M2 docs.
@@ -434,7 +434,8 @@ documented way to build them, and the CLI `presets` command lists them.
 The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below picks its shapes from
 that stream.
 - **Households** [M2 Amendment 23]: M2 town lots tagged `household=<type>` derive household buildings
-  (street range on the full frontage, attached wing, outbuildings, open tail, L corner houses); lots
+  (street range on the full frontage, attached wing to a per-rank built depth, outbuildings, open
+  tail or an era-scaled back court [M2 Amendment 25], L corner houses); lots
   without the tag, including every M3a planned lot, use the cases below, unchanged.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
   - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
@@ -544,7 +545,7 @@ Every constant lives in `tuning.ts` with its invariant and is marked [VERIFY].
 | residential lots (towns) | households / `HOUSEHOLDS_PER_LOT` (core 1.8, suburb 1.2) | a lot holds 1–2 households; denser in the core |
 | farm lots (villages) | households × 0.85, the rest are cottages | most village households farm |
 | non-residential share | 12% of lots in villages; in towns 4% [VERIFY] (civic, religious, open; shops are `shop=1` on residential plots) [M2 Amendment 23] | civic and religious lots exist but are a minority |
-| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area from `LOT_DIMS` (core: mean series plot width ≈ 8 m × core depth 25–40 m) [Amendments 6, M2 23] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
+| built-area estimate | lots × mean lot area / 0.65 (streets and open space); mean lot area from `LOT_DIMS` (core: mean series plot width ≈ 6.5 m × core depth 20–30 m) [Amendments 6, M2 23, M2 25] | gross density of a walled town about 150–300 people/ha; villages 10–40 people/ha |
 | `WALLS_AUTO_POPULATION` | 2 000 | most towns past market-town size were walled |
 | `CATHEDRAL_POPULATION` / `PARISH_POPULATION` | 20 000 / 3 000 | about one parish per few thousand people |
 | `SHANTY_SHARE` | 6% of P | informal fringe is a small minority |
@@ -614,9 +615,10 @@ each slot of each series (step 8), at infill and ribbon plots (step 9) and at sh
 - **Street factor** s (London 1693/4): plaza frontage and role `main`/spine 1.0 (edge tag `role=main|spine|plaza` or `plaza=1`; generation writes `role`); other
   `street`-or-wider 0.85; `quay` 0.85; `lane` 0.7; `path` 0.5. The **frontage value** of a slot
   is V = C(p) × s(edge) at the slot's frontage point p.
-- **Wealth base.** `W(p) = clamp(LV_W0 + LV_WA·A(p) + LV_WC·h(V), 0, 1)` with LV_W0 0.1, LV_WA
-  0.3, LV_WC 0.8 [VERIFY], and the hump h:
-  - h(V) = V for V ≤ `LV_RING_V` (0.75);
+- **Wealth base.** `W(p) = clamp(LV_W0 + LV_WA·A(p) + LV_WC·h(V), 0, 1)` with LV_W0 −0.1, LV_WA
+  0.3, LV_WC 1.3 [VERIFY; Step 29c2, ratified by Amendment 25]. Invariant they serve: the §13
+  Wealth core/edge gap (≥ 0.3) and decile ratio (≥ 1.5); tune them, not those numbers. The hump h:
+  - h(V) = V for V ≤ `LV_RING_V` (0.6, Alexey 2026-12-09; was 0.75, which no town's V reached);
   - above it, h falls linearly to h(1) = LV_RING_V × (1 − drop);
   - drop = lerp(0.10, 0.35) over `era.to` 1600 → 1800 (clamped; 1800 if `era.to` is absent).
     Before 1600 the busiest frontage is still nearly the richest (Hull 1347); by 1800 the rich
@@ -626,7 +628,7 @@ each slot of each series (step 8), at infill and ribbon plots (step 9) and at sh
 - **Rebuild from the model.** `landValueFromModel(model, layer)` collects the layer's entities
   tagged `attractor=<type>` (position: landmark `at`, node `at`, gate `at`, edge `path`, lot
   `area`), the town outline (§8.1), terrain and rivers, and `era.to`. For every plot frontage
-  point, it returns the same C and A as the field used during generation (paired contract,
+  point, it returns the same C and A (A within M2 §13's tolerance, 0.015 [Amendment 25]) as the field used during generation (paired contract,
   §13 Land value).
 - **Interface** (`packages/layers/src/shared/landvalue/`, exported from the layers package):
 
