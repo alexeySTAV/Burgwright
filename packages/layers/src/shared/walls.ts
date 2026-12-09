@@ -283,7 +283,7 @@ export function gatesAndCuts(g: StreetGraph, walls: readonly WallLine[], keepNod
       if (found === null) break;
       const e = g.edges[found.eid]!;
       // Streets get gates; in the final pass (after posterns) any remaining crossing is gated too.
-      if (CLASS_RANK[e.cls] >= 2 || final) {
+      if (CLASS_RANK[e.cls] >= 2 || final || (e.role === "track" && e.width >= 3)) { // a field main's track (3 m) is gated; shanty footways (2 m) are cut
         const n = g.split(found.eid, found.es, "gate");
         g.nodes[n]!.type = "gate";
         gateNodes.add(n);
@@ -415,4 +415,48 @@ function segDistW(p: Vec, a: Vec, b: Vec): number {
   const l2 = dx * dx + dy * dy;
   const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
   return Math.sqrt((a[0] + dx * t - p[0]) ** 2 + (a[1] + dy * t - p[1]) ** 2);
+}
+
+export interface FieldStub {
+  /** The wall crossing the stub is meant to end at. */
+  at: Vec;
+  /** The stub's far end, 1.5 m beyond the wall. */
+  tip: Vec;
+}
+
+/**
+ * FR-33 (Amendment 23): a field main whose track was cut back ends at the outline, 15 m inside the wall. Extends it
+ * along its heading to a short stub past the wall; `gatesAndCuts` then gates the crossing and `dropStubs` removes
+ * the part beyond the wall.
+ */
+export function fieldMainStubs(g: StreetGraph, walls: readonly WallLine[], ends: readonly { p: Vec; d: Vec; cut: boolean }[]): FieldStub[] {
+  const out: FieldStub[] = [];
+  for (const f of ends) {
+    if (!f.cut) continue;
+    const far: Vec = [f.p[0] + f.d[0] * 90, f.p[1] + f.d[1] * 90];
+    let best: { pt: Vec; u: number } | null = null;
+    for (const w of walls) {
+      const path = w.closed ? [...w.path, w.path[0]!] : w.path;
+      for (let i = 1; i < path.length; i++) {
+        const h = segIntersect(f.p, far, path[i - 1]!, path[i]!);
+        if (h !== null && (best === null || h.t < best.u)) best = { pt: h.pt, u: h.t };
+      }
+    }
+    if (best === null) continue;
+    const tip: Vec = [best.pt[0] + f.d[0] * 1.5, best.pt[1] + f.d[1] * 1.5];
+    const ids = g.insertSplitting([f.p, tip], { cls: "street", role: "main", depth: -1 });
+    if (ids.length > 0) out.push({ at: best.pt, tip });
+  }
+  return out;
+}
+
+/** Removes the stub beyond each gate made by `fieldMainStubs`. */
+export function dropStubs(g: StreetGraph, stubs: readonly FieldStub[]): void {
+  for (const s of stubs) {
+    for (const e of g.live()) {
+      const last = e.path[e.path.length - 1]!, first = e.path[0]!;
+      const tipEnd = dist(last, s.tip) < 0.2 ? e.b : dist(first, s.tip) < 0.2 ? e.a : -1;
+      if (tipEnd >= 0 && g.edgesAt(tipEnd).length === 1) g.kill(e.id);
+    }
+  }
 }

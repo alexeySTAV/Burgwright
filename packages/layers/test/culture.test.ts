@@ -49,16 +49,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 29b6 (thin remainder slivers join their strip plot before quantize).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 30b2 (attractor sites, secondary-market reserves, claims, role tags).
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 30c1 (provisional closest calibration set); city pin pending (orchestrator runs _29c1h.ts city).
+// walled-town, port-town re-pinned in Step 29g (field mains gated, route/main overlap); city pin pending (orchestrator runs _29c1h.ts city).
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
   "town": "65c5663bf9fc04d9",
-  "walled-town": "4d813ba64a316bf1",
+  "walled-town": "9bcb5c85388461e2",
   "river-town": "b1440f8c039fc5e2",
   "confluence-town": "447a09f968eaa5bd",
-  "port-town": "a626810ea84b376b",
+  "port-town": "e324059670d8f173",
   "city": "8c4b4ea6bff26cfc",
 };
 

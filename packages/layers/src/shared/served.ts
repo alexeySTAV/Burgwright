@@ -163,6 +163,8 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     kept.add(e.id); out.exceptions++; out.exceptionEdges.push(e.id);
   };
   let stubLotsGone = 0;
+  // A field main that ends at a gate in the wall stays (FR-33, Amendment 23).
+  const gateEnd = (e: GEdge): boolean => [e.a, e.b].some((n) => g.nodes[n]!.type === "gate" && g.edgesAt(n).length === 1);
   for (let round = 0; round < 50; round++) {
     let did = false;
     // Dead ends first, repeatedly.
@@ -170,7 +172,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
       again = false;
       const deg = g.degrees();
       for (const e of g.live()) {
-        if (!fails(e) || out.guardedEdges.includes(e.id)) continue;
+        if (!fails(e) || gateEnd(e) || out.guardedEdges.includes(e.id)) continue;
         const leaf = (n: number): boolean => n !== o.marketNode && (deg.get(n) ?? 0) === 1 && g.nodes[n]!.type !== "frameEdge";
         if (leaf(e.a) || leaf(e.b)) {
           g.kill(e.id);
@@ -180,7 +182,7 @@ export function pruneUnserved(g: StreetGraph, o: ServedOptions): { streets: numb
     }
     // Then the rest, unless removing one disconnects something that carries lots.
     for (const e of g.live()) {
-      if (!fails(e) || kept.has(e.id)) continue;
+      if (!fails(e) || gateEnd(e) || kept.has(e.id)) continue;
       g.kill(e.id);
       // A guarded citadel-spine edge is kept, and never removed with a stub (amendment 17).
       if (guarded(e)) { guard(e); continue; }

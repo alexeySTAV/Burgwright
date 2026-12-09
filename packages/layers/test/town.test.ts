@@ -48,6 +48,41 @@ export function assertPlanarTown(m: Settlement, label: string): number {
   return E.length;
 }
 
+/**
+ * Step 29g (FR-33, Amendment 23): a field main whose track was cut back ends at the wall, at a gate. Every free end of
+ * a main street of a walled town that lies within 40 m of the wall is within 1 m of a gate; returns the number of such dead-end gates (cut-back mains).
+ */
+export function assertFieldMainsGated(m: Settlement): number {
+  const E = edges(m).filter((e) => e.layer === "town" && e.demolishedBy === undefined);
+  const deg = new Map<string, number>();
+  for (const e of E) for (const n of [e.from, e.to]) deg.set(n, (deg.get(n) ?? 0) + 1);
+  const gates = Object.values(m.gates).map((g) => g.at);
+  const atGate = (p: readonly number[]): boolean => gates.some((g) => Math.hypot(g[0]! - p[0]!, g[1]! - p[1]!) < 1);
+  const nearWall = (p: readonly number[]): boolean => Object.values(m.walls).filter((w) => w.tags?.["role"] === "town").some((w) => {
+    const pl = w.closed ? [...w.path, w.path[0]!] : w.path;
+    return pl.some((q, i) => {
+      if (i === 0) return false;
+      const a = pl[i - 1]!, dx = q[0]! - a[0]!, dy = q[1]! - a[1]!, l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0]! - a[0]!) * dx + (p[1]! - a[1]!) * dy) / l2));
+      return Math.hypot(a[0]! + dx * t - p[0]!, a[1]! + dy * t - p[1]!) < 40;
+    });
+  });
+  let deadGates = 0;
+  for (const e of E) {
+    for (const [n, p] of [[e.from, e.path[0]!], [e.to, e.path[e.path.length - 1]!]] as const) {
+      if (deg.get(n) !== 1) continue;
+      if (atGate(p)) deadGates++;
+      else if (e.tags?.["role"] === "main" && nearWall(p)) assert.fail(`main ${e.id} ends at ${p} without a gate`);
+    }
+  }
+  return deadGates;
+}
+
+test("walled-town: every field main ends at a gate, cut-back mains exercised (s16)", () => {
+  assert.ok(assertFieldMainsGated(gen("walled-town", "s16")) >= 1, "a cut-back field main reached the wall");
+  assertFieldMainsGated(gen("walled-town", "s0"));
+});
+
 export const TOWN_CHECKS: [string, (m: Settlement) => void][] = [
   ["town", (m) => assert.equal(Object.keys(m.walls).length, 0, "unwalled by default")],
   ["walled-town", (m) => {

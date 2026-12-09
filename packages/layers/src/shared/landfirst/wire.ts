@@ -233,6 +233,17 @@ export function wireStreets(g: StreetGraph, site: Site, lf: LandFirstResult, rou
     const host = g.node(q, "junction");
     if (host !== n && dist(g.nodes[host]!.at, g.nodes[n]!.at) > 0.05) {
       const m = lf.ms.mains[mid]!;
+      // The route ended a few metres past the main's outer end, on the main itself: a link back would run over the main
+      // (Step 29g). The route joins the main there instead, and the main's piece outside the join is dropped.
+      const along = g.edgesAt(host).filter((x) => x.alive && (x.role === "main" || x.role === "approach") && x.crossing === undefined && x.a !== n && x.b !== n)
+        .map((x) => ({ x, c: closestOnPolyline(g.nodes[n]!.at, x.path) })).filter((o2) => o2.c.d <= 1.5).sort((p1, p2) => p1.c.d - p2.c.d)[0];
+      if (along !== undefined && dist(g.nodes[n]!.at, g.nodes[host]!.at) < 8) {
+        const xn = g.split(along.x.id, along.c.s, "junction");
+        if (xn !== host) for (const piece of g.edgesAt(xn)) if (piece.alive && (piece.a === host || piece.b === host) && (piece.role === "main" || piece.role === "approach")) g.kill(piece.id);
+        const rt = m.route !== undefined ? routes[m.route]?.route : undefined;
+        if (xn !== n && dist(g.nodes[xn]!.at, g.nodes[n]!.at) > 0.05) g.edge(n, xn, [g.nodes[n]!.at, g.nodes[xn]!.at], { cls: "street", role: "approach", depth: 0, width: o.roadW, ...(rt !== undefined ? { route: rt } : {}) });
+        continue;
+      }
       const route = m.route !== undefined ? routes[m.route]?.route : undefined;
       g.edge(n, host, [g.nodes[n]!.at, g.nodes[host]!.at], { cls: "street", role: "approach", depth: 0, width: o.roadW, ...(route !== undefined ? { route } : {}) });
     }

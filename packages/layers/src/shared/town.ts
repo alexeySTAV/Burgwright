@@ -34,7 +34,7 @@ import { pruneUnserved } from "./served.ts";
 import { infill } from "./infill.ts";
 import { buildQuays } from "./quays.ts";
 import type { Site } from "./site.ts";
-import { tightWallRing, gatesAndCuts, removeIsland, wallLines } from "./walls.ts";
+import { tightWallRing, gatesAndCuts, removeIsland, wallLines, fieldMainStubs, dropStubs } from "./walls.ts";
 import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
 import { OUTLINE_CLOSE_M, chainWalls } from "./outline.ts";
@@ -82,7 +82,7 @@ export interface TownPlan {
   inTown?(p: Vec): boolean;
   /** Land-first (§6.5.1, Amendment 20, Step 28e): the wired blocks and lots, the core test (footprint or wall ring)
    *  and the gate-market sites of an unwalled town. When set, quays, blocks, lots and selection come from here. */
-  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[]; sites: Sites | null; field: LandValueField | null; fieldCtx?: FieldContext | null };
+  lf?: { wired: WiredLots; inCore(p: Vec): boolean; gateSites: Vec[]; fieldEnds?: { p: Vec; d: Vec; cut: boolean }[]; sites: Sites | null; field: LandValueField | null; fieldCtx?: FieldContext | null };
 }
 
 const STREET_NAMES = ["High Street", "Bridge Street", "Church Street", "Market Street", "Castle Street", "Mill Street", "Fore Street", "Broad Street",
@@ -171,7 +171,9 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       const ring = plan.wallRing ?? [];
       walls = wallLines(ring, site, g.live().filter((e) => e.crossing !== undefined).map((e) => e.path));
       if (walls.length === 0) return fail("walls: no wall line around the core");
+      const stubs = fieldMainStubs(g, walls, LF.fieldEnds ?? []);
       gatesAndCuts(g, walls, plan.marketNode);
+      dropStubs(g, stubs);
       coreArea = ring.length >= 3 ? [{ outer: ring }] : [];
     }
     // Spines, bridges and gates split edges: every lot is re-fronted on a live edge; a lot the wall crosses, or with no

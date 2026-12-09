@@ -366,7 +366,11 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   const inCore = (q: Vec): boolean => (ring !== null ? pointInPolygon(q, ring) : inPolys(lf.fp.polygon, q));
   const gateSites = lf.ms.mains.filter((m) => m.kind === "approach").map((m) => m.path[0]!);
   const reservedPolys = [...grow([plaza], 0.3), ...(temple !== null ? grow([temple.poly], 0.3) : []), ...(citadel !== null ? grow([citadel.poly], 3) : [])];
-  const lfo = { wired, inCore, gateSites, sites: lf.sites, field: lf.field, fieldCtx: lf.fieldCtx };
+  const fieldEnds = lf.ms.mains.filter((m) => m.kind === "field" && m.path.length >= 2).map((m) => {
+    const a = m.path[0]!, b = m.path[1]!, l = Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) || 1;
+    return { p: a, d: [(a[0] - b[0]) / l, (a[1] - b[1]) / l] as Vec, cut: m.track === null || m.track === undefined };
+  });
+  const lfo = { wired, inCore, gateSites, fieldEnds, sites: lf.sites, field: lf.field, fieldCtx: lf.fieldCtx };
   const out = finishTown(ctx, site, g, {
     // The plaza block is inset 0.15 m: market-row lots are rounded to the 0.1 m grid along its edge (INV-L2).
     size, population: P, market, marketNode: w.marketNode, plaza: { outer: offsetConvex(plaza.outer, -0.15).map(qVec) }, temple, citadel, coreRadius: rCore, growthRadius: rCore * (1 + SUBURB_ARM_RCORE) + 50, envelope: env,
