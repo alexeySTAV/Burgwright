@@ -4156,7 +4156,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; river-town s3 and s11, walled-town s12 pass the tests' checks; town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
 Out of scope: confluence-town s7 crossing count (parked).
 
-**Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 32b10 · Amendments 22, 23, 25
+**Step 33g — City s9 INV-T2 after the drawn esplanade.**  model: sonnet · parallel-ok: no · depends: Step 32b10 · Amendment 28
+Goal: city s9 passes `gen()`; every castle's town-side perimeter (castle ∪ esplanade) is reached per INV-T2 on the castle presets.
+Read: FR-34; §6.5.1 castle (Size); §7.4 (INV-T1, INV-T2)
+Files: packages/layers/src/shared/landfirst/{reserves,mains}.ts, src/invariants/holes.ts (only where the cause is), test/culture.test.ts (pins)
+Evidence (orchestrator probe at 755c015, `gen("city","s9")`): INV-T2 "castle town.0.m3: only 49% of its perimeter is within 20 m of the town". New since 33c (732922f: esplanade drawn 15–30 m, ring lane beyond it, INV-T2 measured from the castle ∪ esplanade outline; `measureCastles` skips stretches where two esplanade pieces meet and falls back to the footprint ring).
+Do:
+- Find which stretch is unreached (outline vs ring lane vs clipped esplanade pieces) on city s9 (generate takes ~150 s: one probe with `timeout 300`, or hand the command back); fix at the cause (ring lane closure, esplanade clipping, or the measure's outline), not by loosening INV-T2.
+Done-check: typecheck rc 0; detlint rc 0; city s9 passes `gen()` (or the command handed back with the probe's output); walled-town s0–s2 and cityparams fx24 pass `gen()`; culture re-pin (five town presets).
+Out of scope: castle size and siting.
+
+**Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 33g · Amendments 22, 23, 25
 Goal: landfirst "only unbuildable gardens" green on city s0; port-town through plots with a warehouse ≥ 95% over 20 seeds; lots-sound confluence-town free of hair tails.
 Read: §6.5.1 step 8 (Remainders, Waterfront); §6.6 (Waterfront, Unbuildable lots); §13 (Households port-town)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (warehouse only), test/culture.test.ts (pins)
