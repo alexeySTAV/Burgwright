@@ -1399,3 +1399,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - lots.ts is shared with planned presets: their pins/sweeps NOT run; likely re-pin needed.
 - lots-sound.test: hull assert is now hard (tails asserted before defects; lists up to 8 lots on failure).
 - orchestrator: run lots-sound 3 seeds per preset (LS_SEEDS, one preset per call), culture.test re-pin, planned-lots/planned culture, 20-seed sweeps town/walled-town/river-town/confluence-town/port-town + planned presets. Probes untracked: scripts/_31b2*.
+
+## 32b7 — Non-simple lots (INV-03), re-issue of 32b5 — partial (no code change) — see git log
+- done-check: tsc rc 0; detlint rc 0; `gen()` (violations + validate) passes: baroque-residenz s6 (69 s), port-town s16 (44 s), town s1, port-town s1. NOT run (> 118 s): city s19, ring-city s7 (timed out silently at 118 s).
+- INV-03 on baroque s6 / port-town s16 no longer reproduces at 8c13c18 (31b2's hull/reach rules in plots.ts/lots.ts are the likely fix); no source changed. City s19 and ring-city s7 INV-T1 unverified.
+- culture re-pin (31b2 shared change), s1 hashes: town b937ac5ae4b6637b, walled-town 51614affdf9d98b8, river-town ecf3bf6feaa5e1af, confluence-town 819d634548071176, port-town 32db2f106e185b83, river-village 66966ed862d8fdab; hamlet/village/m2-smoke unchanged; all validate 0. City NOT re-pinned (> 118 s).
+- orchestrator: `node scripts/_32g.ts city s19`, `node scripts/_32g.ts ring-city s7` (untracked probe, gen()), `node scripts/_32cp.ts city` and update the city pin; planned-preset pins (`node scripts/_32cp.ts open-town-1900,ring-city,...`) and planned-lots.test.
