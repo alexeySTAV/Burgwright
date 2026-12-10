@@ -4000,7 +4000,32 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; port-town s0–s2 through plots ≥ 1 each, warehouse share ≥ 95% (probe or `node --test --test-name-pattern="port-town waterfront" packages/layers/test/town.test.ts`, handed back if over 115 s); port-town s1 passes `gen()`; culture re-pin.
 Out of scope: corners (31b2e).
 
-**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2f · Amendments 24, 25
+**Step 31b2g — Generation time after the cap-back rounds (CI timeouts).**  model: sonnet · parallel-ok: no · depends: Step 31b2f · Amendments 22, 23, 25
+Goal: generation time back to the 8c13c18 level (or better) on town s0, port-town s0, planned-city s0; CI jobs finish inside their deadlines.
+Read: §6.5.1 step 8 (Remainders); §13 (Performance)
+Files: packages/layers/src/shared/landfirst/{plots,calibrate}.ts (only where the hot spot is)
+Evidence: CI 48485124434 at 774c08a (after 31b2b 123b29d, 31b2d 774c08a): planned-lots and planned-network hit the 3 000 s test timeout (0 tests finished; at eb9e8d4 they finished); wealth hit its 2 700 s job deadline (rc 124; it took 2 191 s at adf44b3, 854 s at 2f129e7). Suspects: 31b2b's second cap-back round and last-resort whole join (clipper unions over many neighbour pairs), 31b2d's snap + `JOIN_AREA_TOL_M2`, 31b2e's `despikeLots` per lot.
+Do:
+- Time one generate of town s0, port-town s0 and planned-city s0 on HEAD and on 8c13c18 (git worktree; `timeout 115` per run, hand back what does not fit); profile HEAD (`--cpu-prof`, summarise the top 10 self-time functions in one script) and fix the hot spot (prefilters, memoised hull/area, fewer union attempts) without changing output where possible.
+- If output changes, re-pin the five town presets and say why.
+Done-check: typecheck rc 0; detlint rc 0; times before/after reported; town s1, port-town s1 pass `gen()`.
+Out of scope: gardens totals, corners.
+
+**Step 32b8 — Street graph reds from CI 48485124434 (at 774c08a).**  model: sonnet · parallel-ok: no · depends: Step 31b2g · Amendments 20, 22, 27
+Goal: the street-graph reds below are fixed at their cause or named with one.
+Read: §6.4 (Crossings); §6.5.1 steps 3 (mains), 9 (Served pass); §7.4 (INV-05); §13 (Street net)
+Files: packages/layers/src/shared/landfirst/{mains,wire,split}.ts, src/shared/{graph,town,served}.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence (CI 48485124434 at 774c08a; probe with `gen(preset, seed)` from test/sweep.ts plus `assertPlanarTown` from town.test.ts):
+- town.test "town streets crossing without a junction": town s7, port-town s12.
+- streetnet.test "junction of degree 5": city s9, river-town s3 (city s17 degree 5 was parked earlier; report if still there).
+- open-town-1900 s18 (planned-bridges, planned-ring): INV-05 "street edge town.0.se9 / sea / sec enters water base.0.wa1 without a crossing".
+- baroque.test baroque-residenz s0: "street graph component of 33 node(s) starting at planned.0.sn1 is disconnected and does not reach the frame edge".
+Do:
+- Reproduce each on its seed (one preset per call, `timeout 115`; hand back what does not fit); fix at the cause or name it.
+Done-check: typecheck rc 0; detlint rc 0; the seeds above pass `gen()` and planarity (or handed back with the command); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: confluence-town s7 crossings count (parked); port through plots (31b2f).
+
+**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 32b8 · Amendments 24, 25
 Goal: §13 Wealth's core/edge gap (≥ 0.3) and near-noxious gap (≤ median − 0.1) are hard asserts again and pass on town, walled-town, port-town (3 seeds).
 Read: §6.5.5 (wealth, invariants); §6.5.8 (Wealth base, terms); §13 (Wealth)
 Files: packages/layers/src/shared/landvalue/constants.ts (`LV_W0`, `LV_WA`, `LV_WC`, term weights), test/{wealth,landvalue,landvalue-town}.test.ts, test/culture.test.ts (pins)
