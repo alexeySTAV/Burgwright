@@ -3958,7 +3958,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; landfirst-plots town s0–s2 gardens assert green; unbuildable walled-town s0–s2 and lots-sound confluence-town green; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: hair tails (31b2); corners (31b2c).
 
-**Step 31b2c — Empty block corners, port through plot, confluence crossings.**  model: sonnet · parallel-ok: no · depends: Step 31b2b · Amendments 22, 23, 25
+**Step 31b2d — Reach rule out of the cap-back passes; town s0 streetless leftovers.**  model: sonnet · parallel-ok: no · depends: Step 31b2b · Amendments 22, 23, 25
+Goal: town s0 core unbuildable gardens ≤ 1%; lots-sound stays green without `PLOT_REACH_M` in the cap-back passes.
+Read: §6.5.1 step 8 (Remainders, No parcels without a street); §6.6 (Unbuildable lots); §13 (Households quantity)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/culture.test.ts (pins)
+Evidence (31b2b, 123b29d): core unbuildable town s0 780 m² (1.7%), s1 117, s2 123. With no reach rule and no lateral bound town s0 gave 47 m² and lots-sound walled-town s0 / confluence-town s0 stayed green: `PLOT_REACH_M` in `depthOk` and the strip-level far-land cut refuses big interior fields (blocks deeper than 84 m), and `HAIR_HULL_MIN` now covers the tails it guarded. Town s0 leftovers `c3.y3` (358 m²), `c3.y0` (114), `c0.0.0.0.y3` (87) touch no plot and have no ≥ 6 m kerb edge (nearest vertex 2.2–3.6 m); cause unknown.
+Do:
+- Drop `PLOT_REACH_M` from `depthOk` and the far-land cut (orchestrator decision 2026-12-10; keep the hull rule and 31b2b's lateral bounds). Measure gardens town s0–s2 and lots-sound defects confluence-town and walled-town s0–s2 (one preset-seed per call; `LS_SEEDS=s0 node --test --test-name-pattern="lots-sound: <preset>$" packages/layers/test/lots-sound.test.ts`). If tails return, keep reach only where the hull rule does not catch them.
+- Trace the town s0 `c3` leftovers through the final pass (one probe) and fix at the cause.
+Done-check: typecheck rc 0; detlint rc 0; town s0–s2 gardens ≤ 1% (probe); lots-sound confluence-town and walled-town s0–s2 green; town s1, port-town s1 pass `gen()`; culture re-pin of the five town presets (city: hand back `node scripts/_32cp.ts city`).
+Out of scope: corners (31b2c).
+
+**Step 31b2c — Empty block corners, port through plot, confluence crossings.**  model: sonnet · parallel-ok: no · depends: Step 31b2d · Amendments 22, 23, 25
 Goal: rank 1–3 block corners are built (≥ 90% households corner number); port-town waterfront through plots ≥ 95% warehouses; confluence-town s7 has ≥ 2 crossings or a named cause.
 Read: §6.5.1 step 8 (Corners, V and triangular blocks, Waterfront); §6.4 (Crossings); §6.6 (Corner house, Shape rule); §13 (Households corner building, port-town)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), src/shared/{crossings,town}.ts (crossings only where the cause is), test/culture.test.ts (pins)
