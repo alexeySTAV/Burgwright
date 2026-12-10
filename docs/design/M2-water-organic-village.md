@@ -4099,7 +4099,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; castle.test walled-town cases 3 seeds green (handed back if over 115 s); cityparams fx24 and walled-town s0 pass `gen()` (test/sweep.ts); town s1, port-town s1 pass `gen()`; culture re-pin.
 Out of scope: castle size and siting (32c).
 
-**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33c · Amendments 20, 22
+**Step 33d — Ragged corner remnants merge into their neighbour (walled-town corners).**  model: sonnet · parallel-ok: no · depends: Step 33c · Amendment 28
+Goal: the §13 corner number (Amendment 28 measure) ≥ 0.90 on walled-town s0–s2 and stays ≥ 0.90 on town; no corner plot where no rectangle ≥ 4 m deep, square to the owner frontage, fits at the corner end.
+Read: §6.5.1 step 8 (Corners, V and triangular blocks, Remainders); §6.6 (Corner house); §13 (Households corner line)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/culture.test.ts (pins)
+Evidence (33b, 4b044ef): walled-town 0.875/0.792/0.688 (town 0.857/1.0/0.917). Nearly all misses are corner remnants of 40–120 m², ragged outlines, 6–9 m deep, where no square rectangle ≥ 4 m deep fits at the corner; derive then falls back to a generic rectangle away from the corner. Per Amendment 28 the land, not the building, absorbs the oblique leftover. `HH_DEBUG=1` in households.test prints each miss; probe `scripts/_33b.ts` (untracked).
+Do:
+- At emission, a corner plot whose square fit at the corner end is shallower than 4 m (or under ~120 m² with a ragged outline) merges into the neighbouring plot of the higher-rank series (which becomes the corner plot), per Corners' shallow-plot merge; never leave a scatter.
+Done-check: typecheck rc 0; detlint rc 0; corner number ≥ 0.90 on walled-town and town s0–s2 (households.test measure); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: derive (33b); cut angles (33a).
+
+**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33d · Amendments 20, 22
 Goal: no approach route runs along a water channel or ends in water; open-town-1900 s18 passes `gen()`.
 Read: §6.3 (Approach routing); §6.4 (Crossings); §7.4 (INV-05)
 Files: packages/layers/src/shared/approach.ts (route generation), src/shared/landfirst/wire.ts (`addAlong` guard), test/culture.test.ts (pins)
