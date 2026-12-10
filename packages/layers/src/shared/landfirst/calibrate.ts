@@ -47,7 +47,7 @@ import type { MainsResult } from "./mains.ts";
 import { resample } from "../../geom2/util.ts";
 import { bufferPolyline, grow } from "../../geom2/buffer.ts";
 import { difference, union } from "../../geom2/boolean.ts";
-import { capGreenHoles, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
+import { capGreenHoles, despikeLots, mergeUnbuildable, partition, quantizeLots, ribbons } from "./plots.ts";
 import { HOLE_GRID_M, HOLE_MAX_R_M } from "../../invariants/holes.ts";
 import type { PartitionStats, Plot } from "./plots.ts";
 import { backLane, castleLane, placeReserves } from "./reserves.ts";
@@ -155,6 +155,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   // Step 29b6: a sliver that cannot host a building joins its strip plot before rounding; the rest is merged below.
   const pre = mergeUnbuildable(part.plots, split.streets, false);
   const qz = quantizeLots(pre.plots, reserves.blocks);
+  qz.plots = despikeLots(qz.plots).plots;
   const mg = mergeUnbuildable([...qz.plots, ...rib], split.streets);
   qz.plots = mg.plots.filter((p) => !p.ribbon);
   const ribM = mg.plots.filter((p) => p.ribbon);

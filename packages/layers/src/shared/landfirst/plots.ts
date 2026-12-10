@@ -1799,6 +1799,43 @@ export function quantizeLots(plots: readonly Plot[], blocks: readonly ResBlock[]
   }
   return { plots: [...res, ...extra], kept, pinched, hugged };
 }
+/** Largest triangle (m²) and sharpest angle (°) of a lot-ring spike that despikeLots drops (Step 31b2e). */
+const SPIKE_M2 = 3, SPIKE_DEG = 35;
+/**
+ * Step 31b2e: a spike (a vertex under SPIKE_DEG whose triangle with its neighbours is under SPIKE_M2) is a join artefact whose tip
+ * is no corner. The vertex is dropped from every lot of its block that carries it (so neighbours stay welded), each ring
+ * only while it stays simple with its area within 4 m² of before.
+ */
+export function despikeLots(plots: readonly Plot[]): { plots: Plot[]; dropped: number } {
+  const key = (v: Vec): string => `${v[0]},${v[1]}`;
+  const marks = new Map<string, Set<string>>();
+  const tri = (a: Vec, b: Vec, c: Vec): number => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+  const cosMax = 0.8191520442889918; // cos(SPIKE_DEG = 35°)
+  for (const p of plots) {
+    if (p.block === null || p.polygon.holes !== undefined && p.polygon.holes.length > 0) continue;
+    const r = p.polygon.outer, n = r.length;
+    for (let i = 0; i < n; i++) {
+      const a = r[(i + n - 1) % n]!, b = r[i]!, c = r[(i + 1) % n]!;
+      const x1 = a[0] - b[0], y1 = a[1] - b[1], x2 = c[0] - b[0], y2 = c[1] - b[1], l = Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2));
+      if (l < 1e-9 || (x1 * x2 + y1 * y2) / l < cosMax || tri(a, b, c) >= SPIKE_M2) continue;
+      let m = marks.get(p.block); if (m === undefined) marks.set(p.block, (m = new Set()));
+      m.add(key(b));
+    }
+  }
+  let dropped = 0;
+  const out = plots.map((p) => {
+    const m = p.block === null ? undefined : marks.get(p.block);
+    if (m === undefined || (p.polygon.holes !== undefined && p.polygon.holes.length > 0)) return p;
+    const r = p.polygon.outer.filter((v) => !m.has(key(v)));
+    if (r.length === p.polygon.outer.length || r.length < 3) return p;
+    const np = { outer: r as Vec[] };
+    if (!isSimpleRing(r) || Math.abs(polygonArea(np) - polygonArea(p.polygon)) > 4) return p;
+    dropped += p.polygon.outer.length - r.length;
+    return { ...p, polygon: np };
+  });
+  return { plots: out, dropped };
+}
+
 /** Block area (m²) left without a lot after rounding above which quantizeLots fills the shaved strips (Step 28e3). */
 const HUG_UNC_M2 = 2;
 /** A lot edge whose ends lie within this distance (m) of one block edge is a shaved frontage chord (Step 28e3). */
