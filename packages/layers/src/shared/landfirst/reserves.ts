@@ -18,7 +18,7 @@ import { rdp } from "../../geom2/simplify.ts";
 import { sausage } from "../../geom2/buffer.ts";
 import { closestOnPolyline, convexHull, dot, norm, obb, slice, sub } from "../../geom2/util.ts";
 import {
-  CATHEDRAL_POPULATION, CHURCHYARD_R_M, CHURCHYARD_WHOLE_BLOCK, LF_WIDTH, MARKET_ROW_M, PARISH_POPULATION, PARK_AREA_M2,
+  CATHEDRAL_POPULATION, CHURCHYARD_R_M, ESPLANADE_M, CHURCHYARD_WHOLE_BLOCK, LF_WIDTH, MARKET_ROW_M, PARISH_POPULATION, PARK_AREA_M2,
   PARK_GAP_M, PARK_MAX_HALF_W_M, PARK_MIN_MARKET_M, PARK_PER_M2, PARK_SHARE, STRIP_FRONT_MIN_M, STRIP_MERGE_M, STRIP_MIN_M,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
@@ -84,7 +84,7 @@ export function backLane(fp: Footprint, plaza: Polygon, citadel: Polygon | null)
 }
 
 /**
- * The castle ring lane (Step 28n, INV-T2): a lane round the citadel (its 4 m reserve plus half a lane and 0.5 m), kept
+ * The castle ring lane (Step 28n, INV-T2): a lane round the citadel (its ESPLANADE_M reserve plus half a lane and 0.5 m), kept
  * where it lies inside the footprint (≥ 6 m from its edge), STRIP_MIN_M + half a lane clear of the plaza (strip floor,
  * Amendment 27; was 8 m + a lane) and clear of `avoid` (water).
  * Without it a central castle can sit in one frontless block, walled by yards (walled-town s14: 39 % reached).
@@ -97,7 +97,7 @@ export function castleLane(fp: Footprint, plaza: Polygon, citadel: Polygon | nul
   const central = dst(cc, pc) < CASTLE_CENTRAL_R * fpR;
   const near = streets.some((st) => { for (let i = 1; i < st.length; i++) for (const q of citadel.outer) if (distPointSegment(q, st[i - 1]!, st[i]!) <= CASTLE_LANE_STREET_M) return true; return false; });
   if (!central && near) return [];
-  const ring = offsetConvex(convexHull(citadel.outer), 4 + LF_WIDTH.lane / 2 + 0.5);
+  const ring = offsetConvex(convexHull(citadel.outer), ESPLANADE_M + LF_WIDTH.lane / 2 + 0.5);
   const pts: Vec[] = [];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i]!, b = ring[(i + 1) % ring.length]!, n = Math.max(1, Math.ceil(dst(a, b) / 3));

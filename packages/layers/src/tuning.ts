@@ -40,8 +40,14 @@ export const CASTLE_CENTRAL_SHARE = 0.5;
 export const CASTLE_CENTRAL_RCORE = 0.25;
 /** Edge castle: its distance from the market as a share of the envelope radius (the footprint then wraps it; INV-T2). */
 export const CASTLE_EDGE_RADIUS = 0.55;
-export const CASTLE_PLAZA_MAX_M = 30;
-export const CASTLE_PLAZA_MIN_M = 16;
+export const CASTLE_PLAZA_MAX_M = 250;
+export const CASTLE_PLAZA_MIN_M = 100;
+/** Castle area (m², FR-34, Amendment 27): P < CASTLE_SMALL_P 0.5–2 ha, above 1.5–6 ha, rising with P. */
+export const CASTLE_SMALL_P = 5_000;
+export const CASTLE_AREA_SMALL: readonly [number, number] = [5_000, 20_000];
+export const CASTLE_AREA_LARGE: readonly [number, number] = [15_000, 60_000];
+/** Open esplanade round a castle (m from its wall, a `yard` lot tagged esplanade=1). The ring lane lies ESPLANADE_M + half a lane out, inside INV-T2's 20 m; a wider esplanade would break INV-T2. */
+export const ESPLANADE_M = 15;
 export const CATHEDRAL_POPULATION = 20_000;
 export const PARISH_POPULATION = 3_000;
 /** Share of the population in a requested shantytown. Invariant: a small minority. [VERIFY] */
@@ -118,13 +124,20 @@ export const WEALTH_MERCHANT = 0.7;
  * BACKHOUSE_COURT_M) live in packages/core/src/derive/rules.ts (core cannot import layers). Invariant they
  * serve: built cover 50–70% of core and 25–45% of suburb block area (test/built-cover.test.ts). */
 
-/** One extra market per this many people (§6.5.4, FR-35): a pre-industrial market served ~10–15k. [VERIFY] */
-export const MARKET_EXTRA_POPULATION = 12_000;
-/** Markets keep this far apart (m), the main market included; a fish market lies within MARKET_WATER_REACH of water. */
-export const MARKET_SPACING = 250;
+/** One secondary market per this many people above MARKET_BASE_POPULATION, at most MARKET_EXTRA_MAX (FR-35, Amendment 27; RF R15). [VERIFY] */
+export const MARKET_EXTRA_POPULATION = 2_000;
+export const MARKET_BASE_POPULATION = 3_000;
+export const MARKET_EXTRA_MAX = 5;
+/** Secondary markets wanted for population P: clamp(floor((P − 3 000) / 2 000), 0, 5). */
+export const extraMarkets = (P: number): number => Math.max(0, Math.min(MARKET_EXTRA_MAX, Math.floor((P - MARKET_BASE_POPULATION) / MARKET_EXTRA_POPULATION)));
+/** Markets keep this far apart (m), the main market included; aim MARKET_SPACING, never under MARKET_SPACING_MIN (40 m, RF §7); a fish market lies within MARKET_WATER_REACH of water. [Amendment 27] */
+export const MARKET_SPACING = 120;
+export const MARKET_SPACING_MIN = 40;
+/** A secondary market's centre lies within this many metres of the main market where a site allows (else any distance). */
+export const MARKET_REACH_M = 420;
 export const MARKET_WATER_REACH = 150;
 /** A secondary market's merged lot area (m²). */
-export const MARKET_AREA: readonly [number, number] = [600, 1500];
+export const MARKET_AREA: readonly [number, number] = [600, 3000];
 
 // --- Served streets and bridges (§6.4, §6.5.1 step 9; amendment 7) ---------------------------------
 /** A town bridge keeps only if each bridgehead has a kept lot this close (m): a bridgehead street stub (~70 m) plus a lot depth. Raised from 60 by amendment 7 step 18b2. [VERIFY] */

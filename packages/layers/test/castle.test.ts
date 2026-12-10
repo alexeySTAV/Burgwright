@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Settlement } from "@burgwright/core";
+import { polygonArea } from "@burgwright/core/geom";
 import { SEEDS, gen } from "./sweep.ts";
 import { INVT1, INVT2, measureCastles } from "../src/invariants/holes.ts";
 import { planSettlement } from "../src/planner/plan.ts";
@@ -24,12 +25,12 @@ function plazaGap(m: Settlement): number {
   const pts = Object.values(m.streetEdges).filter((e) => e.name === "Market Place").flatMap((e) => e.path as Pt[]);
   return Math.min(...pts.map((p) => ring.reduce((d, q, i) => Math.min(d, segD(p, q, ring[(i + 1) % ring.length]!)), Infinity)));
 }
-/** Central: the plaza polygon lies within 30 m of the castle; its ring street is a few metres beyond. Edge castles stand 70+ m off. */
-const CENTRAL_GAP_M = 45;
+/** The castle's site as the generator recorded it (landmark tag `site`, FR-34). */
+const siteOf = (m: Settlement): string | undefined => Object.values(m.landmarks).find((l) => l.type === "castle")!.tags?.["site"];
 
 for (const site of ["central", "edge"] as const) {
   test(`castle: castleSite ${site} on a walled town holds INV-T1/INV-T2`, () => {
-    let central = 0;
+    let central = 0, espSeen = 0;
     for (const seed of SEEDS) {
       const m = gen("walled-town", seed, { town: { castleSite: site } });
       assert.equal(INVT1.check(m, "all").length, 0, `${seed}: INV-T1`);
@@ -37,11 +38,24 @@ for (const site of ["central", "edge"] as const) {
       const c = measureCastles(m, "town");
       assert.equal(c.length, 1, `${seed}: one castle exercised`);
       const gap = plazaGap(m);
-      if (gap <= CENTRAL_GAP_M) central++;
+      if (siteOf(m) === "central") {
+        central++;
+        // Amendment 27: the plaza polygon lies 100-250 m from the castle gate (the ring street is a few metres inside that).
+        assert.ok(gap >= 90 && gap <= 260, `${seed}: central plaza ${gap.toFixed(0)} m from the castle`);
+      } else assert.ok(gap >= 45, `${seed}: edge castle ${gap.toFixed(0)} m from the plaza (strip floor)`);
+      const cs = Object.values(m.landmarks).find((l) => l.type === "castle")!;
+      const P = (m.layers.find((l) => l.id === "town")!.params as { population: number }).population;
+      const ha = polygonArea(cs.footprint!) / 1e4;
+      assert.ok(ha >= (P < 5000 ? 0.5 : 1.5) - 0.01 && ha <= (P < 5000 ? 2 : 6) + 0.01, `${seed}: castle ${ha.toFixed(2)} ha at P ${P}`);
+      // The esplanade: yard lots tagged esplanade=1 round the castle (one lot where a street fronts it).
+      const esp = Object.values(m.lots).filter((l) => l.tags?.["esplanade"] === "1");
+      assert.ok(esp.every((l) => l.use === "yard"), `${seed}: esplanade is a yard`);
+      espSeen += esp.length > 0 ? 1 : 0;
     }
     // Central falls back to edge only when no plaza site exists; at least one seed must show a plaza at the gate.
     if (site === "central") assert.ok(central >= 1, "a castle-town was exercised");
-    else assert.equal(central, 0, "an edge castle has no plaza within 30 m");
+    else assert.equal(central, 0, "an edge castle is not central");
+    assert.ok(espSeen >= 1, "an esplanade was exercised");
   });
 }
 
@@ -50,7 +64,7 @@ test("castle: auto draws both sites across seeds s0..s5", () => {
   for (const seed of ["s0", "s1", "s2", "s3", "s4", "s5"]) {
     const m = gen("walled-town", seed);
     assert.equal(INVT2.check(m, "all").length, 0, `${seed}: INV-T2`);
-    if (plazaGap(m) <= CENTRAL_GAP_M) central++; else edge++;
+    if (siteOf(m) === "central") central++; else edge++;
   }
   assert.ok(central > 0 && edge > 0, `both sites appear (central ${central}, edge ${edge})`);
 });

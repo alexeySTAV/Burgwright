@@ -12,7 +12,7 @@ import { bufferPolyline, grow } from "../geom2/buffer.ts";
 import { fail, phase, checkAbort } from "../robust.ts";
 import type { AttemptFailure } from "../robust.ts";
 import type { SizePlan } from "../size/model.ts";
-import { LOT_DIMS, MARKET_EXTRA_POPULATION, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER, CIVIC_COVER_CAP } from "../tuning.ts";
+import { LOT_DIMS, extraMarkets, PARISH_POPULATION, WEALTH_BONUS, SUBURB_ARM_RCORE, SPARSE_NEIGHBOURS, SUBURB_SHARE, STUB_LOT_SHARE, STUB_FLOOR, LOT_SELECT_BIAS, INFILL_OVER, CIVIC_COVER_CAP } from "../tuning.ts";
 import { drawHousehold, hasShop } from "./households.ts";
 import type { MarketPlacement } from "./markets.ts";
 import { claimNoxious, placeCivic } from "./civic.ts";
@@ -55,7 +55,7 @@ export interface TownPlan {
   temple: { poly: Polygon; type: "church" | "cathedral" } | null;
   /** The culture profile landmark types and names come from (§6.8). */
   culture: CultureProfile;
-  citadel: { poly: Polygon; inside: boolean } | null;
+  citadel: { poly: Polygon; inside: boolean; central?: boolean } | null;
   coreRadius: number;
   /** Beyond this distance from the market, highways carry no lots (only the shantytown). */
   growthRadius: number;
@@ -183,7 +183,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const orphans: LotOut[] = [];
     const wallBands = wallPaths.flatMap((wp) => bufferPolyline(wp, 3.5));
     lots = lots.filter((l) => {
-      if (wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5)) {
+      // The castle esplanade lies round its own wall: the town wall may run through it (an edge castle on the wall line).
+      if (LF.wired.kind.get(l.poly) !== "esplanade" && wallPaths.some((wp) => polylineIntersectsPolygonInterior(wp, l.poly) || distPolylineRing(wp, l.poly.outer) < 3.5)) {
         // Block conservation (Amendment 22): a lot the wall corridor touches is trimmed to its largest piece clear of the wall,
         // not dropped (the whole block's land would otherwise end as gap yards in no district).
         const old = l.poly, A0 = polygonArea(old);
@@ -331,7 +332,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   }
   maxD = Math.max(...kept.map((i) => dist(areaCentroid(lots[i]!.poly), plan.market)));
   const keptEdges = new Set(kept.map((i) => lots[i]!.edge));
-  yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && !dropped.has(i) && g.edges[lots[i]!.edge]!.alive && keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD);
+  yards = lots.map((l, i) => i).filter((i) => lots[i]!.kind === "yard" && !dropped.has(i) && g.edges[lots[i]!.edge]!.alive && (plan.lf?.wired.kind.get(lots[i]!.poly) === "esplanade" || (keptEdges.has(lots[i]!.edge) && dist(areaCentroid(lots[i]!.poly), plan.market) <= maxD)));
   // Shantytown: small lots along the approach roads beyond the kept town.
   if (plan.shanty && size.shanty > 0) {
     const taken = [...kept, ...yards].map((i) => lots[i]!);
@@ -483,6 +484,12 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
         }
       }
     }
+    // The castle esplanade follows the nearest live street when its own was pruned.
+    for (const l of allLots) if (!g.edges[l.edge]!.alive && plan.lf?.wired.kind.get(l.poly) === "esplanade") {
+      let best: { e: GEdge; d: number } | null = null;
+      for (const p of l.poly.outer) { const h = g.nearestEdge(p, 120, (x) => x.crossing === undefined); if (h !== null && (best === null || h.d < best.d)) best = { e: h.e, d: h.d }; }
+      if (best !== null) l.edge = best.e.id;
+    }
     // A bridge removed with its district leaves lots on dead edges: drop them.
     if (allLots.some((l) => !g.edges[l.edge]!.alive)) {
       allLots = allLots.filter((l) => g.edges[l.edge]!.alive);
@@ -539,7 +546,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const m = LF!.wired.markets.get(l.poly);
     if (m !== undefined) marketLot.set(l, { goods: m.goods, name: m.name, at: m.at });
   }
-  phase(ctx, "markets", { wanted: Math.floor(plan.population / MARKET_EXTRA_POPULATION), placed: marketLot.size });
+  phase(ctx, "markets", { wanted: extraMarkets(plan.population), placed: marketLot.size });
   // Civic buildings (§6.5.6, step 10): each site point claims the 1–3 plots whose frontage is within 15 m of it.
   const civicLot = new Map<LotOut, CivicPlacement>();
   const noxLot = new Map<LotOut, string>();
@@ -598,6 +605,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     if (l.kind === "yard") {
       const lk = LF?.wired.kind.get(l.poly);
       if (lk === "park") return { use: "open", density: 0, tags: { park: "1", attractor: "park" } };
+      if (lk === "esplanade") return { use: "yard", density: 0, tags: { esplanade: "1" } };
       return lk === "unbuildable" ? { use: "yard", density: 0, tags: { garden: "1", unbuildable: "1" } } : lk === "garden" ? { use: "yard", density: 0, tags: { garden: "1" } } : { use: "yard", density: 0 };
     }
     const mk = marketLot.get(l);
@@ -669,7 +677,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       if (fp !== null && !isSimplePolygon(fp)) fp = null;
       landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: w.type, protected: true, name: t.type === "cathedral" ? w.names[0]! : nameRng.pick(w.names), at: qVec(areaCentroid(fp ?? t.poly)), ...(fp !== null ? { footprint: fp } : {}), lot: lotId, tags: { rank: t.type === "cathedral" ? "cathedral" : "parish", ...(t.type === "cathedral" ? { attractor: "cathedral" } : {}) } });
     }
-    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null, tags: { attractor: "castle" } });
+    if (s.kind === "castle") landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "castle", protected: true, name: plan.culture.names.castle, at: qVec(areaCentroid(plan.citadel!.poly)), footprint: plan.citadel!.poly, lot: null, tags: { attractor: "castle", site: plan.citadel!.central === true ? "central" : "edge" } });
   }
   allLots.forEach((l, i) => {
     const mk = marketLot.get(l);

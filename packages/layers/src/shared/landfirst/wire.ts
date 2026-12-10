@@ -263,7 +263,7 @@ export function frontEdge(g: StreetGraph, poly: Polygon, pts: readonly Vec[], r 
   return null;
 }
 
-export type LfKind = Plot["kind"] | "garden" | "unbuildable" | "ribbon" | "shanty" | "market";
+export type LfKind = Plot["kind"] | "garden" | "unbuildable" | "ribbon" | "shanty" | "market" | "esplanade";
 
 export interface WiredLots {
   blocks: Polygon[];
@@ -377,6 +377,19 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
     lots.push({ poly, block: blocks.length - 1, edge: e.id, kind: "strip", frontM: dist(a, b), at: a });
     kind.set(poly, "market");
     markets.set(poly, m);
+  }
+  // The castle esplanade (FR-34): the reserve round the citadel, one yard lot on its own block fronting the ring lane (if a street lies within reach).
+  if (lf.esplanade != null) {
+    const ep = lf.esplanade;
+    const poly = { ...insetReserve({ outer: ep.outer }), ...(ep.holes !== undefined ? { holes: ep.holes } : {}) };
+    // Without a ring lane (a street already passes the castle) the esplanade fronts the nearest street instead.
+    let e = frontEdge(g, poly, [...poly.outer], 22);
+    if (e === null) { let bd = 90; for (const p of poly.outer) { const h = g.nearestEdge(p, bd, (x) => x.crossing === undefined); if (h !== null && h.d < bd) { bd = h.d; e = h.e; } } }
+    if (e !== null) {
+      blocks.push(poly);
+      lots.push({ poly, block: blocks.length - 1, edge: e.id, kind: "yard", frontM: 0, at: poly.outer[0]! });
+      kind.set(poly, "esplanade");
+    }
   }
   return { blocks, lots, kind, church, markets, noFront, joined: merged.size, slivers };
 }

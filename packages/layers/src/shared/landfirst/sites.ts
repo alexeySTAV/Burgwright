@@ -14,7 +14,7 @@ import { qVec, qPolygon } from "@burgwright/core/geom";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { CultureProfile } from "../../culture/index.ts";
-import { LF_WIDTH, MAINS_CITY_POPULATION, MARKET_AREA, MARKET_EXTRA_POPULATION, MARKET_SPACING, MARKET_WATER_REACH } from "../../tuning.ts";
+import { LF_WIDTH, MAINS_CITY_POPULATION, MARKET_AREA, MARKET_REACH_M, MARKET_SPACING, MARKET_SPACING_MIN, MARKET_WATER_REACH, extraMarkets } from "../../tuning.ts";
 import { attractorSpec } from "../landvalue/index.ts";
 import type { AttractorSource } from "../landvalue/index.ts";
 import type { Site } from "../site.ts";
@@ -157,10 +157,12 @@ export function placeSites(inp: SitesInput): Sites {
   }
 
   // ---- secondary markets (§6.5.4)
-  const nMarkets = Math.floor(P / MARKET_EXTRA_POPULATION);
+  const nMarkets = extraMarkets(P);
   const reservedPolys: Polygon[] = [];
   const centres: Vec[] = [market];
   const target = marketTarget(polygonArea(plaza));
+  // Aim: MARKET_SPACING apart and within MARKET_REACH_M of the main market; the second pass relaxes both to MARKET_SPACING_MIN, any distance.
+  let relaxed = false;
   const tryReserve = (s: Sample): { poly: Polygon; at: Vec } | null => {
     for (const side of [1, -1]) {
       const n: Vec = [-s.t[1] * side, s.t[0] * side];
@@ -180,7 +182,8 @@ export function placeSites(inp: SitesInput): Sites {
       if (pts.some((q) => depth(q) < 8 || site.waterDist(q, 12) < 4)) continue;
       if (distToRing(c, [plaza]) < 40 || pointInPolygon(c, plaza)) continue;
       if (inp.citadel !== null && (pointInPolygon(c, inp.citadel) || distToRing(c, [inp.citadel]) < 12)) continue;
-      if (centres.some((q) => dst(q, c) < MARKET_SPACING)) continue;
+      if (centres.some((q) => dst(q, c) < (relaxed ? MARKET_SPACING_MIN : MARKET_SPACING))) continue;
+      if (!relaxed && dst(market, c) > MARKET_REACH_M) continue;
       // The reserve must not cut a street (its own main runs beside it, 0.35 m off).
       if (streetPaths.some((pl) => polylineIntersectsPolygonInterior(pl, poly))) continue;
       if (waterCut.some((w) => polygonsOverlap(w, poly))) continue;
@@ -188,18 +191,23 @@ export function placeSites(inp: SitesInput): Sites {
     }
     return null;
   };
+  const byMarket = (a: Sample, b: Sample): number => dst(a.p, market) - dst(b.p, market);
   const place = (cands: readonly Sample[], g: { goods: string; name: string }): boolean => {
-    for (const s of cands) {
-      const r = tryReserve(s);
-      if (r === null) continue;
-      out.markets.push({ goods: g.goods, name: g.name, poly: r.poly, at: r.at });
-      reservedPolys.push(r.poly);
-      centres.push(r.at);
-      return true;
+    // Within reach of the main market first (the given candidates, then any main sample nearest the market), then anywhere.
+    const nearest = [...samples].sort(byMarket);
+    for (const [pass, list] of [[false, cands], [false, nearest], [true, cands], [true, nearest]] as const) {
+      relaxed = pass;
+      for (const s of list) {
+        const r = tryReserve(s);
+        if (r === null) continue;
+        out.markets.push({ goods: g.goods, name: g.name, poly: r.poly, at: r.at });
+        reservedPolys.push(r.poly);
+        centres.push(r.at);
+        return true;
+      }
     }
     return false;
   };
-  const byMarket = (a: Sample, b: Sample): number => dst(a.p, market) - dst(b.p, market);
   const fish = cu.marketGoods.find((x) => x.goods === "fish");
   const rest = cu.marketGoods.filter((x) => x.goods !== "fish");
   let remaining = nMarkets, cycle = 0;

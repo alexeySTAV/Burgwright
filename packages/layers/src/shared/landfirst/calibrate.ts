@@ -15,7 +15,7 @@ import { areaCentroid, polygonArea } from "@burgwright/core/geom";
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
+import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, ESPLANADE_M, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
 
 /** Strip (m) either side of a quay centreline that the footprint includes. */
 const QUAY_STRIP_M = 32;
@@ -63,6 +63,8 @@ export interface LandFirstInput {
 }
 
 export interface LandFirstPass {
+  /** The castle esplanade (FR-34): the reserve round the citadel, a `yard` lot tagged esplanade=1; null without a citadel. */
+  esplanade: Polygon | null;
   /** Step 5b sites (null without a culture profile) and the step 7b land-value field built from them. */
   sites: Sites | null;
   field: LandValueField | null;
@@ -114,7 +116,8 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path))];
   const rCoreP = Math.sqrt(aCore / Math.PI);
   const sites = inp.culture === undefined ? null : placeSites({ site, fp, plaza, market, citadel, mains: ms.mains, quays: inp.quays ?? [], quayW: inp.quayW ?? 9, lanes, culture: inp.culture, population, port: inp.port === true, mint: inp.mint === true, year: inp.year ?? 1800, rCore: rCoreP, seed, layer });
-  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(citadel !== null ? grow([citadel], 4) : []), ...site.waterCut(), ...(sites?.markets.map((m) => m.poly) ?? [])], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
+  const esp = citadel === null ? null : grow([citadel], ESPLANADE_M).reduce<Polygon | null>((b, q) => (b === null || polygonArea(q) > polygonArea(b) ? q : b), null);
+  const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(esp !== null ? [esp] : []), ...site.waterCut(), ...(sites?.markets.map((m) => m.poly) ?? [])], lanes, ...(inp.quays !== undefined ? { quays: inp.quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });
   let field: LandValueField | null = null;
@@ -140,7 +143,7 @@ export function landFirstPass(inp: LandFirstInput, aCore: number, target: number
   const inP = ch.plots.filter((p) => p.kind === "plot");
   const inside = inP.reduce((t, p) => t + p.frontM, 0) / mid(LOT_DIMS.core.width);
   const ribbon = ribbonEq(ribM);
-  return { sites, field, fieldCtx, aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
+  return { esplanade: esp === null || citadel === null ? null : { outer: esp.outer, holes: [citadel.outer] }, sites, field, fieldCtx, aCore, fp, ms, lanes, split, reserves, plots, partition: { ...part.stats, quantKept: qz.kept, quantPinched: qz.pinched }, inside, ribbon, insidePlots: inP.length, ribbonPlots: ribM.length, greenM2: ch.plots.filter((p) => p.garden).reduce((t, p) => t + polygonArea(p.polygon), 0) + reserves.stats.parkM2, fpAreaM2 };
 }
 
 /** §6.5.1 steps 3–9 (first half) with the A_core calibration. */

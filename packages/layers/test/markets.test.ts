@@ -13,7 +13,7 @@ import type { Vec } from "@burgwright/core/geom";
 import type { Site } from "../src/shared/site.ts";
 import { chooseMarket } from "../src/strategies/organic-streets.ts";
 import { SEEDS, gen } from "./sweep.ts";
-import { MARKET_SPACING } from "../src/tuning.ts";
+import { MARKET_SPACING_MIN, MARKET_REACH_M, extraMarkets } from "../src/tuning.ts";
 import { westernEuropean } from "../src/culture/western-european.ts";
 
 const names = new Map(westernEuropean.marketGoods.map((g) => [g.goods, g.name]));
@@ -22,9 +22,9 @@ function markets(m: Settlement) {
   return Object.values(m.landmarks).filter((l) => l.type === "market");
 }
 
-for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
+for (const [preset, want] of [["city", 6], ["town", 1]] as const) {
   test(`${preset} × ${SEEDS.length}: ${want} market(s), typed, spaced, merged lots`, () => {
-    let fish = 0;
+    let fish = 0, far = 0, total = 0;
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       const ms = markets(m);
@@ -45,14 +45,20 @@ for (const [preset, want] of [["city", 4], ["town", 1]] as const) {
         assert.equal(lot.use, "open", `${preset} ${seed}: lot use`);
         assert.equal(l.tags?.["attractor"], "market-secondary", `${preset} ${seed}: attractor tag`);
         const a = polygonArea(lot.area);
-        assert.ok(a >= 600 && a <= 1500, `${preset} ${seed}: area ${a.toFixed(0)}`);
+        assert.ok(a >= 600 && a <= 3000, `${preset} ${seed}: area ${a.toFixed(0)}`);
         if (goods === "fish") fish++;
+        const dm = Math.hypot(l.at[0] - mainM.at[0], l.at[1] - mainM.at[1]);
+        assert.ok(dm >= MARKET_SPACING_MIN - 1, `${preset} ${seed}: ${goods} ${dm.toFixed(0)} m from the main market`);
+        total++;
+        if (dm > MARKET_REACH_M) far++;
       }
       for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
         const d = Math.hypot(ms[i]!.at[0] - ms[j]!.at[0], ms[i]!.at[1] - ms[j]!.at[1]);
-        assert.ok(d >= Math.max(250, MARKET_SPACING) - 1, `${preset} ${seed}: spacing ${d.toFixed(0)}`);
+        assert.ok(d >= MARKET_SPACING_MIN - 1, `${preset} ${seed}: spacing ${d.toFixed(0)}`);
       }
     }
+    // Aim: within MARKET_REACH_M of the main market where a site allows; most secondary markets of the city are.
+    if (preset === "city") assert.ok(far <= total / 2, `city: ${far} of ${total} secondary markets beyond ${MARKET_REACH_M} m`);
     if (preset === "city") assert.equal(fish, SEEDS.length, "city: a fish market in every seed");
     else assert.equal(fish, 0);
   });
@@ -79,3 +85,7 @@ function scanFirst(site: Site): Vec | null {
   }
   return null;
 }
+
+test("extraMarkets: clamp(floor((P - 3 000) / 2 000), 0, 5)", () => {
+  for (const [P, n] of [[500, 0], [3000, 0], [4999, 0], [5000, 1], [8000, 2], [13000, 5], [40000, 5]] as const) assert.equal(extraMarkets(P), n, `P ${P}`);
+});

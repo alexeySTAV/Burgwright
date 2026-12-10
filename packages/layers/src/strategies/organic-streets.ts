@@ -33,7 +33,7 @@ import { tightWallRing } from "../shared/walls.ts";
 import { OUTLINE_CLOSE_M } from "../shared/outline.ts";
 import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE, SHANTY_PATH_W_M, SHANTY_ROAD_ROW_SHARE } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CASTLE_CENTRAL_RCORE, CASTLE_EDGE_RADIUS, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CASTLE_AREA_LARGE, CASTLE_AREA_SMALL, CASTLE_SMALL_P, ESPLANADE_M, STRIP_MIN_M, CASTLE_CENTRAL_RCORE, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
@@ -162,10 +162,21 @@ export function offsetConvex(r: readonly Vec[], d: number): Vec[] {
 const mid = (a: Vec, b: Vec): Vec => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 /** The castle footprint: a 5–7 sided ring about c (CCW, quantized). */
-function castlePoly(c: Vec, rc: number, theta0: number, cr: Rng): Polygon {
-  const pts: Vec[] = [];
+/** Castle area (m²) from P (FR-34, Amendment 27): rising with P across 0.5–2 ha (P < 5 000) or 1.5–6 ha. */
+export function castleArea(P: number): number {
+  const [lo, hi] = P < CASTLE_SMALL_P ? CASTLE_AREA_SMALL : CASTLE_AREA_LARGE;
+  const t = P < CASTLE_SMALL_P ? Math.max(0, Math.min(1, P / CASTLE_SMALL_P)) : Math.max(0, Math.min(1, (P - CASTLE_SMALL_P) / 35_000));
+  return lo + (hi - lo) * t;
+}
+/** The radius the search distances use for an area (the polygon is scaled to the area exactly; a star of 5–7 points fills about 0.75 of its circle). */
+const castleRadius = (area: number): number => Math.sqrt(area / (0.75 * Math.PI));
+
+function castlePoly(c: Vec, rc: number, theta0: number, cr: Rng, area: number): Polygon {
+  let pts: Vec[] = [];
   const k = cr.int(5, 7);
   for (let i = 0; i < k; i++) pts.push(qVec(add(c, dirOf(theta0 + (2 * Math.PI * i) / k + cr.float(-0.2, 0.2)), rc * cr.float(0.8, 1.1))));
+  const a0 = Math.abs(polygonArea({ outer: pts })), c0 = areaCentroid({ outer: pts }), sc = Math.sqrt(area / a0);
+  pts = pts.map((q) => qVec([c[0] + (q[0] - c0[0]) * sc, c[1] + (q[1] - c0[1]) * sc]));
   return { outer: isCCW(pts) ? pts : pts.reverse() };
 }
 
@@ -182,7 +193,7 @@ function ringGap(a: readonly Vec[], b: readonly Vec[]): number {
  * CASTLE_CENTRAL_RCORE × R_core of the approach-route minimum `m0`; the plaza stands within CASTLE_PLAZA_MAX_M of it,
  * on the side facing most approaches. Null when no candidate admits a valid plaza.
  */
-function centralCastle(site: Site, m0: Vec, entries: readonly Vec[], port: boolean, plazaArea: number, plazaR: number, rc: number, rCore0: number, rng: (...path: (string | number)[]) => Rng): { citadel: Polygon; plaza: Polygon; market: Vec } | null {
+function centralCastle(site: Site, m0: Vec, entries: readonly Vec[], port: boolean, plazaArea: number, plazaR: number, rc: number, area: number, rCore0: number, rng: (...path: (string | number)[]) => Rng): { citadel: Polygon; plaza: Polygon; market: Vec } | null {
   const reach = CASTLE_CENTRAL_RCORE * rCore0;
   const step = 20;
   const cands: { c: Vec; h: number }[] = [];
@@ -198,7 +209,7 @@ function centralCastle(site: Site, m0: Vec, entries: readonly Vec[], port: boole
     const c = cands[i]!.c;
     const cr = rng("citadel", i);
     const theta0 = cr.float(0, 2 * Math.PI);
-    const poly = castlePoly(c, rc, theta0, cr);
+    const poly = castlePoly(c, rc, theta0, cr, area);
     // Directions from the castle, most approach routes first.
     const dirs: { th: number; n: number }[] = [];
     for (let k = 0; k < 16; k++) {
@@ -213,7 +224,7 @@ function centralCastle(site: Site, m0: Vec, entries: readonly Vec[], port: boole
     }
     dirs.sort((x, y) => y.n - x.n || x.th - y.th);
     for (const { th } of dirs) for (let j = 0; j < 6; j++) {
-      const pc = qVec(add(c, dirOf(th), rc + rPl + 12 + 6 * j));
+      const pc = qVec(add(c, dirOf(th), rc + rPl + CASTLE_PLAZA_MIN_M + 30 * j));
       if (!inFrame(site, pc, rPl + 20) || site.slope(pc) >= 0.05) continue;
       const wd = site.waterDist(pc, 400);
       if (wd < Math.max(30, clear) || (port && wd > 150 + clear)) continue;
@@ -253,19 +264,19 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   const rCore0 = Math.sqrt(lfCoreArea(size) / Math.PI);
   const er = rng("envelope");
   // Castle site (FR-34, Amendment 19): `auto` draws central with probability CASTLE_CENTRAL_SHARE from [seed, layer, "castle"].
-  const rcCastle = Math.min(90, Math.max(35, 30 + Math.sqrt(P) * 0.25));
+  const rcCastle = castleRadius(castleArea(P));
   const siteParam = p.castleSite ?? "auto";
   let wantCentral = p.citadel === true && (siteParam === "central" || (siteParam === "auto" && ctx.rng("castle").float(0, 1) < CASTLE_CENTRAL_SHARE));
   let market = market0;
   let plaza: Polygon | null = null;
-  let citadel: { poly: Polygon; inside: boolean } | null = null;
+  let citadel: { poly: Polygon; inside: boolean; central?: boolean } | null = null;
   if (wantCentral) {
-    const cs = centralCastle(site, market0, entries, p.port === true, plazaArea, plazaR, rcCastle, rCore0, rng);
+    const cs = centralCastle(site, market0, entries, p.port === true, plazaArea, plazaR, rcCastle, castleArea(P), rCore0, rng);
     if (cs === null) {
       ctx.log.info("castle: no valid plaza site at the castle gate, falling back to the edge site", { layer: ctx.layer.id });
       wantCentral = false;
     } else {
-      citadel = { poly: cs.citadel, inside: true };
+      citadel = { poly: cs.citadel, inside: true, central: true };
       plaza = cs.plaza;
       market = cs.market;
     }
@@ -276,26 +287,30 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   if (p.citadel === true && citadel === null) {
     const rc = rcCastle;
     const inside = p.citadelInside === true;
-    const radius = inside ? Math.max(rc + plazaR + 40, rCore0 * 0.45) : rCore0 * 0.95;
+    const radius = inside ? Math.max(rc * 1.1 + plazaR + ESPLANADE_M + STRIP_MIN_M + LF_WIDTH.lane + 5, rCore0 * 0.45) : rCore0 * 0.95;
     const cr = rng("citadel");
     let best: { c: Vec; h: number } | null = null;
     const theta0 = cr.float(0, 2 * Math.PI);
-    for (let k = 0; k < 16; k++) {
-      const th = theta0 + (k * Math.PI) / 8;
-      const c = add(market, dirOf(th), inside ? radius : env.radius(th) * CASTLE_EDGE_RADIUS);
-      if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
-      if (dist(c, market) < rc + plazaR + 40) continue;
-      if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
-      const h = site.height(c);
-      if (best === null || h > best.h) best = { c, h };
+    // The edge distance grows by 40 m steps when the plaza clearance leaves no dry site at 0.4–1.0 R_core (small P, large castle).
+    for (const extra of inside ? [0] : [0, 40, 80, 160]) {
+      for (let k = 0; k < 16; k++) {
+        const th = theta0 + (k * Math.PI) / 8;
+        const c = add(market, dirOf(th), inside ? radius : Math.max(0.4 * rCore0, Math.min(1.0 * rCore0, env.radius(th) - rc * 0.9) + extra));
+        if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
+        if (dist(c, market) < rc * 1.1 + plazaR + ESPLANADE_M + STRIP_MIN_M + LF_WIDTH.lane + 5) continue;
+        if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
+        const h = site.height(c);
+        if (best === null || h > best.h) best = { c, h };
+      }
+      if (best !== null) break;
     }
     if (best === null) return fail("citadel: no dry site");
-    citadel = { poly: castlePoly(best.c, rc, theta0, cr), inside };
+    citadel = { poly: castlePoly(best.c, rc, theta0, cr, castleArea(P)), inside };
   }
   const g = new StreetGraph();
   const mk = g.node(market, "junction");
   const reserved = new Obstacles();
-  if (citadel !== null) reserved.addAll(grow([citadel.poly], 4));
+  if (citadel !== null) reserved.addAll(grow([citadel.poly], ESPLANADE_M));
   const dbg = (m: string, f: Record<string, unknown>): void => ctx.log.debug(m, { layer: ctx.layer.id, ...f });
   for (let k = 0; k < entries.length; k++) {
     const res = routeApproaches(g, site, [entries[k]!], { count: 1, population: P, target: mk, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, route: k, debug: dbg });

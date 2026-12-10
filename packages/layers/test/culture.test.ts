@@ -62,16 +62,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32a (plaza 0.9 P exact area, MARKET_ROW_M 50); city pin stale.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32b1 (market-ring corners: plaza plots run full depth, MARKET_CORNER_M); city pin stale.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32b2 (mains spacing, ring-lane merge, plaza apex remnants); city pin stale.
+// walled-town, river-town, confluence-town, port-town re-pinned in Step 32c (castle area, esplanade, 100-250 m central plaza; secondary markets per Amendment 27; 30k4 derive fallback); town unchanged; city pin stale.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "3f40999f430bd59e",
   "town": "9ab7a0cedc372a93",
-  "walled-town": "2ade4a03e7f6b1da",
-  "river-town": "70d32184a1ccdc20",
-  "confluence-town": "0046c4ae26fec149",
-  "port-town": "4337379e121c1bb3",
+  "walled-town": "f70598b10ff75f98",
+  "river-town": "b55f273dc8417305",
+  "confluence-town": "c57283728254c9dd",
+  "port-town": "ee143fb5e8e5d3b8",
   "city": "e4e9aa1536bf386f",
 };
 
