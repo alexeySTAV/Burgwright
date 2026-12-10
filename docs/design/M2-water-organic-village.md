@@ -3876,7 +3876,23 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; landfirst-plots thin-strip assert green on town, walled-town, port-town s0–s2 (handed back if over 115 s); river-town s0 market-front min ≥ 25 (probe); port-town s0 wedge ≥ 35 m or gone; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: corner ownership (32b1); castle (32c).
 
-**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32c · Amendments 22, 23, 25
+**Step 32b3 — Regressions from CI 48444189844 (at 2f129e7, after 32b1/32b2).**  model: sonnet · parallel-ok: no · depends: Step 32c · Amendment 27, doc fix 2026-12-10
+Goal: the reds that are new in CI 48444189844 against CI 48432257545 (adf44b3) are fixed at their cause or named with one. Suspects: 32b2's `MAIN_SPACING_CELLS` join corridor (mains.ts), its closed-ring `mergeAcross` and plaza apex remnants (reserves.ts, plots.ts); 32b1's market-ring corner series (plots.ts).
+Read: §6.5.1 steps 3 (mains), 7 (Market rows, Market-ring corners, Thin strips), 8 (Corners, Remainders), 9 (Served pass); §7.4 (INV-03, INV-L3, INV-T1); §13 (Concrete, Street net)
+Files: packages/layers/src/shared/landfirst/{mains,reserves,plots,assemble}.ts, src/tuning.ts (only where the cause is); tests only if a test is wrong; test/culture.test.ts (pins)
+Evidence (re-check each on HEAD first; 30k4 and 32c landed after this sweep):
+- city s1 INV-03 "lots town.0.l1uh: polygon is not simple" (city.test, markets, civic, spines, streetnet, wealth city cases red through it).
+- town.test "town streets crossing without a junction": town s0, port-town s3, walled-town s15 (the last also at adf44b3; 30k4 did not reproduce it then).
+- cityparams.test: a fixture throws "assemble: lot 565 fronts a dead edge 48" (print the fixture id).
+- planned-lots.test (M3a presets on the organic core): open-town-1900 s0 INV-T1 empty disk 32.2 m at (296,-684) in layer town; ring-city s7 INV-L3 block planned.0.bp 135.7 of 2234 m² uncovered; "≥ 1 yard lot" and "≥ 1 demolished suburb lot" not exercised (report whether the organic core change removed them).
+- town.test port-town waterfront: through plots with a warehouse 4/5 (< 95%).
+- Timeouts are gone in this sweep (planned-lots 1 429 s); no perf work.
+Do:
+- Reproduce each on its seed (one preset per call, `timeout 115`); fix at the cause or name it.
+Done-check: typecheck rc 0; detlint rc 0; city s1, town s0, port-town s3, walled-town s15, open-town-1900 s0, ring-city s7 validate clean (city/ring-city handed back if over 115 s); the cityparams fixture generates; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: depth numbers (32b1/32b2 targets stay); lots-sound and confluence-town s7 crossings (31b2); open/yard share (31d/31e).
+
+**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b3 · Amendments 22, 23, 25
 Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
 Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
