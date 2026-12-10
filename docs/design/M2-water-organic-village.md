@@ -3893,7 +3893,19 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; city s1, town s0, port-town s3, walled-town s15, open-town-1900 s0, ring-city s7 validate clean (city/ring-city handed back if over 115 s); the cityparams fixture generates; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: depth numbers (32b1/32b2 targets stay); lots-sound and confluence-town s7 crossings (31b2); open/yard share (31d/31e).
 
-**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b3 · Amendments 22, 23, 25
+**Step 32b4 — Esplanade lots lost in assemble; culture re-pin.**  model: sonnet · parallel-ok: no · depends: Step 32b3 · Amendment 27
+Goal: every castle's esplanade lot reaches the model; cityparams fx24 generates without INV-T2; culture pins current (all six town presets incl. city).
+Read: FR-34; §6.5.1 steps 5b, 9 (Block conservation, Served pass); §7.4 (INV-T2); §13 (Holes)
+Files: packages/layers/src/shared/landfirst/{assemble,wire}.ts, src/shared/town.ts (only where the cause is); test/castle.test.ts (esplanade on every castle seed it runs); test/culture.test.ts (pins)
+Evidence (32b3, 8bf3db8): cityparams fx24 (P 1 200, edge castle) INV-T2 "castle 0% reached", castle 92 m from the nearest street: its esplanade lot is in `allLots` before `assemble` (wire found lane edge 34), but no lot or block near the castle is in the model. Same loss on walled-town s0's edge castle (32c). Central castles and other edge seeds keep theirs.
+Do:
+- Trace the esplanade lot and its block through assemble (one probe, fx24 then walled-town s0); fix where they drop out.
+- castle.test: assert an `esplanade=1` lot on every castle seed it generates.
+- Culture re-pin of town, walled-town, river-town, confluence-town, port-town, and city (`node scripts/_32cp.ts city`, untracked probe; > 120 s → hand the command back).
+Done-check: typecheck rc 0; detlint rc 0; cityparams fx24 and walled-town s0 generate with 0 violations and an esplanade lot; `node --test packages/layers/test/cityparams.test.ts` green (or handed back); town s1, port-town s1 validate clean.
+Out of scope: city s1 INV-03 and planned-lots reds (next card, after CI 48453267366).
+
+**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b4 · Amendments 22, 23, 25
 Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
 Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
