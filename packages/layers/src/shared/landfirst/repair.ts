@@ -32,6 +32,8 @@ export interface RepairInput {
   /** Blocks that win every overlap (plaza, churchyard). */
   keep: ReadonlySet<string>;
   newBlockId: () => string;
+  /** Id for a lot split off an esplanade ring (Step 33i); without it the other pieces are dropped. */
+  newLotId?: () => string;
 }
 
 export interface RepairStats {
@@ -335,6 +337,18 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
           if (ps.length === 0) { dropLots.add(l); changed++; continue; }
           // The piece that still fronts the lot's street wins over a larger one that does not (Step 32b4: a castle esplanade ring cut in two).
           p = ps.find((q) => fronts({ ...l, area: q } as Lot, l.frontage)) ?? ps[0]!;
+          // Step 33i: an esplanade ring cut in two (a main or a lane through it) keeps both halves, each on a street it fronts (fx24: the
+          // dropped half left the castle's south side 47% reached, INV-T2).
+          if ((l.tags as Record<string, string> | undefined)?.["esplanade"] === "1" && inp.newLotId !== undefined) {
+            for (const q of ps) {
+              if (q === p || polygonArea(q) < 200) continue;
+              const alt = inp.edges.find((e) => fronts({ ...l, area: q } as Lot, e.id));
+              if (alt === undefined) continue;
+              const nl = { ...l, id: inp.newLotId(), area: q, frontage: alt.id } as Lot;
+              inp.lots.push(nl);
+              lots.push(nl);
+            }
+          }
           st.lotsSimplified++;
           changed++;
         }

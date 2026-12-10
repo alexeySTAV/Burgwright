@@ -676,7 +676,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const keepIds = new Set([...keep].map((i) => a.blockId.get(i)).filter((x): x is string => x !== undefined));
     // The castle esplanade's block wins an overlap with a neighbour (FR-34, Step 32b4: its block cut to a piece away from its street lost its lot).
     for (const l of a.lots) if (l.tags?.["esplanade"] === "1") keepIds.add(l.block);
-    const rep = repairLandFirst({ blocks: a.blocks, lots: a.lots, edges: a.edges, keep: keepIds, newBlockId: () => ctx.ids.next("blocks") });
+    const rep = repairLandFirst({ blocks: a.blocks, lots: a.lots, edges: a.edges, keep: keepIds, newBlockId: () => ctx.ids.next("blocks"), newLotId: () => ctx.ids.next("lots") });
     const live = new Set(a.lots.map((l) => l.id));
     for (const [i, id] of [...a.lotId]) if (!live.has(id)) a.lotId.delete(i);
     phase(ctx, "land-first repair", { ...rep, residual: rep.residual.length });
@@ -721,7 +721,7 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   allLots.forEach((l, i) => {
     const mk = marketLot.get(l);
     if (mk === undefined) return;
-    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(areaCentroid(l.poly)), lot: a.lotId.get(i) ?? null, tags: { goods: mk.goods, attractor: "market-secondary" } });
+    landmarks.push({ id: ctx.ids.next("landmarks"), layer: L, origin: "generated", type: "market", name: mk.name, at: qVec(mk.at), lot: a.lotId.get(i) ?? null, tags: { goods: mk.goods, attractor: "market-secondary" } });
   });
   allLots.forEach((l, i) => {
     const cv = civicLot.get(l);

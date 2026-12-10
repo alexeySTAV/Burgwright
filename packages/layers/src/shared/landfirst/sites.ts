@@ -14,6 +14,7 @@ import { qVec, qPolygon } from "@burgwright/core/geom";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { CultureProfile } from "../../culture/index.ts";
+import { insetReserve } from "../markets.ts";
 import { LF_WIDTH, MAINS_CITY_POPULATION, MARKET_AREA, MARKET_AREA_MEDIAN, MARKET_REACH_M, MARKET_SPACING, MARKET_SPACING_MIN, MARKET_WATER_REACH, extraMarkets } from "../../tuning.ts";
 import { attractorSpec } from "../landvalue/index.ts";
 import type { AttractorSource } from "../landvalue/index.ts";
@@ -179,7 +180,10 @@ export function placeSites(inp: SitesInput): Sites {
       let poly = build(D);
       D *= target / polygonArea(poly);
       poly = build(D);
-      const a = polygonArea(poly);
+      // Step 33i: the lot is the reserve inset by 0.2 m (wire.ts), about 5% under at 600 m2: the reserve is grown so the lot reaches the target (band floor + 8 m2 at least).
+      D *= Math.max(target, MARKET_AREA[0] + 8) / polygonArea(insetReserve(poly));
+      poly = build(D);
+      const a = polygonArea(insetReserve(poly));
       if (a < MARKET_AREA[0] || a > MARKET_AREA[1]) continue;
       const c = areaCentroid(poly);
       const pts: Vec[] = [...poly.outer, c, ...poly.outer.map((v, i) => { const w = poly.outer[(i + 1) % 4]!; return [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2] as Vec; })];
@@ -191,7 +195,8 @@ export function placeSites(inp: SitesInput): Sites {
       // The reserve must not cut a street (its own main runs beside it, 0.35 m off).
       if (streetPaths.some((pl) => polylineIntersectsPolygonInterior(pl, poly))) continue;
       if (waterCut.some((w) => polygonsOverlap(w, poly))) continue;
-      return { poly, at: c };
+      // Step 33i: the market's source is where its landmark is emitted (the centroid of the inset lot), so the rebuilt field matches exactly.
+      return { poly, at: areaCentroid(insetReserve(poly)) };
     }
     return null;
   };

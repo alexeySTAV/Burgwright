@@ -681,7 +681,11 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const pl = trimmed ? slice(full, s0, s1) : full;
     if (pl.length < 2 || plLen(pl) < 4) return false;
     const cutter = trimmed ? union(...sausage(pl, w / 2), ...sausage(full, 0.15)) : sausage(pl, w / 2);
-    const pieces = difference(cell.poly, ...cutter).filter((p) => polygonArea(p) > 20);
+    const allPieces = difference(cell.poly, ...cutter);
+    const pieces = allPieces.filter((p) => polygonArea(p) > 20);
+    // Step 33i: the clipper may drop a large piece of a cell with a hole (river-town s8: 14 000 m2 of a 14 500 m2 cell came back as two
+    // slivers, a 32 m empty disk); a cut that loses more land than its own corridor is refused.
+    if (polygonArea(cell.poly) - allPieces.reduce((t, p) => t + polygonArea(p), 0) > plLen(full) * (w + 0.3) * 1.3 + 100) return false;
     // A cell with holes (a reserve or the plaza inside it) is not separated by one cut from its outer ring to a hole;
     // such a cut is kept when it opens a hole (one piece, fewer holes), and the next cut splits the piece (Step 28e3).
     const opens = pieces.length === 1 && (pieces[0]!.holes ?? []).length < (cell.poly.holes ?? []).length;
