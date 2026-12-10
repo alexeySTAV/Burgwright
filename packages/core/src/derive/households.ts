@@ -137,6 +137,8 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     out.push({ footprint: p, storeys, use, ...(tags !== undefined ? { tags } : {}) });
     return true;
   };
+  const frontDist = (p: Vec): number => { let d = Infinity; for (let k = 1; k < lot.frontage.length; k++) d = Math.min(d, distPointSegment(p, lot.frontage[k - 1]!, lot.frontage[k]!)); return d; };
+  const sideDist = (p: Vec, sp: readonly Vec[]): number => { let d = Infinity; for (let k = 1; k < sp.length; k++) d = Math.min(d, distPointSegment(p, sp[k - 1]!, sp[k]!)); return d; };
   const tailT = rank <= 3 ? 0.7 * Dm : Dm;
 
   // Corner: the lot edge along the second street (not the frontage), left (0) or right (1) of the frontage.
@@ -186,8 +188,8 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   const TAN10 = 0.1763;
   /** A part over [s0, s1] x [t0, t1]: a rectangle, else a quadrilateral whose sides follow the lot's side lines, tapering by
    *  at most 10 degrees from the rectangle (a lot's side lines are rarely square to the frontage). */
-  const piece = (s0: number, s1: number, t0: number, t1: number, tr0 = t0, tr1 = t1): Vec[] | null => {
-    for (const ins of [0, 0.15, 0.3]) {
+  const piece = (s0: number, s1: number, t0: number, t1: number, tr0 = t0, tr1 = t1, tanMax = TAN10, skipRect = false): Vec[] | null => {
+    for (const ins of skipRect ? [] : [0, 0.15, 0.3]) {
       const r = rect(f, s0 + ins, s1 - ins, t0, t1);
       if (r !== null && insideLot(r, lot.area) && footprintSound(r)) return r;
     }
@@ -196,7 +198,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     const lf = Math.max(s0, f0[0]) + 0.1, rf = Math.min(s1, f1[1]) - 0.1, lb = Math.max(s0, b0[0]) + 0.1, rb = Math.min(s1, b1[1]) - 0.1;
     const d = t1 - t0;
     if (rf - lf < 3 || rb - lb < 3) return null;
-    if (Math.abs(tr0 - t0) > TAN10 * (rf - lf) || Math.abs(lb - lf) > TAN10 * d || Math.abs(rb - rf) > TAN10 * d) return null;
+    if (Math.abs(tr0 - t0) > tanMax * (rf - lf) || Math.abs(lb - lf) > tanMax * d || Math.abs(rb - rf) > tanMax * d) return null;
     const q = quad(f, [[lf, t0], [rf, tr0], [rb, tr1], [lb, t1]]);
     return q !== null && insideLot(q, lot.area) && footprintSound(q) ? q : null;
   };
@@ -257,12 +259,63 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   sd += 0.7;
   // An irregular or curved lot has no band across the whole frontage: a narrower range along it, widest first (Step 30j), so the
   // building stands in the lot's regular part instead of the generic fallback clipping a footprint to the lot's borders.
+  const cps = lot.frontage.length >= 2 && side !== null && side !== undefined
+    ? lot.area.outer.filter((p) => frontDist(p) <= 5.5 && sideDist(p, side) <= 5 + sideHalfW) : [];
+  const bare = (rg: readonly Vec[]): number => cps.length === 0 ? 0 : Math.min(...cps.map((c) => Math.min(...rg.map((q) => dist(q, c)))));
+  /** A corner plot whose lot ring is oblique or ragged at the corner: the widest rectangle of the type's depth that stands within
+   *  0.9 m of the corner point, searched from the corner end (Step 31b2c). */
+  const cornerSearch = (): Vec[] | null => {
+    let best: Vec[] | null = null, bestA = 0;
+    for (const dd of [Math.min(sd, 0.62 * Dm), 6, 5, 4.2]) {
+      if (dd < 4 - 1e-9 || dd > 0.62 * Dm + 1e-9) continue;
+      for (const ww of [Math.min(W - 0.4, 10), 8, 6.5, 5.5, 4.5, 3.6]) {
+        if (ww < 3.4 || ww > W) continue;
+        for (const t0c of [0.3, 0.8, 1.5]) for (const off of [0, 0.3, 0.7, 1.2, 2]) {
+          const s0 = cornerSide === 1 ? su1 - off - ww : su0 + off;
+          const rg = piece(s0, s0 + ww, t0c, t0c + dd);
+          if (rg === null || bare(rg) > 0.9) continue;
+          const a = polygonArea({ outer: rg });
+          if (a > bestA) { best = rg; bestA = a; tEnd = t0c + dd; }
+        }
+      }
+    }
+    if (best !== null) return best;
+    // An acute or ragged corner has no rectangle square to the frontage; a rectangle square to one of the lot's own edges at the
+    // corner point stands there instead (the oblique-lot rule of §6.6 Shape).
+    const R = lot.area.outer;
+    for (const c of cps) {
+      const i = R.findIndex((q) => q[0] === c[0] && q[1] === c[1]);
+      if (i < 0) continue;
+      for (const j of [(i + 1) % R.length, (i + R.length - 1) % R.length]) {
+        const e = R[j]!, L = dist(c, e);
+        if (L < 3.6) continue;
+        const u: Vec = [(e[0] - c[0]) / L, (e[1] - c[1]) / L];
+        for (const sg of [1, -1]) {
+          const n: Vec = [-u[1] * sg, u[0] * sg];
+          const fr: Frame = { o: c, u, n, width: L, depth: L };
+          for (const dd of [Math.min(sd, 0.62 * Dm), 6, 5, 4.2]) {
+            if (dd < 4 - 1e-9) continue;
+            for (const ww of [8, 6.5, 5.5, 4.5, 3.6]) {
+              const rg = rect(fr, 0.3, 0.3 + ww, 0.3, 0.3 + dd);
+              if (rg === null || !insideLot(rg, lot.area) || !footprintSound(rg) || bare(rg) > 0.9) continue;
+              const a = polygonArea({ outer: rg });
+              if (a > bestA) { best = rg; bestA = a; tEnd = D + 10; }
+            }
+          }
+        }
+      }
+    }
+    return best;
+  };
+  if (ring === null && cps.length > 0) { ring = cornerSearch(); if (ring !== null && tEnd < D + 5) sd = tEnd - 0.3; }
   if (ring === null) {
     const full = su1 - su0;
     for (let d = Math.min(sdT, 0.62 * Dm, 9); d >= 4 - 1e-9 && ring === null; d -= 1.4) {
       for (let ww = full * 0.85; ww >= 4 && ring === null; ww *= 0.85) {
         const stp = Math.max(1.5, ww * 0.25);
-        for (let s0 = su0; s0 + ww <= su1 + 1e-9 && ring === null; s0 += stp) { ring = band(s0, s0 + ww, d); if (ring !== null) sd = d; }
+        // A corner plot's narrower range hugs the corner (Step 31b2c), not the far end.
+        if (cornerSide === 1) { for (let s1 = su1; s1 - ww >= su0 - 1e-9 && ring === null; s1 -= stp) { ring = band(s1 - ww, s1, d); if (ring !== null) sd = d; } }
+        else for (let s0 = su0; s0 + ww <= su1 + 1e-9 && ring === null; s0 += stp) { ring = band(s0, s0 + ww, d); if (ring !== null) sd = d; }
       }
     }
   }
@@ -270,6 +323,19 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     // A through plot whose street range does not fit (a curved lane frontage) still carries its quay-end warehouse.
     if (lot.through === true && type !== "warehouse" && placeWarehouse()) return out;
     return null;
+  }
+  // Corner plot (Step 31b2c): when a rectangle leaves the corner point more than 0.9 m bare (the plot's side line is oblique), the
+  // street range is a quadrilateral that follows the side line (taper <= 15 degrees, a deviation from the 10 degrees of curved frontage).
+  if (cps.length > 0 && bare(ring) > 0.9) {
+    for (const dd of [sd, sd - 0.7, sd - 1.4]) {
+      if (dd < 4) break;
+      const alt = piece(su0, su1, 0.3, 0.3 + dd, 0.3, 0.3 + dd, 0.27, true);
+      if (alt !== null && bare(alt) < bare(ring)) { ring = alt; sd = dd; tEnd = 0.3 + dd; break; }
+    }
+    if (bare(ring) > 0.9) {
+      const te = tEnd, sd0 = sd, r2 = cornerSearch();
+      if (r2 !== null && bare(r2) < bare(ring)) { ring = r2; if (tEnd < D + 5) sd = tEnd - 0.3; } else { tEnd = te; sd = sd0; }
+    }
   }
   if (!accept(ring, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) return null;
   const tc = COVER(rank, rs[4]!);
