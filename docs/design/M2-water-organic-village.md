@@ -4166,11 +4166,25 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; city s9 passes `gen()` (or the command handed back with the probe's output); walled-town s0–s2 and cityparams fx24 pass `gen()`; culture re-pin (five town presets).
 Out of scope: castle size and siting.
 
-**Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 33g · Amendments 22, 23, 25
+**Step 33h — Reds from CI 48517070253 (at c64bd14: 32c1–33c).**  model: sonnet · parallel-ok: no · depends: Step 33g · Amendments 27, 28
+Goal: the reds new in CI 48517070253 against CI 48501569919 (6f1f9e9) are fixed at their cause or named with one.
+Read: §6.5.1 steps 5b, 6 (Choosing a cut: square ends, oversize last resort), 9 (Block conservation); §7.4 (INV-T1, INV-T3); §13 (Holes, Performance)
+Files: packages/layers/src/shared/landfirst/{split,reserves,plots,calibrate}.ts, src/shared/town.ts (only where the cause is); test/landfirst.test.ts (only if a test is wrong); test/culture.test.ts (pins)
+Evidence (CI 48517070253; re-check each on HEAD, which also has 33f, 32b9, 32b10, 33g):
+- city s0 INV-T3 "lot town.0.l4or (436 m2 at 698, 31) is in no district" — turns city, civic, markets, spines, streetnet, wealth (city), households (city), landfirst red; landfirst "exercised … a citadel" probably falls with it. Suspects: 33a's square-end refusals leaving an unsplit cell, 33c's esplanade sizing of the castle reserve, 32c1's larger market reserves. City s0 generate ~150 s: one probe with `timeout 300` via `gen()` from test/sweep.ts, or hand the command back.
+- landfirst.test "port-town s1: 2 last-resort cuts of 32" > max(1, 2%): the 33a cap; look at the two cells (cell shape, why no square-ended cut passes); fix the candidate search (e.g. directions square to the host street) rather than the cap.
+- ring-city s3 INV-T1 empty disk 28.3 m at (-282,-394) in layer town (planned-lots, -network, -ring, -townscape red through it).
+- landfirst-repair hit its 2 700 s deadline (was 2 587 s at 6f1f9e9, just under): report the per-case times on one case locally; a deadline hit is a finding, not to be raised.
+Do:
+- Reproduce each on HEAD; fix at the cause or name it.
+Done-check: typecheck rc 0; detlint rc 0; city s0 and ring-city s3 pass `gen()` (or commands handed back with probe output); port-town s1 last-resort cuts ≤ 1; town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: wealth numbers (31a5); open/yard share (31d/31e); confluence-town s7 crossings (parked).
+
+**Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 33h · Amendments 22, 23, 25
 Goal: landfirst "only unbuildable gardens" green on city s0; port-town through plots with a warehouse ≥ 95% over 20 seeds; lots-sound confluence-town free of hair tails.
 Read: §6.5.1 step 8 (Remainders, Waterfront); §6.6 (Waterfront, Unbuildable lots); §13 (Households port-town)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (warehouse only), test/culture.test.ts (pins)
-Evidence (CI 48501569919 at 6f1f9e9): landfirst.test "city s0: block town.0.brj is only unbuildable gardens" (b2u/b1n at earlier commits: persistent); town.test port-town waterfront "through plots with a warehouse (>= 95%): 12/14" (20 seeds; seeds not printed: make the test print them); lots-sound "confluence-town: 1 hair-tail lots" (20 seeds).
+Evidence (CI 48501569919 at 6f1f9e9): landfirst.test "city s0: block town.0.brj is only unbuildable gardens" (b2u/b1n at earlier commits: persistent); town.test port-town waterfront "through plots with a warehouse (>= 95%): 12/14" (20 seeds; 4/6 at c64bd14; seeds not printed: make the test print them); lots-sound "confluence-town: 1 hair-tail lots" (20 seeds; at c64bd14: port-town 1, river-town 2 defects).
 Do:
 - Find the city s0 block (probe `gen("city","s0")`, hand back if over 115 s; the town presets first if the same shape shows there) and give its land to plots or a croft per §6.5.1 step 8.
 - The two through plots without a warehouse: why the range does not fit; fix in the plot or the warehouse placement.
