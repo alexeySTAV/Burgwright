@@ -41,7 +41,10 @@ export const HOUSEHOLD_SPEC: Record<string, Spec> = {
 /** A corner's second frontage counts as square to the owner frontage within this many degrees (Amendment 28). */
 export const CORNER_SQUARE_TOL_DEG = 10;
 
-const COVER = (rank: number, r: number): number => (rank <= 2 ? 0.7 + 0.12 * r : rank === 3 ? 0.64 + 0.09 * r : 0.3 + 0.11 * r);
+/** Total built depth cap (street range plus rear wing) in metres (BR §6); merchant and inn use their table dimensions (Amendment 25). */
+export const BUILT_DEPTH_CAP_M = 15;
+/** Built depth drawn per rank from r in [0,1): ranks 1-2 12-15 m, rank 3 9-11 m, rank 4 5-7 m (Amendment 25). */
+const builtDepth = (rank: number, r: number): number => (rank <= 2 ? 12 + 3 * r : rank === 3 ? 9 + 2 * r : 5 + 2 * r);
 
 /** Lowest t of the lot's ring on the line s = const (the frontage side), or null. */
 function minT(f: Frame, ring: readonly Vec[], s: number): number | null {
@@ -132,11 +135,11 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     const p: Polygon = { outer: ring };
     const a = polygonArea(p);
     if (a < MIN_FOOTPRINT_M2 || !footprintSound(ring) || !insideLot(ring, lot.area)) return false;
-    // Short side >= 3 m (sheds under 20 m2 excepted), aspect <= 5 (the inn wing is a named long type).
+    // Short side >= 3 m (sheds under 20 m2 excepted), aspect <= 4 (the inn wing and warehouse ranges are named long types).
     let short = Infinity, long = 0;
     for (let k = 0; k < ring.length; k++) { const e = dist(ring[k]!, ring[(k + 1) % ring.length]!); short = Math.min(short, e); long = Math.max(long, e); }
     if (!(use === "outbuilding" && a < 20) && short < 3.05) return false;
-    if (use !== "inn-wing" && long > 5 * short) return false;
+    if (use !== "inn-wing" && use !== "warehouse" && long > 4 * short) return false;
     if (placed.some((o) => polygonsOverlap(o, p))) return false;
     placed.push(p);
     built += a;
@@ -487,7 +490,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   }
   // A corner house standing in its own frame keeps the street range found before beside it, when the two do not overlap.
   if (anchored && ring0 !== null) accept(ring0, st, "house");
-  const tc = COVER(rank, rs[4]!);
+  const bd = builtDepth(rank, rs[4]!);
   const t0 = tEnd + 0.1;
   // The rest of the frontage beside a corner house anchored in the plot's frame: a range from the corner house's side outward.
   const inF = anchored && anchorFrame !== null && (anchorFrame as Frame) === f;
@@ -574,24 +577,28 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     }
   }
 
-  // Rear wing along one side line, away from a corner end; its length is solved from the rank cover target.
+  // Rear wing along one side line, away from a corner end; its length is solved from the rank's built depth.
   let wingEnd = 0, wu0 = 0, wd = 0, wingDone = false;
   const sw = su1 - su0;
-  const cap = Math.min(20, tailT) - t0;
+  const tableWing = type === "merchant";
+  const cap = Math.min(tableWing ? 0.66 * Dm : Math.min(BUILT_DEPTH_CAP_M, 0.66 * Dm), 40) - t0;
   const wantWing = spec.wing !== undefined && (spec.wing.p === undefined || rs[6]! < spec.wing.p);
-  if (!court && wantWing && sw >= 5.5 && cap >= 3.4) {
+  if (!court && wantWing && sw >= 3.4 && cap >= 3.4) {
     const ws = spec.wing!;
     wd = Math.min(ws.w[0] + (ws.w[1] - ws.w[0]) * rs[7]!, sw - 0.2, sw * 0.75);
     if (sw < 7) wd = Math.min(wd, sw - 0.3);
     wd = Math.max(wd, Math.min(3.3, sw - 0.3));
-    // A deep plot cannot reach its cover target with a wing of the table's width inside the depth cap: widen it, up to 1.35x.
-    if ((tc * A - built) / wd > cap) wd = Math.min(Math.max(wd, (tc * A - built) / cap), ws.w[1] * 1.6, sw * 0.75, sw - 0.3);
-    let L0 = Math.max(ws.len[0] * 0.6, (tc * A - built) / wd);
+    // A plot too narrow for a side wing (under 5.5 m between the side lines) takes a rear extension across its width.
+    if (sw < 5.5) wd = sw - 0.1;
+    // Wing length = the rank's built depth minus the range depth; merchant uses its table length (Amendment 25).
+    let L0 = tableWing ? ws.len[0] + (ws.len[1] - ws.len[0]) * rs[5]! : bd - t0;
+    // A range that already reaches the built depth keeps no wing; otherwise the wing is at least 3.4 m long (3 m short side).
+    if (!tableWing && L0 >= 1.5) L0 = Math.max(L0, 3.4);
     L0 = Math.min(L0, cap);
-    const sides = cornerSide !== null ? [wside] : [wside, 1 - wside];
+    const sides = L0 < 3.4 ? [] : cornerSide !== null ? [wside] : [wside, 1 - wside];
     for (const sIdx of sides) {
       wu0 = sIdx === 0 ? su0 : su1 - wd;
-      for (let L = Math.max(L0, Math.min(3.5, cap)); L >= 3.4 && !wingDone; L -= 1) {
+      for (let L = L0; L >= 3.4 && !wingDone; L -= 1) {
         wingDone = accept(piece(wu0, wu0 + wd, t0, t0 + L), Math.max(1, st - 1), lot.wharf === true && type === "merchant" ? "warehouse" : "wing");
         if (wingDone) wingEnd = t0 + L;
       }
@@ -599,8 +606,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     }
   }
 
-  // Outbuildings abutting the wing's end and the street range's back, against the side lines, stacked while the rank's cover
-  // target is not met; the tail stays open.
+  // Outbuildings abutting the wing's end and the street range's back, against the side lines, up to two deep; the tail stays open.
   if (spec.shed && !(cornerUsed && !wingDone) && !court && rs[8]! < (rank <= 2 ? 0.9 : 0.8)) {
     const slots: { from: number; sa: number; w: number }[] = [];
     if (wingDone) slots.push({ from: wingEnd, sa: wu0, w: wd });
@@ -609,7 +615,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
       slots.push({ from: t0, sa: wside === 0 ? su0 : su1 - w0, w: w0 });
       if (sw >= 9.5 && cornerSide === null) { const w1 = Math.min(5, sw - w0 - 0.4); if (w1 >= 3.4) slots.push({ from: t0, sa: wside === 0 ? su1 - w1 : su0, w: w1 }); }
     }
-    for (let k = 0; k < 4 && slots.length > 0 && built / A < tc; k++) {
+    for (let k = 0; k < 2 && slots.length > 0; k++) {
       slots.sort((x, y) => x.from - y.from);
       const sl = slots[0]!;
       const shd = Math.min(3.5 + 1.3 * ((rs[9]! * 7 + k * 0.37) % 1), tailT - sl.from);

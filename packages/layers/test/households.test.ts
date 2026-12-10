@@ -88,6 +88,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
 
   let formal = 0, formalOk = 0, corner = 0, amalgamated = 0, through = 0, shallow = 0;
   const depths: number[] = [], depths1: number[] = [];
+  const bdByRank: number[][] = [[], [], [], []], wingLens: number[] = [];
   let wingEligible = 0, wingDone = 0, cornerPlots = 0, cornerOk = 0, cornerOldOk = 0, cornerMeasured = 0;
   let frontLen = 0, frontBuilt = 0, passLots = 0;
   for (const l of hhLots) {
@@ -113,6 +114,17 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     if (!isCorner && !isAm && !isThrough && rank >= 1) {
       formal++;
       if (F >= 4 - 0.3 && F <= 12 + 0.3) formalOk++;
+    }
+    if (spec !== undefined && !isCorner && !isThrough && !isAm) {
+      // Built depth (Step 31c): farthest vertex of the street range and wing from the frontage polyline.
+      const fe = m.streetEdges[l.frontage];
+      const bb = deriveBuildings(m, l.id).filter((b) => b.use === "house" || b.use === "wing");
+      if (fe !== undefined && bb.length > 0) {
+        let far = 0;
+        for (const b of bb) for (const v of b.footprint.outer) { let d = Infinity; for (let i = 0; i + 1 < fe.path.length; i++) d = Math.min(d, distPointSegment([v[0]!, v[1]!], fe.path[i]! as never, fe.path[i + 1]! as never)); far = Math.max(far, d - fe.widthM / 2); }
+        bdByRank[rank - 1]!.push(far);
+        if (rank <= 3 && bb.some((b) => b.use === "wing")) wingLens.push(far);
+      }
     }
     if (rank > 3 || spec === undefined) continue;
     const bs = deriveBuildings(m, l.id);
@@ -173,6 +185,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
   }
   const row: Row = {
     seed, plots: hhLots.length, formal, widthOk: formal === 0 ? NaN : formalOk / formal, corner, amalgamated, through, shallow,
+    bd1: median(bdByRank[0]!), bd2: median(bdByRank[1]!), bd3: median(bdByRank[2]!), bd4: median(bdByRank[3]!), bdWingMax: Math.max(0, ...wingLens),
     depthMedian: median(depths), depth1Median: median(depths1), openShare: coreArea === 0 ? 0 : openArea / coreArea,
     frontage: frontLen === 0 ? NaN : frontBuilt / frontLen,
     wingEligible, wingShare: wingEligible === 0 ? NaN : wingDone / wingEligible,
