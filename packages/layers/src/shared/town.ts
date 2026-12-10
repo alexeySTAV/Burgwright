@@ -646,6 +646,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   if (LF !== undefined) {
     // Final lot/block repair (Step 28e3c): INV-L1/L2/L3 by construction, after every pass that edits blocks or lots.
     const keepIds = new Set([...keep].map((i) => a.blockId.get(i)).filter((x): x is string => x !== undefined));
+    // The castle esplanade's block wins an overlap with a neighbour (FR-34, Step 32b4: its block cut to a piece away from its street lost its lot).
+    for (const l of a.lots) if (l.tags?.["esplanade"] === "1") keepIds.add(l.block);
     const rep = repairLandFirst({ blocks: a.blocks, lots: a.lots, edges: a.edges, keep: keepIds, newBlockId: () => ctx.ids.next("blocks") });
     const live = new Set(a.lots.map((l) => l.id));
     for (const [i, id] of [...a.lotId]) if (!live.has(id)) a.lotId.delete(i);

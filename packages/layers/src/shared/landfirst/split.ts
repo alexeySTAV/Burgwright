@@ -373,7 +373,9 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     }
     // A quay that crosses nothing and has no street within 10 m of an end would be an island (removed later with its
     // lots): its ends reach out to the nearest street instead.
-    const isolated = quay && ts.length === 0 && [pl[0]!, pl[pl.length - 1]!].every((e) => sg.nearest(e, 10) === null);
+    // An open lane (the castle ring lane where part of it lies outside the footprint, Step 32b4) that crosses nothing is as isolated as a quay.
+    const closedLane = pl.length > 3 && dst(pl[0]!, pl[pl.length - 1]!) < 0.05;
+    const isolated = (quay || !closedLane) && ts.length === 0 && [pl[0]!, pl[pl.length - 1]!].every((e) => sg.nearest(e, 10) === null);
     const pick = (end: Vec, slack: number): ReturnType<SegGrid["nearest"]> => {
       let nb = sg.nearest(end, slack);
       // The link never runs through water or a reserve (Step 28i: it cut the corner of a harbour basin).
@@ -387,7 +389,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     // nearest a street, which it links to (within QUAY_LINK_FAR_M), and only that end is linked.
     const ringIsland = !quay && ts.length === 0 && pl.length > 3 && dst(pl[0]!, pl[pl.length - 1]!) < 0.05;
     if (ringIsland) {
-      let bi = -1, bd = Infinity;
+        let bi = -1, bd = Infinity;
       for (let i = 0; i < pl.length - 1; i++) { const nb = pick(pl[i]!, QUAY_LINK_FAR_M); if (nb !== null && dst(nb.q, pl[i]!) < bd) { bd = dst(nb.q, pl[i]!); bi = i; } }
       if (bi > 0) { const body = pl.slice(0, -1); pl.length = 0; pl.push(...body.slice(bi), ...body.slice(0, bi), body[bi]!); }
     }

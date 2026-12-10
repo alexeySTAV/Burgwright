@@ -50,6 +50,7 @@ for (const site of ["central", "edge"] as const) {
       // The esplanade: yard lots tagged esplanade=1 round the castle (one lot where a street fronts it).
       const esp = Object.values(m.lots).filter((l) => l.tags?.["esplanade"] === "1");
       assert.ok(esp.every((l) => l.use === "yard"), `${seed}: esplanade is a yard`);
+      assert.ok(esp.length >= 1, `${seed}: the castle's esplanade lot reaches the model`);
       espSeen += esp.length > 0 ? 1 : 0;
     }
     // Central falls back to edge only when no plaza site exists; at least one seed must show a plaza at the gate.

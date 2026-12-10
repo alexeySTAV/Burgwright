@@ -330,7 +330,8 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
         if (!simple(p)) {
           const ps = pieces(p);
           if (ps.length === 0) { dropLots.add(l); changed++; continue; }
-          p = ps[0]!;
+          // The piece that still fronts the lot's street wins over a larger one that does not (Step 32b4: a castle esplanade ring cut in two).
+          p = ps.find((q) => fronts({ ...l, area: q } as Lot, l.frontage)) ?? ps[0]!;
           st.lotsSimplified++;
           changed++;
         }
