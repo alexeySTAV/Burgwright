@@ -4123,7 +4123,19 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; pooled corner number ≥ 0.90 on town and walled-town (3 seeds); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
 Out of scope: plot outlines; derive.
 
-**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33e · Amendments 20, 22
+**Step 33f — Corner houses at the corner end on every tagged corner plot (33e patch + derive).**  model: opus · parallel-ok: no · depends: Step 33e · Amendment 28, doc fix 2026-12-11
+Goal: the pooled §13 corner number ≥ 0.90 on town and walled-town (3 seeds), with the tag rule of §6.5.1 step 8 and the Corner house of §6.6.
+Read: §6.5.1 step 8 (Corners incl. "The tag follows the final geometry"); §6.6 (Corner house, Shapes, Shape rule, Shallow plots, Types); §13 (Households corner line)
+Files: packages/layers/src/shared/{town.ts,landfirst/wire.ts} (tag, from the patch), packages/core/src/derive/{households,buildings}.ts, packages/layers/test/households.test.ts (from the patch), test/culture.test.ts (pins)
+Evidence: 33e (1e60788; code in spikes/M2/step33e-wip.patch, untracked: `retagCorners` in wire.ts called from town.ts after repair; households.test shares the tag, asserts tag ⇔ geometry, pooled number): with the patch, tag and geometry agree (0 stale, 0 untagged) but pooled corner number is town 0.855 (130/152), walled-town 0.759 (161/212). Misses are derive: merchant/inn lots (12–50 m front) whose house or wing stands mid-frontage; narrow strips (e.g. town s1 `lc5`, 4.3 × 38 m row-house at the far end); spiky lots whose corner end is a sliver (`l2a`, house ~20 m away). Earlier attempts: 31b2c, 31b2e, 33b, 33d (progress entries).
+Do:
+- Apply the 33e patch (verify it still applies; adapt if HEAD moved).
+- Derive, tagged corner lots: every household type (merchant, inn, row-house, cottage…) places its street range from the corner end (or the acute-tip setback) per Corner house; a thin or spiky end takes the nearest clear square rectangle ≥ 3.2 m deep (§6.6 short side ≥ 3 m) starting within 1 m of the end; wide lots put the main range at the corner, not centred.
+- Decide the 33e agent's 100 m² "remnant is not a corner plot" floor: keep only if the doc's Corners merge rule makes it true; log in DECISIONS.
+Done-check: typecheck rc 0; detlint rc 0; core derive tests green; pooled corner number ≥ 0.90 on town and walled-town (3 seeds, households.test); town s1, port-town s1 pass `gen()` (test/sweep.ts); culture re-pin (five town presets).
+Out of scope: plot outlines; cut angles.
+
+**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33f · Amendments 20, 22
 Goal: no approach route runs along a water channel or ends in water; open-town-1900 s18 passes `gen()`.
 Read: §6.3 (Approach routing); §6.4 (Crossings); §7.4 (INV-05)
 Files: packages/layers/src/shared/approach.ts (route generation), src/shared/landfirst/wire.ts (`addAlong` guard), test/culture.test.ts (pins)
