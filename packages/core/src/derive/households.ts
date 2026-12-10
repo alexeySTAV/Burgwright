@@ -8,7 +8,7 @@
 // a return range. `deriveHousehold` returns null when no street range fits; the caller then uses the untagged rules.
 import { dist, polygonArea, isCCW } from "../geom/basic.ts";
 import { distPointSegment, isSimpleRing, polygonsOverlap } from "../geom/predicates.ts";
-import { acos } from "../math/det.ts";
+import { acos, tan } from "../math/det.ts";
 import { qVec } from "../geom/quantize.ts";
 import type { Polygon, Vec } from "../geom/types.ts";
 import type { Rng } from "../rng/rng.ts";
@@ -105,7 +105,7 @@ function quad(f: Frame, pts: [number, number][]): Vec[] | null {
 }
 
 /** Household footprints of a lot, or null when no street range of at least 4 m depth fits (the untagged rules apply then). */
-export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[] | null | undefined, sideHalfW = 0): Footprint[] | null {
+export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[] | null | undefined, sideHalfW = 0, frontHalfW?: number): Footprint[] | null {
   const type0 = lot.household ?? "";
   if (!Object.hasOwn(HOUSEHOLD_SPEC, type0)) return null;
   const f0 = frameOf(lot.area, lot.frontage);
@@ -117,7 +117,9 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   const W = f.width, D = f.depth;
   const A = Math.abs(polygonArea(lot.area));
   const Dm = Math.min(D, A / Math.max(W, 1));
-  if (Dm < 4.6 || W < 3.4) return null;
+  // A plot too small for a street range still gets a corner house at its corner end when it is a corner plot (Step 33f).
+  const tiny = Dm < 4.6 || W < 3.4;
+  if (tiny && (side === null || side === undefined)) return null;
   let type = type0;
   if (HOUSEHOLD_SPEC[type]!.sd[0] > 0.62 * Dm) type = Dm >= 6.5 ? "row-house" : "cottage";
   const spec = HOUSEHOLD_SPEC[type]!;
@@ -202,6 +204,126 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     ? lot.area.outer.filter((p) => frontDist(p) <= 5.5 && sideDist(p, side) <= 5 + sideHalfW) : [];
   /** Corner buildings never taper or skew to fit a corner (Amendment 28): rectangles only on a corner plot. */
   const cornerPlot = cps.length > 0 || cornerSide !== null;
+
+  // Corner end (§6.6 Corner house, §13): the lot vertices at the owner frontage's kerb band and within 5 m of the side street's
+  // kerb. A range "reaches" the corner end when a front vertex lies within 1 m, along the frontage, of the corner end or, at an
+  // acute corner, of the acute-tip setback point (where a range of that depth clears the side street).
+  const limF = frontHalfW !== undefined ? frontHalfW + 1.2 : 5.5;
+  const ccs: { c: Vec; u: Vec; sg: number; tanT: number; g: Vec }[] = [];
+  if (lot.frontage.length >= 2 && side !== null && side !== undefined) {
+    const R = lot.area.outer;
+    let gx = 0, gy = 0;
+    for (const q of R) { gx += q[0]; gy += q[1]; }
+    gx /= R.length; gy /= R.length;
+    for (let i = 0; i < R.length; i++) {
+      const c = R[i]!;
+      if (frontDist(c) > limF || sideDist(c, side) > 5 + sideHalfW) continue;
+      let bk = 1, bd = Infinity;
+      for (let k = 1; k < lot.frontage.length; k++) { const d = distPointSegment(c, lot.frontage[k - 1]!, lot.frontage[k]!); if (d < bd) { bd = d; bk = k; } }
+      const a = lot.frontage[bk - 1]!, b = lot.frontage[bk]!, L = dist(a, b);
+      if (L < 1e-9) continue;
+      const u: Vec = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const sg = (gx - c[0]) * u[0] + (gy - c[1]) * u[1] >= 0 ? 1 : -1;
+      const p = R[(i + R.length - 1) % R.length]!, q = R[(i + 1) % R.length]!;
+      const x1 = p[0] - c[0], y1 = p[1] - c[1], x2 = q[0] - c[0], y2 = q[1] - c[1];
+      const th = (acos(Math.max(-1, Math.min(1, (x1 * x2 + y1 * y2) / (Math.sqrt(x1 * x1 + y1 * y1) * Math.sqrt(x2 * x2 + y2 * y2))))) * 180) / Math.PI;
+      ccs.push({ c, u, sg, tanT: th < 89 ? tan((th * Math.PI) / 180) : 0, g: [gx, gy] });
+    }
+  }
+  /** The frame at a corner end: u along the frontage, away from the corner; n into the lot. */
+  const cFrame = (k: (typeof ccs)[number]): Frame => {
+    const lu: Vec = [k.u[0] * k.sg, k.u[1] * k.sg];
+    const ln: Vec = (k.g[0] - k.c[0]) * -lu[1] + (k.g[1] - k.c[1]) * lu[0] >= 0 ? [-lu[1], lu[0]] : [lu[1], -lu[0]];
+    return { o: k.c, u: lu, n: ln, width: W, depth: D };
+  };
+  /** The acute-tip setback of a range reaching `depthB` beyond the kerb band: the first offset (0.25 m steps) from the corner end at
+   *  which a 3 m wide square fit of that depth clears the lot's outline (a thin or spiky end, or an acute side street). */
+  const clearMemo = new Map<string, number | null>();
+  const clearOff = (ki: number, depthB: number): number | null => {
+    const k = ccs[ki]!, key = `${ki}:${Math.round(depthB * 4)}`;
+    if (clearMemo.has(key)) return clearMemo.get(key)!;
+    const fr = cFrame(k), tB = Math.max(3.2, limF + Math.round(depthB * 4) / 4 - frontDist(k.c));
+    let res: number | null = null;
+    for (let off = 0; off <= 40 && res === null; off += 0.25) {
+      for (const dt of [0.3, 0.8, 1.5, 2.2]) {
+        if (tB - dt < 3) continue;
+        const rg = rect(fr, off, off + 3, dt, tB);
+        if (rg !== null && insideLot(rg, lot.area)) { res = off; break; }
+      }
+    }
+    clearMemo.set(key, res);
+    return res;
+  };
+  const reaches = (rg: readonly Vec[] | null): boolean => {
+    if (rg === null) return false;
+    const fr = rg.filter((v) => frontDist(v) <= limF + 1.2);
+    if (fr.length === 0) return false;
+    let depthB = 0;
+    for (const v of rg) depthB = Math.max(depthB, frontDist(v) - limF);
+    for (let ki = 0; ki < ccs.length; ki++) {
+      const k = ccs[ki]!, s0 = k.c[0] * k.u[0] + k.c[1] * k.u[1];
+      const near = (sT: number): boolean => fr.some((v) => Math.abs(v[0] * k.u[0] + v[1] * k.u[1] - sT) <= 1);
+      if (near(s0 + k.sg * (k.tanT > 0 ? depthB / k.tanT : 0))) return true;
+      const co = clearOff(ki, depthB);
+      if (co !== null && near(s0 + k.sg * co)) return true;
+    }
+    return false;
+  };
+  /** The corner house when the range above does not reach the corner end (Step 33f): the largest clear rectangle, square to the
+   *  owner frontage (the chord frame, else the frontage at the corner), starting at the corner end or the nearest offset where it
+   *  clears; down to 3.2 m deep on a thin or spiky end (short side >= 3 m). Wide plots get a range up to the full frontage. */
+  let anchorFrame: Frame | null = null, anchorS: [number, number] = [0, 0], anchorT = 0, anchorD = 0;
+  const cornerAnchor = (ddMax: number): Vec[] | null => {
+    const dds = [...new Set([ddMax, 8, 7, 6, 5, 4.2, 3.6, 3.2].filter((x) => x <= ddMax + 1e-9).map((x) => Math.round(x * 100) / 100))].sort((x, y) => y - x);
+    let best = null as { rg: Vec[]; a: number; fr: Frame; s: [number, number]; t: number; d: number } | null;
+    for (const dd of dds) {
+      for (const k of ccs) {
+        const frames: { fr: Frame; sc: number; dir: number; tc: number; wMax: number }[] = [];
+        const cu = f.u[0] * k.u[0] + f.u[1] * k.u[1];
+        const scF = (k.c[0] - f.o[0]) * f.u[0] + (k.c[1] - f.o[1]) * f.u[1], tcF = (k.c[0] - f.o[0]) * f.n[0] + (k.c[1] - f.o[1]) * f.n[1];
+        if (Math.abs(cu) >= 0.99) { const dir = k.sg * cu > 0 ? 1 : -1; frames.push({ fr: f, sc: scF, dir, tc: tcF, wMax: dir > 0 ? W - scF : scF }); }
+        frames.push({ fr: cFrame(k), sc: 0, dir: 1, tc: 0, wMax: W });
+        for (const F of frames) {
+          for (const dt of [0.3, 0.8, 1.5, 2.2]) {
+            const t0 = F.tc + dt;
+            let first: number | null = null;
+            for (let off = 0; off <= Math.min(F.wMax - 3.2, 40) + 1e-9 && (first === null || off <= first + 1); off += 0.25) {
+              const fits = (ww: number): Vec[] | null => {
+                const s0 = F.sc + F.dir * off, s1 = s0 + F.dir * ww;
+                const rg = rect(F.fr, Math.min(s0, s1), Math.max(s0, s1), t0, t0 + dd);
+                return rg !== null && insideLot(rg, lot.area) && footprintSound(rg) && !placed.some((o) => polygonsOverlap(o, { outer: rg })) ? rg : null;
+              };
+              const wMin = Math.max(3.2, (MIN_FOOTPRINT_M2 + 0.5) / dd);
+              if (dd > 5 * wMin || fits(wMin) === null) continue;
+              if (first === null) first = off;
+              const wTop = Math.min(F.wMax - off, 5 * dd, 30);
+              for (let ww = wTop; ww >= wMin - 1e-9; ww = ww > wMin + 0.6 ? Math.max(wMin, ww * 0.88) : 0) {
+                if (dd > 5 * ww) break;
+                const rg = fits(ww);
+                if (rg === null) continue;
+                if (reaches(rg)) {
+                  const a = ww * dd * (dd >= 4 ? 2 : 1);
+                  const s0 = F.sc + F.dir * off, s1 = s0 + F.dir * ww;
+                  if (best === null || a > best.a + 1e-9) best = { rg, a, fr: F.fr, s: [Math.min(s0, s1), Math.max(s0, s1)], t: t0, d: dd };
+                }
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (best !== null && best.d >= dd && (best.s[1] - best.s[0] >= Math.min(6, 0.6 * W) || dd <= 4.2)) break;
+    }
+    if (best === null) return null;
+    anchorFrame = best.fr; anchorS = best.s; anchorT = best.t; anchorD = best.d;
+    return best.rg;
+  };
+  if (tiny) {
+    if (ccs.length === 0) return null;
+    const rg = cornerAnchor(Math.max(3.2, Math.min(HOUSEHOLD_SPEC[type]!.sd[1], 0.75 * D)));
+    if (rg === null || !accept(rg, Math.min(st, 2), "house")) return null;
+    return out;
+  }
   const TAN10 = 0.1763;
   /** A part over [s0, s1] x [t0, t1]: a rectangle, else a quadrilateral whose sides follow the lot's side lines, tapering by
    *  at most 10 degrees from the rectangle (a lot's side lines are rarely square to the frontage). */
@@ -345,14 +467,41 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
       }
     }
   }
+  // A corner plot whose range does not reach the corner end takes the corner house there instead (Step 33f).
+  let anchored = false, ring0: Vec[] | null = null;
+  if (ccs.length > 0 && !reaches(ring)) {
+    const rg = cornerAnchor(Math.max(3.2, Math.min(sdT, 0.62 * Dm < 4 ? 0.75 * D : 0.62 * Dm)));
+    if (rg !== null) {
+      ring0 = ring; ring = rg; anchored = true; sd = anchorD;
+      tEnd = anchorFrame === f ? anchorT + anchorD : D + 10;
+    }
+  }
   if (ring === null) {
     // A through plot whose street range does not fit (a curved lane frontage) still carries its quay-end warehouse.
     if (lot.through === true && type !== "warehouse" && placeWarehouse()) return out;
     return null;
   }
-  if (!accept(ring, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) return null;
+  if (!accept(ring, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) {
+    if (!anchored || ring0 === null || !accept(ring0, type === "warehouse" ? Math.min(st, 2) : st, type === "warehouse" ? "warehouse" : "house", pend ? { pend: "1" } : undefined)) return null;
+    anchored = false; ring0 = null;
+  }
+  // A corner house standing in its own frame keeps the street range found before beside it, when the two do not overlap.
+  if (anchored && ring0 !== null) accept(ring0, st, "house");
   const tc = COVER(rank, rs[4]!);
   const t0 = tEnd + 0.1;
+  // The rest of the frontage beside a corner house anchored in the plot's frame: a range from the corner house's side outward.
+  const inF = anchored && anchorFrame !== null && (anchorFrame as Frame) === f;
+  if (inF) {
+    const nearLo = anchorS[0] - su0 < su1 - anchorS[1];
+    const r0 = nearLo ? anchorS[1] + 0.05 : su0, r1 = nearLo ? su1 : anchorS[0] - 0.05;
+    let done = false;
+    for (let d = Math.max(sd, 4); d >= 4 - 1e-9 && !done; d -= 1) {
+      for (let ww = r1 - r0; ww >= 3.4 && !done; ww = ww > 4 ? Math.max(3.4, ww * 0.85) : 0) {
+        done = accept(nearLo ? band(r0, r0 + ww, d) : band(r1 - ww, r1, d), st, "house");
+      }
+    }
+    tEnd = t0 - 0.1;
+  }
 
   if (lot.through === true && type !== "warehouse") placeWarehouse();
 
@@ -380,10 +529,10 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
   // then a side-street house beyond it. At a more oblique corner there is no L: the side-street frontage beyond the main range
   // gets its own house square to the side street, and the wedge between stays yard.
   let cornerUsed = false;
-  if (cornerSide !== null && cornerDev <= CORNER_SQUARE_TOL_DEG) {
+  if (cornerSide !== null && cornerDev <= CORNER_SQUARE_TOL_DEG && (!anchored || inF)) {
     const thick = Math.min(sd, Math.max(3.4, W - 3.4));
     const Lr = Math.min(Math.max(0.35 * Dm, 5), 12);
-    const c0 = cornerSide === 0 ? su0 : su1 - thick;
+    const c0 = inF ? (cornerSide === 0 ? anchorS[0] : anchorS[1] - thick) : cornerSide === 0 ? su0 : su1 - thick;
     if (accept(piece(c0, c0 + thick, t0 - 0.05, t0 + Lr, t0 - 0.05, t0 + Lr, -1), Math.max(1, st), "house")) {
       cornerUsed = true;
       const avail = D - (t0 + Lr);

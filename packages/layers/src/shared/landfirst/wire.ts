@@ -537,3 +537,42 @@ function sharedLen(a: Polygon, b: Polygon): number {
 
 /** Point-in-footprint test. */
 export const inPolys = (polys: readonly Polygon[], p: Vec): boolean => polys.some((q) => pointInPolygon(p, q));
+
+/**
+ * Corner tags follow the final plots (§6.5.1 step 8, Alexey 2026-12-11): after every plot pass, a household lot whose
+ * outline has a vertex at its fronting kerb and within `CORNER_REACH_M` of another street's kerb carries `corner=` that
+ * street (the nearest one); a lot that does not reach any loses a stale tag. Returns [tagged, dropped, added].
+ */
+export const CORNER_REACH_M = 5;
+export function retagCorners(lots: readonly { area: Polygon; frontage: string; tags?: Record<string, string> }[], edges: readonly { id: string; path: readonly Vec[]; widthM: number; crossing?: unknown }[]): [number, number, number] {
+  const byId = new Map(edges.map((e) => [e.id, e]));
+  const dPath = (p: Vec, path: readonly Vec[]): number => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) d = Math.min(d, distPointSegment(p, path[i]!, path[i + 1]!)); return d; };
+  let tagged = 0, dropped = 0, added = 0;
+  for (const l of lots) {
+    const t = l.tags;
+    if (t === undefined || t["household"] === undefined || t["informal"] !== undefined || t["back"] !== undefined) continue;
+    const fe = byId.get(l.frontage);
+    if (fe === undefined) continue;
+    const lim = fe.widthM / 2 + 1.2;
+    const cv = l.area.outer.filter((p) => dPath(p, fe.path) <= lim);
+    let best: string | null = null, bd = Infinity;
+    const bb = bboxOfPolygon(l.area);
+    if (cv.length > 0 && bb !== null) {
+      const x0 = bb.minX, y0 = bb.minY, x1 = bb.maxX, y1 = bb.maxY;
+      for (const e of edges) {
+        if (e.id === l.frontage || e.crossing !== undefined || e.path.length < 2) continue;
+        let px0 = Infinity, py0 = Infinity, px1 = -Infinity, py1 = -Infinity;
+        for (const q of e.path) { px0 = Math.min(px0, q[0]); py0 = Math.min(py0, q[1]); px1 = Math.max(px1, q[0]); py1 = Math.max(py1, q[1]); }
+        const r = CORNER_REACH_M + e.widthM / 2;
+        if (px0 > x1 + r || px1 < x0 - r || py0 > y1 + r || py1 < y0 - r) continue;
+        for (const p of cv) { const d = dPath(p, e.path) - e.widthM / 2; if (d <= CORNER_REACH_M && d < bd) { bd = d; best = e.id; } }
+      }
+    }
+    const had = t["corner"];
+    if (best === null) { if (had !== undefined) { delete t["corner"]; dropped++; } continue; }
+    if (had === undefined) added++;
+    t["corner"] = best;
+    tagged++;
+  }
+  return [tagged, dropped, added];
+}

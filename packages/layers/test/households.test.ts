@@ -10,8 +10,9 @@ import assert from "node:assert/strict";
 import { deriveBuildings } from "@burgwright/core";
 import type { Settlement } from "@burgwright/core";
 import { distPointSegment, polygonArea, polygonEdges } from "@burgwright/core/geom";
-import { sideStreet } from "../../core/src/derive/buildings.ts";
+import { retagCorners } from "../src/shared/landfirst/wire.ts";
 import { HOUSEHOLD_SPEC } from "../../core/src/derive/households.ts";
+import { insideLot, rect } from "../../core/src/derive/rules.ts";
 import { frontageOf, gen } from "./sweep.ts";
 
 const SEEDS = (process.env["HH_SEEDS"] ?? "s0,s1,s2,s3,s4").split(",");
@@ -21,8 +22,24 @@ const AMALG = new Set(["merchant", "inn"]);
 interface Row { seed: string; [k: string]: number | string }
 
 type P2 = readonly [number, number];
+/** The acute-tip setback at corner end c (Step 33f): the first offset (0.25 m steps) along the frontage, away from the corner, at which
+ *  a 3 m wide fit square to the frontage, reaching `depthB` beyond the kerb band, clears the lot's outline. */
+function clearOff(ring: readonly P2[], c: P2, u: P2, cen: P2, tB: number): number | null {
+  const n: P2 = (cen[0] - c[0]) * -u[1] + (cen[1] - c[1]) * u[0] >= 0 ? [-u[1], u[0]] : [u[1], -u[0]];
+  const fr = { o: [c[0], c[1]], u: [u[0], u[1]], n: [n[0], n[1]], width: 0, depth: 0 } as never;
+  for (let off = 0; off <= 40; off += 0.25) {
+    for (const dt of [0.3, 0.8, 1.5, 2.2]) {
+      if (tB - dt < 3) continue;
+      const rg = rect(fr, off, off + 3, dt, tB);
+      if (rg !== null && insideLot(rg, { outer: ring as never })) return off;
+    }
+  }
+  return null;
+}
+
 /** §13 corner number [Amendment 28]: a building's front reaches the corner end of the owner frontage within 1 m, measured along
- *  that frontage from the acute-tip setback point (an acute corner starts where the shortest square fit clears the side street). */
+ *  that frontage from the acute-tip setback point (an acute corner starts where the shortest square fit clears the side street):
+ *  the setback from the corner angle, or where a square fit of the building's depth first clears the lot's outline (Step 33f). */
 function cornerReaches(ring: readonly P2[], cvs: readonly P2[], front: readonly P2[], lim: number, rings: readonly (readonly P2[])[]): boolean {
   const dFront = (p: P2): number => { let d = Infinity; for (let i = 0; i + 1 < front.length; i++) d = Math.min(d, distPointSegment([p[0], p[1]], front[i]! as never, front[i + 1]! as never)); return d; };
   for (const c of cvs) {
@@ -36,6 +53,7 @@ function cornerReaches(ring: readonly P2[], cvs: readonly P2[], front: readonly 
     for (const q of ring) { cx += q[0]; cy += q[1]; }
     cx /= ring.length; cy /= ring.length;
     const sg = (cx - c[0]) * u[0] + (cy - c[1]) * u[1] >= 0 ? 1 : -1;
+    const us: P2 = [u[0] * sg, u[1] * sg];
     const i0 = ring.findIndex((q) => q[0] === c[0] && q[1] === c[1]);
     let theta = 90;
     if (i0 >= 0) {
@@ -51,6 +69,9 @@ function cornerReaches(ring: readonly P2[], cvs: readonly P2[], front: readonly 
       const setback = theta < 89 ? depth / Math.tan((theta * Math.PI) / 180) : 0;
       const sT = (c[0] * u[0] + c[1] * u[1]) + sg * setback;
       if (fr.some((v) => Math.abs(v[0] * u[0] + v[1] * u[1] - sT) <= 1)) return true;
+      const co = clearOff(ring, c, us, [cx, cy], Math.max(3.2, lim + Math.round(depth * 4) / 4 - dFront(c)));
+      const sC = (c[0] * u[0] + c[1] * u[1]) + sg * (co ?? Infinity);
+      if (co !== null && fr.some((v) => Math.abs(v[0] * u[0] + v[1] * u[1] - sC) <= 1)) return true;
     }
   }
   return false;
@@ -60,6 +81,9 @@ function measure(m: Settlement, preset: string, seed: string): Row {
   const lots = Object.values(m.lots).filter((l) => l.layer === "town");
   const hhLots = lots.filter((l) => l.tags?.["household"] !== undefined && l.tags?.["informal"] === undefined && (l.use === "residential" || l.use === "commercial"));
   const isCore = (l: (typeof lots)[number]): boolean => { const u = m.districts[m.blocks[l.block]?.district ?? ""]?.use; return u === "core" || u === "market" || u === "waterfront"; };
+  // The tag is the geometric rule: no untagged plot meets it, and no tagged plot misses it.
+  const probe = hhLots.map((l) => ({ area: l.area, frontage: l.frontage, tags: { ...l.tags! } }));
+  const [, staleTags, untaggedGeo] = retagCorners(probe as never, Object.entries(m.streetEdges).map(([id, e]) => ({ id, path: e.path, widthM: e.widthM, ...(e.crossing !== undefined ? { crossing: e.crossing } : {}) })));
   const landmarkLots = new Set(Object.values(m.landmarks).map((l) => l.lot).filter((x): x is string => x !== null));
 
   let formal = 0, formalOk = 0, corner = 0, amalgamated = 0, through = 0, shallow = 0;
@@ -71,7 +95,8 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     const rank = Number(l.tags!["rank"] ?? 4);
     const F = frontageOf(m, l);
     const ct = l.tags!["corner"];
-    const side = ct !== undefined && Object.hasOwn(m.streetEdges, ct) ? (m.streetEdges[ct]!.path as never[]) : sideStreet(m, l.area as never, l.frontage);
+    // One corner definition, shared with generation: the `corner=` tag (retagCorners applies the geometric rule to the final plots).
+    const side = ct !== undefined && Object.hasOwn(m.streetEdges, ct) ? (m.streetEdges[ct]!.path as never[]) : null;
     const isCorner = side !== null;
     const isAm = AMALG.has(hh);
     const isThrough = l.tags!["back"] !== undefined;
@@ -151,7 +176,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     depthMedian: median(depths), depth1Median: median(depths1), openShare: coreArea === 0 ? 0 : openArea / coreArea,
     frontage: frontLen === 0 ? NaN : frontBuilt / frontLen,
     wingEligible, wingShare: wingEligible === 0 ? NaN : wingDone / wingEligible,
-    cornerMeasured, cornerOldShare: cornerMeasured === 0 ? NaN : cornerOldOk / cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
+    cornerMeasured, cornerHit: cornerOk, untaggedGeo, staleTags, cornerOldShare: cornerMeasured === 0 ? NaN : cornerOldOk / cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
   };
   console.log(`# households ${preset} ${seed}: ${Object.entries(row).filter(([k]) => k !== "seed").map(([k, v]) => `${k} ${typeof v === "number" && !Number.isInteger(v) ? v.toFixed(3) : v}`).join(", ")}`);
   void cornerPlots; void passLots;
@@ -176,6 +201,13 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
       assert.ok(sumOf("wharfMerchant") >= 1, "port-town: >= 1 wharf merchant house");
     }
   });
+  // Step 33e: the tag follows the final plots; the corner number is pooled over the run's seeds (per seed printed above).
+  if (preset === "town" || preset === "walled-town") test(`households ${preset} (${SEEDS.length} seeds): corner tag follows the plots, pooled corner number >= 0.90`, { timeout: 3_000_000 }, () => {
+    assert.equal(sumOf("untaggedGeo"), 0, `${preset}: untagged plots that meet the geometric corner rule`);
+    assert.equal(sumOf("staleTags"), 0, `${preset}: tagged plots that miss the geometric corner rule`);
+    const pooled = sumOf("cornerHit") / sumOf("cornerMeasured");
+    assert.ok(pooled >= 0.9, `${preset}: pooled corner number ${pooled.toFixed(3)} (${sumOf("cornerHit")}/${sumOf("cornerMeasured")}; >= 0.90)`);
+  });
   // Step 32b (Amendment 27): the rank 1 depth band is a hard assert on town, walled-town and port-town.
   if (preset !== "city") test(`households ${preset} (${SEEDS.length} seeds): median rank 1 depth 30-45 m`, { timeout: 3_000_000 }, () => {
     const bad = rowsOf(preset).filter((r) => !((r["depth1Median"] as number) >= 30 && (r["depth1Median"] as number) <= 45)).map((r) => `${r.seed} ${(r["depth1Median"] as number).toFixed(1)}`);
@@ -183,7 +215,7 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
   });
   // The measured numbers (printed per seed above) miss several §13 bounds on the current generator; they stay `todo` with the
   // measurements until Alexey decides whether to tune the generator or the bounds (hand-back, 29i).
-  test(`households ${preset} (${SEEDS.length} seeds): §13 numbers`, { timeout: 3_000_000, todo: "measured numbers miss widths 99%, depth 25-40, frontage 90%, wings 85%, corner 90% on some seeds; see progress 29i" }, () => {
+  test(`households ${preset} (${SEEDS.length} seeds): §13 numbers`, { timeout: 3_000_000, todo: "measured numbers miss widths 99%, depth 25-40, frontage 90%, wings 85%, corner 90% per seed; see progress 29i" }, () => {
     for (const r of rowsOf(preset)) {
       const tag = `${preset} ${r.seed}`;
       assert.ok((r["widthOk"] as number) >= 0.95, `${tag}: plot widths 4-12 m ${r["widthOk"]} (>= 0.95)`);

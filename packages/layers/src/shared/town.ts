@@ -38,7 +38,7 @@ import { tightWallRing, gatesAndCuts, removeIsland, wallLines, fieldMainStubs, d
 import type { Envelope } from "./envelope.ts";
 import type { WallLine } from "./walls.ts";
 import { OUTLINE_CLOSE_M, chainWalls, outlineMaskOf, maskDepthFn } from "./outline.ts";
-import { absorbOrphans, tidyLots, tidyPolys } from "./landfirst/wire.ts";
+import { absorbOrphans, retagCorners, tidyLots, tidyPolys } from "./landfirst/wire.ts";
 import { repairLandFirst } from "./landfirst/repair.ts";
 import type { WiredLots } from "./landfirst/wire.ts";
 import type { Sites } from "./landfirst/sites.ts";
@@ -652,6 +652,8 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
     const live = new Set(a.lots.map((l) => l.id));
     for (const [i, id] of [...a.lotId]) if (!live.has(id)) a.lotId.delete(i);
     phase(ctx, "land-first repair", { ...rep, residual: rep.residual.length });
+    const [cTagged, cDropped, cAdded] = retagCorners(a.lots as never, a.edges as never);
+    phase(ctx, "land-first corner tags", { tagged: cTagged, dropped: cDropped, added: cAdded });
     for (const r of rep.residual) ctx.log.info(`land-first repair left ${r}`, { layer: ctx.layer.id, tag: "repair-residual" });
   }
   // Names: main streets by route, the rest from the list.

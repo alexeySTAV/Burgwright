@@ -72,7 +72,7 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
     const cn = lot.tags?.["corner"];
     const side = cn !== undefined && Object.hasOwn(model.streetEdges, cn) ? (model.streetEdges[cn]!.path as never[]) : sideStreet(model, lot.area as Polygon, lot.frontage);
     // The household stream is a separate substream so a fallback to the rules below draws from the untouched stream.
-    const fp = deriveHousehold(hin, streamFor(model.seed, "buildings", lotId, "household"), side, cn !== undefined && Object.hasOwn(model.streetEdges, cn) ? model.streetEdges[cn]!.widthM / 2 : 0);
+    const fp = deriveHousehold(hin, streamFor(model.seed, "buildings", lotId, "household"), side, cn !== undefined && Object.hasOwn(model.streetEdges, cn) ? model.streetEdges[cn]!.widthM / 2 : 0, fe !== undefined ? fe.widthM / 2 : undefined);
     if (fp !== null) return fp.map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use, ...(b.tags !== undefined ? { tags: b.tags } : {}) }));
   }
   const fb = deriveFootprints(input, rng).map((b) => ({ lot: lotId, footprint: b.footprint, storeys: b.storeys, use: b.use }));
