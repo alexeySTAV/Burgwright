@@ -1379,3 +1379,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - culture pins town, walled-town, river-town, confluence-town, port-town unchanged (checked with _32cp.ts); city not checked (> 118 s).
 - castle.test now asserts an esplanade lot on every seed.
 - orchestrator: `node --test packages/layers/test/castle.test.ts`, `node --test packages/layers/test/cityparams.test.ts`, `node scripts/_32cp.ts city` (compare with culture.test "city" e4e9aa1536bf386f), 20-seed sweeps of walled-town, town, port-town, city (split.ts/repair.ts shared).
+
+## 32b5 — Non-simple lots (INV-03) and walled-town s9 crossing — done (no code change) — see git log
+- done-check: typecheck rc 0; detlint rc 0; on HEAD (after 32b3/32b4) validate 0 issues for city s19 (190 s), city s1 (127 s), baroque-residenz s6, walled-town s9, town s1, port-town s1; walled-town s9, town s1, port-town s1, city s1, city s19 street graph planar (assertPlanarTown).
+- The CI reds (INV-03 city s19 / baroque s6 / city s1; walled-town s9 crossing) were from before 32b3/32b4 and no longer reproduce, so no source changed; no non-simple lot exists to attribute to a step. 32b4's repair.ts hole-ring rule (keep largest simple piece) is the likely fix for INV-03.
+- culture: city pin 1821d2b6676cdd8f already equals the generated hash (`_32cp.ts city`); no re-pin needed.
+- notes: probe `node scripts/_32e.ts <preset> <seed> [planar]` is untracked (scripts/_*). City generate takes 130-190 s here. Recommend CI 20-seed sweep of city/baroque-residenz/walled-town to confirm.
