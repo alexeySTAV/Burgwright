@@ -9,6 +9,7 @@ import type { Settlement } from "@burgwright/core";
 import {
   attractorSpec, buildLandValueField, hump, landValueFromModel, modelOutline, registerAttractor, streetFactor,
 } from "../src/shared/landvalue/index.ts";
+import { LV_RING_V } from "../src/shared/landvalue/constants.ts";
 import type { AttractorSource, FieldContext } from "../src/shared/landvalue/index.ts";
 
 registerAttractor({ type: "t-half", c: { w: 0.5, falloff: { kind: "half", halfM: 80 } } });
@@ -58,12 +59,12 @@ test("half and band falloffs, polyline and polygon distance", () => {
 });
 
 test("hump: h(1)/h(LV_RING_V) is 0.90 at 1600 and 0.65 at 1800", () => {
-  near(hump(1, 1600) / hump(0.75, 1600), 0.9, 1e-12);
-  near(hump(1, 1800) / hump(0.75, 1800), 0.65, 1e-12);
-  near(hump(1, 1700) / hump(0.75, 1700), 1 - 0.225, 1e-12);
-  near(hump(1, 1200) / hump(0.75, 1200), 0.9, 1e-12, "clamped before 1600");
+  near(hump(1, 1600) / hump(LV_RING_V, 1600), 0.9, 1e-12);
+  near(hump(1, 1800) / hump(LV_RING_V, 1800), 0.65, 1e-12);
+  near(hump(1, 1700) / hump(LV_RING_V, 1700), 1 - 0.225, 1e-12);
+  near(hump(1, 1200) / hump(LV_RING_V, 1200), 0.9, 1e-12, "clamped before 1600");
   near(hump(0.5, 1800), 0.5, 1e-12);
-  assert.ok(hump(0.9, 1800) < hump(0.75, 1800));
+  assert.ok(hump(0.9, 1800) < hump(LV_RING_V, 1800));
 });
 
 test("street factor and frontage value", () => {
@@ -178,8 +179,8 @@ for (const preset of ["town", "walled-town", "port-town"]) {
     assert.ok(r.dC <= 1e-9, `max |ΔC| ${r.dC} over ${r.n} points`);
     assert.ok(r.dADeep <= 1e-9, `deep-interior max |ΔA| ${r.dADeep}`);
   });
-  test(`generation field A equals landValueFromModel at frontage points (${preset} s1)`, { todo: "periphery outline residual; tolerance is Alexey's decision (§13)" }, async () => {
+  test(`generation field A equals landValueFromModel at frontage points (${preset} s1)`, async () => {
     const r = await fieldDiff(preset);
-    assert.ok(r.dA <= 1e-9, `max |ΔA| ${r.dA}`);
+    assert.ok(r.dA <= 0.015, `max |ΔA| ${r.dA} (§13 tolerance 0.015)`);
   });
 }

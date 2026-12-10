@@ -96,10 +96,10 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
       assert.equal(s.commercial, 0, `${preset} ${seed}: commercial lots in a town`);
       assert.equal(s.shopMissing + s.shopExtra, 0, `${preset} ${seed}: shop=1 only on shop households`);
       assert.ok(s.nInner >= 3 && s.nOuter >= 5, `${preset} ${seed}: samples ${s.nInner}/${s.nOuter}`);
-      if (s.gap < 0.3) console.log(`  (report only) ${preset} ${seed}: core/edge gap ${f2(s.gap)} < 0.3`);
+      assert.ok(s.gap >= 0.3, `${preset} ${seed}: core/edge gap ${f2(s.gap)} < 0.3`);
       assert.ok(s.rankBlocks >= 1 && s.rank12Gap >= 0.05, `${preset} ${seed}: rank 1–2 vs rank 3 ${f2(s.rank12Gap)} over ${s.rankBlocks} blocks`);
       assert.ok(s.noxN >= 1 && s.noxNear >= 5, `${preset} ${seed}: noxious site not exercised (${s.noxN} sites, ${s.noxNear} lots near)`);
-      if (s.noxGap < 0.1) console.log(`  (report only) ${preset} ${seed}: near a noxious trade ${f2(s.noxNearMean)} vs median ${f2(s.median)}`);
+      assert.ok(s.noxGap >= 0.1, `${preset} ${seed}: near a noxious trade ${f2(s.noxNearMean)} vs median ${f2(s.median)}`);
       nAll += s.n; mAll += (s.merchantPct * s.n) / 100; iAll += (s.innPct * s.n) / 100; // per-seed shares are reported only (Amendment 26)
       seen.nox += s.noxN; seen.courtyard += s.courtyard; seen.merchant += s.households["merchant"] ?? 0; seen.inn += s.households["inn"] ?? 0;
       if (preset === "city") assert.ok(s.courtyard >= 1, `city ${seed}: courtyard houses ${s.courtyard}`);
