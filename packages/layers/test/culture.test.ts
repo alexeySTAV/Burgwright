@@ -74,7 +74,7 @@ const BEFORE: Record<string, string> = {
   "village": "dc3e997fdda507c4",
   "river-village": "66966ed862d8fdab",
   "town": "94ab5058e16de1e2",
-  "walled-town": "a7a988efa84d1f04",
+  "walled-town": "80c1d2462f3491fc",
   "river-town": "d4853b98c279e7da",
   "confluence-town": "3fa9895d0ea4c91d",
   "port-town": "8e9928cf83fb5dd7",

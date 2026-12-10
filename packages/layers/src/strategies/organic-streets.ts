@@ -33,7 +33,7 @@ import { tightWallRing } from "../shared/walls.ts";
 import { OUTLINE_CLOSE_M } from "../shared/outline.ts";
 import { LF_WIDTH, MAINS_CITY_POPULATION, RIBBON_ARM_RCORE, SHANTY_PATH_W_M, SHANTY_ROAD_ROW_SHARE } from "../tuning.ts";
 import { frameSide, sizePlan } from "../size/model.ts";
-import { CASTLE_AREA_LARGE, CASTLE_AREA_SMALL, CASTLE_SMALL_P, ESPLANADE_M, STRIP_MIN_M, CASTLE_CENTRAL_RCORE, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
+import { CASTLE_AREA_LARGE, CASTLE_AREA_SMALL, CASTLE_SMALL_P, esplanadeWidth, STRIP_MIN_M, CASTLE_CENTRAL_RCORE, CASTLE_CENTRAL_SHARE, CASTLE_PLAZA_MAX_M, CASTLE_PLAZA_MIN_M, CATHEDRAL_POPULATION, LOT_DIMS, ORGANIC_MAX_POPULATION, SUBURB_ARM_RCORE, WALLS_AUTO_POPULATION } from "../tuning.ts";
 
 export interface TownParams {
   population: number;
@@ -265,6 +265,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   const er = rng("envelope");
   // Castle site (FR-34, Amendment 19): `auto` draws central with probability CASTLE_CENTRAL_SHARE from [seed, layer, "castle"].
   const rcCastle = castleRadius(castleArea(P));
+  const espM = esplanadeWidth(ctx.below.seed, ctx.layer.seed ?? ctx.layer.id);
   const siteParam = p.castleSite ?? "auto";
   let wantCentral = p.citadel === true && (siteParam === "central" || (siteParam === "auto" && ctx.rng("castle").float(0, 1) < CASTLE_CENTRAL_SHARE));
   let market = market0;
@@ -287,7 +288,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   if (p.citadel === true && citadel === null) {
     const rc = rcCastle;
     const inside = p.citadelInside === true;
-    const radius = inside ? Math.max(rc * 1.1 + plazaR + ESPLANADE_M + STRIP_MIN_M + LF_WIDTH.lane + 5, rCore0 * 0.45) : rCore0 * 0.95;
+    const radius = inside ? Math.max(rc * 1.1 + plazaR + espM + STRIP_MIN_M + LF_WIDTH.lane + 5, rCore0 * 0.45) : rCore0 * 0.95;
     const cr = rng("citadel");
     let best: { c: Vec; h: number } | null = null;
     const theta0 = cr.float(0, 2 * Math.PI);
@@ -297,7 +298,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
         const th = theta0 + (k * Math.PI) / 8;
         const c = add(market, dirOf(th), inside ? radius : Math.max(0.4 * rCore0, Math.min(1.0 * rCore0, env.radius(th) - rc * 0.9) + extra));
         if (!inFrame(site, c, rc + 30) || site.waterDist(c, rc + 25) < rc + 25) continue;
-        if (dist(c, market) < rc * 1.1 + plazaR + ESPLANADE_M + STRIP_MIN_M + LF_WIDTH.lane + 5) continue;
+        if (dist(c, market) < rc * 1.1 + plazaR + espM + STRIP_MIN_M + LF_WIDTH.lane + 5) continue;
         if (entries.some((e) => distPointSegment(c, e, market) < rc + 15)) continue;
         const h = site.height(c);
         if (best === null || h > best.h) best = { c, h };
@@ -310,7 +311,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   const g = new StreetGraph();
   const mk = g.node(market, "junction");
   const reserved = new Obstacles();
-  if (citadel !== null) reserved.addAll(grow([citadel.poly], ESPLANADE_M));
+  if (citadel !== null) reserved.addAll(grow([citadel.poly], espM));
   const dbg = (m: string, f: Record<string, unknown>): void => ctx.log.debug(m, { layer: ctx.layer.id, ...f });
   for (let k = 0; k < entries.length; k++) {
     const res = routeApproaches(g, site, [entries[k]!], { count: 1, population: P, target: mk, reserved, builtRadius: builtR, rng: rng("approach", k), trunk: roads?.[k]?.class === "highway", capital: p.capital === true, route: k, debug: dbg });
@@ -349,7 +350,7 @@ function buildTownLandFirst(ctx: LayerContext, site: Site, p: TownParams, attemp
   // Steps 3–9 (first half): footprint, mains, split, reserves, plots, calibration, ribbons. A retry varies the streams.
   const layerKey0 = ctx.layer.seed ?? ctx.layer.id;
   const layerKey = attempt === 0 ? layerKey0 : `${layerKey0}#${attempt}`;
-  const lf = landFirst({ site, plaza, market, citadel: citadel?.poly ?? null, approaches: routes.map((r) => r.pl), population: P, shanty: p.shanty === true, seed: ctx.below.seed, layer: layerKey, quays, quayW: 2 * QUAY_OFFSET_M, culture: requireCulture(p.culture), port: p.port === true, mint: p.mint === true, year: ctx.layer.era?.to ?? 1800 });
+  const lf = landFirst({ site, plaza, market, citadel: citadel?.poly ?? null, approaches: routes.map((r) => r.pl), population: P, shanty: p.shanty === true, seed: ctx.below.seed, layer: layerKey, esplanadeM: espM, quays, quayW: 2 * QUAY_OFFSET_M, culture: requireCulture(p.culture), port: p.port === true, mint: p.mint === true, year: ctx.layer.era?.to ?? 1800 });
   const rCore = Math.sqrt(lf.aCore / Math.PI);
   phase(ctx, "land-first", { target: lf.target, inside: Math.round(lf.inside), ribbon: Math.round(lf.ribbon), passes: lf.passes.length, aCore: Math.round(lf.aCore), blocks: lf.reserves.blocks.length, plots: lf.plots.length });
   checkAbort(ctx.signal);

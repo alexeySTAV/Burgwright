@@ -15,7 +15,7 @@ import { areaCentroid, distPointSegment, polygonArea } from "@burgwright/core/ge
 import { log, pow } from "@burgwright/core/math";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { sizePlan } from "../../size/model.ts";
-import { CALIB_PASSES, CALIB_STALL, CALIB_TOL, ESPLANADE_M, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
+import { esplanadeWidth, CALIB_PASSES, CALIB_STALL, CALIB_TOL, LF_COUNT_BIAS, LF_WIDTH, LOT_DIMS, MAINS_CITY_POPULATION, RIBBON_SHARE, SUBURB_SHARE } from "../../tuning.ts";
 
 /** Strip (m) either side of a quay centreline that the footprint includes. */
 const QUAY_STRIP_M = 32;
@@ -66,6 +66,8 @@ export interface LandFirstInput {
   plaza: Polygon;
   market: Vec;
   citadel: Polygon | null;
+  /** Esplanade width (m); drawn from [seed, layer, "esplanade", "castle"] when absent. */
+  esplanadeM?: number;
   approaches: readonly (readonly Vec[])[];
   population: number;
   shanty?: boolean;
@@ -127,17 +129,18 @@ function ribbonInput(inp: LandFirstInput, fp: Footprint, aCore: number, eq: numb
 
 export function landFirstPass(inp: LandFirstInput, aCore: number, target: number): LandFirstPass {
   const { site, plaza, market, citadel, approaches, population, seed, layer } = inp;
+  const espM = inp.esplanadeM ?? esplanadeWidth(seed, layer);
   const fp0 = footprint(site, plaza, citadel, aCore, streamFor(seed, layer, "footprint"), { approaches });
   // A quay lies 4.5 m inland of the water; the smoothed outline can stop short of it, leaving the quay no block beside it
   // (port-town s2, Step 30k2: every wharf plot ended on the quay link). The outline takes in QUAY_STRIP_M along each quay.
   const quays = inp.quays === undefined ? undefined : trimQuays(inp.quays, fp0.polygon);
   const fp: Footprint = quays === undefined || quays.length === 0 ? fp0
     : { ...fp0, polygon: difference(union(...fp0.polygon, ...quays.flatMap((q) => bufferPolyline(q, QUAY_STRIP_M))), ...site.water.pieces.map((w) => w.poly)) };
-  const ms = mains({ site, fp, plaza, market, approaches, population, citadel, rng: streamFor(seed, layer, "mains") });
-  const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path))];
+  const ms = mains({ site, fp, plaza, market, approaches, population, citadel, esplanadeM: espM, rng: streamFor(seed, layer, "mains") });
+  const lanes = [...backLane(fp, plaza, citadel), ...castleLane(fp, plaza, citadel, site.waterCut(), ms.mains.map((m) => m.path), espM)];
   const rCoreP = Math.sqrt(aCore / Math.PI);
   const sites = inp.culture === undefined ? null : placeSites({ site, fp, plaza, market, citadel, mains: ms.mains, quays: quays ?? [], quayW: inp.quayW ?? 9, lanes, culture: inp.culture, population, port: inp.port === true, mint: inp.mint === true, year: inp.year ?? 1800, rCore: rCoreP, seed, layer });
-  const esp = citadel === null ? null : grow([citadel], ESPLANADE_M).reduce<Polygon | null>((b, q) => (b === null || polygonArea(q) > polygonArea(b) ? q : b), null);
+  const esp = citadel === null ? null : grow([citadel], espM).reduce<Polygon | null>((b, q) => (b === null || polygonArea(q) > polygonArea(b) ? q : b), null);
   const split = splitBlocks({ fp, plaza, market, mains: ms.mains, reserves: [...(esp !== null ? [esp] : []), ...site.waterCut(), ...(sites?.markets.map((m) => m.poly) ?? [])], lanes, ...(quays !== undefined ? { quays, quayW: inp.quayW ?? 9 } : {}), population, seed, layer });
   const fpAreaM2 = fp.polygon.reduce((t, p) => t + polygonArea(p), 0);
   const reserves = placeReserves({ split, fp, market, population, seed, layer });

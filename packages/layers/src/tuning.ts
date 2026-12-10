@@ -4,6 +4,7 @@
 // Every M2 tunable in one place (M2 §4 "Visual quality", "Historical size constants"; §8.2; §6.4).
 // Each constant states the invariant it must keep. [VERIFY] marks historical-plausibility values that
 // Alexey (setting knowledge) and the M2 agent (plausibility) confirm before M2 is done.
+import { streamFor } from "@burgwright/core";
 
 // --- Robustness (§9b) -------------------------------------------------------------------------
 /** Deterministic attempts per feature before a strategy refuses. [OVERRIDE IF NEEDED] */
@@ -46,8 +47,13 @@ export const CASTLE_PLAZA_MIN_M = 100;
 export const CASTLE_SMALL_P = 5_000;
 export const CASTLE_AREA_SMALL: readonly [number, number] = [5_000, 20_000];
 export const CASTLE_AREA_LARGE: readonly [number, number] = [15_000, 60_000];
-/** Open esplanade round a castle (m from its wall, a `yard` lot tagged esplanade=1). The ring lane lies ESPLANADE_M + half a lane out, inside INV-T2's 20 m; a wider esplanade would break INV-T2. */
-export const ESPLANADE_M = 15;
+/** Open esplanade round a castle (m from its wall, a `yard` lot tagged esplanade=1): 15-30 m, drawn per castle (FR-34, Amendment 28; RF R14, inferred from Lincoln). INV-T2 measures from its outer edge. */
+export const ESPLANADE_MIN_M = 15;
+export const ESPLANADE_MAX_M = 30;
+/** The castle's esplanade width (m), from stream [seed, layer, "esplanade", castleId]. */
+export function esplanadeWidth(seed: string, layer: string, castleId = "castle"): number {
+  return streamFor(seed, layer, "esplanade", castleId).float(ESPLANADE_MIN_M, ESPLANADE_MAX_M);
+}
 export const CATHEDRAL_POPULATION = 20_000;
 export const PARISH_POPULATION = 3_000;
 /** Share of the population in a requested shantytown. Invariant: a small minority. [VERIFY] */

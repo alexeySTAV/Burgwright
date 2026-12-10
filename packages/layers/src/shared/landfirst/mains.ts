@@ -21,7 +21,7 @@ import { grow } from "../../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "../outline.ts";
 import type { Site } from "../site.ts";
 import {
-  ESPLANADE_M, MAIN_CONFLUENCE_COST, MAIN_SPACING_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
+  ESPLANADE_MAX_M, MAIN_CONFLUENCE_COST, MAIN_SPACING_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
   TRACK_LEN_M, TRACK_MAX_TURN, TRACK_WIGGLE_M,
 } from "../../tuning.ts";
 import { cellAt, cellCentre, CellHeap, NB8 } from "./footprint.ts";
@@ -67,6 +67,8 @@ export interface MainsInput {
   farmLots?: readonly Polygon[];
   /** The citadel footprint (FR-34): no main runs through it (its wall has no gate for a main). */
   citadel?: Polygon | null;
+  /** The castle esplanade width (m). */
+  esplanadeM?: number;
 }
 
 export interface MainsResult {
@@ -123,7 +125,7 @@ export function mains(inp: MainsInput): MainsResult {
   // The citadel (grown by the esplanade and 3 m: a smoothed main clips corners) is closed to mains (Step 28e: a main through it crossed its wall without a gate).
   if (inp.citadel != null) {
     const cm = new Uint8Array(N);
-    fillPolys(cm, g, grow([inp.citadel], ESPLANADE_M + 3));
+    fillPolys(cm, g, grow([inp.citadel], (inp.esplanadeM ?? ESPLANADE_MAX_M) + 3));
     for (let k = 0; k < N; k++) if (cm[k] === 1) cellCost[k] = Infinity;
   }
   /** Corridor owner: cell → main id within MAIN_SPACING_CELLS of its cells (-1 none). */
