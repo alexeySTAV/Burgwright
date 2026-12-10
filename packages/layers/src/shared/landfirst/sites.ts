@@ -14,7 +14,7 @@ import { qVec, qPolygon } from "@burgwright/core/geom";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import type { CultureProfile } from "../../culture/index.ts";
-import { LF_WIDTH, MAINS_CITY_POPULATION, MARKET_AREA, MARKET_REACH_M, MARKET_SPACING, MARKET_SPACING_MIN, MARKET_WATER_REACH, extraMarkets } from "../../tuning.ts";
+import { LF_WIDTH, MAINS_CITY_POPULATION, MARKET_AREA, MARKET_AREA_MEDIAN, MARKET_REACH_M, MARKET_SPACING, MARKET_SPACING_MIN, MARKET_WATER_REACH, extraMarkets } from "../../tuning.ts";
 import { attractorSpec } from "../landvalue/index.ts";
 import type { AttractorSource } from "../landvalue/index.ts";
 import type { Site } from "../site.ts";
@@ -102,8 +102,12 @@ function distToRing(p: Vec, polys: readonly Polygon[]): number {
   return d;
 }
 
-/** Plaza area → the secondary market's target area (§6.5.1 step 5b: scaled by P like the plaza). */
-const marketTarget = (plazaArea: number): number => 700 + 700 * Math.max(0, Math.min(1, (plazaArea - 1500) / 4500));
+/** A secondary market's target area (FR-35): 600–3 000 m², median MARKET_AREA_MEDIAN, from the market's own stream (keyed by its index). */
+export function marketTarget(seed: string, layer: string, idx: number): number {
+  const u = streamFor(seed, layer, `market-area:${idx}`).float(0, 1);
+  const [lo, hi] = MARKET_AREA, mid = MARKET_AREA_MEDIAN;
+  return u < 0.5 ? lo + (mid - lo) * (2 * u) : mid + (hi - mid) * (2 * u - 1) * Math.sqrt(2 * u - 1);
+}
 
 function distToPaths(p: Vec, paths: readonly (readonly Vec[])[]): number {
   let d = Infinity;
@@ -160,7 +164,7 @@ export function placeSites(inp: SitesInput): Sites {
   const nMarkets = extraMarkets(P);
   const reservedPolys: Polygon[] = [];
   const centres: Vec[] = [market];
-  const target = marketTarget(polygonArea(plaza));
+  let target = MARKET_AREA_MEDIAN;
   // Aim: MARKET_SPACING apart and within MARKET_REACH_M of the main market; the second pass relaxes both to MARKET_SPACING_MIN, any distance.
   let relaxed = false;
   const tryReserve = (s: Sample): { poly: Polygon; at: Vec } | null => {
@@ -194,6 +198,7 @@ export function placeSites(inp: SitesInput): Sites {
   const byMarket = (a: Sample, b: Sample): number => dst(a.p, market) - dst(b.p, market);
   const place = (cands: readonly Sample[], g: { goods: string; name: string }): boolean => {
     // Within reach of the main market first (the given candidates, then any main sample nearest the market), then anywhere.
+    target = marketTarget(inp.seed, inp.layer, out.markets.length);
     const nearest = [...samples].sort(byMarket);
     for (const [pass, list] of [[false, cands], [false, nearest], [true, cands], [true, nearest]] as const) {
       relaxed = pass;

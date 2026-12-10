@@ -14,6 +14,7 @@ import type { Site } from "../src/shared/site.ts";
 import { chooseMarket } from "../src/strategies/organic-streets.ts";
 import { SEEDS, gen } from "./sweep.ts";
 import { MARKET_SPACING_MIN, MARKET_REACH_M, extraMarkets } from "../src/tuning.ts";
+import { marketTarget } from "../src/shared/landfirst/sites.ts";
 import { westernEuropean } from "../src/culture/western-european.ts";
 
 const names = new Map(westernEuropean.marketGoods.map((g) => [g.goods, g.name]));
@@ -25,6 +26,7 @@ function markets(m: Settlement) {
 for (const [preset, want] of [["city", 6], ["town", 1]] as const) {
   test(`${preset} × ${SEEDS.length}: ${want} market(s), typed, spaced, merged lots`, () => {
     let fish = 0, far = 0, total = 0;
+    const areas: number[] = [];
     for (const seed of SEEDS) {
       const m = gen(preset, seed);
       const ms = markets(m);
@@ -50,12 +52,20 @@ for (const [preset, want] of [["city", 6], ["town", 1]] as const) {
         const dm = Math.hypot(l.at[0] - mainM.at[0], l.at[1] - mainM.at[1]);
         assert.ok(dm >= MARKET_SPACING_MIN - 1, `${preset} ${seed}: ${goods} ${dm.toFixed(0)} m from the main market`);
         total++;
+        areas.push(a);
+        console.log(`${preset} ${seed}: ${goods} market ${a.toFixed(0)} m2`);
         if (dm > MARKET_REACH_M) far++;
       }
       for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
         const d = Math.hypot(ms[i]!.at[0] - ms[j]!.at[0], ms[i]!.at[1] - ms[j]!.at[1]);
         assert.ok(d >= MARKET_SPACING_MIN - 1, `${preset} ${seed}: spacing ${d.toFixed(0)}`);
       }
+    }
+    // FR-35: pooled median ~1 500 m2 (Step 32c1).
+    if (areas.length >= 8) {
+      const sorted = [...areas].sort((x, y) => x - y), med = sorted[Math.floor(sorted.length / 2)]!;
+      console.log(`${preset}: ${areas.length} secondary markets, median ${med.toFixed(0)} m2`);
+      assert.ok(med >= 1300 && med <= 1700, `${preset}: pooled median ${med.toFixed(0)}`);
     }
     // Aim: within MARKET_REACH_M of the main market where a site allows; most secondary markets of the city are.
     if (preset === "city") assert.ok(far <= total / 2, `city: ${far} of ${total} secondary markets beyond ${MARKET_REACH_M} m`);
@@ -88,4 +98,14 @@ function scanFirst(site: Site): Vec | null {
 
 test("extraMarkets: clamp(floor((P - 3 000) / 2 000), 0, 5)", () => {
   for (const [P, n] of [[500, 0], [3000, 0], [4999, 0], [5000, 1], [8000, 2], [13000, 5], [40000, 5]] as const) assert.equal(extraMarkets(P), n, `P ${P}`);
+});
+
+// Step 32c1 (FR-35): the target-area draw spans 600-3 000 m2 with median ~1 500, per market id.
+test("marketTarget: 600-3 000 m2, median 1 500", () => {
+  const v: number[] = [];
+  for (let i = 0; i < 400; i++) v.push(marketTarget(`s${i}`, "town", i % 5));
+  v.sort((a, b) => a - b);
+  assert.ok(v[0]! >= 600 && v[v.length - 1]! <= 3000);
+  const med = v[v.length >> 1]!;
+  assert.ok(med >= 1400 && med <= 1600, `median ${med.toFixed(0)}`);
 });

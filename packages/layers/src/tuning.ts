@@ -138,6 +138,8 @@ export const MARKET_REACH_M = 420;
 export const MARKET_WATER_REACH = 150;
 /** A secondary market's merged lot area (m²). */
 export const MARKET_AREA: readonly [number, number] = [600, 3000];
+/** Median secondary-market area (m2, FR-35); each market draws its target from 600–3 000 around it. */
+export const MARKET_AREA_MEDIAN = 1500;
 
 // --- Served streets and bridges (§6.4, §6.5.1 step 9; amendment 7) ---------------------------------
 /** A town bridge keeps only if each bridgehead has a kept lot this close (m): a bridgehead street stub (~70 m) plus a lot depth. Raised from 60 by amendment 7 step 18b2. [VERIFY] */
