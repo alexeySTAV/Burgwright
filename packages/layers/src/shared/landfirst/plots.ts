@@ -1375,7 +1375,17 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   });
   // A plot never grows deeper than the cap by what it takes (no household far from its street).
   const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || differencePieces(poly, reachCover()).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2;
-  const depthOk = (q: PartOut, poly: Polygon): boolean => reachOk(poly) && (q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= capOf(q.rank ?? 4) + 2 * CROFT_MIN_W_M);
+  // Step 31b2b: a join may widen a plot only so far along its frontage (a 10 m front never takes a back that touches its street at a corner).
+  const lateralOk = (q: PartOut, poly: Polygon, k = LATERAL_K1, c = LATERAL_SLACK1_M): boolean => {
+    if (q.front === null || q.front === undefined) return true;
+    let lo = Infinity, hi = -Infinity;
+    for (const v of poly.outer) { const t = dot(q.front.u, sub(v, q.front.a)); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    // A plot already wider than its strip (earlier joins) may grow by 80% of what it has, so a field behind it is not refused for the width it already holds.
+    let l0 = Infinity, h0 = -Infinity;
+    for (const v of q.polygon.outer) { const t = dot(q.front.u, sub(v, q.front.a)); l0 = Math.min(l0, t); h0 = Math.max(h0, t); }
+    return hi - lo <= Math.max(k * q.widthM + c, 1.8 * (h0 - l0) + 6);
+  };
+  const depthOk = (q: PartOut, poly: Polygon): boolean => reachOk(poly) && lateralOk(q, poly, LATERAL_K1, LATERAL_SLACK1_M) && (q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= capOf(q.rank ?? 4) + 2 * CROFT_MIN_W_M);
   // Each cap back joins the neighbouring plot it shares most boundary with (union simple and compact); else it is a yard.
   for (let pass = 0; pass < 4 && capBacks.length > 0; pass++) {
     const rest: Polygon[] = [];
@@ -1412,7 +1422,9 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     capBacks.length = 0; capBacks.push(...rest);
   }
   // What no neighbour takes whole is cut among the neighbours by the nearest centre of their shared boundary (a strip along many backs).
-  if (capBacks.length > 0) {
+  // The second round (Step 31b2b) drops the depth and reach bounds for a field deeper than every cap: the lateral bound stays.
+  for (const relaxed of [false, true]) if (capBacks.length > 0) {
+    const okJ = (q: PartOut, u: Polygon): boolean => (relaxed ? lateralOk(q, u, LATERAL_K2, LATERAL_SLACK2_M) : depthOk(q, u));
     const rest: Polygon[] = [];
     for (const bk of capBacks) {
       const nb: { k: number; c: Vec }[] = [];
@@ -1452,7 +1464,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
           if (polygonArea(pc) < 0.05) continue;
           const q = res[a.k]!;
           const u = joinExact(q.polygon, pc) ?? joinUnion(q.polygon, pc);
-          if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) res[a.k] = { ...q, polygon: u, ...(q.frontSi >= 0 ? { frontM: frontage(u, inp.streets[q.frontSi]!) } : {}) };
+          if (u !== null && okJ(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) res[a.k] = { ...q, polygon: u, ...(q.frontSi >= 0 ? { frontM: frontage(u, inp.streets[q.frontSi]!) } : {}) };
           else left.push(pc);
         }
       }
@@ -1467,12 +1479,56 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
         if (sh < 0.5 || (best !== null && sh <= best.shared + 1e-9)) return;
         const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb);
-        if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) best = { k, poly: u, shared: sh };
+        if (u !== null && okJ(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) best = { k, poly: u, shared: sh };
       });
       if (best === null) { capBacks.push(bk); continue; }
       const b = best as { k: number; poly: Polygon }, q = res[b.k]!;
       res[b.k] = { ...q, polygon: b.poly, ...(q.frontSi >= 0 ? { frontM: frontage(b.poly, inp.streets[q.frontSi]!) } : {}) };
     }
+  }
+  // Last resort (Step 31b2b): a field deeper than every cap is its neighbour's long back rather than a garden: the depth bound is dropped,
+  // the lateral bound and the hull test stay. The household stands at the front; the tail stays open.
+  for (const bk of capBacks.splice(0)) {
+    let best: { k: number; poly: Polygon; shared: number } | null = null;
+    res.forEach((q, k) => {
+      if (q.kind !== "plot" || q.garden) return;
+      const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
+      if (sh < 0.5 || (best !== null && sh <= best.shared + 1e-9)) return;
+      const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb);
+      if (u !== null && lateralOk(q, u, LATERAL_K2, LATERAL_SLACK2_M) && hullRatio(u.outer) >= LOT_HULL_RELAXED) best = { k, poly: u, shared: sh };
+    });
+    if (best === null) { capBacks.push(bk); continue; }
+    const b = best as { k: number; poly: Polygon }, q = res[b.k]!;
+    res[b.k] = { ...q, polygon: b.poly, ...(q.frontSi >= 0 ? { frontM: frontage(b.poly, inp.streets[q.frontSi]!) } : {}) };
+  }
+  // A leftover on a street no neighbour could take is a plot fronting that street (a croft, rank 4), not a garden (Step 31b2b): the frontage is
+  // its longest edge along a street kerb, and it must be a compact piece that hosts a building.
+  {
+    const rest: Polygon[] = [];
+    let fi = 0;
+    for (const bk of capBacks.splice(0)) {
+      const ring = ccw(bk.outer);
+      let top: { si: number; a: Vec; u: Vec; l: number } | null = null;
+      if (isSimpleRing(ring) && (bk.holes ?? []).length === 0 && compactLot(ring)) {
+        // The street with most kerb-side boundary (several short edges count together); a and u from its longest such edge.
+        for (let si = 0; si < inp.streets.length; si++) {
+          const st = inp.streets[si]!, lim = st.widthM / 2 + 4;
+          let sum = 0, a0: Vec = ring[0]!, u0: Vec = [1, 0], bl = 0;
+          for (let k = 0; k < ring.length; k++) {
+            const a = ring[k]!, b = ring[(k + 1) % ring.length]!, l = dst(a, b);
+            if (l < 1e-6 || closestOnPolyline(a, st.pl).d > lim || closestOnPolyline(b, st.pl).d > lim || closestOnPolyline([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], st.pl).d > lim) continue;
+            sum += l;
+            if (l > bl) { bl = l; a0 = a; u0 = norm(sub(b, a)); }
+          }
+          if (sum >= CROFT_MIN_W_M && (top === null || sum > top.l)) top = { si, a: a0, u: u0, l: sum };
+        }
+      }
+      if (top === null || !canHostBuilding({ outer: ring }, inp.streets[top.si]!.pl)) { rest.push(bk); continue; }
+      stats.crofts++;
+      const poly: Polygon = { outer: ring };
+      res.push({ id: `${pre}.f${fi++}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: top.si, front: { a: top.a, u: top.u, nn: perp(top.u) }, widthM: top.l, frontM: frontage(poly, inp.streets[top.si]!), side: -1, rank: 4, household: "cottage", croft: true });
+    }
+    capBacks.push(...rest);
   }
   for (const bk of capBacks) yards.push(bk);
   yards.forEach((y, q) => { stats.yards++; res.push({ id: `${pre}.y${q}`, polygon: y, kind: "yard", garden: true, unbuildable: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }); });
@@ -1483,6 +1539,10 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
 export const PLOT_REACH_M = 42;
 /** Far land under this area stays on its plot (a corner). */
 const REACH_FAR_M2 = 8;
+/** Step 31b2b: a joined plot's lateral extent along its frontage is at most K x its strip width plus this (m), or 1.8 x what it already holds. */
+const LATERAL_K1 = 3, LATERAL_SLACK1_M = 20;
+/** The second round, for a field deeper than every cap. */
+const LATERAL_K2 = 6, LATERAL_SLACK2_M = 20;
 /** Below this area / hull a plot gives back the remainder it took (the lots-sound floor is 0.35). */
 export const HAIR_HULL_MIN = 0.4;
 /** Street segments with an end or midpoint within PLOT_REACH_M of the box. */
