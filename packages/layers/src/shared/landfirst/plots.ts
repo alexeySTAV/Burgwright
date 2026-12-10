@@ -176,7 +176,9 @@ function clipHalfPieces(ring: readonly Vec[], h: (p: Vec) => number, d: Vec): Ve
 }
 /** Diagnostics: clips that fell back to the quantized intersectConvex. */
 /** Smallest plot (area, and area over its longest extent) that is tagged through to a quay. */
-const THROUGH_MIN_AREA_M2 = 40, THROUGH_MIN_SPAN_M = 3.5, THROUGH_REACH_M = 2;
+const THROUGH_MIN_AREA_M2 = 150, THROUGH_MIN_SPAN_M = 3.5, THROUGH_REACH_M = 2;
+/** Step 31b2i: a through plot is at least this big (a smaller one fits no street range plus a 4 m warehouse) and this compact (area / hull); 40 m2 left 12/14 through plots with a warehouse. */
+const THROUGH_HULL_MIN = 0.7, THROUGH_MAX_AREA_M2 = 700;
 export const clipStats = { fallback: 0 };
 /** subject ∩ convex ring, exact (clipHalfPieces per edge, area-checked), else intersectConvex's quantized result. */
 export function clipConvexExact(subject: Polygon, convex: readonly Vec[]): Polygon[] {
@@ -1221,6 +1223,9 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       const o = [...by.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]![0];
       // A tree of slivers is nobody's back land (Step 30j): it stays a garden yard.
       if (!compactLot(ring)) { stats.yards++; capBacks.push({ outer: ring }); continue; }
+      // Step 31b2i: one plot never takes more than REMAINDER_PLOT_MAX_M2 of a remainder whole (a 5 000 m2 shop-house was demolished
+      // whole by a planned boulevard); the rest goes to the cap-back pass (a neighbour whose union stays compact, else a yard).
+      if (R.area > REMAINDER_PLOT_MAX_M2) { stats.yards++; capBacks.push({ outer: ring }); continue; }
       regs.push({ ring, owner: o, plot: -1 }); stats.remWhole++; continue;
     }
     // Back line of each owner: its longest edge on the remainder; signed distance into the remainder.
@@ -1327,6 +1332,9 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         for (const f of rest) capBacks.push({ outer: ccw(f.outer) });
       }
     }
+    // Step 31b2i: what is left is still a hair-thin strip (a sliver between a churchyard and the plots' backs): no plot, the land goes
+    // to the cap-back pass (a neighbour whose union stays compact, else a yard).
+    if (hullRatio(ringV) < PLOT_HULL_FLOOR && Math.abs(polygonArea({ outer: ringV })) < PLOT_HULL_FLOOR_AREA_M2) { stats.yards++; capBacks.push({ outer: ccw(ringV) }); continue; }
     const dmax = Math.max(...ringV.map((v) => dot(p.c, sub(v, p.a))));
     const cap = capOf(p.rank);
     if (dmax > cap + CROFT_MIN_W_M && throughQuay.length === 0) {
@@ -1356,7 +1364,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     for (const v of poly.outer) { bx0 = Math.min(bx0, v[0]); by0 = Math.min(by0, v[1]); bx1 = Math.max(bx1, v[0]); by1 = Math.max(by1, v[1]); }
     const pa = Math.abs(polygonArea(poly));
-    if (pa < THROUGH_MIN_AREA_M2 || pa / Math.max(bx1 - bx0, by1 - by0) < THROUGH_MIN_SPAN_M) bestB = Infinity;
+    if (pa < THROUGH_MIN_AREA_M2 || pa > THROUGH_MAX_AREA_M2 || hullRatio(poly.outer) < THROUGH_HULL_MIN || pa / Math.max(bx1 - bx0, by1 - by0) < THROUGH_MIN_SPAN_M) bestB = Infinity;
     for (const i of throughQuay) {
       // The plot's quay-end side lies within THROUGH_REACH_M of the quay edge (strip ends need not be collinear with it).
       let l = 0;
@@ -1587,6 +1595,10 @@ const LATERAL_K1 = 3, LATERAL_SLACK1_M = 20;
 const LATERAL_K2 = 6, LATERAL_SLACK2_M = 20;
 /** Below this area / hull a plot gives back the remainder it took (the lots-sound floor is 0.35). */
 export const HAIR_HULL_MIN = 0.4;
+/** A plot under PLOT_HULL_FLOOR_AREA_M2 whose area / hull is below PLOT_HULL_FLOOR is no plot (Step 31b2i; the lots-sound floor is 0.35). */
+const PLOT_HULL_FLOOR = 0.36, PLOT_HULL_FLOOR_AREA_M2 = 250;
+/** Largest remainder (m2) one plot may take whole (§6.5.1 step 8, Step 31b2i). */
+export const REMAINDER_PLOT_MAX_M2 = 1500;
 /** Street segments with an end or midpoint within PLOT_REACH_M of the box. */
 function nearSegs(streets: readonly SplitStreet[], bb: BB): [Vec, Vec][] {
   const R = PLOT_REACH_M * 1.04, out: [Vec, Vec][] = [];

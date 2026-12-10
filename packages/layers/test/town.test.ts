@@ -4,6 +4,7 @@
 // M2 build Step 10: organic.streets preset sweeps × 20 seeds with per-preset kind assertions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { polygonArea } from "@burgwright/core/geom";
 import { deriveBuildings, type Settlement } from "@burgwright/core";
 import { SEEDS, gen, lotAccuracy } from "./sweep.ts";
 import { closestOnPolyline } from "../src/geom2/util.ts";
@@ -161,6 +162,7 @@ test("port-town waterfront: through plots with warehouses and wharf merchant hou
         through++;
         assert.ok(quays.has(back), `lot ${l.id} back ${back} is a quay edge`);
         if (deriveBuildings(m, l.id).some((b) => b.use === "warehouse")) withWarehouse++;
+        else console.log(`port-town ${seed}: through lot ${l.id} has no warehouse (area ${Math.round(Math.abs(polygonArea(l.area)))}, household ${hh})`);
       }
     }
   }

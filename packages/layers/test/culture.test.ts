@@ -70,6 +70,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31b2h (frontage thresholds sampled every 2 m); city pin stale.
 // walled-town, river-town, confluence-town, port-town re-pinned in Step 32c1 (secondary-market area drawn from 600-3 000 m2, median 1 500); town unchanged (no secondary market); city pin stale.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 33f (corner tags follow the final plots, retagCorners); city pin stale.
+// port-town re-pinned in Step 31b2i (remainder mega-lot cap, through plots need 150 m2 / hull 0.7 / under 700 m2, hair-thin plots go to the cap-back pass); others unchanged.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
@@ -79,7 +80,7 @@ const BEFORE: Record<string, string> = {
   "walled-town": "26213a44127edc9e",
   "river-town": "a21e169d9ba6e8aa",
   "confluence-town": "2363b9c1517eea92",
-  "port-town": "00b7471c80c4fdbc",
+  "port-town": "e945580a8637fe6c",
   "city": "1f0fc5e755b6cfd4",
 };
 
