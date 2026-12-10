@@ -1325,7 +1325,10 @@ that stream.
   - **Corner house** [Amendment 28]. The main range is a rectangle square to the corner plot's
     owner frontage (its `frontage`, the higher-rank edge), starting at the corner end of that
     frontage; at an acute corner it starts where the shortest square fit clears the side street
-    (the acute-tip setback). Where the two frontages meet within `CORNER_SQUARE_TOL_DEG` (10°) of
+    (the acute-tip setback). The setback is the nearer of that point and the first offset from
+    the corner end where a square rectangle 3 m wide and of the house's range depth fits inside
+    the lot, so a spiky corner end does not push it tens of metres back (Alexey 2026-12-11, from
+    Step 33f). Where the two frontages meet within `CORNER_SQUARE_TOL_DEG` (10°) of
     90°, a return range of the same depth on the `corner` frontage completes an L of rectangles. At
     a more oblique corner there is no L: the side-street frontage beyond the main range's side gets
     its own house square to the side street (`row-house`, if that part is longer than 12 m) and
@@ -4360,7 +4363,7 @@ the orchestrator.
     a back range with its access passage or is counted as a fallback [Amendment 25];
   - ≥ 90% of rank 1–3 corner plots have a building whose front reaches the corner end of the
     owner frontage within 1 m, measured along that frontage from the acute-tip setback point
-    (§6.6 Corner house) [Amendment 28]; pooled over the run's seeds per preset (each seed reported),
+    as §6.6 Corner house defines it (including the 3 m square-fit offset) [Amendment 28]; pooled over the run's seeds per preset (each seed reported),
     since a seed has only ~20 corners (Alexey 2026-12-11);
   - every footprint is a rectangle or an L/T of rectangles, or a ≤ 10° taper on a curved frontage;
   - every informal plot touches a street or path;
