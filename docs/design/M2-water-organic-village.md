@@ -3980,7 +3980,27 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; households corner-building number ≥ 90% on town, walled-town (3 seeds); town.test port-town waterfront green (3 seeds); town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: widths, depths (31b); built depth (31c).
 
-**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2c · Amendments 24, 25
+**Step 31b2e — Shallow corner remnants and ragged corner rings.**  model: sonnet · parallel-ok: no · depends: Step 31b2c · Amendments 22, 23, 25
+Goal: households corner-building number ≥ 90% on town and walled-town (3 seeds), by fixing corner plots at their source.
+Read: §6.5.1 step 8 (Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule); §13 (Households corner building)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/culture.test.ts (pins)
+Evidence (31b2c, d67842d; derive now tries a ≤ 15° quad range, corner-hugging rectangles and a corner-end fallback): corner share town 0.857/0.727/0.917, walled-town 0.720/0.857/0.727. Remaining misses: (a) corner plots of 50–110 m², only 3.5–4.5 m deep with 8–15 m frontage, below the household floor, so derive places the generic fallback far from the corner; (b) ragged corner rings (12–25 vertices, spikes) whose corner vertex is a spike tip. §6.5.1 step 8 Corners already says two shallow plots (< 6.5 m) merge into one corner plot; these escaped it.
+Do:
+- Find where (a) and (b) are made (probe; the 31b2c probe `scripts/_31b2c.ts <preset> <seed>` lists them); shallow corner remnants merge into the deeper neighbour per Corners; clean spikes at the corner (snap/simplify) before emission.
+Done-check: typecheck rc 0; detlint rc 0; corner number ≥ 0.90 town and walled-town s0–s2 (households.test measure or the probe); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: quay through plots (31b2f); derive changes.
+
+**Step 31b2f — Quay-block through plots.**  model: sonnet · parallel-ok: no · depends: Step 31b2e · Amendments 22, 23
+Goal: port-town s0–s2 each have through plots (`back=` a quay edge) and ≥ 95% of them carry a warehouse (town.test port-town waterfront green).
+Read: §6.5.1 step 8 (Waterfront, Through plots); §6.8 (quays); FR-36; §13 (Households port-town)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/culture.test.ts (pins)
+Evidence (31b2c): port-town s0–s2 have zero `back`-tagged lots at HEAD. Quay blocks are 13–23 m deep with 1 quay edge; their plots are 31–111 m² and almost none touch the quay edge (`sharedLen` 0 in the through branch, plots.ts ~line 1331), so `backAt` is never set. `THROUGH_MIN_AREA_M2` 120 → 30 changed nothing. 30k2 widened the footprint by `QUAY_STRIP_M` along quays; 32b6 trims quays to `QUAY_REACH_M` 40 of the base footprint (suspect: plots now end short of the quay line).
+Do:
+- Probe one quay block on port-town s0: which edge the strips front, where their backs end relative to the quay edge; fix so plots in blocks between a street and a quay run street-to-quay and get `backAt`.
+Done-check: typecheck rc 0; detlint rc 0; port-town s0–s2 through plots ≥ 1 each, warehouse share ≥ 95% (probe or `node --test --test-name-pattern="port-town waterfront" packages/layers/test/town.test.ts`, handed back if over 115 s); port-town s1 passes `gen()`; culture re-pin.
+Out of scope: corners (31b2e).
+
+**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2f · Amendments 24, 25
 Goal: §13 Wealth's core/edge gap (≥ 0.3) and near-noxious gap (≤ median − 0.1) are hard asserts again and pass on town, walled-town, port-town (3 seeds).
 Read: §6.5.5 (wealth, invariants); §6.5.8 (Wealth base, terms); §13 (Wealth)
 Files: packages/layers/src/shared/landvalue/constants.ts (`LV_W0`, `LV_WA`, `LV_WC`, term weights), test/{wealth,landvalue,landvalue-town}.test.ts, test/culture.test.ts (pins)
