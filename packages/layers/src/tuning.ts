@@ -228,6 +228,10 @@ export const MAINS_CITY_POPULATION = 20_000;
 export const MARKET_MAINS_MAX = 5;
 /** Market-row plot depth (m): the plaza's back lane distance and the nearest a capped main may join another. */
 export const MARKET_ROW_M = 50;
+/** Market-ring corner (m): a plaza/main corner square of this size is the plaza plots'; main plots beside it are this deep, plaza plots run on to the back lane (§6.5.1 step 7). */
+export const MARKET_CORNER_M = 36;
+/** A plaza-front plot in a market-ring block under this mean depth (m) merges into its corner neighbour of another series. */
+export const MARKET_SHALLOW_M = 16;
 /** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
 export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
 /** A cell whose neighbourhood holds two water bodies (a confluence: their polygons overlap) costs this times more: no crossing edge can lie over just one of them (Step 28i). */

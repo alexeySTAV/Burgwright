@@ -18,7 +18,7 @@ import { acos, cos, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
-  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
+  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, MARKET_CORNER_M, MARKET_SHALLOW_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
   RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, RICH_SLOT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_W_M, PLOT_W_CLAMP_M, PLOT_W_FORMAL_MIN_M, TYPE_FRONT_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M,
 } from "../../tuning.ts";
@@ -902,6 +902,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   if (sers.length > 1) sers.forEach((s, sidx) => {
     const t = (sidx + 1) % sers.length, nx = sers[t]!;
     if (plans[sidx]!.pl.w.length === 0 || plans[t]!.pl.w.length === 0 || (s.edges[s.edges.length - 1]! + 1) % n !== nx.edges[0]) return;
+    if (blk.marketRow && (inp.streets[s.si]!.role === "plaza") !== (inp.streets[nx.si]!.role === "plaza")) return; // market-ring corner: no bisector wedge
     const dA = norm(sub(s.pts[s.pts.length - 1]!, s.pts[s.pts.length - 2]!)), dB = norm(sub(nx.pts[1]!, nx.pts[0]!));
     const b: Vec = [-dA[1] - dB[1], dA[0] + dB[0]];
     if (Math.sqrt(dot(b, b)) > 1e-3) {
@@ -987,6 +988,13 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         if (Math.abs(q.idx - p.idx) <= 1) continue;
         if (q.idx > p.idx) { const t: Vec = [q.nA[1], -q.nA[0]]; cell = clipHalf(cell, (x) => dot(t, sub(x, q.a))); }
         else { const t: Vec = [q.nB[1], -q.nB[0]]; cell = clipHalf(cell, (x) => -dot(t, sub(x, q.e))); }
+      } else if (blk.marketRow && dP(q, p.mid) >= -FACING_M && dP(p, q.mid) >= -FACING_M && (inp.streets[p.si]!.role === "plaza") !== (inp.streets[q.si]!.role === "plaza") && dot(p.c, q.c) > -0.6) {
+        // Market-ring corner (§6.5.1 step 7): the plaza plots own everything but the main plots' strip of MARKET_CORNER_M
+        // beside the corner square, so they run full depth and no bisector wedge forms.
+        const [pl, mn] = inp.streets[p.si]!.role === "plaza" ? [p, q] : [q, p];
+        const beyond = dP(mn, pl.mid) >= MARKET_CORNER_M;
+        if (beyond) cell = clipHalf(cell, p === pl ? (x) => MARKET_CORNER_M - dP(mn, x) : (x) => dP(mn, x) - MARKET_CORNER_M);
+        else cell = clipHalf(cell, p === pl ? (x) => dP(pl, x) - MARKET_CORNER_M : (x) => MARKET_CORNER_M - dP(pl, x));
       } else if (dP(q, p.mid) >= -FACING_M && dP(p, q.mid) >= -FACING_M) cell = clipHalf(cell, (x) => dP(p, x) / aimOf(p.rank) - dP(q, x) / aimOf(q.rank));
       else {
         // Not facing (a reflex corner: one frontage lies behind the other's street line): the lower plot's side line
@@ -1085,7 +1093,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const gSeries = live.map((p) => new Set([p.series])), gFrontOf = live.map((p) => new Map([[p.series, p.F]]));
   const gOwner = live.map((_, k) => k), gV = live.map(() => false), gCorner = live.map(() => false), gResid = live.map(() => false);
   // A corner group's depth is taken against its longest frontage (a square corner plot is not shallow).
-  const shallow = (k: number): boolean => gA[k]! / Math.max(0.5, ...gFrontOf[k]!.values()) < CORNER_SHALLOW_M;
+  // In a market-row block a plaza-front group under MARKET_SHALLOW_M mean depth is a corner remnant too (§6.5.1 step 7, market-ring corners).
+  const shallow = (k: number): boolean => gA[k]! / Math.max(0.5, ...gFrontOf[k]!.values()) < (blk.marketRow && inp.streets[live[gOwner[k]!]!.si]!.role === "plaza" ? MARKET_SHALLOW_M : CORNER_SHALLOW_M);
   const pairs = [...shared.entries()].map(([kk, l]) => { const [x, y] = kk.split(",").map(Number); return { x: x!, y: y!, l }; });
   const unite = (k: number, j: number, other: boolean): void => {
     const oa = live[gOwner[k]!]!, ob = live[gOwner[j]!]!;
@@ -1120,11 +1129,11 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       for (const pr of pairs) { const a = find(pr.x), b = find(pr.y); if (a === b) continue; if (a === k) nb.set(b, (nb.get(b) ?? 0) + pr.l); else if (b === k) nb.set(a, (nb.get(a) ?? 0) + pr.l); }
       let bj = -1, bs = -1;
       for (const [j, l] of [...nb.entries()].sort((x, y) => x[0] - y[0])) {
-        if (l <= 1.5 || gF[j]! + gF[k]! > CORNER_MAX_FRONT_M) continue;
+        if (l <= 1.5 || (gF[j]! + gF[k]! > CORNER_MAX_FRONT_M && !(blk.marketRow && shallow(k) && gA[k]! / Math.max(0.5, ...gFrontOf[k]!.values()) < MARKET_SHALLOW_M && inp.streets[live[gOwner[k]!]!.si]!.role === "plaza"))) continue;
         // Only a plot of another series makes a corner plot; a same-series merge would be a plot wider than the module
         // (≥ 12 m) that is no corner. A shallow plot with no such neighbour stays (unbuildable ones merge in §6.6).
         const other = [...gSeries[j]!].some((s) => !gSeries[k]!.has(s));
-        if (!other) continue;
+        if (!other && !(blk.marketRow && gA[k]! / Math.max(0.5, ...gFrontOf[k]!.values()) < MARKET_SHALLOW_M && inp.streets[live[gOwner[k]!]!.si]!.role === "plaza")) continue;
         const sc = 4 + (shallow(j) ? 2 : 0) + l / 1e4;
         if (sc > bs) { bs = sc; bj = j; }
       }
