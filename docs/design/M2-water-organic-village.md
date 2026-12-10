@@ -4110,7 +4110,29 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; open-town-1900 s18 passes `gen()` (test/sweep.ts; hand back if over 115 s); river-town s0–s2 and town s1, port-town s1 pass `gen()`; culture re-pin.
 Out of scope: bridge counts (Bridges).
 
-**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 32b9 · Amendments 24, 25
+**Step 32b10 — Streets crossing without a junction and degree-5 junctions (reproduce with the tests' own checks).**  model: sonnet · parallel-ok: no · depends: Step 32b9 · Amendments 20, 27, 28
+Goal: town.test planarity and streetnet degree checks pass on the seeds below; each cause fixed or named.
+Read: §6.5.1 steps 3 (mains), 6 (Through cuts), 9 (Served pass); §13 (Street net)
+Files: packages/layers/src/shared/landfirst/{mains,wire,split}.ts, src/shared/{graph,town}.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence (CI 48501569919 at 6f1f9e9; before 32b8's plaza-ring cut and 33a's square ends, so re-check on HEAD): town.test "town streets crossing without a junction" river-town s11, walled-town s12 (town s7 fixed by 32b8; port-town s12 earlier); streetnet.test "junction of degree 5" river-town s3 — 32b8 reported it "not reproduced" with its own probe of town-layer edges, while CI still fails it: **reproduce with the exact functions the tests call** (`assertPlanarTown` from town.test.ts; streetnet.test's degree check, imported or copied verbatim into the probe) on `gen(preset, seed)` from test/sweep.ts. Also check city s9 and s17 (degree 5; hand back the command if over 115 s).
+Do:
+- Reproduce each with the tests' checks; fix at the cause or name it.
+Done-check: typecheck rc 0; detlint rc 0; river-town s3 and s11, walled-town s12 pass the tests' checks; town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: confluence-town s7 crossing count (parked).
+
+**Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 32b10 · Amendments 22, 23, 25
+Goal: landfirst "only unbuildable gardens" green on city s0; port-town through plots with a warehouse ≥ 95% over 20 seeds; lots-sound confluence-town free of hair tails.
+Read: §6.5.1 step 8 (Remainders, Waterfront); §6.6 (Waterfront, Unbuildable lots); §13 (Households port-town)
+Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (warehouse only), test/culture.test.ts (pins)
+Evidence (CI 48501569919 at 6f1f9e9): landfirst.test "city s0: block town.0.brj is only unbuildable gardens" (b2u/b1n at earlier commits: persistent); town.test port-town waterfront "through plots with a warehouse (>= 95%): 12/14" (20 seeds; seeds not printed: make the test print them); lots-sound "confluence-town: 1 hair-tail lots" (20 seeds).
+Do:
+- Find the city s0 block (probe `gen("city","s0")`, hand back if over 115 s; the town presets first if the same shape shows there) and give its land to plots or a croft per §6.5.1 step 8.
+- The two through plots without a warehouse: why the range does not fit; fix in the plot or the warehouse placement.
+- The confluence hair tail: find the seed (print it), fix at its step.
+Done-check: typecheck rc 0; detlint rc 0; the named cases pass (or handed back); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: wealth (31a5); open/yard share (31d/31e).
+
+**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2i · Amendments 24, 25
 Goal: §13 Wealth's core/edge gap (≥ 0.3) and near-noxious gap (≤ median − 0.1) are hard asserts again and pass on town, walled-town, port-town (3 seeds).
 Read: §6.5.5 (wealth, invariants); §6.5.8 (Wealth base, terms); §13 (Wealth)
 Files: packages/layers/src/shared/landvalue/constants.ts (`LV_W0`, `LV_WA`, `LV_WC`, term weights), test/{wealth,landvalue,landvalue-town}.test.ts, test/culture.test.ts (pins)
@@ -4119,6 +4141,7 @@ Do:
 - Restore both asserts as hard (per seed, as §13 says).
 - Tune `LV_W0`/`LV_WA`/`LV_WC` (§6.5.8: they serve the gap and deciles) and, if needed, the noxious A term weight, until gap and noxGap pass; keep deciles ≥ 1.5 and pooled merchant/inn shares in band (re-check them).
 - Report per seed: gap, noxGap, deciles, merchant %, inn %.
+- Also (CI 48501569919 at 6f1f9e9, wealth was 12/0 at eb9e8d4, now 3/6): port-town s0 "commercial lots in a town", frontage deciles 1.35 (core only 1.14); gradient port-town s1 0.68 vs 0.42, town s0 0.54 vs 0.25; city s4 top-decile median V 0.60 vs p90 0.60; city s9 rank 1–2 vs rank 3 0.05 over 64 blocks. The plot changes 31b2–33a moved them; tune the field per §6.5.8, not the asserts.
 - Also from CI 48326444517: landvalue.test "hump: h(1)/h(LV_RING_V) is 0.90 at 1600" gives 0.935 (check the test still assumes 0.75; §6.5.8 says h(1) = LV_RING_V × (1 − drop)); landvalue.test A equality (town s1) still asserts 1e-9: use §13's 0.015; landvalue-town city s0 "rank 1 beyond 0.6 R_core 6.2%" (all rank 1 must lie within): report the cause, tune the field if local, else hand back (§6.5.1 step 8: shares are fixed, tune the field).
 Done-check: typecheck rc 0; detlint rc 0; wealth.test town, walled-town, port-town (3 seeds, one preset per call) green; culture re-pin.
 Out of scope: plots, buildings; `RICH_SLOT_PCT` (0.25 accepted) unless the shares leave the band.
