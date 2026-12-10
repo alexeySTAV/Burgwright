@@ -38,6 +38,8 @@ export interface DeriveInput {
   through?: boolean;
   /** The lot fronts a quay: a merchant house has a warehouse wing. */
   wharf?: boolean;
+  /** Lot tag `backcourt=1` (§6.5.5, §6.6 Back court): a back range behind an open court. */
+  backcourt?: boolean;
   /** The lot's block lies in a district of use "core" (§6.6: terraces, rear wings, Hinterhäuser). */
   core?: boolean;
 }

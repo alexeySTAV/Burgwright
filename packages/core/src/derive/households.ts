@@ -185,6 +185,14 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     if (rs[0]! < gapP) pw = spec.pass >= 2 ? 2.6 + 1.2 * rs[1]! : 1.5;
     else if (rank <= 2 || spec.arch === true) pend = true;
   }
+  // Back court (Amendment 25): access through the street range, a pend on ranks 1-2 or a 1.2-1.5 m foot gap on rank 3. A plot that
+  // cannot carry the passage keeps its open tail (the tag stays on the lot, so the test counts it as a fallback).
+  let bc = lot.backcourt === true && rank <= 3 && lot.through !== true && type !== "merchant" && type !== "inn" && type !== "warehouse";
+  if (bc && pw === 0 && !pend) {
+    if (rank <= 2) pend = true;
+    else if (cornerSide === null && W >= 6.2) pw = 1.2 + 0.3 * rs[1]!;
+    else bc = false;
+  }
   const wside: 0 | 1 = cornerSide !== null ? ((1 - cornerSide) as 0 | 1) : rs[2]! < 0.5 ? 0 : 1;
   const ps = 1 - wside;
   const su0 = pw > 0 && ps === 0 ? pw : 0, su1 = pw > 0 && ps === 1 ? W - pw : W;
@@ -606,6 +614,32 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     }
   }
 
+  // Back court (§6.6): a back range against the rear boundary behind an open court of at least 4 m.
+  let tailLimit = tailT;
+  if (bc && !court) {
+    let near = t0 - 0.1;
+    for (const o of placed) for (const v of o.outer) near = Math.max(near, (v[0] - f.o[0]) * f.n[0] + (v[1] - f.o[1]) * f.n[1]);
+    const narrow = sw < 6;
+    const bdp = 4 + rs[4]!, bl = narrow ? 5 + 3 * rs[6]! : bdp;
+    // Candidate widths (60-100% of the plot width, or 3.5-4.5 m along a side line) and positions, the drawn ones first.
+    const bws = narrow ? [3.5 + rs[5]!, 4.5, 3.5] : [sw * (0.6 + 0.4 * rs[5]!), sw * 0.8, sw * 0.6];
+    const placeAt = (bw: number, bs0: number): boolean => {
+      for (let back = 0.3; back <= 4.3; back += 1) {
+        const ta = maxT(f, lot.area.outer, bs0 + 0.2), tb = maxT(f, lot.area.outer, bs0 + bw - 0.2);
+        if (ta === null || tb === null) return false;
+        const t1 = Math.min(ta, tb) - back, tz = t1 - bl;
+        if (tz < near + 4) return false;
+        if (accept(piece(bs0, bs0 + bw, tz, t1, tz, t1, -1), Math.max(1, st - 1), "house", { backcourt: "1" })) { tailLimit = Math.min(tailT, tz - 4); return true; }
+      }
+      return false;
+    };
+    const awayLeft = narrow && (wu0 > su0 + 0.5 || !wingDone);
+    outer: for (const bw of bws) {
+      const starts = narrow ? (awayLeft ? [su0, su1 - bw] : [su1 - bw, su0]) : [su0 + (sw - bw) * rs[7]!, su0, su1 - bw];
+      for (const bs0 of starts) if (placeAt(bw, bs0)) break outer;
+    }
+  }
+
   // Outbuildings abutting the wing's end and the street range's back, against the side lines, up to two deep; the tail stays open.
   if (spec.shed && !(cornerUsed && !wingDone) && !court && rs[8]! < (rank <= 2 ? 0.9 : 0.8)) {
     const slots: { from: number; sa: number; w: number }[] = [];
@@ -618,7 +652,7 @@ export function deriveHousehold(lot: DeriveInput, rng: Rng, side: readonly Vec[]
     for (let k = 0; k < 2 && slots.length > 0; k++) {
       slots.sort((x, y) => x.from - y.from);
       const sl = slots[0]!;
-      const shd = Math.min(3.5 + 1.3 * ((rs[9]! * 7 + k * 0.37) % 1), tailT - sl.from);
+      const shd = Math.min(3.5 + 1.3 * ((rs[9]! * 7 + k * 0.37) % 1), tailLimit - sl.from);
       if (shd < 3.2 || sl.w < 3 || !accept(piece(sl.sa, sl.sa + sl.w, sl.from, sl.from + shd), 1, "outbuilding")) { slots.shift(); continue; }
       sl.from += shd;
     }

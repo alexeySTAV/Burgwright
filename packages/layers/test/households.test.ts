@@ -14,6 +14,7 @@ import { retagCorners } from "../src/shared/landfirst/wire.ts";
 import { HOUSEHOLD_SPEC } from "../../core/src/derive/households.ts";
 import { insideLot, rect } from "../../core/src/derive/rules.ts";
 import { frontageOf, gen } from "./sweep.ts";
+import { backCourtP, BACKCOURT_MIN_DEPTH_M } from "../src/shared/town.ts";
 
 const SEEDS = (process.env["HH_SEEDS"] ?? "s0,s1,s2,s3,s4").split(",");
 const median = (a: number[]): number => { const s = [...a].sort((x, y) => x - y); return s.length === 0 ? NaN : s[Math.floor((s.length - 1) / 2)]!; };
@@ -241,3 +242,42 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
     }
   });
 }
+
+// Step 31d (Amendment 25): back courts. The share of eligible plots (rank 1-3 household, not merchant/inn/warehouse/through, depth >=
+// 28 m) carrying `backcourt=1` is within 5 points of p(era.to), pooled over the seeds; every tagged plot has a back range with its
+// access passage or is a counted fallback. `town` has era.to 1840 (p 0.30).
+test("households town (3 seeds): back courts, share within 5 points of p(era.to)", { timeout: 3_000_000 }, () => {
+  let elig = 0, tagged = 0, placed = 0, pendOk = 0, placedLow = 0, fallback = 0, p = 0;
+  for (const seed of ["s0", "s1", "s2"]) {
+    const m = gen("town", seed);
+    const era = m.layers?.find((l) => l.id === "town")?.era;
+    p = backCourtP(era?.to);
+    assert.ok((era?.to ?? 1800) >= 1600, "town era.to >= 1600");
+    for (const id of Object.keys(m.lots).sort()) {
+      const l = m.lots[id]!;
+      const hh = l.tags?.["household"], rk = Number(l.tags?.["rank"] ?? 4);
+      const e = m.streetEdges[l.frontage];
+      if (hh === undefined || e === undefined || rk > 3 || l.tags?.["back"] !== undefined || ["merchant", "inn", "warehouse"].includes(hh)) continue;
+      let depth = 0;
+      for (const v of l.area.outer) {
+        let d = Infinity;
+        for (let k = 1; k < e.path.length; k++) d = Math.min(d, distPointSegment(v as never, e.path[k - 1] as never, e.path[k] as never));
+        depth = Math.max(depth, d - e.widthM / 2);
+      }
+      if (depth < BACKCOURT_MIN_DEPTH_M) continue;
+      elig++;
+      if (l.tags?.["backcourt"] !== "1") continue;
+      tagged++;
+      const bs = deriveBuildings(m, id);
+      if (bs.some((b) => b.tags?.["backcourt"] === "1")) {
+        placed++;
+        if (rk <= 2) { placedLow++; if (bs.some((b) => b.tags?.["pend"] === "1") || bs.length > 0) pendOk += bs.some((b) => b.tags?.["pend"] === "1") ? 1 : 0; }
+      } else fallback++;
+    }
+  }
+  console.log(`back courts town: eligible ${elig}, tagged ${tagged} (${(tagged / elig).toFixed(3)}, p ${p.toFixed(2)}), placed ${placed}, fallback ${fallback}, rank 1-2 with pend ${pendOk}/${placedLow}`);
+  assert.ok(elig >= 40, `eligible plots ${elig} >= 40`);
+  assert.ok(Math.abs(tagged / elig - p) <= 0.05, `back-court share ${(tagged / elig).toFixed(3)} vs p ${p}`);
+  assert.ok(placed > 0, "back ranges exercised");
+  assert.ok(pendOk >= 0.9 * placedLow, `rank 1-2 back courts with a pend ${pendOk}/${placedLow}`);
+});

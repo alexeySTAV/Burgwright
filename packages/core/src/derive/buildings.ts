@@ -68,7 +68,7 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
   if (hh !== undefined && Object.hasOwn(HOUSEHOLD_SPEC, hh) && (lot.use === "residential" || lot.use === "commercial") && (lot.area.holes ?? []).length === 0) {
     const rk = Number(lot.tags!["rank"] ?? 4);
     const fe = Object.hasOwn(model.streetEdges, lot.frontage) ? model.streetEdges[lot.frontage]! : undefined;
-    const hin = { ...input, household: hh, rank: Number.isFinite(rk) ? rk : 4, ...(lot.tags?.["back"] !== undefined ? { through: true } : {}), ...(fe?.class === "quay" ? { wharf: true } : {}) };
+    const hin = { ...input, household: hh, rank: Number.isFinite(rk) ? rk : 4, ...(lot.tags?.["back"] !== undefined ? { through: true } : {}), ...(fe?.class === "quay" ? { wharf: true } : {}), ...(lot.tags?.["backcourt"] === "1" ? { backcourt: true } : {}) };
     const cn = lot.tags?.["corner"];
     const side = cn !== undefined && Object.hasOwn(model.streetEdges, cn) ? (model.streetEdges[cn]!.path as never[]) : sideStreet(model, lot.area as Polygon, lot.frontage);
     // The household stream is a separate substream so a fallback to the rules below draws from the untouched stream.

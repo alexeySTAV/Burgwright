@@ -5,6 +5,7 @@
 // bridges, blocks and lots, inside-out pruning to the size target, the shantytown, lot uses,
 // landmarks (market, church or cathedral, parish churches, castle), districts, and the entities.
 import type { District, Gate, Landmark, LayerContext, LayerOutput, Rng, StreetEdge, StreetNode, Wall } from "@burgwright/core";
+import { streamFor } from "@burgwright/core";
 import { areaCentroid, dist, distPolylineRing, isSimplePolygon, pointInPolygon, polygonArea, polygonsOverlap, polylineIntersectsPolygonInterior, qPolygon, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { difference, intersectionArea } from "../geom2/boolean.ts";
@@ -45,6 +46,27 @@ import type { Sites } from "./landfirst/sites.ts";
 import { attractorSpec, buildLandValueField } from "./landvalue/index.ts";
 import type { AttractorSource, FieldContext } from "./landvalue/index.ts";
 import type { LandValueField } from "./landvalue/index.ts";
+
+/** Back-court plots (§6.5.5): minimum plot depth (m) and the era-scaled probability p(era.to) (Alexey 2026-12-09). */
+export const BACKCOURT_MIN_DEPTH_M = 28;
+export function backCourtP(year: number | undefined): number {
+  const y = year ?? 1800;
+  return y <= 1450 ? 0 : y <= 1600 ? (0.1 * (y - 1450)) / 150 : y <= 1750 ? 0.1 + (0.2 * (y - 1600)) / 150 : 0.3;
+}
+/** A lot's depth: the farthest vertex from its frontage street's kerb (m). */
+function lotDepth(poly: Polygon, e: GEdge): number {
+  let best = 0;
+  for (const v of poly.outer) {
+    let d = Infinity;
+    for (let k = 1; k < e.path.length; k++) {
+      const a = e.path[k - 1]!, b = e.path[k]!, dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      const t = L2 > 0 ? Math.min(1, Math.max(0, ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / L2)) : 0;
+      d = Math.min(d, Math.sqrt((v[0] - a[0] - t * dx) ** 2 + (v[1] - a[1] - t * dy) ** 2));
+    }
+    best = Math.max(best, d - e.width / 2);
+  }
+  return best;
+}
 
 export interface TownPlan {
   size: SizePlan;
@@ -637,9 +659,15 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
       hh = drawHousehold(rng("household", l.edge, k).float(0, 1), rk, wl, { corner: false, nearGate: false, planned: false, rich: false });
     }
     if (nx !== undefined) hh = "workshop";
+    // Back court (§6.5.5, Amendment 25): a rank 1-3 household plot at least BACKCOURT_MIN_DEPTH_M deep, drawn with p(era.to).
+    let bcTag = false;
+    if (rk !== undefined && rk <= 3 && l.back === undefined && hh !== "merchant" && hh !== "inn" && hh !== "warehouse") {
+      const pb = backCourtP(ctx.layer.era?.to);
+      if (pb > 0 && lotDepth(l.poly, g.edges[l.edge]!) >= BACKCOURT_MIN_DEPTH_M) bcTag = streamFor(ctx.below.seed, ctx.layer.id, "backcourt", String(i)).float(0, 1) < pb;
+    }
     const backId = l.back !== undefined ? String(l.back) : undefined; // the graph edge id; assemble maps it to the model id
     const cornerId = l.corner !== undefined ? String(l.corner) : undefined;
-    return { use: hh === "warehouse" ? "commercial" : u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(backId !== undefined ? { back: backId } : {}), ...(cornerId !== undefined ? { corner: cornerId } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
+    return { use: hh === "warehouse" ? "commercial" : u, density: core ? 0.8 : 0.5, storeys: st, tags: { wealth: wealthTag(wl), household: hh, rank: String(rk ?? 4), ...(hasShop(hh) ? { shop: "1" } : {}), ...(bcTag ? { backcourt: "1" } : {}), ...(backId !== undefined ? { back: backId } : {}), ...(cornerId !== undefined ? { corner: cornerId } : {}), ...(nx !== undefined ? { trade: nx } : {}) } };
   }, keep, plan.walled && coreArea.length > 0 ? { area: coreArea[0]!, exclude: [...extraBlocks, ...plan.reservedPolys, ...waterCut] } : null);
   // Source lot of each emitted lot (by id: the repair pass may drop lots, so indices no longer line up).
   const srcOf = new Map([...a.lotId].map(([i, id]) => [id, lotsOut[i]!]));

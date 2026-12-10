@@ -71,16 +71,17 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // walled-town, river-town, confluence-town, port-town re-pinned in Step 32c1 (secondary-market area drawn from 600-3 000 m2, median 1 500); town unchanged (no secondary market); city pin stale.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 33f (corner tags follow the final plots, retagCorners); city pin stale.
 // port-town re-pinned in Step 31b2i (remainder mega-lot cap, through plots need 150 m2 / hull 0.7 / under 700 m2, hair-thin plots go to the cap-back pass); others unchanged.
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31d (`backcourt=1` lot tag, back ranges); city pin stale.
 const BEFORE: Record<string, string> = {
   "m2-smoke": "2073d7113a6208a3",
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "66966ed862d8fdab",
-  "town": "773c592a610c923b",
-  "walled-town": "26213a44127edc9e",
-  "river-town": "a21e169d9ba6e8aa",
-  "confluence-town": "2363b9c1517eea92",
-  "port-town": "e945580a8637fe6c",
+  "town": "728369f601565747",
+  "walled-town": "0b45f8a7cd5ac4c1",
+  "river-town": "7afb8a8f17922702",
+  "confluence-town": "af93ef03358f06bc",
+  "port-town": "5a7c9bc9069f88f7",
   "city": "0a6cde1d80e0f3c8",
 };
 
