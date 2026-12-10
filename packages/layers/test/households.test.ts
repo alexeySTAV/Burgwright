@@ -20,6 +20,42 @@ const AMALG = new Set(["merchant", "inn"]);
 
 interface Row { seed: string; [k: string]: number | string }
 
+type P2 = readonly [number, number];
+/** §13 corner number [Amendment 28]: a building's front reaches the corner end of the owner frontage within 1 m, measured along
+ *  that frontage from the acute-tip setback point (an acute corner starts where the shortest square fit clears the side street). */
+function cornerReaches(ring: readonly P2[], cvs: readonly P2[], front: readonly P2[], lim: number, rings: readonly (readonly P2[])[]): boolean {
+  const dFront = (p: P2): number => { let d = Infinity; for (let i = 0; i + 1 < front.length; i++) d = Math.min(d, distPointSegment([p[0], p[1]], front[i]! as never, front[i + 1]! as never)); return d; };
+  for (const c of cvs) {
+    // Frontage tangent at the corner end.
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i + 1 < front.length; i++) { const d = distPointSegment([c[0], c[1]], front[i]! as never, front[i + 1]! as never); if (d < bd) { bd = d; bi = i; } }
+    const a = front[bi]!, b = front[bi + 1]!, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 1e-9) continue;
+    const u: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    let cx = 0, cy = 0;
+    for (const q of ring) { cx += q[0]; cy += q[1]; }
+    cx /= ring.length; cy /= ring.length;
+    const sg = (cx - c[0]) * u[0] + (cy - c[1]) * u[1] >= 0 ? 1 : -1;
+    const i0 = ring.findIndex((q) => q[0] === c[0] && q[1] === c[1]);
+    let theta = 90;
+    if (i0 >= 0) {
+      const p = ring[(i0 + ring.length - 1) % ring.length]!, q = ring[(i0 + 1) % ring.length]!;
+      const x1 = p[0] - c[0], y1 = p[1] - c[1], x2 = q[0] - c[0], y2 = q[1] - c[1];
+      theta = (Math.acos((x1 * x2 + y1 * y2) / (Math.hypot(x1, y1) * Math.hypot(x2, y2))) * 180) / Math.PI;
+    }
+    for (const r of rings) {
+      const fr = r.filter((v) => dFront(v) <= lim + 1.2);
+      if (fr.length === 0) continue;
+      let depth = 0;
+      for (const v of r) depth = Math.max(depth, dFront(v) - lim);
+      const setback = theta < 89 ? depth / Math.tan((theta * Math.PI) / 180) : 0;
+      const sT = (c[0] * u[0] + c[1] * u[1]) + sg * setback;
+      if (fr.some((v) => Math.abs(v[0] * u[0] + v[1] * u[1] - sT) <= 1)) return true;
+    }
+  }
+  return false;
+}
+
 function measure(m: Settlement, preset: string, seed: string): Row {
   const lots = Object.values(m.lots).filter((l) => l.layer === "town");
   const hhLots = lots.filter((l) => l.tags?.["household"] !== undefined && l.tags?.["informal"] === undefined && (l.use === "residential" || l.use === "commercial"));
@@ -28,7 +64,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
 
   let formal = 0, formalOk = 0, corner = 0, amalgamated = 0, through = 0, shallow = 0;
   const depths: number[] = [], depths1: number[] = [];
-  let wingEligible = 0, wingDone = 0, cornerPlots = 0, cornerOk = 0, cornerMeasured = 0;
+  let wingEligible = 0, wingDone = 0, cornerPlots = 0, cornerOk = 0, cornerOldOk = 0, cornerMeasured = 0;
   let frontLen = 0, frontBuilt = 0, passLots = 0;
   for (const l of hhLots) {
     const hh = l.tags!["household"]!;
@@ -82,7 +118,12 @@ function measure(m: Settlement, preset: string, seed: string): Row {
       if (isCorner) {
         cornerPlots++;
         const cv = l.area.outer.filter((p) => near(p) && side!.some((q, i) => i + 1 < side!.length && distPointSegment([p[0]!, p[1]!], q as never, side![i + 1]! as never) <= 5 + (ct !== undefined && Object.hasOwn(m.streetEdges, ct) ? m.streetEdges[ct]!.widthM / 2 : 0)));
-        if (cv.length > 0) { cornerMeasured++; if (cv.some((p) => dBuilding(p) <= 1)) cornerOk++; }
+        if (cv.length > 0) {
+          cornerMeasured++;
+          if (cv.some((p) => dBuilding(p) <= 1)) cornerOldOk++;
+          if (cornerReaches(l.area.outer as never, cv as never, e.path as never, lim, bs.map((b) => b.footprint.outer as never))) cornerOk++;
+          else if (process.env["HH_DEBUG"] !== undefined) console.log(`# corner miss ${l.id} hh=${hh} rank=${rank} area=${area.toFixed(0)} F=${F.toFixed(1)} uses=${bs.map((b) => b.use).join(",")} cv=${JSON.stringify(cv.map((q) => q.map((x) => Math.round(x))))}`);
+        }
       }
     }
     if (spec.wing !== undefined && F >= 5.5 && depth >= (spec.sd[1] + 3.4) / 0.66) {
@@ -110,7 +151,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     depthMedian: median(depths), depth1Median: median(depths1), openShare: coreArea === 0 ? 0 : openArea / coreArea,
     frontage: frontLen === 0 ? NaN : frontBuilt / frontLen,
     wingEligible, wingShare: wingEligible === 0 ? NaN : wingDone / wingEligible,
-    cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
+    cornerMeasured, cornerOldShare: cornerMeasured === 0 ? NaN : cornerOldOk / cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
   };
   console.log(`# households ${preset} ${seed}: ${Object.entries(row).filter(([k]) => k !== "seed").map(([k, v]) => `${k} ${typeof v === "number" && !Number.isInteger(v) ? v.toFixed(3) : v}`).join(", ")}`);
   void cornerPlots; void passLots;
