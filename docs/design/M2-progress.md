@@ -1513,3 +1513,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Other numbers (town s0-2, before -> after derive): frontage 0.848/0.908/0.908 -> 0.843/0.913/0.907; wings 0.824/0.881/0.864 -> 0.801/0.875/0.858. Measure change alone (HEAD derive) gave town ~0.92.
 - Not run (orchestrator): 20-seed sweeps of the five town presets and city (households.ts is core, shared); city pin. Probes untracked: scripts/_33f*.ts (cached models in the step scratchpad).
 - Remaining misses are mostly lots where deriveHousehold still returns null and the generic fallback builds (uses=residential, 40-380 m2).
+
+## 32b9 — Approach route along a river channel — done (no code change needed) — see git log
+- done-check: at HEAD 6ad324d open-town-1900 s18, river-town s0-s2, town s1, port-town s1 (about 100 s) all pass gen(); no src change, so typecheck, detlint and culture pins are unchanged (no re-pin).
+- The s18 failure seen in 32b8 (24bd5f6) no longer reproduces: later cards (32b8 follow-ups, 33f) changed the layout. The wet-end route / `addAlong` graze push-out defect is therefore latent, not fixed: no seed at hand exercises it.
+- open question 1: add the guard anyway (route never ends in water; addAlong snaps a wet-ended graze to the same bank)? Recommend no, until a seed reproduces it (the change would shift pins for no test). Probe scripts/_32b9.ts untracked.
