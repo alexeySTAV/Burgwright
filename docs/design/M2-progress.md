@@ -1602,7 +1602,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done since last note: repo upgraded to AGD v2 (73a0943); HANDOFF.md removed; untracked probes, WIP patches (archived outside the repo), diag folders and galleries cp3–cp5 cleaned; galleries cp6/cp7 kept for the spike.
 - open questions: none. Parked M2 queue unchanged (see the 33i entry and SPIKE.md).
 
-## STATUS 2026-12-11 — next: CHECKPOINT (Alexey reviews F2 renders) → F3 | waiting: Alexey
+## STATUS 2026-12-11 — next: F3 (spike-runner, sonnet; card amended in SPIKE.md) | waiting: none
 - done since last note: F1 harness + OSM reference measures (46a1323); KNOWN-FAILURES seeded, 40 rows from sweep 48560674968, all unowned (cd12211); F2 market unit, series, back lanes (2aedd27): faced 96.7–100%, parallel 95.7–100%, 0 frontless plots, 0.31–0.44 s/seed.
 - F2 weak points (agent + orchestrator view): empty wedges at series ends/corners, jogs in back lanes, funnel markets ~0.9–1.0 m²/inh vs real 0.3–0.7, generated straight trunk stub ignores terrain, back lanes up to ~380 m without a cross lane, river-town not run.
-- open questions: put to Alexey at the checkpoint (accept F2; funnel size; corner wedges in F3; river-town in F3). `ci` run 48560676390 (same SHA) not yet triaged.
+- checkpoint passed: Alexey accepted F2 and all four recommendations (funnel cap 0.3–0.7, corner wedges in F3, river-town s0 in F3) and added: back-lane hooks/appendices on s0/s3/s4 fixed in F3. All folded into the F3 card.
+- open: `ci` run 48560676390 (same SHA) not yet triaged (optional ci-triage card).

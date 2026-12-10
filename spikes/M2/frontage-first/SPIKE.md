@@ -106,8 +106,16 @@ Do:
   behind, precinct (churchyard) unit, quay row (if water). Score by V, distance to market, slope,
   water; deterministic order; a compactness pressure so growth fills between ribbons.
 - Backland: label every block face's unreached land by type; no stretched plots.
-Done-check: s0–s4 lot count within ±5% of target; renders of the whole town; street length per ha
-in the core compared with F1's reference range; generation ≤ 4 s.
+- F2 checkpoint fixes (Alexey, 2026-12-11), to the F2 market before growth builds on it:
+  - funnel market area capped to the reference range 0.3–0.7 m²/inhabitant, aiming low (F2: 0.9–1.0);
+  - corner wedges and ragged series ends at junctions: the higher-rank series runs to the junction;
+    the acute leftover becomes the corner plot's yard, not empty land;
+  - back-lane "appendices" (town s0, s3, s4): lanes circling the market make unneeded jogs and hooks
+    near market corners. A back lane follows the back line smoothly and joins the street network
+    without hooks or dead-end stubs.
+Done-check: s0–s4 lot count within ±5% of target; renders of the whole town **plus river-town s0**
+(water, bridges); street length per ha in the core compared with F1's reference range; funnel
+markets ≤ 0.7 m²/inh; no back-lane hook (turn > 60° over < 15 m) or dead-end stub; generation ≤ 4 s.
 
 **F4 — Row builder and burgage stages.**  model: sonnet
 Goal: buildings line every series continuously; rear building grows with stage.
