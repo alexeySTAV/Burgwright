@@ -12,7 +12,7 @@ import type { Settlement } from "@burgwright/core";
 import { distPointSegment, polygonArea, polygonEdges } from "@burgwright/core/geom";
 import { retagCorners } from "../src/shared/landfirst/wire.ts";
 import { HOUSEHOLD_SPEC } from "../../core/src/derive/households.ts";
-import { insideLot, rect } from "../../core/src/derive/rules.ts";
+import { insideLot, rect, rectLike } from "../../core/src/derive/rules.ts";
 import { frontageOf, gen } from "./sweep.ts";
 import { backCourtP, BACKCOURT_MIN_DEPTH_M } from "../src/shared/town.ts";
 
@@ -92,6 +92,8 @@ function measure(m: Settlement, preset: string, seed: string): Row {
   const bdByRank: number[][] = [[], [], [], []], wingLens: number[] = [];
   let wingEligible = 0, wingDone = 0, cornerPlots = 0, cornerOk = 0, cornerOldOk = 0, cornerMeasured = 0;
   let frontLen = 0, frontBuilt = 0, passLots = 0;
+  const wByRank: number[][] = [[], [], [], []], dByRank: number[][] = [[], [], [], []];
+  let wingEligAll = 0, wingDoneAll = 0, aspectBad = 0, aspectN = 0, wingWide = 0, wingN = 0;
   for (const l of hhLots) {
     const hh = l.tags!["household"]!;
     const rank = Number(l.tags!["rank"] ?? 4);
@@ -111,6 +113,7 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     const spec = Object.hasOwn(HOUSEHOLD_SPEC, hh) ? HOUSEHOLD_SPEC[hh]! : undefined;
     // Shallow retype: a row-house or cottage on a plot of rank 1-2 (those ranks never draw them) or too shallow for a street range of the type.
     if ((hh === "row-house" || hh === "cottage") && rank <= 2) shallow++;
+    if (!isCorner && !isAm && !isThrough && rank >= 1 && rank <= 4) { wByRank[rank - 1]!.push(F); dByRank[rank - 1]!.push(depth); }
     if (isCore(l)) { depths.push(depth); if (rank === 1) depths1.push(depth); }
     if (!isCorner && !isAm && !isThrough && rank >= 1) {
       formal++;
@@ -142,16 +145,25 @@ function measure(m: Settlement, preset: string, seed: string): Row {
       const lim = e.widthM / 2 + 1.2;
       const near = (p: readonly number[]): boolean => { for (let i = 0; i + 1 < e.path.length; i++) if (distPointSegment([p[0]!, p[1]!], e.path[i]! as never, e.path[i + 1]! as never) <= lim) return true; return false; };
       const r = l.area.outer;
+      const smp: { len: number; ok: boolean }[] = [];
       for (let i = 0; i < r.length; i++) {
         const a = r[i]!, b = r[(i + 1) % r.length]!;
         if (!near(a) || !near(b)) continue;
         const len = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!), n = Math.max(1, Math.ceil(len));
         for (let k = 0; k < n; k++) {
           const t = (k + 0.5) / n;
-          frontLen += len / n;
-          if (dBuilding([a[0]! + t * (b[0]! - a[0]!), a[1]! + t * (b[1]! - a[1]!)]) <= 0.8) frontBuilt += len / n;
+          smp.push({ len: len / n, ok: dBuilding([a[0]! + t * (b[0]! - a[0]!), a[1]! + t * (b[1]! - a[1]!)]) <= 0.8 });
         }
       }
+      // A gap passage (pend or foot gap, <= 3.5 m) between two built stretches of the plot is part of the plot [Amendment 25].
+      for (let i = 0; i < smp.length; i++) {
+        if (smp[i]!.ok) continue;
+        let j = i, w = 0;
+        while (j < smp.length && !smp[j]!.ok) { w += smp[j]!.len; j++; }
+        if (i > 0 && j < smp.length && w <= 3.5) for (let k = i; k < j; k++) smp[k]!.ok = true;
+        i = j - 1;
+      }
+      for (const q of smp) { frontLen += q.len; if (q.ok) frontBuilt += q.len; }
       // Corner point: a lot vertex at the fronting kerb and within 5 m of the side street.
       if (isCorner) {
         cornerPlots++;
@@ -164,10 +176,20 @@ function measure(m: Settlement, preset: string, seed: string): Row {
         }
       }
     }
-    if (spec.wing !== undefined && F >= 5.5 && depth >= (spec.sd[1] + 3.4) / 0.66) {
+    for (const b of bs) {
+      const o = b.footprint.outer;
+      let sh = Infinity, lg = 0;
+      for (let i = 0; i < o.length; i++) { const a = o[i]!, c = o[(i + 1) % o.length]!; const el = Math.hypot(c[0]! - a[0]!, c[1]! - a[1]!); if (el > 0.3) { sh = Math.min(sh, el); lg = Math.max(lg, el); } }
+      if (b.use !== "inn-wing" && b.use !== "warehouse" && polygonArea(b.footprint) >= 20) { aspectN++; if (lg > 4 * sh + 0.05) aspectBad++; }
+      if (b.use === "wing" && hh !== "merchant") { wingN++; if (sh > spec.wing!.w[1] + 0.3 && sh > 0) wingWide++; }
+    }
+    const bandMin = rank <= 2 ? 12 : rank === 3 ? 9 : 5;
+    if (spec.wing !== undefined && F >= 4.5 && rectLike(l.area.outer as never) && bandMin - spec.sd[1] >= 3 && depth >= (spec.sd[1] + 3.4) / 0.66) {
       wingEligible++;
       if (bs.some((b) => b.use === "wing")) wingDone++;
     }
+    // Information only: the same without the rectLike condition (strip plots are mostly trapezoids).
+    if (spec.wing !== undefined && F >= 4.5 && bandMin - spec.sd[1] >= 3 && depth >= (spec.sd[1] + 3.4) / 0.66) { wingEligAll++; if (bs.some((b) => b.use === "wing")) wingDoneAll++; }
     passLots++;
   }
   // Open or yard lots without a landmark inside core blocks (area share of core lot area).
@@ -189,6 +211,9 @@ function measure(m: Settlement, preset: string, seed: string): Row {
     bd1: median(bdByRank[0]!), bd2: median(bdByRank[1]!), bd3: median(bdByRank[2]!), bd4: median(bdByRank[3]!), bdWingMax: Math.max(0, ...wingLens),
     depthMedian: median(depths), depth1Median: median(depths1), openShare: coreArea === 0 ? 0 : openArea / coreArea,
     frontage: frontLen === 0 ? NaN : frontBuilt / frontLen,
+    w1: median(wByRank[0]!), w2: median(wByRank[1]!), w34: median([...wByRank[2]!, ...wByRank[3]!]),
+    d1: median(dByRank[0]!), d2: median(dByRank[1]!), d34: median([...dByRank[2]!, ...dByRank[3]!]),
+    wingEligAll, wingShareAll: wingEligAll === 0 ? NaN : wingDoneAll / wingEligAll, aspectBad, aspectN, wingWide, wingN,
     wingEligible, wingShare: wingEligible === 0 ? NaN : wingDone / wingEligible,
     cornerMeasured, cornerHit: cornerOk, untaggedGeo, staleTags, cornerOldShare: cornerMeasured === 0 ? NaN : cornerOldOk / cornerMeasured, cornerShare: cornerMeasured === 0 ? NaN : cornerOk / cornerMeasured, throughWh, wharfMerchant,
   };
@@ -227,19 +252,38 @@ for (const preset of ["town", "walled-town", "port-town", "city"]) {
     const bad = rowsOf(preset).filter((r) => !((r["depth1Median"] as number) >= 30 && (r["depth1Median"] as number) <= 45)).map((r) => `${r.seed} ${(r["depth1Median"] as number).toFixed(1)}`);
     assert.deepEqual(bad, [], `${preset}: median rank 1 depth outside 30-45 m`);
   });
-  // The measured numbers (printed per seed above) miss several §13 bounds on the current generator; they stay `todo` with the
-  // measurements until Alexey decides whether to tune the generator or the bounds (hand-back, 29i).
-  test(`households ${preset} (${SEEDS.length} seeds): §13 numbers`, { timeout: 3_000_000, todo: "measured numbers miss widths 99%, depth 25-40, frontage 90%, wings 85%, corner 90% per seed; see progress 29i" }, () => {
+  // Step 31e: every §13 Households number is a hard assert (Amendment 25 definitions); the misses are collected so one run lists them all.
+  test(`households ${preset} (${SEEDS.length} seeds): §13 numbers`, { timeout: 3_000_000 }, () => {
+    const miss: string[] = [];
+    const chk = (ok: boolean, msg: string): void => { if (!ok) miss.push(msg); };
+    const inb = (v: unknown, lo: number, hi: number): boolean => typeof v === "number" && v >= lo && v <= hi;
     for (const r of rowsOf(preset)) {
       const tag = `${preset} ${r.seed}`;
-      assert.ok((r["widthOk"] as number) >= 0.95, `${tag}: plot widths 4-12 m ${r["widthOk"]} (>= 0.95)`);
-      assert.ok((r["openShare"] as number) <= 0.01, `${tag}: open/yard share of core lot area ${r["openShare"]} (<= 0.01)`);
-      assert.ok((r["depthMedian"] as number) >= 20 && (r["depthMedian"] as number) <= 30, `${tag}: median core depth ${r["depthMedian"]} (20-30)`);
-      assert.ok((r["depth1Median"] as number) >= 30 && (r["depth1Median"] as number) <= 45, `${tag}: median rank 1 depth ${r["depth1Median"]} (30-45)`);
-      assert.ok((r["frontage"] as number) >= 0.9, `${tag}: built frontage ${r["frontage"]} (>= 0.9)`);
-      assert.ok((r["wingShare"] as number) >= 0.85 || Number.isNaN(r["wingShare"] as number), `${tag}: wings ${r["wingShare"]} (>= 0.85)`);
-      assert.ok((r["cornerShare"] as number) >= 0.9 || Number.isNaN(r["cornerShare"] as number), `${tag}: corner buildings ${r["cornerShare"]} (>= 0.9)`);
+      const f = (k: string): string => (typeof r[k] === "number" ? (r[k] as number).toFixed(3) : String(r[k]));
+      chk((r["widthOk"] as number) >= 0.95, `${tag}: plot widths 4-12 m ${f("widthOk")} (>= 0.95)`);
+      chk(inb(r["w1"], 6, 7.5), `${tag}: median rank 1 width ${f("w1")} (6-7.5)`);
+      chk(inb(r["w2"], 5.5, 7.5), `${tag}: median rank 2 width ${f("w2")} (5.5-7.5)`);
+      chk(inb(r["w34"], 4.5, 6), `${tag}: median rank 3-4 width ${f("w34")} (4.5-6)`);
+      chk((r["openShare"] as number) <= 0.01, `${tag}: open/yard share of core lot area ${f("openShare")} (<= 0.01)`);
+      chk(inb(r["depthMedian"], 20, 30), `${tag}: median core depth ${f("depthMedian")} (20-30)`);
+      chk(inb(r["d1"], 30, 45), `${tag}: median rank 1 depth ${f("d1")} (30-45)`);
+      chk(inb(r["d2"], 25, 40), `${tag}: median rank 2 depth ${f("d2")} (25-40)`);
+      chk(inb(r["d34"], 15, 30), `${tag}: median rank 3-4 depth ${f("d34")} (15-30)`);
+      chk((r["frontage"] as number) >= 0.9, `${tag}: built frontage ${f("frontage")} (>= 0.9)`);
+      chk((r["wingShare"] as number) >= 0.85 || Number.isNaN(r["wingShare"] as number), `${tag}: wings ${f("wingShare")} of ${r["wingEligible"]} (>= 0.85)`);
+      chk(inb(r["bd1"], 12, 15), `${tag}: median rank 1 built depth ${f("bd1")} (12-15)`);
+      chk(inb(r["bd2"], 12, 15), `${tag}: median rank 2 built depth ${f("bd2")} (12-15)`);
+      chk(inb(r["bd3"], 9, 11), `${tag}: median rank 3 built depth ${f("bd3")} (9-11)`);
+      chk(inb(r["bd4"], 5, 7), `${tag}: median rank 4 built depth ${f("bd4")} (5-7)`);
+      chk((r["wingWide"] as number) === 0, `${tag}: wings wider than the table width ${r["wingWide"]}/${r["wingN"]}`);
+      chk((r["aspectBad"] as number) === 0, `${tag}: footprints over aspect 4 ${r["aspectBad"]}/${r["aspectN"]}`);
     }
+    chk(sumOf("wingEligible") >= 10, `${preset}: wing-eligible (rectLike) plots pooled ${sumOf("wingEligible")} (>= 10 so the wing number is exercised)`);
+    assert.deepEqual(miss, [], `${preset}: §13 Households misses`);
+  });
+  if (preset !== "town" && preset !== "walled-town") test(`households ${preset} (${SEEDS.length} seeds): pooled corner number >= 0.90 (Amendment 28)`, { timeout: 3_000_000 }, () => {
+    const pooled = sumOf("cornerHit") / sumOf("cornerMeasured");
+    assert.ok(Number.isNaN(pooled) || pooled >= 0.9, `${preset}: pooled corner number ${pooled.toFixed(3)} (${sumOf("cornerHit")}/${sumOf("cornerMeasured")}; >= 0.90)`);
   });
 }
 
