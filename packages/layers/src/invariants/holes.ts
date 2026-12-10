@@ -153,23 +153,26 @@ export function measureCastles(m: ReadonlyModel, layerId: string): CastleReport[
   for (const id of Object.keys(m.landmarks).sort()) {
     const c = m.landmarks[id]!;
     if (c.type !== "castle" || c.layer !== layerId || c.demolishedBy !== undefined || c.footprint === undefined) continue;
-    // The perimeter is the outline of the castle together with its esplanade lots (Amendment 28): the outer rings of the
-    // layer's esplanade=1 lots, minus the stretches where two esplanade pieces meet. Without an esplanade, the footprint.
+    // The perimeter is the outline of the castle together with its esplanade lots (Amendment 28): the footprint ring and
+    // the rings of the layer's esplanade=1 lots, minus the stretches where two of them meet (33g: the esplanade's edge on the footprint is interior).
     const esp: Polygon[] = [];
     for (const lid of Object.keys(m.lots).sort()) {
       const l = m.lots[lid]!;
       if (l.layer === layerId && l.demolishedBy === undefined && l.tags?.esplanade === "1") esp.push(l.area as Polygon);
     }
-    const rings: Vec[][] = esp.length === 0 ? [c.footprint.outer as Vec[]] : esp.map((p) => p.outer as Vec[]);
-    const shared = (pt: Vec, self: number): boolean => esp.some((q, qi) => qi !== self && [q.outer, ...(q.holes ?? [])].some((r) => r.some((_, k) => distPointSegment(pt, r[k] as Vec, r[(k + 1) % r.length] as Vec) <= 0.3)));
+    // The outline of the union: the esplanade rings and the footprint ring, minus every stretch where two of those shapes
+    // meet (an esplanade edge on the footprint, an esplanade edge on another piece) since that stretch is interior.
+    const fpRing = c.footprint.outer as Vec[];
+    const shapes: Vec[][][] = [[fpRing], ...esp.map((p) => [p.outer as Vec[], ...((p.holes ?? []) as Vec[][])])];
+    const meets = (pt: Vec, self: number): boolean => shapes.some((rs, si) => si !== self && rs.some((r) => r.some((_, k) => distPointSegment(pt, r[k] as Vec, r[(k + 1) % r.length] as Vec) <= 0.3)));
     let n = 0, ok = 0;
-    for (let ri = 0; ri < rings.length; ri++) for (let i = 0, ring = rings[ri]!; i < ring.length; i++) {
+    for (let si = 0; si < shapes.length; si++) for (const ring of shapes[si]!) for (let i = 0; i < ring.length; i++) {
       const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
       const L = hyp(b[0] - a[0], b[1] - a[1]);
       const k = Math.max(1, Math.ceil(L / 2));
       for (let t = 0; t < k; t++) {
         const pt: Vec = [a[0] + ((b[0] - a[0]) * (t + 0.5)) / k, a[1] + ((b[1] - a[1]) * (t + 0.5)) / k];
-        if (water.some((w) => pointInPolygon(pt, w)) || onWall(pt) || (esp.length > 0 && shared(pt, ri))) continue;
+        if (water.some((w) => pointInPolygon(pt, w)) || onWall(pt) || meets(pt, si)) continue;
         n++;
         if (near(pt, CASTLE_REACH_M)) ok++;
       }

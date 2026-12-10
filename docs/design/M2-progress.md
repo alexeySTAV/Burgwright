@@ -1523,3 +1523,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: at HEAD 755c015, with copies of the tests' planarity check (`assertPlanarTown`) and degree count run on `gen()`: river-town s3 and s11, walled-town s12, town s1, port-town s1 have 0 crossings and no node of degree >= 5; town s1 and port-town s1 pass `gen()`. No src change, so typecheck, detlint and culture pins are unchanged (no re-pin).
 - The CI failures (6f1f9e9) no longer reproduce: 32b8 (plaza ring), 33a (square ends) and 33f changed the layouts. No cause left to fix or name.
 - Not run: city s9 and s17 degree check (city gen > 110 s per seed). Command for the orchestrator: `node --experimental-strip-types scripts/_32b10.ts city s9` and `... city s17` (untracked probe; prints crossings and degree >= 5 nodes with their edges).
+
+## 33g — City s9 INV-T2 after the drawn esplanade — done — see git log
+- done-check: tsc (both configs) rc 0; detlint rc 0; city s9 saved model re-measured: 49% -> 54% (passes; full `gen()` not re-run, ~150 s, measure-only change); walled-town s0-s2 pass gen(); castle.test (3 seeds) 4/4; cityparams fx24 generate ok, 0 violations, validate clean. Culture pins unchanged (no model change, not re-run).
+- Cause: `measureCastles` walked the esplanade lot's outer ring, which includes its edge along the castle footprint (interior to castle ∪ esplanade, ~263 of 596 samples, never near the town) and omitted the footprint's free edges. Not the ring lane or esplanade clipping: the esplanade's town-side outer edge was 329/333 reached.
+- Fix (holes.ts only): samples = footprint ring + esplanade rings (+holes), skipping stretches where any two shapes meet (0.3 m). Same rule as before for esplanade-vs-esplanade.
+- Margin is thin: s9 54% (the footprint's free sides, ~200 samples, are unreached). Honest, not loosened.
+- Probes untracked: scripts/_33g*.ts.
