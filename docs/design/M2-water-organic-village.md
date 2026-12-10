@@ -3887,6 +3887,7 @@ Evidence (re-check each on HEAD first; 30k4 and 32c landed after this sweep):
 - planned-lots.test (M3a presets on the organic core): open-town-1900 s0 INV-T1 empty disk 32.2 m at (296,-684) in layer town; ring-city s7 INV-L3 block planned.0.bp 135.7 of 2234 m² uncovered; "≥ 1 yard lot" and "≥ 1 demolished suburb lot" not exercised (report whether the organic core change removed them).
 - town.test port-town waterfront: through plots with a warehouse 4/5 (< 95%).
 - Timeouts are gone in this sweep (planned-lots 1 429 s); no perf work.
+- From 32c (0805491): walled-town s0 edge castle gets no esplanade lot: it is in `town.ts`'s final lot list but missing from the model (assemble drops it); central castles and other edge seeds have one. The city culture pin is stale since 32b1: `node scripts/_32cp.ts city` (untracked probe, > 120 s; hand back if over the limit). Unverified after 32c: spines.test 3 seeds, markets city case ("at most half beyond 420 m").
 Do:
 - Reproduce each on its seed (one preset per call, `timeout 115`); fix at the cause or name it.
 Done-check: typecheck rc 0; detlint rc 0; city s1, town s0, port-town s3, walled-town s15, open-town-1900 s0, ring-city s7 validate clean (city/ring-city handed back if over 115 s); the cityparams fixture generates; town s1, port-town s1 validate clean; culture re-pin.
