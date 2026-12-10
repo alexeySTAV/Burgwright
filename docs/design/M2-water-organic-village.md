@@ -4099,7 +4099,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; castle.test walled-town cases 3 seeds green (handed back if over 115 s); cityparams fx24 and walled-town s0 pass `gen()` (test/sweep.ts); town s1, port-town s1 pass `gen()`; culture re-pin.
 Out of scope: castle size and siting (32c).
 
-**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 33c · Amendments 24, 25
+**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33c · Amendments 20, 22
+Goal: no approach route runs along a water channel or ends in water; open-town-1900 s18 passes `gen()`.
+Read: §6.3 (Approach routing); §6.4 (Crossings); §7.4 (INV-05)
+Files: packages/layers/src/shared/approach.ts (route generation), src/shared/landfirst/wire.ts (`addAlong` guard), test/culture.test.ts (pins)
+Evidence (32b8, 24bd5f6): open-town-1900 s18 INV-05 on edges `se1r`, `se1t`, `sea`: approach route 0 runs down the river channel (vertical line x = -155.84, y -56 to -10); its end node `snc` (-155.8,-26) lies in the water. `wire.ts` `addAlong` treats the wet stretch as a graze and `pushOut` throws the points to the far bank, leaving a 50 m hop with no crossing flag, while the real bridge `se1w` is a separate crossing edge.
+Do:
+- Routing: water cells cost as impassable except at a demanded crossing; a route never ends inside water.
+- wire.ts: `addAlong` refuses (or snaps to the bank on the same side) a stretch whose end node is wet; never pushes points across the water.
+Done-check: typecheck rc 0; detlint rc 0; open-town-1900 s18 passes `gen()` (test/sweep.ts; hand back if over 115 s); river-town s0–s2 and town s1, port-town s1 pass `gen()`; culture re-pin.
+Out of scope: bridge counts (Bridges).
+
+**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 32b9 · Amendments 24, 25
 Goal: §13 Wealth's core/edge gap (≥ 0.3) and near-noxious gap (≤ median − 0.1) are hard asserts again and pass on town, walled-town, port-town (3 seeds).
 Read: §6.5.5 (wealth, invariants); §6.5.8 (Wealth base, terms); §13 (Wealth)
 Files: packages/layers/src/shared/landvalue/constants.ts (`LV_W0`, `LV_WA`, `LV_WC`, term weights), test/{wealth,landvalue,landvalue-town}.test.ts, test/culture.test.ts (pins)
