@@ -1530,3 +1530,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Fix (holes.ts only): samples = footprint ring + esplanade rings (+holes), skipping stretches where any two shapes meet (0.3 m). Same rule as before for esplanade-vs-esplanade.
 - Margin is thin: s9 54% (the footprint's free sides, ~200 samples, are unreached). Honest, not loosened.
 - Probes untracked: scripts/_33g*.ts.
+
+## 33h — Reds from CI 48517070253 — done (ring-city s3 cause named, passes by layout shift) — see git log
+- done-check: tsc (both configs) rc 0; detlint rc 0; city s0 (78-125 s), ring-city s3 (106-158 s), town s1 (8 s), port-town s1 (40 s) pass gen(); landfirst cut-angle lines: port-town s0-s2, town s0-s2, river-town s0-s1 last-resort cuts 0-1 (port-town s1 was 2 of 32; now 0); culture re-pinned for the five town presets (s1: town 773c592a610c923b, walled-town 26213a44127edc9e, river-town a21e169d9ba6e8aa, confluence-town 2363b9c1517eea92, port-town 00b7471c80c4fdbc). City pin is the orchestrator's.
+- city s0 INV-T3: cause = `districtsFromLots` found no district for block br1 (one concave yard lot) because its centroid lay 1.4 mm outside the green district (on the seam with an earlier use's district). Fix (districts.ts): when no district contains the centroid, take the nearest within 2 m.
+- port-town s1 last-resort: `frontageCuts` tried only each side's midpoint. Now five anchors per side (0.5, 0.25, 0.75, 0.1, 0.9) of the 6 longest frontage sides, square to the host there. Fewer last-resort cuts and unsplit cells (port-town s0-s2 unsplit 2/3/4).
+- ring-city s3 INV-T1: cause named, not fixed: lot l1dk (5272 m2, "shop-house" with a remainder of a deep cell given whole to one back) is demolished entirely by the planned boulevards (se7t/se7s); its 28 m disk is then empty. Passes after the frontageCuts change only because the layout moved. Latent hazard: a mega-lot (remainder beyond the strips, `owners.length < 2` branch in plots.ts) + whole-lot demolition by planned.
+- landfirst-repair deadline: not reproduced as a suite; per-case times above (city/ring-city dominate). Not raised.
+- Not run: 20-seed sweeps of the five town presets and city (split.ts, districts.ts are shared) -> CI. Probes untracked: scripts/_33h*.ts.
+- open question 1: cap the area a single plot may take from a remainder (e.g. > 1500 m2 goes to a croft/yard split) or have planned trim rather than demolish whole lots? Recommend: plots.ts cap, in a card. Blocks: ring-city s3 robustness only.

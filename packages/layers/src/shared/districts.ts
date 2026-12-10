@@ -5,7 +5,7 @@
 // streets between them (each block grown by `gap`), minus the districts already made; every connected
 // component is its own district. Blocks reference the district that contains most of them.
 import type { Block, District, IdAllocator } from "@burgwright/core";
-import { areaCentroid, pointInPolygon, polygonArea } from "@burgwright/core/geom";
+import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
 import { booleanStats, difference, intersection, union } from "../geom2/boolean.ts";
 import { capsules, shrink } from "../geom2/buffer.ts";
@@ -83,7 +83,15 @@ export function districtsFromLots(
   for (const b of blocks) {
     const first = firstLotOfBlock.get(b.id);
     const c = first !== undefined ? areaCentroid(first) : areaCentroid(b.area);
-    const d = out.find((x) => pointInPolygon(c, x.area));
+    let d = out.find((x) => pointInPolygon(c, x.area));
+    // A concave lot's centroid can sit on the seam between two districts (1 mm off, city s0): take the nearest district within 2 m.
+    if (d === undefined) {
+      let bd = 2;
+      for (const x of out) for (const ring of [x.area.outer, ...(x.area.holes ?? [])]) for (let i = 0; i < ring.length; i++) {
+        const dd = distPointSegment(c, ring[i]!, ring[(i + 1) % ring.length]!);
+        if (dd < bd) { bd = dd; d = x; }
+      }
+    }
     if (d !== undefined) b.district = d.id;
   }
   return out;

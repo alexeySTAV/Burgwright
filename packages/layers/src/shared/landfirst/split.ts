@@ -522,25 +522,27 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   let head = 0;
   /** Cuts square off the cell's longest frontage sides (from the side's middle across the cell), longest first. */
   const frontageCuts = (poly: Polygon): { pa: Vec; pb: Vec; ends: End[] }[] => {
-    const o = poly.outer, sides: { l: number; mid: Vec; en: { si: number; q: Vec; tan: Vec } }[] = [];
+    const o = poly.outer, sides: { l: number; a: Vec; b: Vec }[] = [];
     for (let i = 0; i < o.length; i++) {
       const a = o[i]!, b = o[(i + 1) % o.length]!, l = dst(a, b);
       if (l < 12) continue;
-      const mid: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], en = sg.nearest(mid, 1.6);
-      if (en !== null) sides.push({ l, mid, en });
+      if (sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6) !== null) sides.push({ l, a, b });
     }
     sides.sort((x, y) => y.l - x.l);
     const out: { pa: Vec; pb: Vec; ends: End[] }[] = [];
-    for (const sd of sides.slice(0, 6)) {
-      let dir = perp(sd.en.tan);
-      if (dot(dir, sub(sd.mid, sd.en.q)) < 0) dir = [-dir[0], -dir[1]];
-      const anchor: Vec = [sd.mid[0] + dir[0], sd.mid[1] + dir[1]];
+    // Several anchors per side (Step 33h): a side's middle may sit on a bend where no square cut passes; the ends of a long side often do.
+    for (const T of [0.5, 0.25, 0.75, 0.1, 0.9]) for (const sd of sides.slice(0, 6)) {
+      const mid: Vec = [sd.a[0] + (sd.b[0] - sd.a[0]) * T, sd.a[1] + (sd.b[1] - sd.a[1]) * T], en = sg.nearest(mid, 1.6);
+      if (en === null) continue;
+      let dir = perp(en.tan);
+      if (dot(dir, sub(mid, en.q)) < 0) dir = [-dir[0], -dir[1]];
+      const anchor: Vec = [mid[0] + dir[0], mid[1] + dir[1]];
       if (!pointInPolygon(anchor, poly)) continue;
       const [sa, sb] = crossings(poly, anchor, dir);
       if (!isFinite(sa) || !isFinite(sb) || sb - sa < 20) continue;
       const pa: Vec = [anchor[0] + dir[0] * sa, anchor[1] + dir[1] * sa], pb: Vec = [anchor[0] + dir[0] * sb, anchor[1] + dir[1] * sb];
       const e1 = sg.nearest(pb, 3);
-      out.push({ pa, pb, ends: [{ si: sd.en.si, q: sd.en.q }, e1 ? { si: e1.si, q: e1.q } : null] });
+      out.push({ pa, pb, ends: [{ si: en.si, q: en.q }, e1 ? { si: e1.si, q: e1.q } : null] });
     }
     return out;
   };
