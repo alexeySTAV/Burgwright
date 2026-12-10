@@ -4183,12 +4183,13 @@ Out of scope: wealth numbers (31a5); open/yard share (31d/31e); confluence-town 
 **Step 31b2i — Leftovers from CI 48501569919: gardens-only city block, quay warehouses, confluence hair tail.**  model: sonnet · parallel-ok: no · depends: Step 33h · Amendments 22, 23, 25
 Goal: landfirst "only unbuildable gardens" green on city s0; port-town through plots with a warehouse ≥ 95% over 20 seeds; lots-sound confluence-town free of hair tails.
 Read: §6.5.1 step 8 (Remainders, Waterfront); §6.6 (Waterfront, Unbuildable lots); §13 (Households port-town)
-Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (warehouse only), test/culture.test.ts (pins)
+Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (warehouse only), test/town.test.ts (print seeds), test/culture.test.ts (pins)
 Evidence (CI 48501569919 at 6f1f9e9): landfirst.test "city s0: block town.0.brj is only unbuildable gardens" (b2u/b1n at earlier commits: persistent); town.test port-town waterfront "through plots with a warehouse (>= 95%): 12/14" (20 seeds; 4/6 at c64bd14; seeds not printed: make the test print them); lots-sound "confluence-town: 1 hair-tail lots" (20 seeds; at c64bd14: port-town 1, river-town 2 defects).
 Do:
 - Find the city s0 block (probe `gen("city","s0")`, hand back if over 115 s; the town presets first if the same shape shows there) and give its land to plots or a croft per §6.5.1 step 8.
 - The two through plots without a warehouse: why the range does not fit; fix in the plot or the warehouse placement.
 - The confluence hair tail: find the seed (print it), fix at its step.
+- Mega-lot cap (33h, 728f9a2): a plot taking a whole deep-cell remainder (`owners.length < 2` branch in plots.ts) grew to 5 272 m² (ring-city s3 `town.0.l1dk`, shop-house); planned boulevards then demolish it whole and leave a 28 m INV-T1 hole. Cap what one plot takes from a remainder (above ~1 500 m² the rest becomes a croft if it fronts a street, else is split among back-touching plots per Remainders); report the largest household plot per preset.
 Done-check: typecheck rc 0; detlint rc 0; the named cases pass (or handed back); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
 Out of scope: wealth (31a5); open/yard share (31d/31e).
 
