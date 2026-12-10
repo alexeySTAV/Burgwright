@@ -942,6 +942,9 @@ All constants live in one `BRIDGE_PARAMS` object in `tuning.ts`, every value [VE
      frontages, cut by the corner bisector, not by a wedge.
      - It is tagged `corner=<second frontage edge id>`. Its `frontage` is the higher-rank edge (ties:
        the longer frontage).
+     - The tag follows the final geometry (Alexey 2026-12-11): after every merge, remainder share
+       and yard conversion, the plot whose frontage reaches a block corner (its end within 5 m of
+       the other street) carries `corner=`, so the Corner house (§6.6) anchors there.
      - Two touching plots of different series that are both shallow (mean depth < 6.5 m), or a
        shallow plot and its touching neighbour, merge into one corner plot. The owner is the higher
        rank, then the longer front.
@@ -4109,7 +4112,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; corner number ≥ 0.90 on walled-town and town s0–s2 (households.test measure); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
 Out of scope: derive (33b); cut angles (33a).
 
-**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33d · Amendments 20, 22
+**Step 33e — Corner tag follows the final plots; pooled corner number.**  model: sonnet · parallel-ok: no · depends: Step 33d · Amendment 28, doc fix 2026-12-11
+Goal: every plot whose frontage reaches a block corner carries `corner=` after all plot passes; the §13 corner number, pooled over 3 seeds, ≥ 0.90 on town and walled-town.
+Read: §6.5.1 step 8 (Corners incl. "The tag follows the final geometry"); §6.6 (Corner house); §13 (Households corner line)
+Files: packages/layers/src/shared/landfirst/{plots,wire}.ts (corner tag), packages/layers/test/households.test.ts (pooled number, per-seed report; geometric corner test = the tag rule), test/culture.test.ts (pins)
+Evidence: 33d (053c0e0, no code kept): walled-town 0.667/0.810/1.0 at HEAD (55/68 pooled 0.81); the test finds corner plots geometrically (end within 5 m of the side street), generation builds a corner house only on `corner=`-tagged plots; after merges/yarding, untagged neighbours (often rank-1 amalgamated plots, 20–50 m front) become geometric corners and their house stands mid-frontage. 31b2c/31b2e/33b/33d attempts listed in their progress entries.
+Do:
+- Re-derive the `corner=` tag (and `frontage` owner per Corners) on the final plots, after every pass that changes them; wire must carry it to the model.
+- households.test: one corner definition shared with generation (the tag), plus a check that no untagged plot meets the geometric rule; pooled number asserted, per seed reported.
+Done-check: typecheck rc 0; detlint rc 0; pooled corner number ≥ 0.90 on town and walled-town (3 seeds); town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: plot outlines; derive.
+
+**Step 32b9 — Approach route along a river channel (open-town-1900 s18 INV-05).**  model: sonnet · parallel-ok: no · depends: Step 33e · Amendments 20, 22
 Goal: no approach route runs along a water channel or ends in water; open-town-1900 s18 passes `gen()`.
 Read: §6.3 (Approach routing); §6.4 (Crossings); §7.4 (INV-05)
 Files: packages/layers/src/shared/approach.ts (route generation), src/shared/landfirst/wire.ts (`addAlong` guard), test/culture.test.ts (pins)
@@ -4309,7 +4323,8 @@ the orchestrator.
     a back range with its access passage or is counted as a fallback [Amendment 25];
   - ≥ 90% of rank 1–3 corner plots have a building whose front reaches the corner end of the
     owner frontage within 1 m, measured along that frontage from the acute-tip setback point
-    (§6.6 Corner house) [Amendment 28];
+    (§6.6 Corner house) [Amendment 28]; pooled over the run's seeds per preset (each seed reported),
+    since a seed has only ~20 corners (Alexey 2026-12-11);
   - every footprint is a rectangle or an L/T of rectangles, or a ≤ 10° taper on a curved frontage;
   - every informal plot touches a street or path;
   - port-town: ≥ 1 through plot with a warehouse and ≥ 1 wharf merchant house.
