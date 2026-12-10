@@ -386,7 +386,7 @@ open margin. [M2 Amendment 15] A block too deep for
 - **Town outline** [M2 Amendment 19, §8.1]: for a walled town, the area inside the town wall (closed along
   the bank where the wall is open at water); for an unwalled town, the footprint polygon of the organic town (M2 §6.5.1 step 3) [M2 Amendment 20]. Suburb, shanty and farm lots are outside it. Both are minus water.
 - INV-T1 [M2 Amendment 19]: inside the town outline there is no empty disk of radius > `HOLE_MAX_R_M` (25 m [VERIFY]). Empty = not covered by a non-demolished lot (any use, gardens and yards included), a street carriageway, the plaza, a water body plus its 3 m bank clearance, land steeper than 12%, a landmark footprint, or a wall or citadel-wall corridor (wall width + 2 m). Measured on a grid of step ≤ 5 m by the distance to the nearest covered point. Town layers only; villages are exempt.
-- INV-T2 [M2 Amendment 19]: along at least half of a `castle` footprint's perimeter that is not on water or the town wall, a core lot or a street carriageway lies within 20 m.
+- INV-T2 [M2 Amendment 19; M2 Amendment 28]: along at least half of the perimeter of a `castle` footprint together with its `esplanade=1` lots that is not on water or the town wall, a core lot or a street carriageway lies within 20 m.
 - FR-34 (castle site) [M2 Amendment 19]: `castleSite: auto | edge | central`; `auto` picks per seed; an edge castle is reached by the town (INV-T2); a central castle has the main market on its approach axis, the plaza 100–250 m from the castle gate [M2 Amendment 27]; castles with baileys are 0.5–2 ha (P < 5 000) or 1.5–6 ha, with a 15–30 m esplanade on the town side.
 - FR-39 [REQUIRED] — Everything M2 generates carries an `era` on its layer: default
   `{from: 1100, to: 1800}`, overridable through `GenerateInput.era` (M1 amendment 4), which the planner fills from
@@ -435,7 +435,8 @@ The stream is `[seed, "buildings", lotId]`, as in M1 §8.5. Each case below pick
 that stream.
 - **Households** [M2 Amendment 23]: M2 town lots tagged `household=<type>` derive household buildings
   (street range on the full frontage, attached wing to a per-rank built depth, outbuildings, open
-  tail or an era-scaled back court [M2 Amendment 25], L corner houses); lots
+  tail or an era-scaled back court [M2 Amendment 25], corner houses square to the owner frontage,
+  an L only at corners within 90 ± 10° [M2 Amendment 28]); lots
   without the tag, including every M3a planned lot, use the cases below, unchanged.
 - **Narrow town lot** (`residential`/`commercial`, width < 14 m):
   - A front building takes the full lot width, with depth `min(0.6 × lotDepth, U[10, 16])` m, so
