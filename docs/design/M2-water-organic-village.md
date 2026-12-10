@@ -3937,7 +3937,17 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; lots-sound.test green (hull assert on) on town, walled-town, river-town, confluence-town, port-town at 3 seeds; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: welds and capBacks (31b2b); corners, through plots (31b2c).
 
-**Step 31b2b — Exact welds and bounded cap-back joins (gardens).**  model: sonnet · parallel-ok: no · depends: Step 31b2 · Amendments 22, 23, 25
+**Step 32b7 — Non-simple lots (INV-03), re-issue of 32b5.**  model: sonnet · parallel-ok: no · depends: Step 31b2 · Amendment 27
+Goal: no INV-03 violation on city s19, baroque-residenz s6, port-town s16; ring-city s7 INV-T1 fixed or named.
+Read: §6.5.1 steps 8 (Corners, Remainders), 9 (Block conservation); §7.4 (INV-03, INV-T1); §14 rule 7
+Files: packages/layers/src/shared/landfirst/{plots,repair,assemble,wire,split}.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence (CI 48465655622 at eb9e8d4, after 32b3/32b4): generate's `r.violations` has INV-03 "polygon is not simple" for city s19 `town.0.l49l`, baroque-residenz s6 `town.0.lmp`, port-town s16 `town.0.l122` (city, markets, streetnet, town, baroque red through them); ring-city s7 INV-T1 empty disk 28.3 m at (-31,-988) (planned-* red through it). 32b5 reported them "not reproduced" because its probe checked only `validate(r.model)`: INV-03 is in `r.violations`. **Probe with `gen(preset, seed)` from packages/layers/test/sweep.ts**, which asserts both.
+Do:
+- Reproduce each with `gen()` (one preset per call, `timeout 115`; city s19 ~190 s and ring-city s7 may need a handed-back command); name the step that made each non-simple lot and fix there, never by deleting the lot.
+Done-check: typecheck rc 0; detlint rc 0; `gen()` passes on baroque-residenz s6, port-town s16 (city s19, ring-city s7 run or handed back); town s1, port-town s1 pass `gen()`; culture re-pin.
+Out of scope: gardens (31b2b).
+
+**Step 31b2b — Exact welds and bounded cap-back joins (gardens).**  model: sonnet · parallel-ok: no · depends: Step 32b7 · Amendments 22, 23, 25
 Goal: core unbuildable gardens ≤ 1% of core lot area (landfirst-plots "unbuildable gardens" green) on town s0–s2 and walled-town s0–s2; no joined plot reaches its street only at a corner.
 Read: §6.5.1 step 8 (Remainders, No parcels without a street); §6.6 (Unbuildable lots); §13 (Households quantity)
 Files: packages/layers/src/shared/landfirst/plots.ts, test/landfirst-plots.test.ts (only if a test is wrong), test/culture.test.ts (pins)
