@@ -6,6 +6,7 @@
 // models shared with landfirst.test.ts through the disk cache of landfirst-input.ts (run that file first to warm it).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as hard from "node:assert/strict";
 import { distPointSegment, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { difference, intersection, intersectConvex, intersectionArea } from "../src/geom2/boolean.ts";
@@ -86,7 +87,13 @@ function lotInvariants(tag: string, m: Settlement, r: LandFirstResult): void {
 
 for (const preset of PRESETS) {
   test(`landfirst: reserves, plots and calibration on ${preset} s0–s2`, () => {
-    for (const seed of SEEDS) {
+    // A red assert on one seed must not hide the later asserts and seeds (Step 30k4): failures are collected and listed at the end.
+    const failures: string[] = [];
+    let where = "";
+    const soft = <A extends unknown[]>(f: (...a: A) => void) => (...a: A): void => { try { f(...a); } catch (e) { failures.push(`${where}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`); } };
+    const assert = { ok: soft(hard.ok), equal: soft(hard.equal), deepEqual: soft(hard.deepEqual) };
+    for (const seed of SEEDS) try {
+      where = `${preset} ${seed}`;
       const m = genCached(preset, seed);
       const inp = inputs(m);
       const lfIn = { site: inp.site, plaza: inp.plaza, market: inp.market, citadel: inp.citadel, approaches: inp.routes, population: inp.population, shanty: inp.shanty, seed: m.seed, layer: "town", ...inp.lf };
@@ -240,7 +247,8 @@ for (const preset of PRESETS) {
       seen.ribbonFlex += r.ribbonFlex ? 1 : 0;
       seen.multiPass += r.passes.length > 1 ? 1 : 0;
       console.log(`${tag}: N ${r.target}, eq ${r.inside.toFixed(0)} + ribbons ${r.ribbon.toFixed(0)} (${(100 * (count / r.target - 1)).toFixed(1)}%), plots ${r.insidePlots} + ${r.ribbonPlots}, passes ${r.passes.map((p) => `${(p.aCore / 1e3).toFixed(0)}k→${p.count.toFixed(0)}`).join(" ")}${r.ribbonFlex ? " (ribbons flexed)" : ""}, hole r ${hole.r.toFixed(1)} m, green ${(100 * green).toFixed(1)}%, churchyards ${cys.length}, parks ${r.reserves.stats.parks}, ${ms.toFixed(0)} ms`);
-    }
+    } catch (e) { failures.push(`${preset} ${seed}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`); }
+    hard.deepEqual(failures, [], `${failures.length} failing asserts`);
   });
 }
 

@@ -269,7 +269,7 @@ function searchFrames(area: Polygon, frontage: readonly Vec[]): Frame[] {
 const SF_DENSE = [0.5, 0, 1, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95];
 /** The largest sound rectangle (§6.6 Shape, ≥ 12 m²) that fits the lot whole, depth ≤ dMax, searched in every frame;
  *  null if none. `any` returns the first one found. */
-function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false, minD = 3, aspect = Infinity, dense = false): Vec[] | null {
+function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false, minD = 3, aspect = Infinity, dense = false, accept?: (r: Vec[]) => boolean): Vec[] | null {
   let best: Vec[] | null = null, bestA = 0;
   const frames = searchFrames(area, frontage);
   // A household street range (minD > 3) is square to the frontage: the frontage frame only.
@@ -287,7 +287,7 @@ function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any =
             const r = rect(f, s0, s0 + w, t0, t0 + dd);
             if (r === null) continue;
             const ar = polygonArea({ outer: r });
-            if (ar > bestA && ar >= MIN_FOOTPRINT_M2 && footprintSound(r) && insideLot(r, area)) { best = r; bestA = ar; found = true; if (any) return best; break; }
+            if (ar > bestA && ar >= MIN_FOOTPRINT_M2 && footprintSound(r) && insideLot(r, area) && (accept === undefined || accept(r))) { best = r; bestA = ar; found = true; if (any) return best; break; }
           }
           if (found) break;
         }
@@ -299,10 +299,10 @@ function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any =
 }
 
 /** The largest sound rectangle that fits the lot whole (depth <= 14 m), or null. For callers that must not clip a footprint to the lot's borders. */
-export const fitRectangle = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14, false, 3.1);
+export const fitRectangle = (area: Polygon, frontage: readonly Vec[], accept?: (r: Vec[]) => boolean): Vec[] | null => bestFit(area, frontage, 14, false, 3.1, Infinity, false, accept);
 
 /** Last resort for a household lot (Step 30j3): the largest whole rectangle >= 3 m deep and of aspect <= 4.9 (rectLike's limit is 5), or null. */
-export const fitLastResort = (area: Polygon, frontage: readonly Vec[]): Vec[] | null => bestFit(area, frontage, 14, false, 3, 4.9, true);
+export const fitLastResort = (area: Polygon, frontage: readonly Vec[], accept?: (r: Vec[]) => boolean): Vec[] | null => bestFit(area, frontage, 14, false, 3, 4.9, true, accept);
 
 /** A footprint that reads as one building rectangle at gallery scale: at most 4 corners (turns over 10 degrees), rectangularity >= 0.9, short side >= 3 m, aspect <= 5 (Step 30j). */
 export function rectLike(ring: readonly Vec[]): boolean {

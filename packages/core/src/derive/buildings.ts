@@ -89,11 +89,14 @@ export function deriveBuildings(model: ReadonlyModel, lotId: Id, opts: { logger?
     if (fb.some((b) => !good(b))) {
       const keep = fb.filter(good);
       const bad = fb.find((b) => !good(b))!;
-      const r = fitRectangle(lot.area as Polygon, frontage as never);
+      const acc = (q: Polygon["outer"]): boolean => rectLike(q) && near(q);
+      let r = fitRectangle(lot.area as Polygon, frontage as never);
+      if (r === null || !acc(r)) r = fitRectangle(lot.area as Polygon, frontage as never, acc); // the largest rectangle may lie far from the street (Step 30k4)
       if (r !== null && near(r) && rectLike(r) && !keep.some((b) => polygonsOverlap(b.footprint, { outer: r }))) keep.push({ lot: lotId, footprint: { outer: r }, storeys: bad.storeys, use: bad.use });
       // Nothing good and near: the largest whole rectangle of aspect <= 4.9 near the frontage (Step 30j3; a household lot that canHostBuilding admits is never left empty).
       if (keep.length === 0) {
-        const lr = fitLastResort(lot.area as Polygon, frontage as never);
+        let lr = fitLastResort(lot.area as Polygon, frontage as never);
+        if (lr === null || !acc(lr)) lr = fitLastResort(lot.area as Polygon, frontage as never, acc);
         if (lr !== null && near(lr) && rectLike(lr)) keep.push({ lot: lotId, footprint: { outer: lr }, storeys: bad.storeys, use: bad.use });
       }
       return keep;

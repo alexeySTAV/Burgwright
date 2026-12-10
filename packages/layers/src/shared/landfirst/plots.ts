@@ -294,14 +294,7 @@ function hullRatio(ring: readonly Vec[]): number { const h = Math.abs(polygonAre
 const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
 
 /** The union of two touching plots as one simple ring without holes, by the clipper; null otherwise (Step 29b6). */
-/** Union of a cap back with a plot: one simple ring, area within 0.3 m2 of the sum (cap backs, Step 30j2). */
-function joinLoose(a: Polygon, b: Polygon): Polygon | null {
-  const u = union({ outer: a.outer }, { outer: b.outer });
-  if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
-  const r = ccw(u[0]!.outer), sum = polygonArea(a) + polygonArea(b);
-  if (!isSimpleRing(r) || Math.abs(polygonArea({ outer: r }) - sum) > 0.3) return null;
-  return { outer: r };
-}
+// joinLoose (area within 0.3 m2) was never reached after joinUnion (within 0.5 m2 on the same union); removed in Step 30k4.
 /** The piece with every vertex within CAP_SNAP_M of the plot's ring moved onto it (the clipper's quantization leaves a 0.04 m gap along a shared back line). */
 const CAP_SNAP_M = 0.15;
 function snapTo(piece: Polygon, ring: readonly Vec[]): Polygon {
@@ -1353,15 +1346,29 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   for (let pass = 0; pass < 4 && capBacks.length > 0; pass++) {
     const rest: Polygon[] = [];
     for (const bk of capBacks) {
-      let best: { k: number; poly: Polygon; shared: number } | null = null;
+      // Neighbours by shared boundary, longest first (ties by index); the first whose union passes takes the back (Step 30k4: the unions of
+      // the losing candidates were most of the partition time). A bounding-box test skips the far plots (snap 0.15 m, collinear 1e-4 m).
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const v of bk.outer) { bx0 = Math.min(bx0, v[0]); by0 = Math.min(by0, v[1]); bx1 = Math.max(bx1, v[0]); by1 = Math.max(by1, v[1]); }
+      const cands: { k: number; sb: Polygon; sh: number }[] = [];
       res.forEach((q, k) => {
         if (q.kind !== "plot" || q.garden) return;
-        const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
-        if (sh < 1 || (best !== null && sh <= best.shared + 1e-9)) return;
-        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb) ?? joinLoose(q.polygon, sb);
-        if (u === null || !depthOk(q, u) || !(pass < 3 ? compactLot(u.outer) : hullRatio(u.outer) >= LOT_HULL_RELAXED)) return;
-        best = { k, poly: u, shared: sh };
+        for (const v of q.polygon.outer) if (v[0] >= bx0 - 0.5 && v[0] <= bx1 + 0.5 && v[1] >= by0 - 0.5 && v[1] <= by1 + 0.5) { cands.push({ k, sb: bk, sh: 0 }); return; }
+        // No vertex in the box: the plot may still span it; test its own box.
+        let qx0 = Infinity, qy0 = Infinity, qx1 = -Infinity, qy1 = -Infinity;
+        for (const v of q.polygon.outer) { qx0 = Math.min(qx0, v[0]); qy0 = Math.min(qy0, v[1]); qx1 = Math.max(qx1, v[0]); qy1 = Math.max(qy1, v[1]); }
+        if (qx0 <= bx1 + 0.5 && qx1 >= bx0 - 0.5 && qy0 <= by1 + 0.5 && qy1 >= by0 - 0.5) cands.push({ k, sb: bk, sh: 0 });
       });
+      for (const c of cands) { c.sb = snapTo(bk, res[c.k]!.polygon.outer); c.sh = sharedLen(res[c.k]!.polygon.outer, c.sb.outer); }
+      const ranked = cands.filter((c) => c.sh >= 1).sort((a, b) => b.sh - a.sh || a.k - b.k);
+      let best: { k: number; poly: Polygon; shared: number } | null = null;
+      for (const c of ranked) {
+        const q = res[c.k]!, sb = c.sb;
+        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb);
+        if (u === null || !depthOk(q, u) || !(pass < 3 ? compactLot(u.outer) : hullRatio(u.outer) >= LOT_HULL_RELAXED)) continue;
+        best = { k: c.k, poly: u, shared: c.sh };
+        break;
+      }
       if (best === null) { rest.push(bk); continue; }
       const b = best as { k: number; poly: Polygon };
       const q = res[b.k]!;
@@ -1410,7 +1417,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         for (const pc of intersection(bk, { outer: cell })) {
           if (polygonArea(pc) < 0.05) continue;
           const q = res[a.k]!;
-          const u = joinExact(q.polygon, pc) ?? joinUnion(q.polygon, pc) ?? joinLoose(q.polygon, pc);
+          const u = joinExact(q.polygon, pc) ?? joinUnion(q.polygon, pc);
           if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) res[a.k] = { ...q, polygon: u, ...(q.frontSi >= 0 ? { frontM: frontage(u, inp.streets[q.frontSi]!) } : {}) };
           else left.push(pc);
         }
@@ -1425,7 +1432,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
         if (q.kind !== "plot" || q.garden) return;
         const sb = snapTo(bk, q.polygon.outer), sh = sharedLen(q.polygon.outer, sb.outer);
         if (sh < 0.5 || (best !== null && sh <= best.shared + 1e-9)) return;
-        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb) ?? joinLoose(q.polygon, sb);
+        const u = joinExact(q.polygon, sb) ?? joinUnion(q.polygon, sb);
         if (u !== null && depthOk(q, u) && hullRatio(u.outer) >= LOT_HULL_RELAXED) best = { k, poly: u, shared: sh };
       });
       if (best === null) { capBacks.push(bk); continue; }
