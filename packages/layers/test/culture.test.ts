@@ -18,6 +18,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in 17f (civic buildings), again in 17f attempt 2 (rich-lot ordering),
 // all organic town/city presets in 17f4 (re-plot unions replaced by a band-clipped hull),
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 31b2d (reach rule out of the first cap-back round and the far-land cut; join area tolerance 4 m2; cut pieces snapped to the plot); city pin stale.
+// port-town re-pinned in Step 31b2f (quay-block strips run to the quay; link edges of a quay chain are no quay).
 // all organic town/city presets re-pinned in 19b2 (stub budget). Again in 18b2 (served streets and bridges; approach tags on town edges), river presets and city in 19a (demand-driven crossings). walled-town, port-town, city in 19b3 (infill lots).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
@@ -73,7 +74,7 @@ const BEFORE: Record<string, string> = {
   "walled-town": "e68db1d188319384",
   "river-town": "e423fd2653d08bef",
   "confluence-town": "e23a872705328103",
-  "port-town": "91b96a00e45dfd77",
+  "port-town": "bdebd19cd0b6cfd1",
   "city": "05962fff4d487d91",
 };
 

@@ -176,7 +176,7 @@ function clipHalfPieces(ring: readonly Vec[], h: (p: Vec) => number, d: Vec): Ve
 }
 /** Diagnostics: clips that fell back to the quantized intersectConvex. */
 /** Smallest plot (area, and area over its longest extent) that is tagged through to a quay. */
-const THROUGH_MIN_AREA_M2 = 120, THROUGH_MIN_SPAN_M = 5.5;
+const THROUGH_MIN_AREA_M2 = 40, THROUGH_MIN_SPAN_M = 3.5, THROUGH_REACH_M = 2;
 export const clipStats = { fallback: 0 };
 /** subject ∩ convex ring, exact (clipHalfPieces per edge, area-checked), else intersectConvex's quantized result. */
 export function clipConvexExact(subject: Polygon, convex: readonly Vec[]): Polygon[] {
@@ -862,7 +862,16 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   }
   // Through plots (§6.5.1 step 8, Waterfront): a block between a street and a quay, at most THROUGH_DEPTH_FACTOR depth caps
   // across, is cut from the street side only; its plots run on to the quay (the unfronted quay edges stay their back).
-  const quayEdge = (i: number): boolean => near[i]! >= 0 && inp.streets[near[i]!]!.role === "quay";
+  // A quay chain's link to its street is no quay (split.ts isLink): only the stretch between its body ends counts.
+  const quayEdge = (i: number): boolean => {
+    if (near[i]! < 0) return false;
+    const st = inp.streets[near[i]!]!;
+    if (st.role !== "quay") return false;
+    if (st.body === undefined) return true;
+    const m: Vec = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2];
+    const s0 = closestOnPolyline(m, st.pl).s, b0 = closestOnPolyline(st.body[0], st.pl).s, b1 = closestOnPolyline(st.body[1], st.pl).s;
+    return s0 >= Math.min(b0, b1) - 0.01 && s0 <= Math.max(b0, b1) + 0.01;
+  };
   const throughQuay: number[] = [];
   if (inp.streets.some((s) => s.role === "quay") && front.some((f, i) => f >= 0 && quayEdge(i)) && front.some((f, i) => f >= 0 && !quayEdge(i) && inp.streets[f]!.role !== "back")) {
     const quayIdx = r.map((_, i) => i).filter((i) => quayEdge(i) && dst(r[i]!, r[(i + 1) % n]!) > 1e-9);
@@ -897,6 +906,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const plots: SPlot[] = [];
   const [x0, y0, x1, y1] = bbox(B);
   const D = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2) + 10;
+  // A through block (a quay behind it) is cut to its full depth: its strips run on to the quay (Step 31b2f).
+  const stripDepth = (rank: number): number => (throughQuay.length > 0 ? D : Math.min(D, capOf(rank)));
   const plans = sers.map((s, sidx) => {
     const cum = arcLengths(s.pts), L = cum[cum.length - 1]!;
     // The series walk (§6.5.5): wealth, rank and household per slot, then the slot's width.
@@ -971,7 +982,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
       let ext = 0.5;
       for (const v of fpts) ext = Math.max(ext, 0.5 - dot(c, sub(v, a)));
       const na = nA[q]!, nb = nB[q]!;
-      const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, Math.min(D, capOf(pl.slots[q]!.rank)));
+      const { quad, bb: qb } = stripQuad(a, e, na, nb, ext, stripDepth(pl.slots[q]!.rank));
       const sl = pl.slots[q]!;
       plots.push({ series: sidx, sub: subOf[q]!, idx: q, rank: sl.rank, household: sl.household, ...(sl.wealth !== undefined ? { wealth: sl.wealth } : {}), si: s.si, pts: fpts, a, e, nA: na, nB: nb, c, u, F, quad, bb: qb, relaxed: pl.relaxed, ext, nA0: q === 0 ? nA00 : na, nB0: q === k - 1 ? nB00 : nb, mid: pointAt(s.pts, (pos[q]! + pos[q + 1]!) / 2, cum).pt, piece: null, frontLen: 0, jStart: q === 0 && jS !== undefined ? sidx : -1, jEnd: q === k - 1 && jE !== undefined ? (sidx + 1) % sers.length : -1 });
     }
@@ -1041,7 +1052,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const q = plots.find((x) => x.jStart === p.jEnd);
     if (q === undefined) {
       p.nB = p.nB0; p.jEnd = -1;
-      const sq = stripQuad(p.a, p.e, p.nA, p.nB, p.ext, Math.min(D, capOf(p.rank)));
+      const sq = stripQuad(p.a, p.e, p.nA, p.nB, p.ext, stripDepth(p.rank));
       p.quad = sq.quad; p.bb = sq.bb;
       rerun = true;
       continue;
@@ -1049,7 +1060,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     if (p.piece !== null && q.piece !== null && sharedLen(p.piece.outer, q.piece.outer) >= 0.5) continue;
     for (const [x, side] of [[p, "B"], [q, "A"]] as const) {
       if (side === "A") { x.nA = x.nA0; x.jStart = -1; } else { x.nB = x.nB0; x.jEnd = -1; }
-      const sq = stripQuad(x.a, x.e, x.nA, x.nB, x.ext, Math.min(D, capOf(x.rank)));
+      const sq = stripQuad(x.a, x.e, x.nA, x.nB, x.ext, stripDepth(x.rank));
       x.quad = sq.quad; x.bb = sq.bb;
     }
     rerun = true;
@@ -1059,7 +1070,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   for (const q of plots) {
     if (q.jStart < 0 || plots.some((p) => p.jEnd === q.jStart)) continue;
     q.nA = q.nA0; q.jStart = -1;
-    const sq = stripQuad(q.a, q.e, q.nA, q.nB, q.ext, Math.min(D, capOf(q.rank)));
+    const sq = stripQuad(q.a, q.e, q.nA, q.nB, q.ext, stripDepth(q.rank));
     q.quad = sq.quad; q.bb = sq.bb;
     rerun = true;
   }
@@ -1301,7 +1312,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     }
     const dmax = Math.max(...ringV.map((v) => dot(p.c, sub(v, p.a))));
     const cap = capOf(p.rank);
-    if (dmax > cap + CROFT_MIN_W_M) {
+    if (dmax > cap + CROFT_MIN_W_M && throughQuay.length === 0) {
       const h = (x: Vec): number => cap - dot(p.c, sub(x, p.a));
       const back = clipHalfPieces(ringV, h, p.u), frontP = clipHalfPieces(ringV, (x) => -h(x), [-p.u[0], -p.u[1]]);
       if (back !== null && frontP !== null && back.length === 1 && frontP.length === 1) {
@@ -1330,8 +1341,17 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     const pa = Math.abs(polygonArea(poly));
     if (pa < THROUGH_MIN_AREA_M2 || pa / Math.max(bx1 - bx0, by1 - by0) < THROUGH_MIN_SPAN_M) bestB = Infinity;
     for (const i of throughQuay) {
-      const l = sharedLen(poly.outer, [r[i]!, r[(i + 1) % n]!]);
-      if (l >= bestB) { bestB = l; backAt = [(r[i]![0] + r[(i + 1) % n]![0]) / 2, (r[i]![1] + r[(i + 1) % n]![1]) / 2]; }
+      // The plot's quay-end side lies within THROUGH_REACH_M of the quay edge (strip ends need not be collinear with it).
+      let l = 0;
+      for (let q = 0; q < poly.outer.length; q++) {
+        const v = poly.outer[q]!, w = poly.outer[(q + 1) % poly.outer.length]!;
+        if (distPointSegment(v, r[i]!, r[(i + 1) % n]!) <= THROUGH_REACH_M && distPointSegment(w, r[i]!, r[(i + 1) % n]!) <= THROUGH_REACH_M) l += dst(v, w);
+      }
+      if (l >= bestB) { bestB = l; // The quay point the plot's quay end reaches: its vertex nearest the edge.
+        let bv = poly.outer[0]!, bdv = Infinity;
+        for (const v of poly.outer) { const dv = distPointSegment(v, r[i]!, r[(i + 1) % n]!); if (dv < bdv) { bdv = dv; bv = v; } }
+        backAt = bv;
+      }
     }
     const fr = gFrontOf[o]!;
     const corner = gCorner[o]!, owner = p;
