@@ -4011,7 +4011,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; times before/after reported; town s1, port-town s1 pass `gen()`.
 Out of scope: gardens totals, corners.
 
-**Step 32b8 — Street graph reds from CI 48485124434 (at 774c08a).**  model: sonnet · parallel-ok: no · depends: Step 31b2g · Amendments 20, 22, 27
+**Step 31b2h — Town generation back to ~9 s (reach test, frontage thresholds).**  model: sonnet · parallel-ok: no · depends: Step 31b2g · Amendments 22, 23, 25
+Goal: town s0 generate ≤ 9.5 s on Node (was 9.2 s at 8c13c18, 12.9–14.3 s at 2494c93); port-town s0 and open-town-1900 s0 not slower.
+Read: §6.5.1 step 8 (Remainders); §13 (Performance)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/culture.test.ts (pins, only if output changes)
+Evidence (31b2g, 93dd7b5; output unchanged by its micro-optimisations): town s0 ~13 s, partition 7.2 s (clipper ~4.5 s): `reachArea` union 2.1 s (`reachOk` ~2.3 s total), `joinUnion` 1.7 s, `mergeUnbuildable` 1.6 s, `frontageThresholds` 0.8 s. CI 48485124434: wealth job (town presets × 20 seeds) at its 2 700 s deadline, planned-lots / planned-network at the 3 000 s test timeout; deadline hits are findings, not to be raised.
+Do:
+- Cheaper `reachOk`: a sampled or distance-field prefilter that decides most plots without a polygon difference (output may change slightly: re-pin and report garden totals town s0–s2 and lots-sound defects walled-town s1, the case that needed reach); then `frontageThresholds` if still over.
+- Measure under Node, machine idle, 3 runs median per preset.
+Done-check: typecheck rc 0; detlint rc 0; town s0 ≤ 9.5 s (median of 3); port-town s0 and open-town-1900 s0 times reported; town s1, port-town s1 pass `gen()`; lots-sound walled-town s1 green; culture re-pin if output changed.
+Out of scope: gardens totals beyond keeping town s0–s2 ≤ 1%.
+
+**Step 32b8 — Street graph reds from CI 48485124434 (at 774c08a).**  model: sonnet · parallel-ok: no · depends: Step 31b2h · Amendments 20, 22, 27
 Goal: the street-graph reds below are fixed at their cause or named with one.
 Read: §6.4 (Crossings); §6.5.1 steps 3 (mains), 9 (Served pass); §7.4 (INV-05); §13 (Street net)
 Files: packages/layers/src/shared/landfirst/{mains,wire,split}.ts, src/shared/{graph,town,served}.ts (only where the cause is); test/culture.test.ts (pins)
