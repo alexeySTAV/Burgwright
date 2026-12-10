@@ -12,3 +12,4 @@ coverage/
 
 # step probes (scripts/_*.ts): local only, never committed
 packages/layers/scripts/_*
+/scripts/_*
