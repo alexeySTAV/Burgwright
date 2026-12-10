@@ -241,6 +241,9 @@ export function wireStreets(g: StreetGraph, site: Site, lf: LandFirstResult, rou
         const xn = g.split(along.x.id, along.c.s, "junction");
         if (xn !== host) for (const piece of g.edgesAt(xn)) if (piece.alive && (piece.a === host || piece.b === host) && (piece.role === "main" || piece.role === "approach")) g.kill(piece.id);
         const rt = m.route !== undefined ? routes[m.route]?.route : undefined;
+        // The route ends within a metre of the main's outer end (the split snapped to it): the route's last edge is re-ended at
+        // the main's node, so no 0.1 m stub lets the route overshoot the node and cross the main (Step 32b3).
+        if (xn === host && xn !== n && dist(g.nodes[xn]!.at, g.nodes[n]!.at) <= 1 && retarget(g, n, host)) continue;
         if (xn !== n && dist(g.nodes[xn]!.at, g.nodes[n]!.at) > 0.05) g.edge(n, xn, [g.nodes[n]!.at, g.nodes[xn]!.at], { cls: "street", role: "approach", depth: 0, width: o.roadW, ...(rt !== undefined ? { route: rt } : {}) });
         continue;
       }
@@ -249,6 +252,23 @@ export function wireStreets(g: StreetGraph, site: Site, lf: LandFirstResult, rou
     }
   }
   return { marketNode: plazaNode >= 0 ? plazaNode : marketNode, entries, stats };
+}
+
+/**
+ * Moves the live, non-crossing route edges at node `n` to end at node `to` instead (their last vertex becomes `to`'s
+ * position). Refuses (false) unless every live edge at `n` is such a route edge that does not already end at `to`.
+ */
+function retarget(g: StreetGraph, n: number, to: number): boolean {
+  const es = g.edgesAt(n).filter((x) => x.alive);
+  if (es.length === 0 || es.some((x) => x.crossing !== undefined || (x.role !== "approach" && x.role !== "main") || x.a === to || x.b === to || x.a === x.b)) return false;
+  for (const x of es) {
+    const tail = x.a === n;
+    const path = tail ? [g.nodes[to]!.at, ...x.path.slice(1)] : [...x.path.slice(0, -1), g.nodes[to]!.at];
+    const props = { cls: x.cls, width: x.width, role: x.role, depth: x.depth, ...(x.name !== undefined ? { name: x.name } : {}), ...(x.route !== undefined ? { route: x.route } : {}), ...(x.tags !== undefined ? { tags: x.tags } : {}) };
+    g.kill(x.id);
+    g.edge(tail ? to : x.a, tail ? x.b : to, path, props);
+  }
+  return true;
 }
 
 /** The lot's boundary is within the edge's half width + 0.9 m (INV-06 with margin). */

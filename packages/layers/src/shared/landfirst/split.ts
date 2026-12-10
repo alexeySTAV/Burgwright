@@ -428,12 +428,25 @@ export function splitBlocks(inp: SplitInput): SplitResult {
           const d = dst(a, b), t0 = Math.min(0.5, 10 / Math.max(d, 1e-9)), from: Vec = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
           return !(inp.reserves ?? []).some((r) => polylineIntersectsPolygonInterior([from, b], r)) && sg.firstHit(a, b, skip) === null;
         };
+        // The bend link leaves the quay's own end without running back over the quay (Step 32b3, port-town s3: a link at
+        // 4 degrees to the last quay segment crossed it).
+        const clearOfSelf = (k: number, v: Vec): boolean => {
+          const end = ends[k]!, nx = k === 0 ? pl[1]! : pl[pl.length - 2]!;
+          const ux = v[0] - end[0], uy = v[1] - end[1], wx = nx[0] - end[0], wy = nx[1] - end[1];
+          const c = (ux * wx + uy * wy) / Math.max(1e-9, Math.sqrt(ux * ux + uy * uy) * Math.sqrt(wx * wx + wy * wy));
+          if (c > 0.9) return false;
+          for (let i = 1; i < pl.length; i++) {
+            const x = segIntersect(end, v, pl[i - 1]!, pl[i]!);
+            if (x !== null && x.t > 0.01) return false;
+          }
+          return true;
+        };
         let bestV: { k: number; via: Vec; nb: NonNullable<ReturnType<SegGrid["nearest"]>>; len: number } | null = null;
         for (const k of [0, 1]) {
           const end = ends[k]!;
           for (const R of [60, 100, 150, 220]) for (let b = 0; b < 24; b++) {
             const th = (b * 2 * Math.PI) / 24, v: Vec = [end[0] + R * cos(th), end[1] + R * sin(th)];
-            if (!clear(end, v, -1)) continue;
+            if (!clear(end, v, -1) || !clearOfSelf(k, v)) continue;
             const nb = sg.nearest(v, QUAY_LINK_FAR_M);
             if (nb === null) continue;
             const len = R + dst(v, nb.q);

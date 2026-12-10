@@ -588,6 +588,13 @@ export function finishTown(ctx: LayerContext, site: Site, g: StreetGraph, plan: 
   const specialLot = new Map<number, "plaza" | "temple">();
   for (const s of special) {
     if (s.edge === null) continue;
+    // A plaza or churchyard whose street the served pass removed with an island fronts the nearest live street (Step 32b3,
+    // cityparams fx6: a temple lot on a pruned lane).
+    if (!g.edges[s.edge]!.alive) {
+      let best: { e: GEdge; d: number } | null = null;
+      for (const p of allBlocks[s.block]!.outer) { const h = g.nearestEdge(p, 120, (x) => x.crossing === undefined && x.role !== "plaza"); if (h !== null && (best === null || h.d < best.d)) best = { e: h.e, d: h.d }; }
+      if (best !== null) s.edge = best.e.id;
+    }
     specialLot.set(lotsOut.length, s.kind as "plaza" | "temple");
     lotsOut.push({ poly: allBlocks[s.block]!, block: s.block, edge: s.edge, kind: "yard", frontM: 0, at: allBlocks[s.block]!.outer[0]! });
   }
