@@ -3813,7 +3813,7 @@ Out of scope: plaza area (32a); secondary markets, castle (32c); welds (31b2).
 **Step 30k4 — Reds from CI 48432257545 (at adf44b3, after 30k3).**  model: sonnet · parallel-ok: no · depends: Step 32b2 · Amendments 22, 23, 27
 Goal: the reds that are new in CI 48432257545 against CI 48367411248 (3b6102b) are fixed at their cause or named with one; the planned/percées jobs finish inside their deadline again.
 Read: §6.4 (Crossings); §6.5.1 steps 6 (Strip floor), 9 (Served pass, Block conservation); §6.6 (Unbuildable lots); §7.4 (INV-05); §13 (Concrete, Performance)
-Files: packages/layers/src/shared/landfirst/{split,plots,reserves}.ts, src/shared/{graph,town}.ts (only where the cause is); tests only if a test is wrong; test/culture.test.ts (pins)
+Files: packages/layers/src/shared/landfirst/{split,plots,reserves,calibrate}.ts, src/shared/{graph,town}.ts (only where the cause is); test/landfirst-plots.test.ts (failure collection); tests only if a test is wrong; test/culture.test.ts (pins)
 Evidence (new since 3b6102b; cards 30k3 adf44b3, and 32b1/32b2 landed after this sweep, so re-check each on HEAD first):
 - town.test walled-town s15 "town streets crossing without a junction" (confluence-town s7 "≥ 2 crossings" is the parked one; report if still red).
 - unbuildable.test town s1 `town.0.l8k`, walled-town s0 `town.0.ldv`: residential/commercial lot with no building.
@@ -3822,6 +3822,8 @@ Evidence (new since 3b6102b; cards 30k3 adf44b3, and 32b1/32b2 landed after this
 Do:
 - Reproduce each red on its seed on HEAD; fix at the cause or name it in the progress entry.
 - Report the planned-city s0 / town s0 / city s0 generate time on HEAD and on 3b6102b.
+- landfirst-plots.test (32b2 Q1): a red assert stops the seed loop, so the known 31b2 gardens red (town s1 2172 m²) hides later asserts and seeds. Collect failures per seed and preset and fail once at the end, listing all (test change only; thresholds unchanged).
+- Also re-check on HEAD after 32b2 (`MAIN_SPACING_CELLS` 6 moved every organic layout): eq/target port-town s0/s1 1496/1487 of 1543 (−3%); report FR-21 per preset at s0–s2 and retune calibration if any is outside ±10%.
 Done-check: typecheck rc 0; detlint rc 0; walled-town s15, town s1, walled-town s0, baroque-residenz s0 validate clean and the named tests pass on those seeds; generate times reported; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: lots-sound confluence/port-town defects (31b2); castle edge plaza (32c); households open/yard (31d/31e); wealth (31a5).
 
