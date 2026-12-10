@@ -317,6 +317,12 @@ function joinUnion(a: Polygon, b: Polygon): Polygon | null {
   // Boxes more than the clipper's snap apart cannot give one polygon (Step 33: most mergeUnbuildable candidates are far neighbours).
   const A = bbox(a), B = bbox(b);
   if (A[0] > B[2] + 0.3 || B[0] > A[2] + 0.3 || A[1] > B[3] + 0.3 || B[1] > A[3] + 0.3) return null;
+  // Plots of one block touch along an edge or at a vertex: some vertex of one lies within the snap of the other's ring.
+  const near = (p: readonly Vec[], q: readonly Vec[]): boolean => {
+    for (const v of p) for (let i = 0; i < q.length; i++) if (distPointSegment(v, q[i]!, q[(i + 1) % q.length]!) <= 0.3) return true;
+    return false;
+  };
+  if (!near(a.outer, b.outer) && !near(b.outer, a.outer)) return null;
   const u = union({ outer: a.outer }, { outer: b.outer });
   if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
   const r = ccw(u[0]!.outer);
@@ -336,13 +342,16 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
   const byBlock = new Map<string, number[]>();
   out.forEach((p, i) => { if (p !== null && p.block !== null && p.kind === "plot") byBlock.set(p.block, [...(byBlock.get(p.block) ?? []), i]); });
   let merged = 0, gardens = 0;
+  // canHostBuilding of a plot's own polygon is asked once per candidate join: memoised per plot object.
+  const hostMemo = new Map<Plot, boolean>();
+  const hosts = (q: Plot): boolean => { let h = hostMemo.get(q); if (h === undefined) { h = canHostBuilding(q.polygon, path(q)); hostMemo.set(q, h); } return h; };
   const gardened = new Map<string, { i: number; p: Plot }[]>();
   for (let i = 0; i < out.length; i++) {
     const p = out[i];
     if (p === null || p === undefined) continue;
     // A pinch loop (`.kN`, Step 29b6) is a candidate too: it rejoins the lot it was cut from.
     const loop = p.kind === "yard" && p.unbuildable === true && p.block !== null && /\.k\d+$/.test(p.id);
-    if (!loop && (p.kind !== "plot" || canHostBuilding(p.polygon, path(p)))) continue;
+    if (!loop && (p.kind !== "plot" || hosts(p))) continue;
     let best: { j: number; poly: Polygon; shared: number } | null = null;
     for (const j of p.block === null ? [] : byBlock.get(p.block) ?? []) {
       const q = out[j];
@@ -353,7 +362,7 @@ export function mergeUnbuildable(plots: readonly Plot[], streets: readonly Split
       const shared = (ringLen(p.polygon.outer) + ringLen(q.polygon.outer) - ringLen(u.outer)) / 2;
       // The owner keeps its lot when it hosts a building alone (Step 29b6): the sliver is its back land, so the union
       // need not pass again on its own.
-      if ((best === null || shared > best.shared + 1e-9) && (canHostBuilding(u, path(q)) || canHostBuilding(q.polygon, path(q)))) best = { j, poly: u, shared };
+      if ((best === null || shared > best.shared + 1e-9) && (canHostBuilding(u, path(q)) || hosts(q))) best = { j, poly: u, shared };
     }
     if (best !== null) {
       const q = out[best.j]!;
@@ -723,7 +732,7 @@ const fedge = (st: SplitStreet): StreetEdge => ({ class: st.role === "quay" ? "q
 
 /** Per-town thresholds from the frontage samples (§6.5.1 step 8, Amendment 25): V1 and V4 are length quantiles of V
  *  (rank 1 share RANK1_SHARE, plaza first; rank 4 share RANK4_SHARE), wMer and wCourt percentiles of W. A sample is 1 m of
- *  one side of a non-path street inside the outline. */
+ *  one side of a non-path street inside the outline, taken every 2 m (Step 31b2h). */
 export function frontageThresholds(streets: readonly SplitStreet[], fld: LandValueField, outside: (p: Vec) => boolean): { V1: number; V4: number; wMer: number; wCourt: number; n: number; share1: number; share4: number } {
   interface Sm { V: number; W: number; k: number; first: boolean; wide: boolean; quay: boolean; wide2: boolean }
   const all: Sm[] = [];
@@ -731,7 +740,7 @@ export function frontageThresholds(streets: readonly SplitStreet[], fld: LandVal
     if (st.cls === "path" || st.pl.length < 2) continue;
     const fe = fedge(st), cum = arcLengths(st.pl), L = cum[cum.length - 1]!;
     const first = st.role === "plaza", wide2 = st.cls !== "lane", quay = st.role === "quay", wide = st.cls === "street" || st.role === "quay";
-    for (let u = 0.5; u < L; u += 1) {
+    for (let u = 1; u < L; u += 2) {
       const { pt, dir } = pointAt(st.pl, u, cum);
       const n = perp(dir);
       for (const sd of [1, -1]) {
@@ -1392,7 +1401,22 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, household: "cottage", croft: true });
   });
   // A plot never grows deeper than the cap by what it takes (no household far from its street).
-  const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || differencePieces(poly, reachCovering(poly)).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2;
+  // Step 31b2h: a 2 m grid of interior samples decides most plots without a polygon difference: none beyond the reach is
+  // fine, far samples worth more than 3x the allowance are not; only the border cases take the exact difference.
+  const sampleReach = (poly: Polygon): boolean | null => {
+    reachSegs ??= nearSegs(inp.streets, bbox(B));
+    const lim = PLOT_REACH_M * 1.04 * 0.99, lim2 = lim * lim, st = 2, bb = bbox(poly);
+    let far = 0;
+    for (let x = bb[0] + st / 2; x < bb[2]; x += st) for (let y = bb[1] + st / 2; y < bb[3]; y += st) {
+      const q: Vec = [x, y];
+      if (!pointInPolygon(q, poly)) continue;
+      let ok = false;
+      for (const [a, b] of reachSegs) { const d = distPointSegment(q, a, b); if (d * d <= lim2) { ok = true; break; } }
+      if (!ok && ++far * st * st > 1.3 * REACH_FAR_M2) return false;
+    }
+    return far * st * st <= 0.7 * REACH_FAR_M2 ? true : null;
+  };
+  const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || (sampleReach(poly) ?? differencePieces(poly, reachCovering(poly)).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2);
   // Step 31b2b: a join may widen a plot only so far along its frontage (a 10 m front never takes a back that touches its street at a corner).
   const lateralOk = (q: PartOut, poly: Polygon, k = LATERAL_K1, c = LATERAL_SLACK1_M): boolean => {
     if (q.front === null || q.front === undefined) return true;

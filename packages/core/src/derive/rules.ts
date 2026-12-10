@@ -182,10 +182,17 @@ const onOrIn = (v: Vec, lot: Polygon): boolean => pointInPolygon(v, lot) || [lot
 
 /** The ring lies inside the lot (touching allowed). */
 export function insideLot(ring: readonly Vec[], lot: Polygon): boolean {
+  const lotRings = [lot.outer, ...(lot.holes ?? [])];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
     if (!onOrIn(a, lot) || !onOrIn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], lot)) return false;
-    for (const [c, d] of polygonEdges(lot)) if (segmentsCrossProperly(a, b, c, d)) return false;
+    // Plain loops with a box reject: segments with disjoint boxes cannot cross (Step 31b2h).
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    for (const lr of lotRings) for (let k = 0; k < lr.length; k++) {
+      const c = lr[k]!, d = lr[(k + 1) % lr.length]!;
+      if ((c[0] < x0 && d[0] < x0) || (c[0] > x1 && d[0] > x1) || (c[1] < y0 && d[1] < y0) || (c[1] > y1 && d[1] > y1)) continue;
+      if (segmentsCrossProperly(a, b, c, d)) return false;
+    }
   }
   return true;
 }
@@ -253,17 +260,18 @@ function clipPart(lot: Polygon, f: Frame, halves: readonly Half[]): Vec[] | null
 }
 
 /** Frames to search: the frontage frame, then one per long lot edge (an oblique lot is square to its own sides). */
-function searchFrames(area: Polygon, frontage: readonly Vec[]): Frame[] {
+function* searchFrames(area: Polygon, frontage: readonly Vec[], firstOnly = false): Generator<Frame> {
+  // Lazy: most lots fit in the first frame, so the oblique-edge frames are only built when the search gets that far (Step 31b2h).
   const fs: Frame[] = [];
   const f0 = frameOf(area, frontage);
-  if (f0 !== null) fs.push(f0);
+  if (f0 !== null) { fs.push(f0); yield f0; }
+  if (firstOnly && fs.length > 0) return;
   const r = area.outer;
   const edges = r.map((a, i) => ({ a, b: r[(i + 1) % r.length]!, len: dist(a, r[(i + 1) % r.length]!) })).filter((e) => e.len >= 3).sort((x, y) => y.len - x.len).slice(0, 4);
   for (const e of edges) {
     const g = frameOf(area, [e.a, e.b]);
-    if (g !== null && !fs.some((h) => Math.abs(h.u[0] * g.u[1] - h.u[1] * g.u[0]) < 0.02 && h.u[0] * g.u[0] + h.u[1] * g.u[1] > 0 && dist(h.o, g.o) < 0.5)) fs.push(g);
+    if (g !== null && !fs.some((h) => Math.abs(h.u[0] * g.u[1] - h.u[1] * g.u[0]) < 0.02 && h.u[0] * g.u[0] + h.u[1] * g.u[1] > 0 && dist(h.o, g.o) < 0.5)) { fs.push(g); yield g; if (firstOnly) return; }
   }
-  return fs;
 }
 
 const SF_DENSE = [0.5, 0, 1, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95];
@@ -271,9 +279,8 @@ const SF_DENSE = [0.5, 0, 1, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.85
  *  null if none. `any` returns the first one found. */
 function bestFit(area: Polygon, frontage: readonly Vec[], dMax = Infinity, any = false, minD = 3, aspect = Infinity, dense = false, accept?: (r: Vec[]) => boolean): Vec[] | null {
   let best: Vec[] | null = null, bestA = 0;
-  const frames = searchFrames(area, frontage);
   // A household street range (minD > 3) is square to the frontage: the frontage frame only.
-  for (const f of minD > 3 ? frames.slice(0, 1) : frames) {
+  for (const f of searchFrames(area, frontage, minD > 3)) {
     for (const df of [1, 0.75, 0.55, 0.4]) {
       const dd = Math.min(dMax, f.depth - 0.4) * df;
       if (dd < minD) continue;

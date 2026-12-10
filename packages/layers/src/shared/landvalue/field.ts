@@ -63,7 +63,7 @@ function distPolyline(p: Vec, pl: readonly Vec[]): number {
 
 function distPolygonEdge(p: Vec, poly: Polygon): number {
   let best = Infinity;
-  for (const [a, b] of polygonEdges(poly)) best = Math.min(best, distPointSegment(p, a, b));
+  for (const r of [poly.outer, ...(poly.holes ?? [])]) for (let i = 0; i < r.length; i++) best = Math.min(best, distPointSegment(p, r[i]!, r[(i + 1) % r.length]!));
   return best;
 }
 

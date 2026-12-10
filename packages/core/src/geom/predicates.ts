@@ -128,6 +128,9 @@ function edgePairBad(r: readonly Vec[], n: number, i: number, j: number): boolea
     // collinear: overlapping if s lies back along shared→p, or p along shared→s
     return orient(p, shared, s) === 0 && (onSegmentCollinear(shared, p, s) || onSegmentCollinear(shared, s, p));
   }
+  // Segments whose boxes are disjoint (strictly) cannot touch.
+  if (Math.max(a[0], b[0]) < Math.min(c[0], d[0]) || Math.max(c[0], d[0]) < Math.min(a[0], b[0])
+    || Math.max(a[1], b[1]) < Math.min(c[1], d[1]) || Math.max(c[1], d[1]) < Math.min(a[1], b[1])) return false;
   return segmentsIntersect(a, b, c, d);
 }
 
