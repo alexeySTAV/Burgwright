@@ -58,3 +58,63 @@ Current harness: 900 m of mains is the skeleton only; no street density is compa
 
 ### Files
 `run.ts`, `measure-osm.py`, `out/F1/{town-s0..s4,river-town-s0}.png`.
+
+## F2 — Market unit, market series and back lanes
+
+### What was built
+`f2.ts <preset> <seed> [outdir]` (`node spikes/M2/frontage-first/f2.ts town s0`; SVGs in `out/F2/`, PNGs by
+`rsvg-convert -w 1000`). Harness = F1's prefix **without** plaza, footprint raster and `mains()`: entries, `chooseMarket`,
+`routeApproaches`, `routePolylines` only, so F2 has no raster dependency at all. Mains are dropped (they doubled the routes);
+the plaza is gone, the market unit replaces it. Streets emitted: each route once (resampled 2 m, smoothed; a shared prefix
+is kept once, as trunk), plus back lanes and cross lanes. No duplicate edges by construction. Product code untouched.
+- **Data model** (plain TS types in f2.ts): `Street`, `FrontageLine` (one side of a street or market, plots to its left),
+  `PlotSeries` (widths, depth, plots, back line, stage), `Plot` (quad, front edge, two side directions), `PlanUnit`.
+- **Market form**: the two routes' meeting angle at the market site (and a shared prefix = fork) picks the form against a
+  spike-local culture table (`western-european`: spindle if >= 115 deg, else funnel; no culture field exists yet).
+  Spindle: the through route's two frontage lines diverge by a cos^2 lens, length 80 + 40 sqrt(P/1000) (160 m), max width
+  14 + 8 sqrt(P/1000) (30 m) incl. the carriageway. Funnel: trunk (the shared prefix, or a generated 170 m straight stub
+  opposite the arms' bisector when the routes only meet at the site) widens to the junction; the arms leave from its corners;
+  reach 30 + 12 sqrt(P/1000) (54 m) on trunk and arms. Market = polygon between the frontage lines; area is reported only.
+- **Frontage lines**: spindle: 2 (each side: main street 110 m, market side, main street 110 m). Funnel: 3 (trunk side +
+  market side + outer arm side; inner arm side + head + inner arm side; outer arm side + market side + trunk side). Per point:
+  rank (1 market, 2 main street), depth (rank 1 U[30,45], rank 2 U[26,36], smoothed over 20 m), and the land available along
+  the normal before the next route (ray cast).
+- **Back lanes**: offset along the back line at depth + 2.25 m wherever there is >= depth + lane + 15 m of land beyond
+  (otherwise the back line stays a common rear boundary, e.g. in the wedge between two arms); concave-bend loops cut. Ends:
+  join a street/lane met within 25 m along the end tangent, else a cross lane from the front street to the lane end.
+- **Series**: split at rank changes and bends (> 25 deg over 12 m); widths = module U(SERIES_W_M[rank]) x Conzen fraction
+  (SERIES_FRACTIONS), clamped 4-14 m; quads between frontage and back line; side directions = normal of the 20 m chord of the
+  frontage (whole line across a rank change, so neighbouring series share the boundary; own range at bends).
+  **Corners by construction**: series placed in rank order; a later plot that overlaps a street, the market or an earlier
+  plot is shortened in 2 m steps to 40% of its depth (>= 10 m), else the slot is skipped 1 m at a time (the wedge stays yard).
+
+### Numbers (town P 4 000; `out/F2/numbers.jsonl`)
+| seed | form | meet deg | market m2 (m2/inh) | plots | series | rank1 plots | r1 depth med | width med | market faced % | parallel % (pairs) | no frontage | back lanes (joined both ends) | cross lanes | ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| s0 | funnel | 72 | 3 716 (0.93) | 128 | 11 | 37 | 38 | 6.4 | 97.1 | 95.7 (116) | 0 | 3 (3) | 6 | 314 |
+| s1 | spindle | 169 | 3 106 (0.78) | 116 | 6 | 50 | 34 | 5.7 | 100 | 100 (110) | 0 | 2 (2) | 4 | 333 |
+| s2 | spindle | 163 | 3 055 (0.76) | 114 | 6 | 50 | 38 | 6.2 | 100 | 97.2 (107) | 0 | 2 (2) | 4 | 332 |
+| s3 | funnel | 90 | 3 985 (1.00) | 132 | 11 | 35 | 34 | 5.8 | 98.0 | 96.7 (121) | 0 | 3 (3) | 6 | 414 |
+| s4 | funnel | 107 | 3 673 (0.92) | 117 | 9 | 30 | 41 | 6.4 | 96.7 | 99.1 (107) | 0 | 3 (3) | 6 | 441 |
+
+Done-check: market edges faced >= 80% (96.7-100), series parallelism >= 95% within 5 deg (95.7-100), no plot without
+frontage (0) on all five; market area 0.76-1.00 m2/inh inside the 0.5-1.6 check (real squares measured in F1: 0.3-0.7, so
+the funnel is on the large side). Whole run incl. base layer 0.31-0.44 s. "Market faced" samples the market ring every 1 m
+minus the street mouths; a sample is faced when a plot front lies within 1 m. "Parallel": adjacent plots in a series whose
+shared side and own two sides are within 5 deg. Shortened plots 0-15 per seed, mostly at funnel corners.
+
+### Renders (committed, 1000 px)
+`out/F2/town-s0.png` ... `town-s4.png` (300 m crops round the market), `out/F2/town-s0-wide.png` (800 m). Orange = rank 1
+(market) plots, yellow = rank 2 (main street), green = market, pale = lanes.
+
+### Caveats / for F3
+- Gaps at convex corners (funnel corners, spindle tips) are left as wedges; the corner plot does not yet absorb them.
+- Back lanes show small jogs where a concave-bend loop was cut near market corners.
+- The funnel trunk is a straight generated stub when the routes only meet at the site (all funnel seeds here: prefix 2 m);
+  it ignores terrain (town has no water). River-town and crossings were not run.
+- A back lane runs the full line (up to ~380 m on a spindle) with no intermediate cross lane; F3's cross-lane unit adds them.
+- Only the two first routes form the market; a third route would be a plain street (none here: 2 entries per seed).
+- Mains are no longer used; F3's growth loop should add streets as units (back-lane promotion, cross lanes), not from mains().
+
+### Files
+`f2.ts`, `out/F2/{town-s0..s4,town-s0-wide}.png`, `out/F2/numbers.jsonl`.
