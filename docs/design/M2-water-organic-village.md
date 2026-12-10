@@ -4022,7 +4022,18 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; town s0 ≤ 9.5 s (median of 3); port-town s0 and open-town-1900 s0 times reported; town s1, port-town s1 pass `gen()`; lots-sound walled-town s1 green; culture re-pin if output changed.
 Out of scope: gardens totals beyond keeping town s0–s2 ≤ 1%.
 
-**Step 32b8 — Street graph reds from CI 48485124434 (at 774c08a).**  model: sonnet · parallel-ok: no · depends: Step 31b2h · Amendments 20, 22, 27
+**Step 32c1 — Secondary market areas to the research distribution.**  model: sonnet · parallel-ok: no · depends: Step 31b2h · Amendment 27
+Goal: secondary market areas follow FR-35: 600–3 000 m², median ~1 500 m² over the run's markets (Alexey 2026-12-11: "needs to be tuned; the spec mandates market area based on research").
+Read: FR-35; §6.5.1 step 5b (Secondary markets); §6.5.4; §13 (Markets)
+Files: packages/layers/src/tuning.ts, src/shared/markets.ts, src/shared/landfirst/{sites,reserves}.ts (only where the area is drawn), test/markets.test.ts, test/culture.test.ts (pins)
+Evidence (32c, 0805491): `marketTarget` draws 700–1 400 m²; city s0 secondary markets ≈ 1 370 m² each; not tuned.
+Do:
+- Draw each secondary market's target area from a distribution over 600–3 000 m² with median ~1 500 (per-market stream keyed by market id); make the reserved polygon hit it (±10%).
+- markets.test: every secondary market 600–3 000 m²; pooled median over the run's seeds within 1 300–1 700; report per seed.
+Done-check: typecheck rc 0; detlint rc 0; markets.test town presets 3 seeds green (city s0 handed back if over 115 s); town s1, port-town s1 pass `gen()` (from packages/layers/test/sweep.ts); culture re-pin (five town presets).
+Out of scope: plaza area (32a); market count and spacing (32c).
+
+**Step 32b8 — Street graph reds from CI 48485124434 (at 774c08a).**  model: sonnet · parallel-ok: no · depends: Step 32c1 · Amendments 20, 22, 27
 Goal: the street-graph reds below are fixed at their cause or named with one.
 Read: §6.4 (Crossings); §6.5.1 steps 3 (mains), 9 (Served pass); §7.4 (INV-05); §13 (Street net)
 Files: packages/layers/src/shared/landfirst/{mains,wire,split}.ts, src/shared/{graph,town,served}.ts (only where the cause is); test/culture.test.ts (pins)
