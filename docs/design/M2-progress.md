@@ -1597,3 +1597,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - landvalue dC 8.7e-5: cause: market-secondary source `at` (reserve centroid) vs the landmark `at` (centroid of the final lot, trimmed ~0.3 m). Fixed: landmark `at` = the placement's `at` (town.ts), sites.ts returns the inset centroid. port-town s1 dC 0 (it was 6.7e-5). `town` s1 was already 0 at HEAD.
 - notes: scripts/_33i*.ts probes untracked. Layouts changed wherever markets/ cuts differ: re-pin the five town presets (culture.test BEFORE), city pin by orchestrator.
 - open questions: none.
+
+## STATUS 2026-12-10 23:59 — next: F1 (frontage-first spike, spike-runner) | waiting: none
+- done since last note: repo upgraded to AGD v2 (73a0943); HANDOFF.md removed; untracked probes, WIP patches (archived outside the repo), diag folders and galleries cp3–cp5 cleaned; galleries cp6/cp7 kept for the spike.
+- open questions: none. Parked M2 queue unchanged (see the 33i entry and SPIKE.md).
