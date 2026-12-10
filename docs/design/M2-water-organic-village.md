@@ -3854,7 +3854,8 @@ Evidence (32b): port-town s0 c7 wedge between two mains, T 32 after one merge, 2
 Do:
 - Test: count thin plots by the back of their piece (lesser street → asserted 0; main / citadel / wall → reported).
 - mains.ts: the mains spacing rule (§6.5.1 step 7, Thin strips); report pieces between mains per preset before/after.
-Done-check: typecheck rc 0; detlint rc 0; landfirst-plots thin-strip assert green on town, walled-town, port-town s0–s2 (handed back if over 115 s); port-town s0 wedge ≥ 35 m or gone; town s1, port-town s1 validate clean; culture re-pin.
+- Plaza-vertex remnants (32b1 report): river-town s0 `c1.1.1.1.p39`, a 49 m² triangle at a plaza vertex beside a remainder gap, is market-front min 12.4 m. Give the remainder to the neighbouring plot or merge across the gap (§6.5.1 step 8, Remainders), so market-front min ≥ 25 on river-town s0–s1. Ring corner plots carry no `corner=` tag (orchestrator, overnight).
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots thin-strip assert green on town, walled-town, port-town s0–s2 (handed back if over 115 s); river-town s0 market-front min ≥ 25 (probe); port-town s0 wedge ≥ 35 m or gone; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: corner ownership (32b1); castle (32c).
 
 **Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32c · Amendments 22, 23, 25
