@@ -3926,20 +3926,40 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; fx39 generates with 0 violations; ring-city s7, city s0 checks run or handed back; town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: lot geometry beyond the hole (31b2).
 
-**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b6 · Amendments 22, 23, 25
-Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
-Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
-Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
-Evidence (30j1, 4e72983): lots with area ÷ convex hull < 0.35: town 4–5, walled-town 10, river-town 10, port-town 1–6 per preset (3 seeds); origin plot not traced. Empty block corners (gallery cp6, town s0) not investigated.
-Also (30j2, 61b91f9): cut pieces joined to plots by clipper unions (area tolerance 0.3 m², depth bound cap + 12 m) leave chaotic results (town s0 740 m², s2 655 m² of unbuildable core gardens, ~100 m² over 1%); replace the unions with exact welds on shared vertices. Also (31b): walled-town core open/yard share 0.04–0.07 (≤ 0.01); find which lots and fix with the rest. Also (30j3, 357e3b3): `capBacks` joins bound depth but not lateral width, so a 10 m-front plot takes a 1 500–7 000 m² back touching its street only at a corner (confluence-town s0 "house 46 m from any street", walled-town s0 `l9j` cottage without a building); bound the joined plot's lateral extent (a tried `hi − lo ≤ 2·width + 12` fixed those lots but moved garden totals chaotically, so do it together with the exact welds). Done-check adds lots-sound confluence-town and unbuildable walled-town s0–s2 green. Also (CI 48432257545): lots-sound confluence-town 1 defect, port-town 2 defects (20 seeds). Also (31a): landfirst-plots town "unbuildable gardens" over core blocks s0 3575, s1 1610, s2 3194 m² (> 1%), red before 31a too; fix with the tails if 30j2 did not. Also (30k, b4b779f): town.test "port-town waterfront" through plots with a warehouse 2/3 < 95%: port-town s1 `lqx` is a 47-vertex irregular through plot (row-house, no warehouse); fix its shape at the source and make this test green (threshold unchanged).
+**Step 31b2 — Hair-thin plot tails and lots-sound defects.**  model: sonnet · parallel-ok: no · depends: Step 32b6 · Amendments 22, 23, 25 (split into 31b2/31b2b/31b2c on 2026-12-10)
+Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted); lots-sound green on all five town presets.
+Read: §6.5.1 step 8 (Strips, Depth, Remainders); §6.6 (Shape rule, Unbuildable lots)
+Files: packages/layers/src/shared/landfirst/plots.ts, packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
+Evidence (30j1, 4e72983): lots with area ÷ convex hull < 0.35: town 4–5, walled-town 10, river-town 10, port-town 1–6 per preset (3 seeds); origin plot not traced. CI 48453267366 (478fcea): lots-sound confluence-town 1 defect, walled-town 1 defect (20 seeds); earlier port-town 2.
 Do:
 - Probe: trace each failing lot to the step that made it (strip, remainder share, croft, merge); fix there (remainder pieces thinner than 2 m go to the neighbour sharing the longest boundary, or to the plot behind).
-- Empty corners: one crop per preset showing them; fix at the cause (corner plot not cut, corner house not fitting, or unbuildable merge).
 - Make the hull check a hard assert in lots-sound.test.
-Done-check: typecheck rc 0; detlint rc 0; town.test port-town waterfront green (3 seeds); lots-sound.test green (hull assert on) on town, walled-town, river-town, confluence-town, port-town at 3 seeds; households corner-building number ≥ 90% on town, walled-town (3 seeds); town s1, port-town s1 validate clean; culture re-pin.
+Done-check: typecheck rc 0; detlint rc 0; lots-sound.test green (hull assert on) on town, walled-town, river-town, confluence-town, port-town at 3 seeds; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: welds and capBacks (31b2b); corners, through plots (31b2c).
+
+**Step 31b2b — Exact welds and bounded cap-back joins (gardens).**  model: sonnet · parallel-ok: no · depends: Step 31b2 · Amendments 22, 23, 25
+Goal: core unbuildable gardens ≤ 1% of core lot area (landfirst-plots "unbuildable gardens" green) on town s0–s2 and walled-town s0–s2; no joined plot reaches its street only at a corner.
+Read: §6.5.1 step 8 (Remainders, No parcels without a street); §6.6 (Unbuildable lots); §13 (Households quantity)
+Files: packages/layers/src/shared/landfirst/plots.ts, test/landfirst-plots.test.ts (only if a test is wrong), test/culture.test.ts (pins)
+Evidence: (30j2, 61b91f9) cut pieces joined to plots by clipper unions (area tolerance 0.3 m², depth bound cap + 12 m) leave chaotic results (town s0 740 m², s2 655 m² unbuildable core gardens); replace the unions with exact welds on shared vertices. (30j3, 357e3b3) `capBacks` joins bound depth but not lateral width, so a 10 m-front plot takes a 1 500–7 000 m² back touching its street only at a corner (confluence-town s0 "house 46 m from any street", walled-town s0 `l9j`); bound the joined plot's lateral extent (a tried `hi − lo ≤ 2·width + 12` fixed those lots but moved garden totals chaotically, so do it with the exact welds). 30k4 (1ef85cc) ranked the cap-back join by shared boundary. At 32b2: town s1 gardens 2 172 m². (31b) walled-town core open/yard share 0.04–0.07 (≤ 0.01): find which lots and fix with the rest. CI 48453267366: landfirst city s0 block `town.0.b2u` only unbuildable gardens (if 32b6 did not fix it).
+Do:
+- Exact welds on shared vertices instead of clipper unions for cut-piece joins; lateral bound on cap-back joins.
+- Report per preset (3 seeds): core unbuildable garden m², open/yard share.
+Done-check: typecheck rc 0; detlint rc 0; landfirst-plots town s0–s2 gardens assert green; unbuildable walled-town s0–s2 and lots-sound confluence-town green; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: hair tails (31b2); corners (31b2c).
+
+**Step 31b2c — Empty block corners, port through plot, confluence crossings.**  model: sonnet · parallel-ok: no · depends: Step 31b2b · Amendments 22, 23, 25
+Goal: rank 1–3 block corners are built (≥ 90% households corner number); port-town waterfront through plots ≥ 95% warehouses; confluence-town s7 has ≥ 2 crossings or a named cause.
+Read: §6.5.1 step 8 (Corners, V and triangular blocks, Waterfront); §6.4 (Crossings); §6.6 (Corner house, Shape rule); §13 (Households corner building, port-town)
+Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), src/shared/{crossings,town}.ts (crossings only where the cause is), test/culture.test.ts (pins)
+Evidence: empty block corners (gallery cp6, town s0) not investigated. (30k, b4b779f) town.test "port-town waterfront" through plots with a warehouse < 95%: port-town s1 `lqx` 47-vertex irregular through plot (row-house, no warehouse); CI 48444189844: 4/5. town.test confluence-town s7 "≥ 2 crossings" (1 bridge, 0 violations; parked since 30k4).
+Do:
+- Empty corners: one crop per preset showing them; fix at the cause (corner plot not cut, corner house not fitting, or unbuildable merge).
+- Through plot shape at the source; confluence s7 crossing count: fix or name the cause (demand/budget).
+Done-check: typecheck rc 0; detlint rc 0; households corner-building number ≥ 90% on town, walled-town (3 seeds); town.test port-town waterfront green (3 seeds); town s1, port-town s1 validate clean; culture re-pin.
 Out of scope: widths, depths (31b); built depth (31c).
 
-**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2 · Amendments 24, 25
+**Step 31a5 — Wealth gap: hard asserts back, field tuned.**  model: sonnet · parallel-ok: no · depends: Step 31b2c · Amendments 24, 25
 Goal: §13 Wealth's core/edge gap (≥ 0.3) and near-noxious gap (≤ median − 0.1) are hard asserts again and pass on town, walled-town, port-town (3 seeds).
 Read: §6.5.5 (wealth, invariants); §6.5.8 (Wealth base, terms); §13 (Wealth)
 Files: packages/layers/src/shared/landvalue/constants.ts (`LV_W0`, `LV_WA`, `LV_WC`, term weights), test/{wealth,landvalue,landvalue-town}.test.ts, test/culture.test.ts (pins)
