@@ -22,6 +22,7 @@ import { cultureIds, cultureProfile, planSettlement } from "../src/index.ts";
 // all organic town/city presets re-pinned in 19b2 (stub budget). Again in 18b2 (served streets and bridges; approach tags on town edges), river presets and city in 19a (demand-driven crossings). walled-town, port-town, city in 19b3 (infill lots).
 // town, walled-town, river-town, confluence-town, port-town, city re-pinned in Step 22 (toPc despikes every hole at the default threshold; Amendment 12).
 // port-town and city re-pinned in Step 22b (the fixed vendored polygon-clipping build; Amendment 14).
+// town, walled-town, river-town, confluence-town, port-town re-pinned in Step 33a (square cut ends; Amendment 28).
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 29c2 (per-slot households, planned wide plots, replot retired); the city pin is stale until the orchestrator runs _29c1h.ts city.
 // town, walled-town, river-town, confluence-town, port-town re-pinned in Step 32b (strip floor, thin-strip merge, one-row strips; Amendment 27); city pin stale until _29c1h.ts city is run.
 // walled-town, river-town, city re-pinned in Step 30k3 (unsplit oversize cells are cut past the strip floor; a shanty path never splits a crossing).
@@ -72,11 +73,11 @@ const BEFORE: Record<string, string> = {
   "hamlet": "2cf453f9c6f00bf1",
   "village": "dc3e997fdda507c4",
   "river-village": "66966ed862d8fdab",
-  "town": "9a4265db71596b05",
-  "walled-town": "3e0285641e177fc6",
-  "river-town": "edc312f35af122ed",
-  "confluence-town": "556d754ac0cda787",
-  "port-town": "8bcb6fc854f276ba",
+  "town": "94ab5058e16de1e2",
+  "walled-town": "a7a988efa84d1f04",
+  "river-town": "d4853b98c279e7da",
+  "confluence-town": "3fa9895d0ea4c91d",
+  "port-town": "8e9928cf83fb5dd7",
   "city": "265db3f7fcf59613",
 };
 

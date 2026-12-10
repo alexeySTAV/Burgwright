@@ -24,7 +24,7 @@ import { closestOnPolyline, dot, norm, obb, perp, segIntersect, slice, sub } fro
 import {
   BLOCK_AREA_CORE, BLOCK_AREA_EDGE, BLOCK_HALF_W_M, BLOCK_LEN_M, BLOCK_MIN_MEAN_W_M, BLOCK_MIN_SPLIT_M2, BLOCK_SIZE_FACTOR, CUT_BEND,
   EDGE_LANE_STOP_M, GRADIENT_RANGE, JUNCTION_SPACING_M, LF_WIDTH, MAINS_CITY_POPULATION, ORIENT_FIELD, STREET_CUT,
-  THROUGH_CUT_SHARE, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G, STRIP_AIM_M, STRIP_FRONT_MIN_M, STRIP_MIN_M,
+  THROUGH_CUT_SHARE, CUT_ANGLE_MIN_DEG, LANE_JOIN_BEND_M, LANE_JOIN_MIN_DEG, PLOT_DEPTH_MIN_M, THIN_PENALTY, CORE_G, STRIP_AIM_M, STRIP_FRONT_MIN_M, STRIP_MIN_M,
 } from "../../tuning.ts";
 import type { Footprint } from "./footprint.ts";
 import type { Main } from "./mains.ts";
@@ -178,7 +178,7 @@ export interface SplitResult {
   nodes: SplitNode[];
   edges: SplitEdge[];
   blocks: Block[];
-  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number; refusedReserve: number; refusedCross: number; refusedFloor: number };
+  stats: { cuts: number; throughCuts: number; deadEnds: number; unsplit: number; refusedDegree: number; refusedReserve: number; refusedCross: number; refusedFloor: number; refusedAngle: number; lastResortAngle: number };
 }
 
 const dst = (a: Vec, b: Vec): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2);
@@ -517,7 +517,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   };
   const queue: Cell[] = cells0.map((c, i) => mkCell(`c${i}`, c, 0));
   const blocks: { cell: Cell; g: number; maxA: number }[] = [];
-  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0, refusedReserve: 0, refusedCross: 0, refusedFloor: 0 };
+  const stats = { cuts: 0, throughCuts: 0, deadEnds: 0, unsplit: 0, refusedDegree: 0, refusedReserve: 0, refusedCross: 0, refusedFloor: 0, refusedAngle: 0, lastResortAngle: 0 };
 
   let head = 0;
   /** Cuts square off the cell's longest frontage sides (from the side's middle across the cell), longest first. */
@@ -587,6 +587,8 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   });
 
   /** Apply a cut from pa to pb (on the cell boundary) with its street ends; false if refused. */
+  let angleBand = true;
+  const SIN_MIN = sin((CUT_ANGLE_MIN_DEG * Math.PI) / 180);
   const applyCut = (cell: Cell, pa: Vec, pb: Vec, ends: End[], through: boolean, startQ?: Vec, floor = STRIP_MIN_M): boolean => {
     const rng = cell.rng;
     // Degree cap: an end may not raise a junction to degree 5.
@@ -602,6 +604,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     const wig0 = cls === "lane" && !through ? Math.min(CUT_BEND.wiggleMaxM, CUT_BEND.wigglePerM * len) * rng.float(0.3, 1) : 0;
     const hk = rng.int(2, 3), ph = rng.float(0, 2 * Math.PI);
     const nS = Math.max(2, Math.min(30, Math.ceil(len / 5)));
+    let raw: Vec[] = [];
     const build = (bend: number, wig: number): Vec[] => {
       const out: Vec[] = [];
       if (snapped[0] !== null) out.push(snapped[0]);
@@ -621,6 +624,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
           out.splice(idx(1), 1);
         }
       }
+      raw = out;
       return squareEnds(out);
     };
     // An end on a street that would meet it under LANE_JOIN_MIN_DEG bends square to it over LANE_JOIN_BEND_M (Step 28f4b).
@@ -651,6 +655,22 @@ export function splitBlocks(inp: SplitInput): SplitResult {
       full = build(0, 0);
       if (sg.crosses(full, 0.05)) { stats.refusedCross++; return false; }
     }
+    // Square ends (Amendment 28): the end segment (to the first point 4 m along) meets the landed street in the band.
+    let sinMin = 1;
+    for (const k of [0, 1]) {
+      const q = snapped[k as 0 | 1];
+      if (q === null) continue;
+      let v: Vec | null = null;
+      for (let i = 1; i < raw.length && v === null; i++) { const c = raw[k === 0 ? i : raw.length - 1 - i]!; if (dst(c, q) >= 4) v = c; }
+      const en = k === 0 ? ends[0] ?? null : ends[1] ?? null;
+      if (v === null || en === null) continue;
+      const hp = streets[en.si]!.pl, cp = closestOnPolyline(q, hp);
+      const ha = hp[cp.seg]!, hb = hp[cp.seg + 1]!, hl = dst(ha, hb) || 1;
+      const d = norm(sub(v, q));
+      sinMin = Math.min(sinMin, Math.abs((d[0] * (hb[1] - ha[1]) - d[1] * (hb[0] - ha[0])) / hl));
+    }
+    const outOfBand = sinMin < SIN_MIN;
+    if (outOfBand && angleBand) { stats.refusedAngle++; return false; }
     // An end not on a street stops one plot depth short; the rest of the line stays a plot boundary.
     const L = plLen(full);
     const s0 = snapped[0] === null ? Math.min(0.35 * L, EDGE_LANE_STOP_M) : 0;
@@ -680,6 +700,7 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     if (snapped[1] !== null) pl[pl.length - 1] = snapped[1];
     const si = addStreet({ pl, cls, role: through ? "through" : "cut", widthM: w, depth: cell.depth, ts: [] });
     stats.cuts++;
+    if (outOfBand) stats.lastResortAngle++;
     if (through) stats.throughCuts++;
     for (const p of pieces) queue.push(mkCell(`${cell.id}.${cell.kids++}`, p, cell.depth + 1));
     // Continue across the street it lands on (a cross), now and then.
@@ -781,9 +802,19 @@ export function splitBlocks(inp: SplitInput): SplitResult {
     // Last resort (Step 30k3): a cell over 1.4 x its maximum area is cut even if every cut breaks the strip floor (a floor
     // is a preference; an unsplit oversize block is an INV-T3-class loss of structure).
     if (!done && polygonArea(cell.poly) > 1.4 * maxA) {
+      // The angle band is waived here; the candidate closest to 90 degrees goes first.
+      angleBand = false;
+      const sinOf = (c: { pa: Vec; pb: Vec; ends: End[] }): number => {
+        const d = norm(sub(c.pb, c.pa));
+        let m = 1;
+        for (const e of c.ends) if (e !== null) { const h = sg.nearest(e.q, 1); if (h !== null) m = Math.min(m, Math.abs(d[0] * h.tan[1] - d[1] * h.tan[0])); }
+        return m;
+      };
+      cands.sort((a, b) => sinOf(b) - sinOf(a));
       for (const c of cands) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, 0)) { done = true; break; }
       if (!done) for (const c of frontageCuts(cell.poly)) if (applyCut(cell, c.pa, c.pb, c.ends, false, undefined, 0)) { done = true; break; }
     }
+    angleBand = true;
     if (!done) { stats.unsplit++; blocks.push({ cell, g, maxA }); }
   }
 

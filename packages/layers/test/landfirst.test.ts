@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { areaCentroid, distPointSegment, pointInPolygon, polygonArea } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
 import { intersection } from "../src/geom2/boolean.ts";
+import { closestOnPolyline } from "../src/geom2/util.ts";
+import { CUT_ANGLE_MIN_DEG } from "../src/tuning.ts";
 import { genCached, run } from "./landfirst-input.ts";
 import { gen } from "./sweep.ts";
 import { streamFor } from "@burgwright/core";
@@ -126,6 +128,36 @@ function splitChecks(tag: string, seed: string, r: ReturnType<typeof run>): void
       const d = Math.min(...r.fp.polygon.flatMap((q) => [q.outer, ...(q.holes ?? [])].map((ring) => distToRing(p, ring))));
       assert.ok(d <= 1, `${tag}: path ${e.id} runs inside the outline (${d.toFixed(1)} m in)`);
     }
+  }
+  // Square cut ends (Amendment 28): a cut meets the street it lands on at 75-105 degrees (last-resort exceptions <= 2% of cuts).
+  {
+    const bins = [0, 0, 0, 0, 0, 0]; // <45, 45-60, 60-75, 75-105, 105-120.., see below
+    let ends = 0, outside = 0;
+    for (const st of s.streets) {
+      if (st.role !== "cut" && st.role !== "through") continue;
+      for (const k of [0, 1]) {
+        const p = k === 0 ? st.pl[0]! : st.pl[st.pl.length - 1]!;
+        let q: Vec | null = null;
+        for (let i = 1; i < st.pl.length && q === null; i++) { const v = k === 0 ? st.pl[i]! : st.pl[st.pl.length - 1 - i]!; if (Math.hypot(v[0] - p[0], v[1] - p[1]) >= 4) q = v; }
+        if (q === null) continue;
+        let best: { d: number; tan: Vec } | null = null;
+        for (const o of s.streets) {
+          if (o === st) continue;
+          // A cut and its through continuation are one straight line: not a landing.
+          if ((o.role === "cut" || o.role === "through") && [o.pl[0]!, o.pl[o.pl.length - 1]!].some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) <= 0.6)) continue;
+          const c = closestOnPolyline(p, o.pl);
+          if (c.d <= 0.6 && (best === null || c.d < best.d)) { const a = o.pl[Math.min(c.seg, o.pl.length - 2)]!, b = o.pl[Math.min(c.seg, o.pl.length - 2) + 1]!; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; best = { d: c.d, tan: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; }
+        }
+        if (best === null) continue;
+        const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const ang = (Math.asin(Math.min(1, Math.abs(((q[0] - p[0]) * best.tan[1] - (q[1] - p[1]) * best.tan[0]) / L))) * 180) / Math.PI;
+        ends++;
+        bins[ang < 45 ? 0 : ang < 60 ? 1 : ang < 75 ? 2 : ang < 80 ? 3 : ang < 85 ? 4 : 5]!++;
+        if (ang < CUT_ANGLE_MIN_DEG - 5) { outside++; if (process.env.DBG) console.log("  low", ang.toFixed(0), st.role, st.cls, k, p.map((x) => x.toFixed(0)).join(","), "len", st.pl.length, "host", s.streets.filter((o) => o !== st && closestOnPolyline(p, o.pl).d <= 0.6).map((o) => o.role + o.cls + closestOnPolyline(p, o.pl).d.toFixed(2)).join(" ")); }
+      }
+    }
+    console.log(`${tag} cut-angle (acute side) <45/45-60/60-75/75-80/80-85/85-90: ${bins.join("/")}; ends ${ends}, outside band ${outside}, last-resort cuts ${s.stats.lastResortAngle}, refused ${s.stats.refusedAngle}, unsplit ${s.stats.unsplit}`);
+    assert.ok(s.stats.lastResortAngle <= Math.max(1, 0.02 * s.stats.cuts), `${tag}: ${s.stats.lastResortAngle} last-resort cuts of ${s.stats.cuts}`);
   }
   const key = (x: SplitResult): string => JSON.stringify({ e: x.edges, b: x.blocks, n: x.nodes });
   assert.equal(key(splitBlocks(inp)), key(s), `${tag}: two split runs differ`);

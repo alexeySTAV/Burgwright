@@ -300,6 +300,8 @@ export const BLOCK_SIZE_FACTOR: readonly [number, number] = [0.7, 1.4];
 export const JUNCTION_SPACING_M = 20;
 /** Share of cut ends continued across the street they land on (4-way crosses). */
 export const THROUGH_CUT_SHARE = 0.08;
+/** Square cut ends (Amendment 28): a cut meets the street it lands on at CUT_ANGLE_MIN_DEG..(180 - it). */
+export const CUT_ANGLE_MIN_DEG = 75;
 /** Bends: up to ±share of the cut length (lane, street), plus a lane wiggle of up to min(maxM, perM·length). */
 export const CUT_BEND = { lane: 0.16, street: 0.06, wiggleMaxM: 3, wigglePerM: 0.03 } as const;
 /** A cut ending on streets at both ends, at least this long (m) and at split depth ≤ maxDepth, is a street. */
