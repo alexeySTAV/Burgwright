@@ -8,6 +8,7 @@
 // strips, then conformLots makes neighbours share their re-quantized cut vertices exactly (FR-32, INV-L3:
 // no gap at a cut; INV-L1: no overlap). What remains and touches a street becomes a `yard` lot; the
 // rest stays unassigned block land.
+import { HAIR_HULL_MIN, hullRatio } from "./landfirst/plots.ts";
 import type { Rng } from "@burgwright/core";
 import { areaCentroid, bboxOfPolygon, dist, distPointSegment, distPolylineRing, isCCW, isSimplePolygon, pointInPolygon, pointOnRingBoundary, polygonArea, polygonsOverlap, qPolygon, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
@@ -747,6 +748,8 @@ export function coverBlock(g: StreetGraph, face: Polygon, lots: readonly CoverLo
       if (t === undefined || polygonArea(t) < polygonArea(polys[j]!) - 0.5 || clashing(t, pa.lots, j).length > 0) return undefined;
       acc = t;
     }
+    // Step 31b2: no hair-thin tail on a lot.
+    if (hullRatio(acc.outer) < HAIR_HULL_MIN) return undefined;
     // It keeps its frontage (INV-06), does not shrink, and stays within its size cap.
     const mx = lots[j]!.maxM2;
     if (mx !== undefined && polygonArea(acc) > Math.max(mx, polygonArea(polys[j]!))) return undefined;

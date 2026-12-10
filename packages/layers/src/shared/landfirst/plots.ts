@@ -14,8 +14,8 @@
 import { canHostBuilding, streamFor } from "@burgwright/core";
 import { areaCentroid, distPointSegment, isSimpleRing, pointInPolygon, polygonArea, polygonsOverlap, qVec } from "@burgwright/core/geom";
 import type { Polygon, Vec } from "@burgwright/core/geom";
-import { acos, cos, sin } from "@burgwright/core/math";
-import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
+import { acos, atan2, cos, sin } from "@burgwright/core/math";
+import { difference, differencePieces, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
   CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, MARKET_CORNER_M, MARKET_SHALLOW_M, MARKET_APEX_M2, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
@@ -290,7 +290,7 @@ export function compactLot(ring: readonly Vec[]): boolean {
 export const LOT_MEAN_WIDTH_MIN_M = 3;
 /** Relaxed area / hull ratio for the last pass that gives a leftover back to a neighbour rather than leaving a big garden. */
 const LOT_HULL_RELAXED = 0.45;
-function hullRatio(ring: readonly Vec[]): number { const h = Math.abs(polygonArea({ outer: convexHull(ring) })); return h < 1e-9 ? 1 : Math.abs(polygonArea({ outer: ring as Vec[] })) / h; }
+export function hullRatio(ring: readonly Vec[]): number { const h = Math.abs(polygonArea({ outer: convexHull(ring) })); return h < 1e-9 ? 1 : Math.abs(polygonArea({ outer: ring as Vec[] })) / h; }
 const ringLen = (r: readonly Vec[]): number => { let t = 0; for (let i = 0; i < r.length; i++) t += dst(r[i]!, r[(i + 1) % r.length]!); return t; };
 
 /** The union of two touching plots as one simple ring without holes, by the clipper; null otherwise (Step 29b6). */
@@ -825,6 +825,17 @@ type PartOut = Omit<Plot, "block" | "g">;
 function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: SlotFn, cosTurn: number, stats: PartitionStats): PartOut[] {
   const r = B.outer, n = r.length, g = blk.g;
   const capOf = (rank: number): number => PLOT_DEPTH_MAX_M[Math.min(4, Math.max(1, rank)) - 1]!;
+  let reachMemo: Polygon[] | null = null;
+  const reachCover = (): Polygon[] => (reachMemo ??= reachArea(inp.streets, bbox(B)));
+  let reachSegs: [Vec, Vec][] | null = null;
+  // Cheap test first: every vertex and edge midpoint of the ring within reach of a street segment means no far land.
+  const withinReach = (ring: readonly Vec[]): boolean => {
+    reachSegs ??= nearSegs(inp.streets, bbox(B));
+    const lim = PLOT_REACH_M * 0.97;
+    const ok = (v: Vec): boolean => { for (const [a, b] of reachSegs!) if (distPointSegment(v, a, b) <= lim) return true; return false; };
+    for (let i = 0; i < ring.length; i++) { const a = ring[i]!, b = ring[(i + 1) % ring.length]!; if (!ok(a) || !ok([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) return false; }
+    return true;
+  };
   // Ring edges: the street each fronts (market-row blocks front the plaza, not the back lane), and the street each
   // lies on at all (crofts may front a back lane).
   const near: number[] = [], front: number[] = [];
@@ -1272,12 +1283,34 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const res: PartOut[] = [];
   let pk = 0;
   for (const o of ownerIds) {
-    const ringV = result.get(o);
+    let ringV = result.get(o);
     if (ringV === undefined) continue;
     const p = live[gOwner[o]!]!;
     let poly: Polygon = { outer: ringV };
+    // Step 31b2: a plot that took remainder pieces and reads as a body with a hair-thin tail (area / hull under HAIR_HULL_MIN) keeps its own
+    // strip pieces; what it took goes to the cap-back pass (a neighbour whose union stays compact, else a yard).
+    if (hullRatio(ringV) < HAIR_HULL_MIN) {
+      const own = union(...live.filter((_, k) => find(k) === o).map((x) => ({ outer: ccw(x.piece!.outer) })));
+      if (own.length === 1 && (own[0]!.holes ?? []).length === 0 && isSimpleRing(own[0]!.outer) && hullRatio(own[0]!.outer) > hullRatio(ringV)) {
+        const rest = differencePieces(poly, own).filter((f) => polygonArea(f) > 0.05);
+        poly = { outer: ccw(own[0]!.outer) }; ringV = poly.outer;
+        for (const f of rest) capBacks.push({ outer: ccw(f.outer) });
+      }
+    }
     const dmax = Math.max(...ringV.map((v) => dot(p.c, sub(v, p.a))));
     const cap = capOf(p.rank);
+    // Step 31b2: land farther than PLOT_REACH_M from every street is no plot's back; it goes to the cap-back pass (a neighbour that stays
+    // within reach, else a yard). Only when the near part stays one compact piece.
+    {
+      const far = withinReach(poly.outer) ? [] : differencePieces(poly, reachCover()).filter((f) => polygonArea(f) > 0.05);
+      if (far.length > 0 && far.reduce((t, f) => t + polygonArea(f), 0) > REACH_FAR_M2) {
+        const nearP = intersection(poly, ...reachCover()).filter((f) => polygonArea(f) > 0.05);
+        if (nearP.length === 1 && (nearP[0]!.holes ?? []).length === 0 && isSimpleRing(nearP[0]!.outer) && compactLot(nearP[0]!.outer)) {
+          poly = { outer: ccw(nearP[0]!.outer) }; ringV = poly.outer;
+          for (const f of far) capBacks.push({ outer: ccw(f.outer) });
+        }
+      }
+    }
     if (dmax > cap + CROFT_MIN_W_M) {
       const h = (x: Vec): number => cap - dot(p.c, sub(x, p.a));
       const back = clipHalfPieces(ringV, h, p.u), frontP = clipHalfPieces(ringV, (x) => -h(x), [-p.u[0], -p.u[1]]);
@@ -1341,7 +1374,8 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, household: "cottage", croft: true });
   });
   // A plot never grows deeper than the cap by what it takes (no household far from its street).
-  const depthOk = (q: PartOut, poly: Polygon): boolean => q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= capOf(q.rank ?? 4) + 2 * CROFT_MIN_W_M;
+  const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || differencePieces(poly, reachCover()).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2;
+  const depthOk = (q: PartOut, poly: Polygon): boolean => reachOk(poly) && (q.front === null || q.front === undefined || Math.max(...poly.outer.map((v) => dot(q.front!.nn, sub(v, q.front!.a)))) <= capOf(q.rank ?? 4) + 2 * CROFT_MIN_W_M);
   // Each cap back joins the neighbouring plot it shares most boundary with (union simple and compact); else it is a yard.
   for (let pass = 0; pass < 4 && capBacks.length > 0; pass++) {
     const rest: Polygon[] = [];
@@ -1443,6 +1477,37 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   for (const bk of capBacks) yards.push(bk);
   yards.forEach((y, q) => { stats.yards++; res.push({ id: `${pre}.y${q}`, polygon: y, kind: "yard", garden: true, unbuildable: true, marketRow: false, ribbon: false, frontSi: -1, front: null, widthM: 0, frontM: 0, side: -1 }); });
   return res;
+}
+
+/** Step 31b2: no household stands farther than this from a street (lots-sound BUILD_MAX_M 45 less the half-width of a street). */
+export const PLOT_REACH_M = 42;
+/** Far land under this area stays on its plot (a corner). */
+const REACH_FAR_M2 = 8;
+/** Below this area / hull a plot gives back the remainder it took (the lots-sound floor is 0.35). */
+export const HAIR_HULL_MIN = 0.4;
+/** Street segments with an end or midpoint within PLOT_REACH_M of the box. */
+function nearSegs(streets: readonly SplitStreet[], bb: BB): [Vec, Vec][] {
+  const R = PLOT_REACH_M * 1.04, out: [Vec, Vec][] = [];
+  const near = (v: Vec): boolean => v[0] >= bb[0] - R && v[0] <= bb[2] + R && v[1] >= bb[1] - R && v[1] <= bb[3] + R;
+  for (const st of streets) for (let k = 1; k < st.pl.length; k++) {
+    const a = st.pl[k - 1]!, b = st.pl[k]!;
+    if (near(a) || near(b) || near([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) out.push([a, b]);
+  }
+  return out;
+}
+/** The union of discs of radius PLOT_REACH_M round every street segment that comes near the box (a 16-gon per end), as polygons. */
+function reachArea(streets: readonly SplitStreet[], bb: BB): Polygon[] {
+  const R = PLOT_REACH_M * 1.04, caps: Polygon[] = [];
+  for (const [a, b] of nearSegs(streets, bb)) {
+    {
+      const d = norm(sub(b, a)), ring: Vec[] = [];
+      const ang = atan2(d[1], d[0]);
+      for (let i = 0; i <= 8; i++) { const t = ang - Math.PI / 2 + (Math.PI * i) / 8; ring.push([b[0] + R * cos(t), b[1] + R * sin(t)]); }
+      for (let i = 0; i <= 8; i++) { const t = ang + Math.PI / 2 + (Math.PI * i) / 8; ring.push([a[0] + R * cos(t), a[1] + R * sin(t)]); }
+      caps.push({ outer: ccw(ring) });
+    }
+  }
+  return caps.length === 0 ? [] : union(...caps);
 }
 
 /** A strip from frontage chord a→e along side normals na, nb, extended `ext` behind the street line, at most T deep; it

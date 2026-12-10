@@ -16,6 +16,7 @@
 //   6. (Step 28k) a final pass audits every block and lot with the validator's measures and fixes each issue by an
 //      escalating rule (cut clear on the 0.1 m grid → merge → drop), at most REPAIR_FINAL_ROUNDS rounds, the last
 //      of which only uses rules that cannot fail: the pass leaves no INV-L1/L2/L3 residual.
+import { HAIR_HULL_MIN, hullRatio } from "./plots.ts";
 import type { Block, Lot, StreetEdge } from "@burgwright/core";
 import { SpatialGrid, areaCentroid, bboxOfPolygon, distPointSegment, isSimplePolygon, polygonArea, polygonsOverlap, rectsIntersect } from "@burgwright/core/geom";
 import type { Polygon, Rect, Vec } from "@burgwright/core/geom";
@@ -223,6 +224,8 @@ export function repairLandFirst(inp: RepairInput): RepairStats {
   const giveTo = (l: Lot, q: Polygon, bp: Polygon): boolean => {
     const u = union(l.area as Polygon, q);
     if (u.length !== 1 || !simple(u[0]!) || polygonArea(u[0]!) <= polygonArea(l.area as Polygon) || outside(u[0]!, bp) > REPAIR_OVERLAP_M2) return false;
+    // Step 31b2: no hair-thin tail on a lot.
+    if (hullRatio(u[0]!.outer) < HAIR_HULL_MIN) return false;
     l.area = u[0]!;
     return true;
   };

@@ -4,6 +4,7 @@
 // Turns the working graph, blocks and lots into core entities with ids from the allocator, in a fixed
 // order: street nodes, street edges, blocks (only those holding a lot, or kept explicitly), lots, then
 // the garden lots that cover freed block land (FR-32, amendment 12).
+import { HAIR_HULL_MIN, hullRatio } from "./landfirst/plots.ts";
 import { canHostBuilding } from "@burgwright/core";
 import type { Block, IdAllocator, Lot, StreetEdge, StreetNode } from "@burgwright/core";
 import { dist, distPolylineRing, isSimplePolygon, pointStrictlyInPolygon, polygonArea, qPolygon } from "@burgwright/core/geom";
@@ -410,6 +411,8 @@ export function assemble(
           let uq = uq0;
           // A ring that folds back on itself within a few decimetres (a neck, a spike) makes intersectionArea unreliable: it is opened (shrunk, regrown) first.
           uq = openRing(uq0, others);
+          // Step 31b2: a host does not take land as a hair-thin tail.
+          if (!h.orchard && hullRatio(uq.outer) < HAIR_HULL_MIN) continue;
           if (!isSimplePolygon(uq) || polygonArea(uq) < polygonArea(h.poly) + 0.9 * polygonArea(p) || intersectionArea(h.poly, uq) < polygonArea(h.poly) - Math.max(ORCHARD_HOST_LOSS_M2, ORCHARD_HOST_LOSS_SHARE * polygonArea(h.poly))) continue;
           let nb = uq;
           if (!h.orchard) {

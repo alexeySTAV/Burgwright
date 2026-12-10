@@ -3,7 +3,7 @@
 //
 // M2 Step 30j (gallery cp6, town s0): the lot and building defects Alexey found, as assertions over the model.
 // Per preset, 3 seeds: (1) a lot with buildings is served: its outline reaches its frontage street, and every
-// building stands within BUILD_MAX_M of some street; (2) a lot reads as one piece (area / convex hull >= 0.35; REPORTED only: tails from the strip clip are open); (3) no building narrower than the §6.6 short-side
+// building stands within BUILD_MAX_M of some street; (2) a lot reads as one piece (area / convex hull >= 0.35, asserted [Step 31b2]); (3) no building narrower than the §6.6 short-side
 // minimum (3 m, sheds under 20 m2 excepted), none a non-rectangle clipped to the lot's borders on a household lot.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -58,7 +58,7 @@ for (const preset of ["town", "walled-town", "river-town", "confluence-town", "p
           ok(d - fe.widthM / 2 <= SERVED_SLACK_M, `${preset} ${seed} ${l.id}: built lot ${d.toFixed(1)} m from its frontage street`);
         }
         const hull = hullArea(r), a = polygonArea(l.area);
-        if (hull > 1e-9 && a / hull < LOT_HULL_MIN) tails.push(`${preset} ${seed} ${l.id}: area/hull ${(a / hull).toFixed(2)}`);
+        if (hull > 1e-9 && a / hull < LOT_HULL_MIN) tails.push(`${preset} ${seed} ${l.id}: area/hull ${(a / hull).toFixed(2)} area ${a.toFixed(0)} tags ${JSON.stringify(l.tags)} ring ${JSON.stringify(r.map((q) => [+q[0].toFixed(1), +q[1].toFixed(1)]))}`);
         for (const b of bs) {
           const ring = b.footprint.outer as V[];
           const c: V = [ring.reduce((t, q) => t + q[0], 0) / ring.length, ring.reduce((t, q) => t + q[1], 0) / ring.length];
@@ -70,9 +70,10 @@ for (const preset of ["town", "walled-town", "river-town", "confluence-town", "p
         }
       }
     }
-    assert.deepEqual(bad.slice(0, 12), [], `${preset}: ${bad.length} defects`);
     // Tails (a body joined to a far corner by slivers) still occur: reported, not yet asserted (STUBS / progress 30j).
-    if (tails.length > 0) console.log(`lots-sound ${preset}: ${tails.length} built lots with area/hull < ${LOT_HULL_MIN} (open): ${tails.slice(0, 4).join("; ")}`);
+    if (tails.length > 0) console.log(`lots-sound ${preset}: ${tails.length} built lots with area/hull < ${LOT_HULL_MIN}: ${tails.slice(0, 8).join("\n")}`);
+    assert.deepEqual(tails.map((t) => t.slice(0, 60)), [], `${preset}: ${tails.length} hair-tail lots`);
+    assert.deepEqual(bad.slice(0, 12), [], `${preset}: ${bad.length} defects`);
     assert.ok(built > 100, `${preset}: only ${built} built lots exercised`);
     console.log(`lots-sound ${preset}: ${built} built lots, ${rectBuildings} household fallback buildings`);
   });

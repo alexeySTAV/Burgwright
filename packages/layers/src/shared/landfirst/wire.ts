@@ -18,7 +18,7 @@ import type { LotOut } from "../lots.ts";
 import type { Site } from "../site.ts";
 import type { StreetClass } from "@burgwright/core";
 import type { LandFirstResult } from "./calibrate.ts";
-import { joinExact } from "./plots.ts";
+import { HAIR_HULL_MIN, hullRatio, joinExact } from "./plots.ts";
 import { insetReserve } from "../markets.ts";
 import { COURTYARD_PLOT_MIN_M2 } from "../../tuning.ts";
 import type { SiteMarket } from "./sites.ts";
@@ -350,7 +350,8 @@ export function wireLots(g: StreetGraph, lf: LandFirstResult, shanty: readonly P
           if ((byBlock.get(p.block) ?? []).some((q) => q !== p && q !== best && !merged.has(q) && intersectionArea(jj, polyOf.get(q)!) > 0.05)) j = null;
         }
       }
-      if (j === null) continue;
+      // Step 31b2: a union that reads as a body with a hair-thin tail is no lot; the land stays unmerged.
+      if (j === null || hullRatio(j.outer) < HAIR_HULL_MIN) continue;
       polyOf.set(best, j);
       merged.add(p);
       changed = true;
@@ -431,7 +432,7 @@ export function absorbOrphans(orphans: readonly LotOut[], lots: readonly LotOut[
       const u = union(best.poly, o.poly);
       if (u.length === 1 && (u[0]!.holes ?? []).length === 0 && isSimplePolygon(u[0]!)) j = { outer: u[0]!.outer };
     }
-    if (j === null) continue;
+    if (j === null || hullRatio(j.outer) < HAIR_HULL_MIN) continue;
     const jj = j;
     if (mates.some((q) => q !== best && intersectionArea(jj, q.poly) > 0.05)) continue;
     (best.poly as { outer: Vec[] }).outer = jj.outer.map((v): Vec => [v[0], v[1]]);
