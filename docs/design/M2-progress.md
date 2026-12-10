@@ -1518,3 +1518,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: at HEAD 6ad324d open-town-1900 s18, river-town s0-s2, town s1, port-town s1 (about 100 s) all pass gen(); no src change, so typecheck, detlint and culture pins are unchanged (no re-pin).
 - The s18 failure seen in 32b8 (24bd5f6) no longer reproduces: later cards (32b8 follow-ups, 33f) changed the layout. The wet-end route / `addAlong` graze push-out defect is therefore latent, not fixed: no seed at hand exercises it.
 - open question 1: add the guard anyway (route never ends in water; addAlong snaps a wet-ended graze to the same bank)? Recommend no, until a seed reproduces it (the change would shift pins for no test). Probe scripts/_32b9.ts untracked.
+
+## 32b10 — Crossings without a junction and degree-5 junctions — done (no code change needed) — see git log
+- done-check: at HEAD 755c015, with copies of the tests' planarity check (`assertPlanarTown`) and degree count run on `gen()`: river-town s3 and s11, walled-town s12, town s1, port-town s1 have 0 crossings and no node of degree >= 5; town s1 and port-town s1 pass `gen()`. No src change, so typecheck, detlint and culture pins are unchanged (no re-pin).
+- The CI failures (6f1f9e9) no longer reproduce: 32b8 (plaza ring), 33a (square ends) and 33f changed the layouts. No cause left to fix or name.
+- Not run: city s9 and s17 degree check (city gen > 110 s per seed). Command for the orchestrator: `node --experimental-strip-types scripts/_32b10.ts city s9` and `... city s17` (untracked probe; prints crossings and degree >= 5 nodes with their edges).
