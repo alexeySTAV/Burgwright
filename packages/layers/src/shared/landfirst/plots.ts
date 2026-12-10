@@ -314,6 +314,9 @@ function snapTo(piece: Polygon, ring: readonly Vec[]): Polygon {
 /** A union may differ from the sum of its parts by this much (m2): a 0.04 m offset along a 16 m shared back line is 0.6 m2 (Step 31b2d). */
 const JOIN_AREA_TOL_M2 = 4;
 function joinUnion(a: Polygon, b: Polygon): Polygon | null {
+  // Boxes more than the clipper's snap apart cannot give one polygon (Step 33: most mergeUnbuildable candidates are far neighbours).
+  const A = bbox(a), B = bbox(b);
+  if (A[0] > B[2] + 0.3 || B[0] > A[2] + 0.3 || A[1] > B[3] + 0.3 || B[1] > A[3] + 0.3) return null;
   const u = union({ outer: a.outer }, { outer: b.outer });
   if (u.length !== 1 || (u[0]!.holes ?? []).length > 0) return null;
   const r = ccw(u[0]!.outer);
@@ -827,8 +830,13 @@ type PartOut = Omit<Plot, "block" | "g">;
 function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, sg: SegGrid, slotOf: SlotFn, cosTurn: number, stats: PartitionStats): PartOut[] {
   const r = B.outer, n = r.length, g = blk.g;
   const capOf = (rank: number): number => PLOT_DEPTH_MAX_M[Math.min(4, Math.max(1, rank)) - 1]!;
-  let reachMemo: Polygon[] | null = null;
-  const reachCover = (): Polygon[] => (reachMemo ??= reachArea(inp.streets, bbox(B)));
+  let capMemo: { c: Polygon; b: BB }[] | null = null;
+  // Reach caps of the block (not unioned); a plot is differenced against the ones that touch its box only.
+  const reachCovering = (poly: Polygon): Polygon[] => {
+    capMemo ??= reachCaps(inp.streets, bbox(B)).map((c) => ({ c, b: bbox(c) }));
+    const pb = bbox(poly);
+    return capMemo.filter(({ b }) => b[0] <= pb[2] && b[2] >= pb[0] && b[1] <= pb[3] && b[3] >= pb[1]).map(({ c }) => c);
+  };
   let reachSegs: [Vec, Vec][] | null = null;
   // Cheap test first: every vertex and edge midpoint of the ring within reach of a street segment means no far land.
   const withinReach = (ring: readonly Vec[]): boolean => {
@@ -1384,7 +1392,7 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
     res.push({ id: `${pre}.c${q}`, polygon: poly, kind: "plot", garden: false, marketRow: false, ribbon: false, frontSi: c.si, front: { a: c.a, u: c.u, nn: perp(c.u) }, widthM: c.frontL, frontM: frontage(poly, inp.streets[c.si]!), side: -1, rank: 4, household: "cottage", croft: true });
   });
   // A plot never grows deeper than the cap by what it takes (no household far from its street).
-  const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || differencePieces(poly, reachCover()).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2;
+  const reachOk = (poly: Polygon): boolean => withinReach(poly.outer) || differencePieces(poly, reachCovering(poly)).reduce((t, f) => t + polygonArea(f), 0) <= REACH_FAR_M2;
   // Step 31b2b: a join may widen a plot only so far along its frontage (a 10 m front never takes a back that touches its street at a corner).
   const lateralOk = (q: PartOut, poly: Polygon, k = LATERAL_K1, c = LATERAL_SLACK1_M): boolean => {
     if (q.front === null || q.front === undefined) return true;
@@ -1566,7 +1574,7 @@ function nearSegs(streets: readonly SplitStreet[], bb: BB): [Vec, Vec][] {
   return out;
 }
 /** The union of discs of radius PLOT_REACH_M round every street segment that comes near the box (a 16-gon per end), as polygons. */
-function reachArea(streets: readonly SplitStreet[], bb: BB): Polygon[] {
+function reachCaps(streets: readonly SplitStreet[], bb: BB): Polygon[] {
   const R = PLOT_REACH_M * 1.04, caps: Polygon[] = [];
   for (const [a, b] of nearSegs(streets, bb)) {
     {
@@ -1577,7 +1585,7 @@ function reachArea(streets: readonly SplitStreet[], bb: BB): Polygon[] {
       caps.push({ outer: ccw(ring) });
     }
   }
-  return caps.length === 0 ? [] : union(...caps);
+  return caps;
 }
 
 /** A strip from frontage chord a→e along side normals na, nb, extended `ext` behind the street line, at most T deep; it
