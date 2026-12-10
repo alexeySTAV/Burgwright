@@ -3905,7 +3905,28 @@ Do:
 Done-check: typecheck rc 0; detlint rc 0; cityparams fx24 and walled-town s0 generate with 0 violations and an esplanade lot; `node --test packages/layers/test/cityparams.test.ts` green (or handed back); town s1, port-town s1 validate clean.
 Out of scope: city s1 INV-03 and planned-lots reds (next card, after CI 48453267366).
 
-**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b4 · Amendments 22, 23, 25
+**Step 32b5 — Non-simple lots (INV-03) and walled-town s9 crossing.**  model: sonnet · parallel-ok: no · depends: Step 32b4 · Amendment 27
+Goal: no lot polygon is non-simple on the seeds below; walled-town s9 streets are planar.
+Read: §6.5.1 steps 8 (Corners, Remainders), 9 (Block conservation); §7.4 (INV-03); §13 (Street net)
+Files: packages/layers/src/shared/landfirst/{plots,repair,assemble,wire,split}.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence (CI 48453267366 at 478fcea, before 32b3/32b4): INV-03 "polygon is not simple": city s19 `town.0.l49l` (city, markets, spines red through it), baroque-residenz s6 `town.0.lmp`; city s1 `town.0.l1uh` at 2f129e7. town.test walled-town s9 "town streets crossing without a junction" (new; 32b3 fixed town s0/port-town s3 crossings by a route/main stub retarget and a quay bend check).
+Do:
+- Re-check on HEAD (one preset per call, `timeout 115`; city s19 ~80 s). For each non-simple lot, name the step that made it (corner series, remainder share, repair piece, quantize) and fix there; never by deleting the lot.
+- Walled-town s9: find the crossing pair and fix at its cause.
+Done-check: typecheck rc 0; detlint rc 0; city s19, baroque-residenz s6, walled-town s9 validate clean (city s1 too if time allows); town s1, port-town s1 validate clean; culture re-pin (city via `node scripts/_32cp.ts city`, or hand back).
+Out of scope: holes (32b6); gardens (32b6, 31b2).
+
+**Step 32b6 — Holes (INV-T1) and gardens-only block.**  model: sonnet · parallel-ok: no · depends: Step 32b5 · Amendment 27
+Goal: ring-city s7 and cityparams fx39 have no empty disk over `HOLE_MAX_R_M`; city s0 has no block made only of unbuildable gardens.
+Read: §6.5.1 steps 7 (Holes rule), 9 (Block conservation); §6.6 (Unbuildable lots); §7.4 (INV-T1); §14 rule 7
+Files: packages/layers/src/shared/landfirst/{plots,repair,reserves,split}.ts, src/shared/town.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence: CI 48453267366 (478fcea): ring-city s7 INV-T1 empty disk 28.3 m at (-31,-988) in layer town (planned-lots, -network, -ring, -townscape red through it); landfirst.test "city s0: block town.0.b2u is only unbuildable gardens". Local cityparams.test at b76282b: fx39 INV-T1 empty disk 40.8 m at (-199,734). Suspect 32b4's repair change (a holed lot keeps the largest piece that fronts its street) or 32c's castle/esplanade sizes.
+Do:
+- Reproduce each (ring-city s7 and city s0 may exceed 115 s: hand the command back and probe fx39 first); name what occupies the hole's land (dropped lot, unlabelled green, esplanade, castle ring) and fix at the cause (§14 rule 7: never delete built land to pass).
+Done-check: typecheck rc 0; detlint rc 0; fx39 generates with 0 violations; ring-city s7, city s0 checks run or handed back; town s1, port-town s1 validate clean; culture re-pin.
+Out of scope: lot geometry beyond the hole (31b2).
+
+**Step 31b2 — Hair-thin plot tails and empty block corners.**  model: sonnet · parallel-ok: no · depends: Step 32b6 · Amendments 22, 23, 25
 Goal: no plot has a hair-thin tail (lots-sound area ÷ hull ≥ 0.35 asserted), and rank 1–3 block corners are built; causes fixed in the plot cutter.
 Read: §6.5.1 step 8 (Strips, Depth, Corners, V and triangular blocks, Remainders); §6.6 (Corner house, Shape rule, Unbuildable lots); §13 (Households corner building)
 Files: packages/layers/src/shared/landfirst/plots.ts, packages/core/src/derive/buildings.ts (corner house only), packages/layers/test/lots-sound.test.ts, test/culture.test.ts (pins)
