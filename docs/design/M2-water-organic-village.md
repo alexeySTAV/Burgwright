@@ -4243,6 +4243,20 @@ Do:
 Done-check: typecheck rc 0; households.test town, walled-town, port-town green at 3 seeds; built-cover town, walled-town green.
 Out of scope: generator changes (report misses to the orchestrator).
 
+**Step 33i — Reds from CI 48541648004 (at f3ec0ce: through 31b2i).**  model: sonnet · parallel-ok: no · depends: Step 31e · Amendments 19, 27, 28
+Goal: the correctness reds below are fixed at their cause or named; probe with `gen(preset, seed)` from test/sweep.ts on HEAD (31a5 tests, 31c, 31d landed after this sweep).
+Read: §6.5.1 steps 5b, 7 (Holes rule), 8 (Remainders); §6.5.4; §6.5.8 (equality); §7.4 (INV-T1, INV-T2); §13 (Markets, Land value)
+Files: packages/layers/src/shared/landfirst/{plots,reserves,sites}.ts, src/invariants/holes.ts, src/shared/landvalue/*.ts (only where the cause is); test/culture.test.ts (pins)
+Evidence (CI 48541648004):
+- INV-T1 empty disks: ring-city s0 32.0 m at (391,840) (planned-* red through it); river-town s8 32.2 m at (197,10) (town, spines). Suspect 31b2i's remainder cap (a capped remainder with no compact neighbour becomes a yard: is it labelled, and is it inside the outline?).
+- cityparams fx24 INV-T2 "castle town.0.m2: only 47%" (it passed at 33c/33g; 33g's measure has a thin margin: the footprint's free sides are mostly unreached). Find which sides; fix the reach (ring lane closure / mains to the castle) rather than the measure.
+- markets.test city s17 "area 592" < 600: 32c1's draw reaches 600 but the reserved polygon comes out ~3% under target; make the polygon hit at least the band floor (draw ≥ 620 or grow to the floor).
+- landvalue.test "max |ΔC| 8.7e-5 over 1454 points" (C must be exact, 1e-9): new since 209a4aa; find which source moved between generation and `landValueFromModel` (33h's district fallback? 31b2i's through-plot reclassification removing a `back` quay source?).
+Do:
+- Reproduce each (city/ring-city > 115 s: hand back the command with probe output); fix at the cause.
+Done-check: typecheck rc 0; detlint rc 0; river-town s8 and fx24 pass `gen()`; landvalue.test town case green; town s1, port-town s1 pass `gen()`; culture re-pin (five town presets).
+Out of scope: city performance (Alexey checkpoint); baroque-residenz s4 planned street (M3a, parked); wealth (31a5, blocked on Alexey).
+
 **Step 31f — 20-seed sweeps and gallery cp7.**  orchestrator (no agent): push; CI 20-seed sweep
 (`sweep.yml`, seeds 20) and background watch; compare reds with CI 48283120534 (expected to clear:
 rank bands, A equality, households §13, built-cover walled-town, wealth deciles/merchant; parked:
