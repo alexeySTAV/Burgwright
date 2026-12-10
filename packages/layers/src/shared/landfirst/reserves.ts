@@ -305,7 +305,27 @@ function mergeOne(split: SplitResult, blocks: ResBlock[], B: ResBlock, hits: Map
 
 function mergeAcross(split: SplitResult, blocks: ResBlock[], B: ResBlock, si: number, near: (a: Vec, b: Vec) => number): boolean {
   const streets = split.streets, o = B.polygon.outer;
-  const st = streets[si]!, pl = st.pl, L = plLen(pl);
+  const st = streets[si]!;
+  let pl = st.pl;
+  const L = plLen(pl);
+  // A closed ring (the back lane round the plaza): start it at the middle of its longest stretch away from B, so the
+  // stretch along B does not straddle the seam (Step 32b2).
+  if (dst(pl[0]!, pl[pl.length - 1]!) < 0.5) {
+    const ss: number[] = [];
+    for (let i = 0; i < o.length; i++) {
+      const a = o[i]!, b = o[(i + 1) % o.length]!;
+      if (dst(a, b) < 0.5 || near(a, b) !== si) continue;
+      ss.push(closestOnPolyline(a, pl).s, closestOnPolyline(b, pl).s);
+    }
+    if (ss.length < 2) return false;
+    ss.sort((x, y) => x - y);
+    let gi = ss.length - 1, gap = ss[0]! + L - ss[ss.length - 1]!;
+    for (let i = 0; i + 1 < ss.length; i++) if (ss[i + 1]! - ss[i]! > gap) { gap = ss[i + 1]! - ss[i]!; gi = i; }
+    const mid = (ss[gi]! + gap / 2) % L;
+    let k = 0, kd = Infinity, acc = 0;
+    for (let i = 0; i < pl.length - 1; i++) { const d = Math.abs(acc - mid); if (d < kd) { kd = d; k = i; } acc += dst(pl[i]!, pl[i + 1]!); }
+    if (k > 0) pl = [...pl.slice(k), ...pl.slice(1, k + 1)];
+  }
   // The stretch of the back street along B, widened to the junctions round it.
   let s0 = Infinity, s1 = -Infinity;
   for (let i = 0; i < o.length; i++) {

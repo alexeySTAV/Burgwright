@@ -21,7 +21,7 @@ import { grow } from "../../geom2/buffer.ts";
 import { edt2, fillPolys, INF } from "../outline.ts";
 import type { Site } from "../site.ts";
 import {
-  MAIN_CONFLUENCE_COST, MAIN_JOIN_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
+  MAIN_CONFLUENCE_COST, MAIN_SPACING_CELLS, MAIN_REACH, MAIN_ROUTE_COST, MAINS_CITY, MAINS_CITY_POPULATION, MAINS_TOWN, MARKET_MAINS_MAX, MARKET_ROW_M,
   TRACK_LEN_M, TRACK_MAX_TURN, TRACK_WIGGLE_M,
 } from "../../tuning.ts";
 import { cellAt, cellCentre, CellHeap, NB8 } from "./footprint.ts";
@@ -126,7 +126,7 @@ export function mains(inp: MainsInput): MainsResult {
     fillPolys(cm, g, grow([inp.citadel], 12));
     for (let k = 0; k < N; k++) if (cm[k] === 1) cellCost[k] = Infinity;
   }
-  /** Corridor owner: cell → main id within MAIN_JOIN_CELLS of its cells (-1 none). */
+  /** Corridor owner: cell → main id within MAIN_SPACING_CELLS of its cells (-1 none). */
   const owner = new Int32Array(N).fill(-1);
   const out: Main[] = [];
   let plazaEnds = 0;
@@ -163,7 +163,7 @@ export function mains(inp: MainsInput): MainsResult {
   const joinable = (k: number): boolean => owner[k]! >= 0 && dPlaza[k]! >= MARKET_ROW_M;
 
   const mark = (id: number, cells: readonly number[]): void => {
-    const r = MAIN_JOIN_CELLS;
+    const r = MAIN_SPACING_CELLS;
     for (const k of cells) {
       const i = k % g.nx, j = (k - i) / g.nx;
       for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {

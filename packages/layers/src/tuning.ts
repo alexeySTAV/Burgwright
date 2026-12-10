@@ -232,12 +232,14 @@ export const MARKET_ROW_M = 50;
 export const MARKET_CORNER_M = 36;
 /** A plaza-front plot in a market-ring block under this mean depth (m) merges into its corner neighbour of another series. */
 export const MARKET_SHALLOW_M = 16;
+/** A plaza-front piece under this area (m2) and under 25 m mean depth is an apex triangle: no plot, its land is remainder (Step 32b2). */
+export const MARKET_APEX_M2 = 150;
 /** Main routing cost per metre: 1 + slopeK·slope; a water cell costs water; outside the footprint × outside. [VERIFY] */
 export const MAIN_ROUTE_COST = { slopeK: 20, water: 6, outside: 2 } as const;
 /** A cell whose neighbourhood holds two water bodies (a confluence: their polygons overlap) costs this times more: no crossing edge can lie over just one of them (Step 28i). */
 export const MAIN_CONFLUENCE_COST = 8;
-/** A main joins an existing one when it comes within this many cells of it (≥ MARKET_ROW_M from the plaza). */
-export const MAIN_JOIN_CELLS = 2;
+/** Mains spacing (Step 32b2, §6.5.1 step 7): a later main that comes within this many raster cells (STRIP_MIN_M / FOOTPRINT_CELL_M, rounded up) of an earlier one, at least MARKET_ROW_M from the plaza, joins it instead of running on beside it. */
+export const MAIN_SPACING_CELLS = 6;
 /** A piece is reached by a main that runs at least min(share·√area, maxM) metres inside it. */
 export const MAIN_REACH = { share: 0.5, maxM: 80 } as const;
 /** Field-main tracks (class path) outside the outline: length (m), most turn from outward (rad), wiggle (m). [VERIFY] */

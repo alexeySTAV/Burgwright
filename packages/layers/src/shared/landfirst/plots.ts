@@ -18,7 +18,7 @@ import { acos, cos, sin } from "@burgwright/core/math";
 import { difference, intersection, intersectConvex, union } from "../../geom2/boolean.ts";
 import { arcLengths, closestOnPolyline, convexHull, dot, norm, obb, perp, pointAt, sub } from "../../geom2/util.ts";
 import {
-  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, MARKET_CORNER_M, MARKET_SHALLOW_M, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
+  CORNER_MAX_FRONT_M, CORNER_SHALLOW_M, CROFT_MIN_W_M, FRONTAGE_TURN_DEG, FOOTPRINT_MAX_SLOPE, PLOT_DEPTH_MAX_M, DEPTH_AIM_M, MARKET_CORNER_M, MARKET_SHALLOW_M, MARKET_APEX_M2, THROUGH_DEPTH_FACTOR, PLOT_FAN_MAX_DEG,
   RANK1_QUAY_M, RANK1_RCORE, RANK1_SHARE, RANK4_G, RANK4_SHARE, RICH_SLOT_PCT, W_COURTYARD_PCT, RIBBON_ARM_RCORE, ribbonRange, SERIES_FRACTIONS, SERIES_W_M, PLOT_W_CLAMP_M, PLOT_W_FORMAL_MIN_M, TYPE_FRONT_M,
   SIDE_RELAX_DEG, STRIP_NARROW, V_APEX_DEG, INFORMAL_W_M, SHANTY_PATH_W_M, COURTYARD_PLOT_MIN_M2, COURTYARD_W_MAX_M, INN_W_M, MERCHANT_W_M, SMITHY_GATE_M,
 } from "../../tuning.ts";
@@ -1061,7 +1061,9 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   for (const p of plots) p.piece = null;
   own();
   }
-  const live = plots.filter((p) => p.piece !== null);
+  // Market ring (Step 32b2): a plaza-front apex triangle (area under MARKET_APEX_M2, mean depth under 25 m) is
+  // no plot: its land joins the remainder, which the plots whose backs touch it share (§6.5.1 step 8, Remainders).
+  const live = plots.filter((p) => p.piece !== null && !(blk.marketRow && inp.streets[p.si]!.role === "plaza" && polygonArea(p.piece) < MARKET_APEX_M2 && polygonArea(p.piece) / Math.max(0.5, p.frontLen) < 25));
   // Exact remainder: the part ring and the plot pieces on one vertex table; ring edges no plot covers and plot edges
   // with no plot across them bound the remainder.
   const W1 = weldRings([r, ...live.map((p) => ccw(p.piece!.outer))]);
@@ -1099,7 +1101,14 @@ function partPlots(B: Polygon, blk: ResBlock, pre: string, inp: PartitionInput, 
   const unite = (k: number, j: number, other: boolean): void => {
     const oa = live[gOwner[k]!]!, ob = live[gOwner[j]!]!;
     const fa = gFrontOf[k]!.get(oa.series)!, fb = gFrontOf[j]!.get(ob.series)!;
-    const ownK = oa.rank < ob.rank || (oa.rank === ob.rank && (fa > fb || (fa === fb && gOwner[k]! < gOwner[j]!)));
+    let ownK = oa.rank < ob.rank || (oa.rank === ob.rank && (fa > fb || (fa === fb && gOwner[k]! < gOwner[j]!)));
+    // Market ring (Step 32b2): a plaza-front remnant under MARKET_SHALLOW_M that joins a deeper plot never owns the result,
+    // so the merged plot's depth is measured from the deeper frontage (its sliver arm is not its front).
+    if (blk.marketRow) {
+      const sh = (g: number, o: typeof oa): boolean => inp.streets[o.si]!.role === "plaza" && gA[g]! / Math.max(0.5, ...gFrontOf[g]!.values()) < MARKET_SHALLOW_M;
+      const sk = sh(k, oa), sj = sh(j, ob);
+      if (sk !== sj) ownK = !sk;
+    }
     if (other && dot(oa.c, ob.c) < COS_V) gV[k] = gV[j] = true;
     const root = Math.min(k, j), dead = Math.max(k, j);
     grp[dead] = root;

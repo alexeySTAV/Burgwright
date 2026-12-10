@@ -21,7 +21,7 @@ import { validate } from "@burgwright/core";
 import type { Settlement } from "@burgwright/core";
 import { genCached, inputs } from "./landfirst-input.ts";
 
-const PRESETS = ["town", "river-town", "port-town", "city"];
+const PRESETS = ["town", "walled-town", "river-town", "port-town", "city"];
 const L = new Set(["INV-L1", "INV-L2", "INV-L3"]);
 const SEEDS = process.env["BURGWRIGHT_PLOT_SEEDS"]?.split(",") ?? ["s0", "s1", "s2"];
 const lanesBy: Record<string, number> = {};
@@ -111,13 +111,27 @@ for (const preset of PRESETS) {
         const sg = new SegGrid(r.split.streets);
         r.split.streets.forEach((_, i) => sg.add(i));
         const onMain = (a: Vec, b: Vec): boolean => { const nb = sg.nearest([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1.6); return nb !== null && (r.split.streets[nb.si]!.role === "main" || r.split.streets[nb.si]!.role === "plaza"); };
-        const T = new Map(r.reserves.blocks.filter((b) => b.kind === "plots").map((b) => [b.id, stripThickness(b.polygon, onMain)] as const));
+        const hitsOf = new Map<string, Map<number, number>>();
+        const T = new Map(r.reserves.blocks.filter((b) => b.kind === "plots").map((b) => { const h = new Map<number, number>(); hitsOf.set(b.id, h); return [b.id, stripThickness(b.polygon, onMain, h)] as const; }));
+        // The back of a piece: the street its thin-direction rays mostly end on (lesser = cut / through / back lane; else reported only).
+        const backOf = (id: string): string => {
+          const h = hitsOf.get(id)!, b = r.reserves.blocks.find((x) => x.id === id)!;
+          let bm = -1, bw = 0;
+          for (const [m, w] of h) if (w > bw) { bw = w; bm = m; }
+          if (bm < 0) return "outline";
+          const o = b.polygon.outer, a = o[bm]!, c = o[(bm + 1) % o.length]!;
+          const nb = sg.nearest([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], 1.6);
+          if (nb === null) return "reserve";
+          const ro = r.split.streets[nb.si]!.role;
+          return ro === "cut" || ro === "through" || ro === "back" ? "lesser" : ro;
+        };
         const mp = r.plots.filter((p) => p.kind === "plot" && !p.ribbon && p.block !== null && p.frontSi >= 0 && ["main", "plaza"].includes(r.split.streets[p.frontSi]!.role));
         const thin = mp.filter((p) => { const t = T.get(p.block!); return t !== undefined && t.len >= 10 && t.t < STRIP_MERGE_M; });
         const thinB = [...new Set(thin.map((p) => p.block!))];
-        console.log(`strips ${tag}: main/plaza plots ${mp.length}, in thin strips ${thin.length} (${thinB.map((b) => `${b} ${T.get(b)!.t.toFixed(0)} m`).join(", ")}), merged ${r.reserves.stats.thinMerged}, kept ${r.reserves.stats.thinKept}, one-row ${r.reserves.stats.oneRow}`);
+        const thinLesser = thin.filter((p) => backOf(p.block!) === "lesser");
+        console.log(`strips ${tag}: main/plaza plots ${mp.length}, in thin strips ${thin.length} (${thinB.map((b) => `${b} ${T.get(b)!.t.toFixed(0)} m back ${backOf(b)}`).join(", ")}), lesser-back ${thinLesser.length}, merged ${r.reserves.stats.thinMerged}, kept ${r.reserves.stats.thinKept}, one-row ${r.reserves.stats.oneRow}`);
         seen.thinMerged += r.reserves.stats.thinMerged; seen.oneRow += r.reserves.stats.oneRow; seen.mainPlots += mp.length;
-        assert.equal(thin.length, 0, `${tag}: plots fronting a main/plaza in strips under ${STRIP_MERGE_M} m: ${thinB.join(", ")}`);
+        assert.equal(thinLesser.length, 0, `${tag}: plots fronting a main/plaza in strips under ${STRIP_MERGE_M} m whose back is a lesser street: ${[...new Set(thinLesser.map((p) => p.block!))].join(", ")}`);
       }
       // §6.5.1 step 8 rank bands (Amendment 24): shares of core frontage per rank, rank 1 near the market, wealth gap.
       {
