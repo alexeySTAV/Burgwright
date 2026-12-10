@@ -325,7 +325,21 @@ export function splitBlocks(inp: SplitInput): SplitResult {
   for (const mn of mains) {
     const st = streets[mainSi[mn.id]!]!;
     nodes.attach(st.pl[0]!, 1);
-    const tgt = mn.end === "plaza" ? plazaSi : mainSi[mn.joins!]!;
+    let tgt = mn.end === "plaza" ? plazaSi : mainSi[mn.joins!]!;
+    // A main that runs into the plaza ends where it first meets the plaza edge: its last point may lie past a corner of the
+    // plaza (a main joining another main there), and the line would then cross the edge twice without a junction
+    // (Step 32b8, town s7). A main so cut ends on the plaza.
+    {
+      let hit: { k: number; pt: Vec } | null = null;
+      for (let k = 1; k < st.pl.length && hit === null; k++) {
+        let bt = Infinity;
+        for (let r = 0; r < ring.length; r++) {
+          const x = segIntersect(st.pl[k - 1]!, st.pl[k]!, ring[r]!, ring[(r + 1) % ring.length]!);
+          if (x !== null && x.t < bt) { bt = x.t; hit = { k, pt: x.pt }; }
+        }
+      }
+      if (hit !== null && dst(hit.pt, st.pl[0]!) > 1) { st.pl.splice(hit.k, st.pl.length - hit.k, hit.pt); tgt = plazaSi; }
+    }
     const e = st.pl[st.pl.length - 1]!;
     const q = closestOnPolyline(e, streets[tgt]!.pl).pt;
     const at = nodes.attach(q, 3);
