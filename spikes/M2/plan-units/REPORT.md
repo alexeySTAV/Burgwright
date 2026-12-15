@@ -206,3 +206,44 @@ Verdict: **diagnosis supported.** With keep-outs at 0.4x, acceptance roughly dou
 So the block-sized keep-out is a main cap on density, not the only one: "noseed" is unchanged (~240 per seed) and time is up slightly. The picture is no longer a comb, but it still
 reads as pockets: a rounded blob of small loops (lane/link curls) around the core, ring-like fringes of green loops at the edge, wide empty land outside r300, and no continuous
 through-streets or long straight runs as in Alnwick (`G1b-d-s3-s4-ref-alnwick.png`). Density is fixable by clearance; the pocket/curl character is a separate issue (unit types, not clearance).
+
+## G1c-split — discriminator: face division instead of units
+
+Files: `g1cs.ts` (copy of g1bd.ts + noseed sub-reasons + division post-pass, ~250 new lines at "G1c-split post-pass"), `metrics.py` (`extra_metrics`), `gates_x.py`, `run5cs.sh`, `out/G1c-split/`; gate ranges appended to `out/G0/gates.md`. Renders: `out/G1c-split/G1c-split-{A,B,C}-*.png` (A s0-s2, B s3-s4+Alnwick, C s0 G1b-d | G1c-split | Alnwick, same scale; black = armature/routes, red = phase-1 units, purple = division chords).
+
+### 1. Reference gates (target = ref min..max +-10%, in `out/G0/gates.md`)
+Alnwick/Salisbury/York: OBB median 1.79/1.79/2.07, p75 2.93/2.84/3.34; through-street top-10 median 227/386/218 m, share in streets >= 150 m .46/.62/.38; streets crossing r100: 36/30/84. Only OBB p75 separates F3c from the refs, and OBB median/top-10/share150 separate G1b-d (foam); **none of the three separates a lattice like F3c on streets length**: F3c has long straight streets, so through-street length alone passes a lattice. r100 crossings separate nothing (noisy).
+
+### 2. Noseed by sub-reason (g1bd.ts logic, all five seeds, 1225 noseed events = same count as G1b-d)
+Draw level (120 638 rejected seed draws): link:tube 17.8%, join:near-junction 17.0%, link:blacklist 16.5%, lane:lane-parent-dist 15.3%, lane:blacklist 13.9%, join:blacklist 9.3%, **link:reach>=2 streets within cap 4.1%**, lane:lane-tube 2.2%, others < 2%. Event level (which reason dominates the 48 draws of a noseed): near-junction 348, tube 312, blacklist 451 (link 266 + lane 134 + join 51), lane-parent-dist 112, **reach cap 2 of 1225**.
+**The reach-cap hypothesis is refuted** as the main cause. Noseed is the tube (keep-out), the 16 m permanent blacklist and the junction spacing of join seeds; the diagnosis's "keep-out" point survives, the research's "reach cap" point does not.
+
+### 3. Division post-pass (what was done)
+Kept armature + routes + phase-1 units, dropped all other units (24-50 per seed), clipped routes at a hidden r400 boundary ring (not drawn, not measured). Planar graph rebuilt after every chord; face score = max(area/A_T, inscribed disc/R_T) with A_T = 2800 m2, R_T = 30 m, both x(1..3) tapering from 0.9 R0 to 1.7 R0; faces with centroid beyond r330 are not divided. Per face: stem continuations (collinear, T and free ends) are all candidates, plus 14 draws of long-axis cut (depth lognormal 75 m, 60-90) when the OBB short side >= 110 m, else cross-cut (pitch lognormal 90 m, 60-150) when the long side >= 120 m; direction jitter, one quadratic bend <= 0.1 L, hit points >= 18 m from nodes; rejected for terrain, market, crossings, end angle < 25 deg, a sub-face < 350 m2. Score = length^0.9 + 0.9 continuation + 0.8 pitch fit + 0.2 end-angle - bend - ring-end penalty; best of the draws. Streams keyed (g1cs, div, face id, attempt); no seeds. NOT done: step 2 (phase footprints), step 7 (heterogeneity), step 6 (typed courts). Stop: metric or no divisible face (all 5 seeds ended on "no-divisible-face": the remaining faces failed 4 attempts, mostly near-junction and short-chord rejects).
+One fix applied after the first run: routes that start outside the ring were deleted by the clip (s1/s2 lost their main route); clip now keeps the in-ring run. One tuning change: bend 0.05 -> 0.10 and final-face after 4 attempts. No other tuning.
+
+### 4. Tables (G1b-d > G1c-split)
+| metric (G1b-d > G1c-split) | s0 | s1 | s2 | s3 | s4 | target |
+|---|---|---|---|---|---|---|
+| junc_gap_std r200 | 29.8 > 28.3 | 27.4 > 34 | 26.6 > 35.6 | 28.6 > 35.6 | 27.8 > 30.9 | 27.4..35.6 |
+| T_perp r200 (report) | 0.628 > 0.578 | 0.473 > 0.373 | 0.475 > 0.389 | 0.457 > 0.333 | 0.433 > 0.556 | 0.445..0.678 |
+| cells r300 | 25 > 82 | 46 > 93 | 43 > 77 | 51 > 89 | 36 > 83 | 50..88 |
+| junctions/ha r200 | 3.5 > 5.33 | 6.05 > 5.33 | 6.37 > 4.22 | 6.45 > 6.13 | 4.77 > 5.73 | 4.7..9.7 |
+| street m/ha r200 | 231 > 415 | 344 > 439 | 376 > 381 | 381 > 454 | 320 > 447 | 332..420 |
+| dom10 r200 | 0.27 > 0.363 | 0.265 > 0.282 | 0.306 > 0.466 | 0.28 > 0.252 | 0.283 > 0.375 | <=0.45 |
+| entropy r200 | 3.41 > 3.21 | 3.45 > 3.32 | 3.41 > 3.04 | 3.39 > 3.34 | 3.32 > 3.17 | >=2.6 |
+| OBB aspect median r300 | 1.63 > 1.6 | 1.58 > 1.81 | 1.56 > 1.6 | 1.5 > 1.66 | 1.6 > 1.71 | 1.61..2.28 |
+| OBB aspect p75 r300 | 2.1 > 2.1 | 2.15 > 2.76 | 2.54 > 2.55 | 1.98 > 2.34 | 2.32 > 2.41 | 2.56..3.68 |
+| through top-10 median m r200 | 131 > 379 | 120 > 345 | 125 > 314 | 146 > 296 | 140 > 340 | 196..425 |
+| through share >=150 m | 0.345 > 0.768 | 0.185 > 0.645 | 0.226 > 0.759 | 0.269 > 0.752 | 0.234 > 0.706 | 0.339..0.681 |
+| streets crossing r100 | 65 > 59 | 60 > 53 | 78 > 51 | 50 > 53 | 73 > 63 | 27..92 |
+| time ms (whole town gen incl. G1b-d run > division only) | 4259 > 1784 | 4412 > 1968 | 3830 > 1722 | 3660 > 1538 | 4097 > 1897 | |
+| chords / rounds / free ends after | 105/263/6 | 125/323/9 | 106/293/1 | 105/293/1 | 104/279/3 | |
+
+Gate flags: junction-angle spread r200 in range 4/5 seeds (s2, s3 at the upper edge 35.6); T_perp reported (0.33-0.58, low on s1-s3); cells r300 3/5 in range (s1, s3 over 88); junctions/ha r200 in range 5/5, r300 4.1-5.3 (3-4 of 5 below 5.1); street m/ha r200 381-454 (over the refs' 420 on 3/5); dom10 and entropy pass on every seed except s2 dom10 r200 0.466 (limit 0.45). New gates: through-streets pass (top-10 296-379 m; share >= 150 m 0.65-0.77, above the ref max 0.62-0.68 on 4/5), OBB median 1.60-1.81 (3/5 in range), OBB p75 2.1-2.76 (1/5 in range, still short), r100 crossings 51-63 in range. No plots are laid, so no-frontage and backland are not meaningful here.
+
+### 5. What the pictures show
+`G1c-split-A/B/C`: **a planned lattice / estate**. Long straight chords in near-parallel bands with straight rungs between them (cont-T chords are exact continuations of every stem), rectangular blocks in a uniform pitch, spreading to the r330 boundary as a fan or grid; the core inside the armature loops stays empty or sparse (the market face and phase-1 pockets are not divided; cut chords are rejected near junctions and the market). Compared with G1b-d (foam of loops) the through-streets and block count are right on the numbers, but the picture is not Alnwick: Alnwick's streets curve and fork, blocks vary from thin strips to wedges, the main street has a hierarchy. The numbers (street density, through-street length, cells) pass because a lattice passes them; the look fails. Time: division 1.5-2.0 s per seed (spike code, deadline not hit).
+
+### Verdict
+**Reads as a lattice/estate, not as Alnwick.** Face division fixes the two things plan units could not do at graph level: long through-streets (top-10 median 296-379 m vs 120-146 m) and enough cells/density (cells r300 77-93, m/ha 381-454), and its noseed problem disappears by construction. It does not make Alnwick-like blocks (OBB p75 still short) and, with straight chords and exact continuations, it reproduces the F3c lattice character. The family is not rejected by numbers alone; the look says it needs curvature/obliqueness from terrain and desire lines (a bent, hierarchical division: curved long-cut chords following the nearest street, wedge faces, not exact continuations) before it could pass. Given the stop rule (3rd card since G1), the next step is a strategy review.

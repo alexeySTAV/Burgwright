@@ -278,6 +278,88 @@ def metrics(streets, plots, r, sel):
     m['no_frontage_m'] = nof; m['no_frontage_share'] = nof/L if L else None
     return m
 
+
+# ---------------------------------------------------------------- G1c-split: three extra gates
+def obb_aspect(f):
+    """long/short side of the minimum-area bounding rectangle (edge-aligned, over the convex hull)."""
+    pts = sorted(set(f))
+    if len(pts) < 3: return None
+    def cr(o, a, b): return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+    lo = []
+    for p in pts:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    up = []
+    for p in reversed(pts):
+        while len(up) >= 2 and cr(up[-2], up[-1], p) <= 0: up.pop()
+        up.append(p)
+    h = lo[:-1]+up[:-1]; best = None
+    for a, b in zip(h, h[1:]+h[:1]):
+        d = dist(a, b)
+        if d < 1e-6: continue
+        ux, uy = (b[0]-a[0])/d, (b[1]-a[1])/d
+        xs = [(p[0]-a[0])*ux+(p[1]-a[1])*uy for p in h]; ys = [-(p[0]-a[0])*uy+(p[1]-a[1])*ux for p in h]
+        w, hh = max(xs)-min(xs), max(ys)-min(ys)
+        if best is None or w*hh < best[0]: best = (w*hh, max(w, hh), max(1e-6, min(w, hh)))
+    return best[1]/best[2] if best else None
+def hyper_streets(pos, adj, theta=18.0, look=12.0):
+    """Courtat hypergraph: chain edges through nodes when the deflection (over >= look m each side) <= theta. Returns list of edge-sets."""
+    def dirv(u, v):
+        prev, cur = u, v
+        while dist(pos[u], pos[cur]) < look and len(adj[cur]) == 2:
+            nx = [w for w in adj[cur] if w != prev][0]; prev, cur = cur, nx
+            if cur == u: break
+        return (pos[cur][0]-pos[u][0], pos[cur][1]-pos[u][1])
+    ekey = lambda a, b: (a, b) if a < b else (b, a)
+    par = {}
+    def find(x):
+        while par.setdefault(x, x) != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for u, vs in adj.items():
+        vs = list(vs); cands = []
+        for i in range(len(vs)):
+            for j in range(i+1, len(vs)):
+                a, b = dirv(u, vs[i]), dirv(u, vs[j]); la, lb = math.hypot(*a), math.hypot(*b)
+                if la < 1e-6 or lb < 1e-6: continue
+                c = max(-1, min(1, (a[0]*b[0]+a[1]*b[1])/(la*lb))); defl = 180-math.degrees(math.acos(c))
+                if defl <= theta: cands.append((defl, i, j))
+        used = set()
+        for defl, i, j in sorted(cands):
+            if i in used or j in used: continue
+            used.add(i); used.add(j); par[find(ekey(u, vs[i]))] = find(ekey(u, vs[j]))
+    groups = {}
+    for u, vs in adj.items():
+        for v in vs: groups.setdefault(find(ekey(u, v)), set()).add(ekey(u, v))
+    return list(groups.values())
+def extra_metrics(streets, r_blk=300, r_st=200, r_x=100):
+    polys = [s['pl'] for s in streets]; out = {}
+    _, pos, adj = build_graph(polys, r_blk+150)
+    asp = []
+    for A, f in ((signed(f), f) for f in faces(pos, adj)):
+        if A <= 40 or A > 40000: continue
+        cx = sum(v[0] for v in f)/len(f); cy = sum(v[1] for v in f)/len(f)
+        if math.hypot(cx, cy) > r_blk: continue
+        a = obb_aspect(f)
+        if a: asp.append(a)
+    out['obb_n'] = len(asp)
+    if len(asp) >= 4: out['obb_med'] = st.median(asp); out['obb_p75'] = st.quantiles(asp, n=4)[2]
+    _, pos, adj = build_graph(polys, r_st+150)
+    hs = hyper_streets(pos, adj); lens = []; crossing = 0; Ltot = 0
+    for es in hs:
+        L = 0; inside = False; x100 = False
+        for a, b in es:
+            mid = ((pos[a][0]+pos[b][0])/2, (pos[a][1]+pos[b][1])/2); l = dist(pos[a], pos[b])
+            if math.hypot(*mid) <= r_st: inside = True; Ltot += l
+            L += l
+            if project((0, 0), pos[a], pos[b])[2] <= r_x: x100 = True
+        if inside: lens.append(L)
+        if x100: crossing += 1
+    lens.sort(reverse=True)
+    out['thr_top10_med'] = st.median(lens[:10]) if lens else 0
+    out['thr_share150'] = sum(l for l in lens if l >= 150)/sum(lens) if lens else 0
+    out['thr_n'] = len(lens); out['x100'] = crossing
+    return out
+
 if __name__ == '__main__':
     refdir, ctrldir = sys.argv[1], sys.argv[2]
     towns = {}

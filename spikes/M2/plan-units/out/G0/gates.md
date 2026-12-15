@@ -34,3 +34,15 @@
 | block_cover | 300 | 0.771/0.931/0.651 | 0.617 | 0.087..0.284 | 0.097..0.159 | 0.651..0.931 | | YES | 0.586..1.02 |
 | no_frontage_share | 200 | 0.097/0.027/0.115 | 0.074 | 0..0 | 0..0 | 0.027..0.115 | | YES | 0.0243..0.127 |
 | no_frontage_share | 300 | 0.13/0.062/0.157 | 0.102 | 0..0.036 | 0..0 | 0.062..0.157 | | YES | 0.0558..0.173 |
+
+## G1c-split: three added reference gates (r300 blocks / r200 streets / r100 disc; measured by metrics.py `extra_metrics`, data: cached G0 OSM, F3c graphs, G1b-d graphs)
+
+Definitions: block OBB aspect = long/short side of each face min-area bounding box (centroid in r300, 40 < A < 40000 m2). Through-street = Courtat hypergraph street (edges chained when deflection <= 18 deg, direction over >= 12 m); streets counted if any edge midpoint is in r200, length over the graph clipped at r+150. r100 = streets with any edge within 100 m of the centre.
+
+| metric | Aln/Sal/York | Ludlow (eye only) | F3c s0-4 | G1b-d s0-4 | ref range | target (+-10%) | separates F3c? | separates G1b-d? |
+|---|---|---|---|---|---|---|---|---|
+| obb_med | 1.79/1.79/2.07 | 2.1 | 1.34..2 | 1.5..1.63 | 1.79..2.07 | 1.61..2.28 | no | YES |
+| obb_p75 | 2.93/2.84/3.34 | 3.06 | 1.66..2.54 | 1.98..2.54 | 2.84..3.34 | 2.56..3.68 | YES | YES |
+| thr_top10_med | 227/386/218 | 236 | 164..292 | 120..146 | 218..386 | 196..425 | no | YES |
+| thr_share150 | 0.457/0.619/0.376 | 0.397 | 0.384..0.531 | 0.185..0.345 | 0.376..0.619 | 0.339..0.681 | no | YES |
+| x100 | 36/30/84 | 67 | 37..64 | 50..78 | 30..84 | 27..92.4 | no | no |

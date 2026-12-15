@@ -2,9 +2,9 @@
 import sys, json
 sys.argv_ = sys.argv; sys.argv = ['x']; sys.path.insert(0, '.')
 import metrics as M
-REF = '/tmp/claude-1000/-home-alexey-probe-Burgwright/25b82996-8ea3-44c4-a329-dbe27724f211/scratchpad/ref'
+REF = '/tmp/claude-1000/-home-alexey-probe-Burgwright/724204a9-a655-4b3c-b170-a04d941b31ea/scratchpad/ref'
 H = 450; PW = 800
-COL = {0: '#222', 1: '#a33', 2: '#27a', 3: '#2a6', 4: '#a72'}
+COL = {0: '#222', 1: '#a33', 2: '#27a', 3: '#2a6', 4: '#a72', 5: '#709'}
 def panel(tw, ox, title, ph=True):
     o = [f'<g transform="translate({ox},0)"><clipPath id="c{ox}"><rect width="{PW}" height="{PW+24}"/></clipPath><g clip-path="url(#c{ox})"><rect width="{PW}" height="{PW+24}" fill="#f4f0e4"/><g transform="translate({PW/2},{PW/2+24}) scale({PW/(2*H)},{-PW/(2*H)})">']
     if tw.get('ring'): o.append('<path d="M'+'L'.join(f'{v[0]-tw["c"][0]:.1f} {v[1]-tw["c"][1]:.1f}' for v in tw['ring'])+'Z" fill="#e0cfa0" stroke="#8a7a5a" stroke-width="0.8"/>')
@@ -22,7 +22,7 @@ def load(a):
     j = json.load(open(a)); c = j['centre']
     sh = lambda p: [(v[0]-c[0], v[1]-c[1]) for v in p]
     st = [dict(s, main=s['cls'] != 'lane', pl=sh(s['pl'])) for s in j['streets']]
-    return {'streets': st, 'plots': [] if '--nobands' in sys.argv_ else [sh(p) for p in j['plots']], 'ring': j.get('ring'), 'c': c}, j['name'] + ' (red=ph1 blue=ph2 green=ph3 orange=ph4, black=armature/routes)', True
+    return {'streets': st, 'plots': [] if '--nobands' in sys.argv_ else [sh(p) for p in j['plots']], 'ring': j.get('ring'), 'c': c}, j['name'] + ' (red=ph1 blue=ph2 green=ph3 orange=ph4, black=armature/routes, purple=division chords)', True
 out = sys.argv_[1]; items = [a for a in sys.argv_[2:] if not a.startswith('--')]
 ps = [load(a) for a in items]
 svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{len(ps)*PW}" height="{PW+24}">' + ''.join(panel(t, i*PW, n, ph) for i, (t, n, ph) in enumerate(ps)) + '</svg>'
