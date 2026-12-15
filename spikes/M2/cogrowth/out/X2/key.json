@@ -1,0 +1,113 @@
+{
+ "panels": {
+  "A": {
+   "n_houses": 286,
+   "panel": "X2-Ludlow-f",
+   "step": "f",
+   "window": "Ludlow"
+  },
+  "B": {
+   "n_houses": 427,
+   "panel": "X2-Ludlow-e",
+   "step": "e",
+   "window": "Ludlow"
+  },
+  "C": {
+   "n_houses": 739,
+   "panel": "X2-Shrewsbury-a",
+   "step": "a",
+   "window": "Shrewsbury"
+  },
+  "D": {
+   "n_houses": 465,
+   "panel": "X2-Ludlow-b",
+   "step": "b",
+   "window": "Ludlow"
+  },
+  "E": {
+   "n_houses": 566,
+   "panel": "X2-Stamford-a",
+   "step": "a",
+   "window": "Stamford"
+  },
+  "F": {
+   "n_houses": 392,
+   "panel": "X2-Shrewsbury-f",
+   "step": "f",
+   "window": "Shrewsbury"
+  },
+  "G": {
+   "n_houses": 599,
+   "panel": "X2-Ludlow-a",
+   "step": "a",
+   "window": "Ludlow"
+  },
+  "H": {
+   "n_houses": 411,
+   "panel": "X2-Shrewsbury-e",
+   "step": "e",
+   "window": "Shrewsbury"
+  },
+  "I": {
+   "n_houses": 612,
+   "panel": "X2-Shrewsbury-b",
+   "step": "b",
+   "window": "Shrewsbury"
+  },
+  "J": {
+   "n_houses": 451,
+   "panel": "X2-Stamford-d",
+   "step": "d",
+   "window": "Stamford"
+  },
+  "K": {
+   "n_houses": 295,
+   "panel": "X2-Ludlow-c",
+   "step": "c",
+   "window": "Ludlow"
+  },
+  "L": {
+   "n_houses": 287,
+   "panel": "X2-Ludlow-d",
+   "step": "d",
+   "window": "Ludlow"
+  },
+  "M": {
+   "n_houses": 485,
+   "panel": "X2-Shrewsbury-d",
+   "step": "d",
+   "window": "Shrewsbury"
+  },
+  "N": {
+   "n_houses": 549,
+   "panel": "X2-Stamford-b",
+   "step": "b",
+   "window": "Stamford"
+  },
+  "O": {
+   "n_houses": 486,
+   "panel": "X2-Shrewsbury-c",
+   "step": "c",
+   "window": "Shrewsbury"
+  },
+  "P": {
+   "n_houses": 475,
+   "panel": "X2-Stamford-e",
+   "step": "e",
+   "window": "Stamford"
+  },
+  "Q": {
+   "n_houses": 403,
+   "panel": "X2-Stamford-f",
+   "step": "f",
+   "window": "Stamford"
+  },
+  "R": {
+   "n_houses": 497,
+   "panel": "X2-Stamford-c",
+   "step": "c",
+   "window": "Stamford"
+  }
+ },
+ "seed": 11
+}
