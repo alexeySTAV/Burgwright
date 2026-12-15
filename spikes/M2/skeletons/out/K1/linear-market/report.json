@@ -1,0 +1,191 @@
+{
+ "town-s0": {
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 140,
+    "extrapolatedM": 310
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 20
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "south-back": true,
+   "castle": false,
+   "suburb-W": true,
+   "suburb-E": true,
+   "infill-N": true,
+   "infill-S": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 17,
+    "lengthM": 1087,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 30,
+    "lengthM": 2208,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 37,
+    "lengthM": 2857,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 38,
+    "lengthM": 3411,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "backNE.b: dropped (crosses infillN)"
+  ]
+ },
+ "walled-town-s0": {
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 172,
+    "extrapolatedM": 278
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 159
+   },
+   "castle": {
+    "residualM": 244
+   }
+  },
+  "optionalFired": {
+   "south-back": true,
+   "castle": true,
+   "suburb-W": true,
+   "suburb-E": true,
+   "infill-N": false,
+   "infill-S": false
+  },
+  "perEra": {
+   "1250": {
+    "edges": 18,
+    "lengthM": 1401,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 29,
+    "lengthM": 2459,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 36,
+    "lengthM": 3242,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 35,
+    "lengthM": 3180,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 1,
+  "issues": [
+   "backNW.a: dropped (crosses mW.d)",
+   "churchSt: dropped (crosses mktS.a)"
+  ]
+ },
+ "river-town-s0": {
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 333,
+    "extrapolatedM": 117
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 32
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "south-back": true,
+   "castle": false,
+   "suburb-W": true,
+   "suburb-E": true,
+   "infill-N": true,
+   "infill-S": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 15,
+    "lengthM": 943,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 28,
+    "lengthM": 1980,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 33,
+    "lengthM": 2453,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 34,
+    "lengthM": 2783,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "mE.c: dropped (on water)",
+   "infillS: water cut into 2 piece(s)",
+   "backNE.b: dropped (crosses infillN)",
+   "mE.d: dropped (disconnected from market)",
+   "subE1: dropped (disconnected from market)",
+   "subE2: dropped (disconnected from market)",
+   "infillS~1: dropped (disconnected from market)"
+  ]
+ }
+}

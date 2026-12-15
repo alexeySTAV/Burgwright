@@ -1,0 +1,53 @@
+{
+  "id": "linear-market",
+  "name": "Linear market street: one main route widening into a street market",
+  "note": "Claude-drafted, normalised frame: market at the origin, main route along x, church on +y (west half). Metres. Vertices are [x,y] or [x,y,\"anchor\"] (rigidly pinned to that site anchor). Edge ends meet only at shared vertices. Corrections by Alexey go straight into this file.",
+  "stages": {
+    "1250": "route, street market (two kerb lines), church street and close",
+    "1600": "back lanes both sides, market-corner streets, castle approach if any, court",
+    "1850": "suburb side-streets at the gates, ginnels between main and back lanes, main widened later",
+    "1930": "infill streets (loops), main street widened, court cleared"
+  },
+  "anchors": {
+    "market": { "at": [0, 0] },
+    "gate:W": { "at": [-450, 0] },
+    "gate:E": { "at": [450, 0] },
+    "church": { "at": [-100, 95] },
+    "castle": { "at": [260, -170], "optional": true }
+  },
+  "edges": [
+    { "id": "mW", "cls": "main", "since": 1100, "path": [[-450,0],[-390,5],[-320,2],[-250,-3],[-180,2],[-90,0]] },
+    { "id": "mE", "cls": "main", "since": 1100, "widenedAt": 1930, "path": [[90,0],[180,-3],[250,2],[330,5],[390,0],[450,0]] },
+    { "id": "mktN", "cls": "market", "since": 1200, "path": [[-90,0],[-68,12],[-35,19],[0,20],[35,19],[68,12],[90,0]] },
+    { "id": "mktS", "cls": "market", "since": 1200, "path": [[-90,0],[-68,-12],[-35,-19],[0,-20],[35,-19],[68,-12],[90,0]] },
+    { "id": "churchSt", "cls": "street", "since": 1200, "path": [[-35,19],[-44,45],[-52,68]] },
+    { "id": "close", "cls": "lane", "since": 1200, "path": [[-52,68],[-56,98],[-72,128,"church"],[-105,140,"church"],[-140,128,"church"],[-155,100,"church"]] },
+    { "id": "backNW", "cls": "lane", "since": 1600, "path": [[-320,2],[-316,38],[-290,68],[-230,74],[-175,70],[-155,100,"church"]] },
+    { "id": "marketNE", "cls": "street", "since": 1600, "path": [[68,12],[72,40],[75,70]] },
+    { "id": "backNE", "cls": "lane", "since": 1600, "path": [[250,2],[255,40],[250,72],[180,76],[120,72],[75,70]] },
+    { "id": "marketSW", "cls": "street", "since": 1600, "path": [[-35,-19],[-40,-45],[-40,-66]] },
+    { "id": "marketSE", "cls": "street", "since": 1600, "path": [[35,-19],[48,-45],[60,-70]] },
+    { "id": "backSW", "cls": "lane", "since": 1600, "path": [[-250,-3],[-245,-35],[-215,-66],[-150,-72],[-80,-70],[-40,-66]] },
+    { "id": "backSM", "cls": "lane", "since": 1600, "path": [[-40,-66],[10,-72],[60,-70]] },
+    { "id": "backSE", "cls": "lane", "since": 1600, "path": [[250,2],[255,-40],[240,-68],[180,-72],[120,-72],[60,-70]] },
+    { "id": "courtS", "cls": "lane", "since": 1600, "until": 1930, "path": [[-250,-3],[-262,-30],[-255,-55]] },
+    { "id": "castleSt", "cls": "street", "since": 1150, "path": [[330,5],[320,-60],[290,-120],[260,-170,"castle"]] },
+    { "id": "subW1", "cls": "street", "since": 1850, "path": [[-390,5],[-395,60],[-380,120]] },
+    { "id": "subW2", "cls": "street", "since": 1850, "path": [[-390,5],[-392,-60],[-375,-110]] },
+    { "id": "subE1", "cls": "street", "since": 1850, "path": [[390,0],[396,60],[385,110]] },
+    { "id": "subE2", "cls": "street", "since": 1850, "path": [[390,0],[392,-55],[380,-100]] },
+    { "id": "ginnelNW", "cls": "path", "since": 1850, "path": [[-180,2],[-178,38],[-175,70]] },
+    { "id": "ginnelNE", "cls": "path", "since": 1850, "path": [[180,-3],[176,40],[180,76]] },
+    { "id": "ginnelSE", "cls": "path", "since": 1850, "path": [[180,-3],[178,-35],[180,-72]] },
+    { "id": "infillN", "cls": "street", "since": 1930, "path": [[75,70],[82,120],[120,150],[190,150],[240,120],[255,40]] },
+    { "id": "infillS", "cls": "street", "since": 1930, "path": [[60,-70],[55,-120],[100,-150],[190,-150],[240,-120],[255,-40]] }
+  ],
+  "optional": [
+    { "name": "south-back", "since": 1600, "edges": ["marketSW","marketSE","backSW","backSM","backSE","courtS","ginnelSE"] },
+    { "name": "castle", "needs": "castle", "edges": ["castleSt"] },
+    { "name": "suburb-W", "edges": ["subW1","subW2"] },
+    { "name": "suburb-E", "edges": ["subE1","subE2"] },
+    { "name": "infill-N", "edges": ["infillN"] },
+    { "name": "infill-S", "edges": ["infillS"] }
+  ]
+}
