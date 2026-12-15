@@ -1858,3 +1858,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Orchestrator's own read: y-fork reached K0 density numbers by script-hatched lane patches (my dispatch note pushed K1b to K0 targets); linear-market is a diagram; bridge-town barely a town.
 - Blind reviewers (strategy-reviewer, Sonnet) dispatched with brief docs/research/town-fabric-strategy-brief.md; outputs docs/research/town-fabric-strategy-blind-{a,b}.md (they can't commit; orchestrator commits both).
 - Next session: when both are in, read both, write the orchestrator's judgement, run design-doc-amender-v3 Phase 1b (strategy review) on M2 for Alexey's decision. Nothing else to dispatch.
+
+## STATUS 2026-12-16 — amendment 41 folded (9fd091f) | running: X1, X2 (spike-runner) | next: Y0 when one frees, then CP-X (Alexey)
+- Strategy review done: options 1+2 approved, fallback 3b (descope) held in reserve; X1 compares size vs crop sheets; generated market = widening of the through route.
+- Cards: spikes/M2/cogrowth/SPIKE.md. X1, X2, Y0 parallel-ok (max two at a time); then Y1 → Y2 → Y3 (Y3 also waits on CP-X).
+- In flight (dispatched 2026-12-16): X1 and X2. If a fresh session finds no hand-back, check `git log` for "M2: spike cogrowth X1/X2" before re-dispatching.
+- Checkpoints: CP-X after X1+X2 (Alexey picks + cue per panel); CP-A-cogrowth after Y3.
