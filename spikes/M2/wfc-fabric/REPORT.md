@@ -278,3 +278,31 @@ Refs exclude primary/secondary/tertiary/trunk as the proxy for "routes" (includi
 ### Reading the picture (`out/W2a/sheetA.png`; `out/W2a_pre/sheetPre.png`)
 Honest reading: it does **not** read as Alnwick or Ludlow and I expect a veto at item 7. The graph is meandering worm-like closed loops (zigzag mesh paths, no smoothing yet) wrapping large irregular lumps, with dead-end lanes sprouting radially from them; Alnwick/Ludlow have long straight streets, T-junctions at near-right angles and small tight blocks. Before the weight edit the streets traced a wobbly ring near the open-zone boundary (a concentric artefact, aggravated by the mesh's own ring structure); after it the ring is mostly gone but blocks are bigger (blk_cv down) and lanes fan out radially. The density, angle-spread and validity gates pass while the shape is wrong: the gates are satisfiable by wiggly paths (jgs counts every mesh bend; density does not care about straightness). Not shown: geometry polish (corner-preserving smoothing could straighten some meanders), plots, how the blocks subdivide, the ablation. Ref lane share is 33-53% of path+street length vs 40-45% here (lanes 113-188 edges vs streets 134-243), fine.
 Hard kills: none fired (median spread 32 > 20; median blk_cv 0.81 > 0.80, by 0.01). Item 3 fails 0 of 5, so per the decision rules this is not a pass; W2b is not blocked by a hard kill, but Alexey should look at the sheet before dispatching it.
+
+## W2c0 — street-shape gate: measured and pinned (2026-12-15)
+
+`shape_gate.py` (run from this dir, `python3 -I shape_gate.py > out/W2c0/shape_gate.json`). Graph = `metrics.build_graph` of the street class (non-lane in JSON; `main` in OSM, routes included), r300 round the centre. Through-street = greedy pairing of edges at each node by smallest deviation from straight (<= 30 deg; 20/40 as sensitivity), maximal chains, length clipped at r300. Sinuosity: chord ratio over every 100 m window (10 m step, 5 m resample, `shape.py` helpers) on 30-deg chains >= 100 m, pooled; sharp50 = heading change over a 50 m window (25 m halves), pooled p90. Near-right T: deg-3 nodes (r < 290) whose two straightest edges are within 30 deg of straight and the third meets their axis at 70-110 deg, over all deg-3 nodes. Interpretation choices: windows pooled per case; chains of the whole disc, including short stubs.
+
+| measure | Alnwick | Ludlow | Salisbury | York | W2a s0 | s1 | s2 | s3 | s4 | river | G-AP1 s0..s4, river |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| through-street median m (30) | 59 | 53 | 31 | 45 | 31 | 28 | 29 | 34 | 41 | 30 | 164 146 172 154 186, 250 |
+| through-street p90 m (30) | 317 | 257 | 350 | 247 | 118 | 84 | 75 | 124 | 116 | 105 | 320 240 259 317 314, 465 |
+| through median / p90 at 20 deg | 53/237 | 41/203 | 29/331 | 41/168 | 31/79 | 27/73 | 28/72 | 31/120 | 36/86 | 25/85 | (med 134 146 148 120 147, 233) |
+| through median / p90 at 40 deg | 71/337 | 62/266 | 45/375 | 49/247 | 33/137 | 33/84 | 32/110 | 37/133 | 40/132 | 34/110 | (med 164 171 172 154 226, 250) |
+| sinuosity 100 m, p90 | 1.07 | 1.01 | 1.00 | 1.10 | 1.02 | 1.02 | 1.01 | 1.02 | 1.01 | 1.02 | 1.20 1.02 1.02 1.06 1.08, 1.03 |
+| sinuosity 100 m, max | 1.24 | 1.22 | 1.28 | 1.30 | 1.08 | 1.04 | 1.02 | 1.08 | 1.04 | 1.03 | 1.80 1.10 1.46 1.22 1.33, 1.13 |
+| sharpest turn in 50 m, p90 deg | 21.5 | 8.8 | 6.2 | 19.3 | 15.1 | 11.7 | 11.1 | 13.0 | 11.3 | 8.7 | 28 10 10 16 14, 15 |
+| near-right T share | 0.77 | 0.60 | 0.66 | 0.76 | 0.58 | 0.47 | 0.59 | 0.55 | 0.60 | 0.48 | 1.00 x6 |
+| deg-3 junctions / through-streets (30) | 39/46 | 25/41 | 38/55 | 49/67 | 19/76 | 19/93 | 17/83 | 22/87 | 20/80 | 25/92 | 1-6 / 10-16 |
+
+Pinned bands (smallest band holding the 4 refs, widened 10% of ref range each side), and validity (rejects W2a on >= 4 of 5 town seeds):
+| measure | band | W2a towns rejected | valid | G-AP1 towns rejected (report only) |
+|---|---|---|---|---|
+| through-street median | [27.9, 62.3] m | 0/5 | NO | 5/5 (too long) |
+| **through-street p90** | **[237, 360] m** | **5/5** (all 75-124, river too) | **YES** | 0/5 |
+| sinuosity 100 m p90 | [0.996, 1.104] | 0/5 | NO | 1/5 |
+| **sinuosity 100 m max** | **[1.215, 1.313]** | **5/5** (1.02-1.08, all below) | **YES** | 4/5 |
+| sharpest turn 50 m p90 | [4.7, 23.0] deg | 0/5 | NO | 1/5 |
+| near-right T share | [0.583, 0.786] | 3/5 (s1 0.47, s3 0.55, s0 0.58 rejected; s2, s4 pass) | NO | 5/5 (all 1.00) |
+
+Result: 2 valid measures, including through-street length (the p90, not the median): the gate passes the "at least 2" check. What it shows: the W2a graph is broken into short chains (median 28-41 m, p90 75-124 m vs refs 247-350 m): fewer, longer streets are the real signal. The medians are NOT discriminating (refs 31-59 m vs W2a 28-41 m, because every graph has many short stubs); only the tail separates. The three wiggle measures (sinuosity p90, sharp turn p90) do not separate W2a: it is not more sinuous per 100 m than the refs (its chains are too short to hold 100 m windows: n_win is small, W2a has few chains >= 100 m); sin100_max is "valid" only because W2a is too straight/short-chained (rejects on the low side), so it is a weak twin of the through-length test, and it needs enough chains >= 100 m to mean anything. Near-right T passes only 3/5 (not valid; use as a report-only line). The 20/40 sensitivity check keeps the ordering: at 40 deg W2a p90 84-137 vs ref min 247; at 20 deg W2a max 120 vs ref min 168. Lattice control: G-AP1 passes the through-p90 band (0/5 rejected), fails the T-share (all 1.00, a pure lattice) and the median (too long): the gate does not reject a lattice by length, so pair with the near-right-T upper bound 0.79 (report) or block/ring gates for that. Not shown: only 4 refs (bands are narrow-sample; Salisbury and York were not held out here), the 30 deg pairing at nodes with short mesh-zigzag edges, and no rendering of the chains.
