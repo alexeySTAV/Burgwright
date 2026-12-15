@@ -1678,3 +1678,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - A31 kill items already hit: lattice blk_cv fails 3/5 town seeds (s0 0.71, s2 0.57, s4 0.28; band 0.99–1.46); river-town r90/R0 up to 1.78.
 - Streets-only density 0/6 (97–131 vs 171–242); junction-angle spread 13–29 vs refs 30–32.
 - Renders: spikes/M2/plan-units/out/G-AP1/sheetA.png, sheetB.png.
+
+## STATUS 2026-12-15 — next: W1 running (spike-runner, sonnet); then orchestrator look, W2a verbatim | waiting: W1 hand-back
+- Amendment 32 folded (fafe380): WFC fabric spike spikes/M2/wfc-fabric, cards W1, W2a, W2b → CP-A-M2-1. G-AP closed; option-3 descope withdrawn (Alexey), so no pre-agreed fallback.
+- Research: docs/research/wfc-fabric.md (f54b78a); sources docs/research/stalberg-wfc-sources.md.
+- W1 stop: mesh angle spread < 22° after one mitigation, or ref metrics not reproduced within 5%.
+- W2a stop: hard kill (median angle spread < 20° or median blk_cv < 0.80) → W2b not dispatched.
+- If the hand-back never arrives: git log "wfc-fabric: W1", spikes/M2/wfc-fabric/REPORT.md.
