@@ -1658,3 +1658,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Alexey 2026-12-15: run G1c-split discriminator; measure the three new ref gates (block OBB aspect, through-street length, r100 crossings) in the same card. Card committed 30aec90.
 - G1c-split is the plan-units component's 3rd card since G1: if it fails → strategy review (design-doc-amender-v3), not a 4th card.
 - On hand-back: view out/G1c-split renders next to Alnwick, report the tables + verdict to Alexey; he picks G2 / next step.
+
+## STATUS 2026-12-15 — next: strategy review (design-doc-amender-v3 Phase 1b) on plan-units, if Alexey agrees | waiting: Alexey
+- G1c-split done (d43d6a0): face division = lattice/estate (straight parallel bands + rungs, uniform pitch, fills r300 disc, core still foam). Numbers mostly pass → new gates don't catch a lattice; look fails (orchestrator agrees).
+- Noseed reach-cap hypothesis REFUTED (4%); causes = link tube, near-junction join, 16 m blacklist, lane-parent dist.
+- Stop rule hit: 3 cards since G1 → strategy review, not card 4.
