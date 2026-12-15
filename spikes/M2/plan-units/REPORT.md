@@ -58,3 +58,71 @@ blocks and a few curved through streets; F3c has long straight parallel lots wit
 angle gates on s0-s2 partly). The unit-grown G1 network should be judged on the two angle gates first, the connectivity
 gates second, and by eye always. cp7's graph has only 34-40 edges (lots front the street graph sparsely), so its numbers
 say little. Files worth promoting: metrics.py (graph, face, junction code), f3c-export.ts / cp7-export.ts patterns.
+
+## G1 — armature and plan units, street graph only
+
+Result: **numbers partly pass, the picture does not.** The graphs read as a ladder or comb in the outer rings (rungs between a
+ring and a route), not as York or Alnwick. By the card's rule this is a failure of the look test; I recommend the orchestrator
+and Alexey judge `out/G1/town-s*.png` next to `ref-alnwick-ludlow.png` (same scale, 450 m half-width, dashed r200/r300).
+Run: `./run5.sh` (5 seeds, then `g1_metrics.py` -> `out/G1/gates-g1.md`); renders `render_g1.py`; raw per-seed JSON `out/G1/run.jsonl`.
+Code: `g1.ts` (prologue to the market and routes copied from `../frontage-first/f3c.ts`, rest new; spike code uses `Math.*`
+directly, not det.ts). Defaults: PP=0.9 (share of perpendicular arrivals), LAM0=11 m, phase density targets 230/270/200/340 m/ha.
+
+What was built: (1) armature: 10 m cost grid (slope, noise, water, market x5), Dijkstra between arms of adjacent routes at 0.5 and
+0.95 R0, cost halved along used paths, routes pre-halved; 1-2 armature streets per seed. (2) four dated phases (early/middle/late/infill)
+with own radius band, exclusion tube 1-3 lam0 on top of the provisional frontage bands (rank 2: 27 m, rank 3: 19 m, market 34 m),
+omega, max length. (3) a unit = seed (24 Monte Carlo draws, lowest potential) + two streamline legs steered by the frame of nearby
+streets and by a goal (projection of the seed on a street, shifted for oblique arrivals), each stopping at the first street met,
+smoothed at the seed; accepted whole or refused. Every street carries id, phase, parent unit, rank (graph JSON).
+
+Deviation from the card: the Barthelemy connector (candidate points, RNG filter, Bezier edges, shared tangent at the seed) was built
+first and replaced. It gave lens/petal shapes (both ends on the same street) and 3-8% acceptance; pure streamlines had nothing to hit
+on a sparse net. The goal-steered streamline is the version reported. No series are laid (G2); the third connector edge was dropped.
+
+### Numbers (town s0-s4; target = gates.md)
+| item | s0 | s1 | s2 | s3 | s4 | range / limit |
+|---|---|---|---|---|---|---|
+| form | funnel | street | street | funnel | funnel | |
+| junc_gap_std r200 | 35.2 | 26.8 X | 32.2 | 32.9 | 30.5 | 27.4..35.6 (4/5) |
+| junc_gap_std r300 | 37.5 X | 28.6 | 34.8 | 36.3 X | 30.3 | 24.5..36.1 (3/5; misses 1.4 and 0.2) |
+| T_perp_share r200 | 0.571 | 0.55 | 0.385 X | 0.667 | 0.556 | 0.445..0.678 (4/5) |
+| T_perp_share r300 | 0.511 | 0.483 | 0.400 X | 0.522 | 0.606 | 0.476..0.712 (4/5) |
+| share_dom10 r200/r300 | .22/.17 | .25/.24 | .38/.34 | .38/.31 | .30/.29 | <= 0.45 all pass |
+| entropy r200/r300 | 3.36/3.51 | 3.40/3.48 | 3.23/3.35 | 3.04/3.22 | 3.27/3.34 | >= 2.6 all pass |
+| cells r300 (G2 gate) | 19 | 13 | 9 | 10 | 13 | 50..88 (reported) |
+| junc/ha r300 (G2 gate) | 1.7 | 1.0 | 0.7 | 0.8 | 1.2 | 5.1..9.1 (reported) |
+| block_cover r300 (G2 gate) | .56 | .41 | .44 | .22 | .33 | .59..1.02 (reported) |
+| street m/ha r200 / r300 | 239/199 | 216/139 | 161/112 | 155/118 | 168/149 | refs 332-420 / 349-400 |
+| units accepted / refused | 23/155 | 14/74 | 9/127 | 11/144 | 17/153 | |
+| acceptance ratio | 0.13 | 0.16 | 0.07 | 0.07 | 0.10 | no target |
+| streets by phase 0(routes+armature)/1/2/3/4 | 5/0/3/18/2 | 3/1/8/4/1 | 3/0/3/5/1 | 5/0/7/4/0 | 4/1/4/10/2 | |
+| free street ends (no unit/street at the end) | 0 | 0 | 0 | 0 | 0 | 0 |
+| generation time, whole generate() / spike body | 1.19/0.81 s | 1.05/0.65 | 1.14/0.72 | 1.14/0.75 | 1.23/0.83 | <= 2 s |
+
+Done-check: two angle gates >= 4/5 holds at r200 (both 4/5) and at r300 for T_perp (4/5), not for junction spread at r300 (3/5).
+One-sided checks hold on every seed. 0 free ends and time pass. The three completeness gates are far off (as the card expected:
+only 1-2 junctions/ha, 5-19 cells) because there are no lanes and footpaths yet.
+
+### What the picture shows
+- With PP=0.9 the angle gates pass, but the outer rings are comb-like: parallel rungs between a ring/armature street and a route
+  (s0 west and south, s3 north, s2 south). PP=0.4 (more oblique arrivals, `PP=0.4 ./run5.sh`) looked clearly more grown (Y forks,
+  uneven cells; renders seen during tuning, not kept) but T_perp fell to 0.26-0.43 on all seeds (0/5): the gate and the look pull apart.
+- Both market-street seeds (s1, s2) grow a ring road around the single main street, then rungs; sparse seeds (s0 centre, s3) leave
+  large empty blocks (backland20 0.21-0.46 vs refs 0.06-0.18, though that is partly because no lanes exist yet).
+- Compared with Alnwick the network is about half as dense (m/ha) and has coarse cells: the refs have many short links.
+- The 170 m straight trunk stub of the funnel market is carried out to 1.35 R0 as a wandering gate road (fixes the road to nowhere).
+
+### Could not show / caveats
+Acceptance is low because tracing needs two valid ends; most refusals are "no second street at >= 55 deg", "hit-spot" (junction
+spacing 16 m, 14 m from a street end) and the seed exclusion running out ("noseed" ends a phase after 22 failed units). Phase budgets are
+density targets in m/ha, so phases 1-2 often end early when the armature already meets them. Not done: fringe uses (precinct,
+friary), series, lanes and gaps typing, the third edge. Gate counts rest on n=5 and 10-20 T junctions per seed, so single-seed
+flips (s1 26.8 vs 27.4) are noise-level.
+
+### Open questions for the orchestrator
+1. Judge the look first. If the comb in outer rings is unacceptable, one fix card: replace perpendicular goal arrivals by a
+   mix of parallel (back-lane) and oblique units with the angle gates measured on the whole graph, plus fine links from phase 4.
+2. Should the T_perp gate be dropped or widened for G1? It fights the look at the unit level; recommendation: keep it for G2,
+   where plots and footpaths add many more junctions and the share stabilises.
+Files worth promoting if chosen: the cost-grid Dijkstra armature, the trace() streamline with frame and goal steering, the
+exclusion/band bookkeeping (`excess`, `edgeOK`), `g1_metrics.py`, `render_g1.py`.
