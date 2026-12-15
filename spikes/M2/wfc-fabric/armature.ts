@@ -156,7 +156,7 @@ interface Face {
   noLane?: boolean; sgen?: number; laneId?: string; pend?: { S: Street; conn: Street[]; outer: Vec[] };
 }
 const MARKET_FORM: Record<string, { spindleMinDeg: number }> = { "western-european": { spindleMinDeg: 115 }, "central-european": { spindleMinDeg: 95 } };
-const [preset = "town", seed = "s0", outDir = new URL("out/W1/", import.meta.url).pathname] = process.argv.slice(2);
+const [preset = "town", seed = "s0", outDir = new URL("out/W1a/", import.meta.url).pathname] = process.argv.slice(2);
 const T: Record<string, number> = {};
 let report: Record<string, unknown> = {};
 let VIEW: Vec = [0, 0];
@@ -172,6 +172,20 @@ const turnOver = (pl: readonly Vec[], within: number, minDeg: number): boolean =
   for (let i = 0; i < pl.length; i++) for (let j = i + 1; j < pl.length && c[j]! - c[i]! < within; j++) if (angDeg(d[i]!, d[j]!) > minDeg) return true;
   return false;
 };
+
+
+const worstTurn = (p: readonly Vec[]): number => { let w = 0; for (let i = 0; i + 5 < p.length; i++) w = Math.max(w, angDeg(sub(p[i + 2]!, p[i]!), sub(p[i + 5]!, p[i + 3]!))); return w; };
+/** W1a: heat-flow smoothing of a 10 m resample, ends and pinned points fixed, drift from the input capped (follows the terrain the input followed). */
+function shapeRoute(pl: readonly Vec[], pin: (v: Vec) => boolean, minPasses: number, maxDisp: number, maxTurn = 45): Vec[] {
+  const o = removeLoops(resample(pl, 10)); let p = o.map((v) => v);
+  if (p.length < 4) return p;
+  const fixed = p.map((v, i) => i === 0 || i === p.length - 1 || pin(v));
+  for (let it = 0; it < 600; it++) {
+    p = p.map((v, i) => { if (fixed[i]) return v; const t: Vec = [0.25 * p[i - 1]![0] + 0.5 * v[0] + 0.25 * p[i + 1]![0], 0.25 * p[i - 1]![1] + 0.5 * v[1] + 0.25 * p[i + 1]![1]]; return closestOn(t, o).d > maxDisp ? v : t; });
+    if (it >= minPasses && worstTurn(p) <= maxTurn) break;
+  }
+  return p;
+}
 
 function spikeGenerate(ctx: LayerContext): LayerOutput {
   const p = ctx.layer.params as { population: number; port?: boolean; culture?: string };
@@ -194,8 +208,19 @@ function spikeGenerate(ctx: LayerContext): LayerOutput {
   const routes = routePolylines(g, mk);
   T["routes"] = Math.round(performance.now() - t0); t0 = performance.now();
 
-  const R = routes.slice().sort((a, b) => a.frameNode - b.frameNode).map((r) => smooth(resample([...r.pl].reverse(), 2), 4, 3));
-  if (R.length < 2) throw new Error("need 2 routes");
+  const Rold = routes.slice().sort((a, b) => a.frameNode - b.frameNode).map((r) => smooth(resample([...r.pl].reverse(), 2), 4, 3));
+  if (Rold.length < 2) throw new Error("need 2 routes");
+  // W1a: shape the routes (pins: ends and points within 8 m of water so bridge crossings stay); routes 0 and 1 keep their shared trunk
+  const pinW = (v: Vec): boolean => site.waterDist(v, 30) < 8;
+  const shapeR = (pl: Vec[]): Vec[] => resample(shapeRoute(pl, pinW, 24, 60, 40), 2);
+  const R: Vec[][] = [shapeR(Rold[0]!)];
+  { // route 1: reuse route 0's shaped trunk up to 20 m before the split, shape only the tail
+    let k0 = 0; while (k0 < Math.min(Rold[0]!.length, Rold[1]!.length) - 1 && closestOn(Rold[0]![k0]!, Rold[1]!).d < 1.5) k0++;
+    const kk = Math.max(0, k0 - 15); const ci = closestOn(Rold[1]![kk]!, R[0]!);
+    const tail = Rold[1]!.slice(kk); tail[0] = R[0]![ci.i]!;
+    R.push(kk === 0 && k0 === 0 ? shapeR(Rold[1]!) : resample([...R[0]!.slice(0, ci.i), ...shapeRoute(tail, pinW, 24, 60, 40)], 2));
+  }
+  for (const r of Rold.slice(2)) R.push(shapeR(r));
   const [Ra, Rb] = [R[0]!, R[1]!];
   let k = 0;
   while (k < Math.min(Ra.length, Rb.length) - 1 && closestOn(Ra[k]!, Rb).d < 1.5) k++;
@@ -365,62 +390,62 @@ function spikeGenerate(ctx: LayerContext): LayerOutput {
       const out: Vec[] = []; for (let u = B; u !== -1; u = prev[u]!) out.push(cxy(u % n, (u - (u % n)) / n));
       return out.reverse();
     };
-    // destinations: first the church close (its gate), then fields / mill / ford in the widest angular gaps between routes
-    const angOf = (q: Vec): number => Math.atan2(q[1] - M[1], q[0] - M[0]);
-    const angs: number[] = [];
-    for (const st of streets.filter((x) => x.role === "route" || x.role === "trunk")) for (const v of [st.pl[0]!, st.pl.at(-1)!]) if (dist(v, M) > 0.7 * R0) angs.push(angOf(v));
-    const want = Math.max(1, Math.min(3, Number(process.env["NROUTES"] ?? 5) - R.length));
-    const dests: { q: Vec; kind: string }[] = [];
-    if (arcInfo !== null) {
-      const ac = arcInfo, ta = Math.atan2(M[1] - ac.c[1], M[0] - ac.c[0]);
-      const q: Vec = [ac.c[0] + (ac.r + 8) * Math.cos(ta), ac.c[1] + (ac.r + 8) * Math.sin(ta)];
-      dests.push({ q, kind: "church" }); angs.push(angOf(q));
-    }
-    for (let j = dests.length; j < want; j++) {
-      let best: { q: Vec; sc: number } | null = null;
-      for (let a = 0; a < 360; a += 10) for (const rho of [0.85, 1.0, 1.1]) {
-        const th = (a * Math.PI) / 180, q: Vec = [M[0] + rho * R0 * Math.cos(th), M[1] + rho * R0 * Math.sin(th)];
-        if (site.waterDist(q, 30) < 10 || site.slope(q) > 0.15 || (arcInfo !== null && dist(q, arcInfo.c) < arcInfo.r + 30)) continue;
-        const sep = Math.min(...angs.map((x) => { const d = Math.abs(((th - x) * 180) / Math.PI) % 360; return Math.min(d, 360 - d); }), 180);
-        const sc = Math.min(sep, 110) - 20 * site.slope(q) - (rho === 1.0 ? 0 : 3);
-        if (best === null || sc > best.sc + 1e-9) best = { q, sc };
+    // ---------------- W1a: invented local roads only where they connect two things (market -> route, market -> quay), shaped like the routes ----------------
+    const angGap = (a: number, b: number): number => { const d = Math.abs(a - b) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); };
+    const roadBearings = (): number[] => {
+      const bs: number[] = [];
+      for (const st of streets) {
+        if (st.role !== "route" && st.role !== "trunk" && st.role !== "local-road") continue;
+        for (let i = 1; i < st.pl.length; i++) {
+          const d0 = dist(st.pl[i - 1]!, M) - 100, d1 = dist(st.pl[i]!, M) - 100; if (d0 * d1 > 0 || d0 === d1) continue;
+          const q = st.pl[i]!; const b = Math.atan2(q[1] - M[1], q[0] - M[0]); if (!bs.some((x) => angGap(x, b) < 0.26)) bs.push(b);
+        }
       }
-      if (best === null) break;
-      angs.push(angOf(best.q));
-      const wnear = site.waterDist(best.q, 80) < 70;
-      dests.push({ q: best.q, kind: wnear ? (j % 2 ? "ford" : "mill") : "field" });
-    }
-    if (process.env["DBG"]) console.error("dests", JSON.stringify(dests), "want", want);
+      return bs;
+    };
+    const ringNearest = (q: Vec): Vec => { let S: Vec = mRing[0]!, bd = Infinity; for (const v of mRing) { const d = dist(v, q); if (d < bd) { bd = d; S = v; } } return S; };
+    const routeStreets = streets.filter((x) => x.role === "route" || x.role === "trunk");
+    const through = (wps: Vec[]): Vec[] | null => { let all: Vec[] = []; for (let i = 1; i < wps.length; i++) { const pth = dijkstra(wps[i - 1]!, wps[i]!); if (!pth) return null; all = all.concat(pth.slice(0, -1)); } all.push(wps.at(-1)!); return all; };
+    const okLocal = (pl: Vec[]): boolean => pl.length >= 12 && !pl.some((v) => site.waterDist(v, 30) < 2) && worstTurn(pl) <= 45;
     let nInv = 0;
-    for (const dst of dests) {
-      let S: Vec = mRing[0]!; { let bd = Infinity; for (const v of mRing) { const d = dist(v, dst.q); if (d < bd) { bd = d; S = v; } } }
-      const path = dijkstra(dst.q, S); if (process.env["DBG"]) console.error("path", dst.kind, path?.length); if (!path) continue;
-      let pl = smooth(resample([dst.q, ...path.slice(1, -1), S], 4), 3, 4, true); pl[0] = dst.q; pl[pl.length - 1] = S;
-      // walk from the destination toward the market; stop where it meets an existing road (fork) or the market ring
-      const out: Vec[] = []; let merged: string | null = null;
-      for (let i = 0; i < pl.length; i++) {
-        const v = pl[i]!;
-        if (i > 3 && (pip(v, mRing) || closestOn(v, mRing.concat([mRing[0]!])).d < 5)) { out.push(v); break; }
-        if (i > 3) { let hit: { st: Street; c: { pt: Vec; d: number } } | null = null; for (const st of streets) { if (st.role === "precinct-arc" || st.role === "quay") continue; const c = closestOn(v, st.pl); if (c.d < 11 && (hit === null || c.d < hit.c.d)) hit = { st, c }; } if (hit !== null) { out.push(hit.c.pt); merged = hit.st.id; break; } }
-        out.push(v);
-      }
-      pl = removeLoops(resample(out, 2));
-      let bad = pl.length < 20;
-      for (const v of pl) if (site.waterDist(v, 30) < 2) bad = true;
-      if (process.env["DBG"]) console.error("inv", dst.kind, pl.length, bad, merged);
-      if (bad) continue;
-      const id = `inv${nInv++}`;
+    const commit = (id: string, kind: string, pl: Vec[], merged: string | null): boolean => {
+      if (!okLocal(pl)) return false;
       const S2: Street = { id, pl, w: 6, cls: "street", role: "local-road" };
       addStreet(S2); halve(pl);
-      inventedInfo.push({ id, kind: dst.kind, dest: dst.q, mergedAt: merged, lenM: Math.round(plLen(pl)) });
-      // ribbon from the junction outward (pl runs destination -> junction)
-      const rv = pl.slice().reverse();
-      let i0 = 0; while (i0 < rv.length - 1 && (pip(rv[i0]!, mRing) || closestOn(rv[i0]!, mRing.concat([mRing[0]!])).d < 6)) i0++;
-      pieces.push({ street: S2, ref: id, pts: rv.slice(i0), from: i0 });
+      inventedInfo.push({ id, kind, dest: pl.at(-1)!, mergedAt: merged, lenM: Math.round(plLen(pl)) });
+      return true;
+    };
+    const bezier = (p0: Vec, p1: Vec, p2: Vec, p3: Vec): Vec[] => { const o: Vec[] = []; for (let i = 0; i <= 60; i++) { const t = i / 60, u = 1 - t; o.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } return resample(o, 2); };
+    // link: route A (~110 m out) -> route B (~270 m out) across a gap of 50-130 deg between neighbouring approach roads; bulges away from the market
+    const cross = (a: Vec, b: Vec, skip: Set<string>): boolean => { for (const st of streets) { if (skip.has(st.id)) continue; for (let i = 1; i < st.pl.length; i++) if (segX(a, b, st.pl[i - 1]!, st.pl[i]!) !== null) return true; } return false; };
+    const nLinks = roadBearings().length >= 4 ? 0 : roadBearings().length >= 3 ? 1 : 1;
+    for (let j = 0; j < nLinks; j++) {
+      const bs = roadBearings().sort((a, b) => a - b);
+      const gaps: { i: number; w: number }[] = bs.map((b, i) => ({ i, w: (bs[(i + 1) % bs.length]! + (i + 1 === bs.length ? 2 * Math.PI : 0)) - b })).filter((g) => g.w >= (50 * Math.PI) / 180 && g.w <= (130 * Math.PI) / 180).sort((a, b) => b.w - a.w);
+      let done = false;
+      for (const g of gaps) for (const flip of [0, 1]) {
+        if (done) break;
+        const bA = flip ? bs[g.i]! + g.w : bs[g.i]!, bB = flip ? bs[g.i]! : bs[g.i]! + g.w;
+        const pick = (bear: number, rd: number): { st: Street; q: Vec } | null => { let best: { st: Street; q: Vec; sc: number } | null = null; for (const st of routeStreets) for (const v of st.pl) { const d = dist(v, M); if (Math.abs(d - rd) > 12) continue; const sc = -angGap(Math.atan2(v[1] - M[1], v[0] - M[0]), bear) - Math.abs(d - rd) / 400; if (best === null || sc > best.sc) best = { st, q: v, sc }; } return best !== null && best.sc > -0.3 ? best : null; };
+        const A = pick(bA, 110), B = pick(bB, Math.min(270, 0.85 * R0 + 30)); if (A === null || B === null || A.st.id === B.st.id) continue;
+        const Ld = dist(A.q, B.q), mid = mul(add(A.q, B.q), 0.5);
+        let nv = nrm(left(sub(B.q, A.q))); if (dot(nv, sub(mid, M)) < 0) nv = mul(nv, -1);
+        const line = bezier(A.q, add(add(A.q, mul(sub(B.q, A.q), 0.33)), mul(nv, 0.1 * Ld)), add(add(A.q, mul(sub(B.q, A.q), 0.66)), mul(nv, 0.1 * Ld)), B.q);
+        if (cross(line[3]!, line[line.length - 4]!, new Set([A.st.id, B.st.id])) || line.slice(3, -3).some((v, i, arr) => i > 0 && cross(arr[i - 1]!, v, new Set([A.st.id, B.st.id])))) continue;
+        if (commit(`inv${nInv}`, "link", line, `${A.st.id}>${B.st.id}`)) { nInv++; done = true; }
+      }
+    }
+    // quay road: market ring -> nearest bank point (only where water is near); straight if clear, else cost-grid path, shaped
+    {
+      let Q: Vec | null = null, bd = Infinity;
+      for (let rho = 70; rho <= R0; rho += 10) for (let a = 0; a < 360; a += 5) { const q: Vec = [M[0] + rho * Math.cos((a * Math.PI) / 180), M[1] + rho * Math.sin((a * Math.PI) / 180)]; const w = site.waterDist(q, 30); if (w >= 6 && w <= 10 && rho < bd) { bd = rho; Q = q; } }
+      if (Q !== null && bd < 0.9 * R0) {
+        const S = ringNearest(Q); let pl = resample([S, Q], 2);
+        if (!okLocal(pl)) { const pth = dijkstra(S, Q); if (pth) { pl = resample(shapeRoute(resample([S, ...pth.slice(1, -1), Q], 4), () => false, 30, 45), 2); pl[0] = S; pl[pl.length - 1] = Q; } }
+        if (commit(`inv${nInv}`, "quay", pl, null)) nInv++;
+      }
     }
   }
-
-
   const wp = (site.water as any).pieces.map((w: any) => w.poly as Vec[]);
   writeFileSync(`${outDir}arm-${preset}-${seed}.json`, JSON.stringify({ preset, seed, M, R0, P, frame: site.frame, mRing, form, streets: streets.map((x) => ({ id: x.id, role: x.role, w: x.w, pl: x.pl })), water: wp, invented: inventedInfo }));
   console.log(preset, seed, "armature ok", streets.length, "streets", wp.length, "water polys R0", Math.round(R0));

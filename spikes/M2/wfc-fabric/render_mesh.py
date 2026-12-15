@@ -17,13 +17,14 @@ def panel(case, ox, oy):
     for ci, c in enumerate(m['cells']):
         pts = [v[i] for i in c]
         import math
-        bad = False
+        bad = False; oob = False
         for q in range(4):
             pa, b, d = pts[q-1], pts[q], pts[(q+1)%4]
             ux, uy, wx, wy = pa[0]-b[0], pa[1]-b[1], d[0]-b[0], d[1]-b[1]
             ang = math.degrees(math.atan2(wx*uy-wy*ux, ux*wx+uy*wy))
             if ang <= 0: bad = True; break
-        fill = '#f55' if bad else ('#e8dcf5' if m['cellLab'][ci]=='market' else 'none')
+            if ang < 35 or ang > 145: oob = True
+        fill = '#f55' if bad else ('#fc8' if oob else '#e8dcf5' if m['cellLab'][ci]=='market' else 'none')
         o.append('<path d="M'+'L'.join(T(p) for p in pts)+'Z" fill="'+fill+'"/>')
     for e in m['edges']:
         if e['label'] == 'free': o.append(f'<path d="M{T(v[e["a"]])}L{T(v[e["b"]])}" stroke="#777" stroke-width="0.6"/>')

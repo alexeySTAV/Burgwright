@@ -61,3 +61,136 @@ Spread gate passes (5/5), so the pre-registered stop does not fire. The mesh its
 all are fixable local defects (see above), not a sign the approach cannot reach the target. Recommendation: proceed, but spend one short
 fix card (W1b: untangle step, anchor sanity for chains > s/2 off, size-field warp) before W2a, or let W2a take the mesh with the
 inverted cells excluded as `none` cells.
+
+
+## W1a — armature fix: routes shaped like real approach roads (2026-12-15)
+
+Files: `shape.py` (measures), `refroutes.py` (OSM reference), `armshape.py` (armature table), `armature.ts` (rebuilt; output now `out/W1a/`),
+`mesh_w1a.ts` (= `mesh.ts` with the output folder changed to `out/W1a/`, nothing else), `render_arm.py`, `render_mesh.py` (adds amber for out-of-band cells).
+PNGs: `out/W1a/W1a-routes.png` (routes only, old left / new right, same scale, dashed ring = r300), `W1a-s0-s4-river.png`, `W1a-contact.png` (mesh).
+
+### Reference targets (fixed before the armature was touched; main-road class of refstats.py, followed inward from each exit of the r300 circle by the straightest continuation, no outward steps, ending within 90 m of the centre)
+| town | roads | min angle | max sin_run | max sin_100 | max sharp50 | doubleback total | nearloop routes |
+|---|---|---|---|---|---|---|---|
+| Alnwick | 3 | 58 | 1.32 | 1.32 | 79 | 0 | 0 |
+| Salisbury | 4 | 10 | 1.01 | 1.00 | 9 | 0 | 0 |
+| York | 4 | 33 | 1.24 | 1.28 | 65 | 0 | 0 |
+| Ludlow | 3 | 32 | 1.43 | 1.34 | 81 | 0 | 0 |
+| pooled max | median 3.5 | min 10 | 1.43 | 1.34 | 80.68 | 0 | 0 |
+
+Measures: sinuosity = length / chord, over the r300 run and over every 100 m window (max); sharp50 = heading change between the two 25 m halves of any 50 m stretch (max, degrees);
+doubling back = chord heading at s..s+20 vs s+80..s+100 differs > 120 deg; near-loop = two points < 40 m apart and > 150 m apart along the road.
+**Targets (pooled reference max, median for count):** sinuosity run <= 1.43, per 100 m <= 1.34, sharp50 <= 81 deg, doubling back 0, near-loop 0, approach roads 3-4 (median 3.5),
+smallest angle between neighbours >= 10 deg (pooled min; per-town 10-58, typical ~33). Caveat: 3-4 roads per town is what the straightest-continuation walk finds after dropping
+branches that share >= 40% of their nodes; Salisbury (1.00 sinuosity, 9 deg) is a Roman-straight road, Ludlow/Alnwick set the ceiling.
+
+### What changed in armature.ts
+- Routes: 10 m resample, heat-flow smoothing (ends and points within 8 m of water pinned, so bridge crossings and entries stay; drift from the input <= 60 m; at least 24 passes, more until every 50 m stretch turns <= 40 deg). Routes 0 and 1 keep the shared trunk.
+- Invented local roads: the cost-grid Dijkstra roads to invented fields/mills/fords are gone. Only (a) one **link** route A (~110 m out) -> route B (~270 m out) across a gap of 50-130 deg between neighbouring approach roads, cubic bulging away from the market, rejected if it crosses any street, water or turns > 45 deg; (b) a **quay road** from the market ring to the nearest bank point where water lies within R0 (straight, shaped Dijkstra as fallback).
+- Kept: entries, route endpoints at the market, bridge crossings, market polygon construction, water.
+
+### Route-shape table, new armature (r300 run from the market; X = outside target)
+| case | road | role | len r300 | sin run | sin100 | sharp50 | dback | nearloop |
+|---|---|---|---|---|---|---|---|---|
+| target (ref max) | | | | 1.43 | 1.34 | 81 | 0 | 0 |
+| town-s0 | trunk | trunk | 165 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s0 | armL | route | 308 | 1.04 | 1.01 | 8 | 0 | 0 |
+| town-s0 | armR | route | 303 | 1.02 | 1.01 | 7 | 0 | 0 |
+| town-s0 | inv0 | local-road | 241 | 1.01 | 1.00 | 3 | 0 | 0 |
+| town-s0 | SUMMARY | | | roads 4 | min angle 35 | out-of-target 0 | | |
+| town-s1 | main | route | 300 | 1.00 | 1.00 | 4 | 0 | 0 |
+| town-s1 | main | route | 300 | 1.00 | 1.00 | 2 | 0 | 0 |
+| town-s1 | SUMMARY | | | roads 2 | min angle 168 | out-of-target 0 | | |
+| town-s2 | main | route | 301 | 1.00 | 1.00 | 5 | 0 | 0 |
+| town-s2 | main | route | 300 | 1.00 | 1.00 | 5 | 0 | 0 |
+| town-s2 | SUMMARY | | | roads 2 | min angle 172 | out-of-target 0 | | |
+| town-s3 | trunk | trunk | 165 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s3 | armL | route | 296 | 1.00 | 1.00 | 2 | 0 | 0 |
+| town-s3 | armR | route | 301 | 1.01 | 1.01 | 8 | 0 | 0 |
+| town-s3 | inv0 | local-road | 243 | 1.01 | 1.00 | 3 | 0 | 0 |
+| town-s3 | SUMMARY | | | roads 4 | min angle 89 | out-of-target 0 | | |
+| town-s4 | trunk | trunk | 166 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s4 | armL | route | 300 | 1.01 | 1.01 | 8 | 0 | 0 |
+| town-s4 | armR | route | 301 | 1.02 | 1.01 | 8 | 0 | 0 |
+| town-s4 | inv0 | local-road | 242 | 1.01 | 1.00 | 3 | 0 | 0 |
+| town-s4 | SUMMARY | | | roads 4 | min angle 45 | out-of-target 0 | | |
+| river-town-s0 | trunk | trunk | 166 | 1.00 | 1.00 | 0 | 0 | 0 |
+| river-town-s0 | armL | route | 314 | 1.05 | 1.16 | 61 | 0 | 0 |
+| river-town-s0 | armR | route | 296 | 1.00 | 1.00 | 1 | 0 | 0 |
+| river-town-s0 | route2 | route | 300 | 1.00 | 1.00 | 1 | 0 | 0 |
+| river-town-s0 | inv0 | local-road | 282 | 1.01 | 1.00 | 3 | 0 | 0 |
+| river-town-s0 | inv1 | local-road | 127 | 1.00 | 1.00 | 0 | 0 | 0 |
+| river-town-s0 | SUMMARY | | | roads 6 | min angle 1 | out-of-target 0 | | |
+
+Old armature, same measure (for the record):
+| case | road | role | len r300 | sin run | sin100 | sharp50 | dback | nearloop |
+|---|---|---|---|---|---|---|---|---|
+| target (ref max) | | | | 1.43 | 1.34 | 81 | 0 | 0 |
+| town-s0 | trunk | trunk | 168 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s0 | armL | route | 307 | 1.03 | 1.02 | 17 | 0 | 0 |
+| town-s0 | armR | route | 313 | 1.05 | 1.01 | 10 | 0 | 0 |
+| town-s0 | inv0 | local-road | 278 | 1.29 | 1.79 X | 77 | 1 X | 0 |
+| town-s0 | inv1 | local-road | 139 | 1.19 | 1.26 | 62 | 0 | 0 |
+| town-s0 | inv2 | local-road | 218 | 1.14 | 1.18 | 41 | 0 | 0 |
+| town-s0 | SUMMARY | | | roads 6 | min angle 5 | out-of-target 1 | | |
+| town-s1 | main | route | 302 | 1.01 | 1.01 | 9 | 0 | 0 |
+| town-s1 | main | route | 300 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s1 | inv0 | local-road | 240 | 1.05 | 1.10 | 36 | 0 | 0 |
+| town-s1 | inv1 | local-road | 269 | 1.18 | 1.24 | 53 | 0 | 0 |
+| town-s1 | inv2 | local-road | 188 | 1.13 | 1.16 | 40 | 0 | 0 |
+| town-s1 | SUMMARY | | | roads 5 | min angle 18 | out-of-target 0 | | |
+| town-s2 | main | route | 303 | 1.00 | 1.01 | 8 | 0 | 0 |
+| town-s2 | main | route | 299 | 1.00 | 1.00 | 7 | 0 | 0 |
+| town-s2 | inv0 | local-road | 236 | 1.01 | 1.01 | 13 | 0 | 0 |
+| town-s2 | inv1 | local-road | 259 | 1.16 | 1.30 | 45 | 0 | 0 |
+| town-s2 | inv2 | local-road | 225 | 1.24 | 1.47 X | 85 X | 0 | 0 |
+| town-s2 | SUMMARY | | | roads 5 | min angle 24 | out-of-target 1 | | |
+| town-s3 | trunk | trunk | 168 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s3 | armL | route | 303 | 1.02 | 1.02 | 18 | 0 | 0 |
+| town-s3 | armR | route | 298 | 1.00 | 1.00 | 2 | 0 | 0 |
+| town-s3 | inv0 | local-road | 165 | 1.44 X | 1.19 | 40 | 0 | 0 |
+| town-s3 | inv1 | local-road | 101 | 1.02 | 1.02 | 15 | 0 | 0 |
+| town-s3 | inv1 | local-road | 170 | 1.02 | 1.02 | 23 | 0 | 0 |
+| town-s3 | inv2 | local-road | 144 | 1.02 | 1.03 | 29 | 0 | 0 |
+| town-s3 | SUMMARY | | | roads 7 | min angle 0 | out-of-target 1 | | |
+| town-s4 | trunk | trunk | 168 | 1.00 | 1.00 | 0 | 0 | 0 |
+| town-s4 | armL | route | 302 | 1.01 | 1.02 | 21 | 0 | 0 |
+| town-s4 | armR | route | 308 | 1.03 | 1.03 | 18 | 0 | 0 |
+| town-s4 | inv0 | local-road | 243 | 1.15 | 1.11 | 52 | 0 | 0 |
+| town-s4 | inv1 | local-road | 289 | 1.27 | 1.22 | 42 | 0 | 0 |
+| town-s4 | inv2 | local-road | 155 | 1.07 | 1.08 | 37 | 0 | 0 |
+| town-s4 | SUMMARY | | | roads 6 | min angle 37 | out-of-target 0 | | |
+| river-town-s0 | trunk | trunk | 165 | 1.00 | 1.00 | 0 | 0 | 0 |
+| river-town-s0 | armL | route | 314 | 1.06 | 1.11 | 46 | 0 | 0 |
+| river-town-s0 | armR | route | 297 | 1.00 | 1.00 | 4 | 0 | 0 |
+| river-town-s0 | route2 | route | 300 | 1.00 | 1.00 | 6 | 0 | 0 |
+| river-town-s0 | inv0 | local-road | 290 | 1.05 | 1.05 | 30 | 0 | 0 |
+| river-town-s0 | SUMMARY | | | roads 5 | min angle 22 | out-of-target 0 | | |
+
+Reading: every route and local road of the new armature is inside all five targets (no X). Exceptions to name, none outside the targets but inside by little: river-town armL sharp50 61 deg / sin100 1.16 (the bend at its bridge pin; site input, kept).
+Two things the card asked that the table cannot hide: (1) **town-s1 and s2 have two collinear site routes (168 and 172 deg apart) so no gap in 50-130 deg exists: no link is added; they stay at 2 approach roads** (target 3-4). (2) **river-town: site route2 runs 1 deg from the trunk at 100 m** (a third entry arriving from the same side; it is a site input, kept; smallest angle 1 vs target >= 10). The quay road starts 18 deg from armL. Approach-road count: s0/s3/s4 4 (incl. the link), s1/s2 2, river 5.
+The old table is close to passing at r300: the damage in the old armature was in the invented roads (3 of 15 outside: sinuosity to 1.79 per 100 m, a hairpin 85 deg) and in the staircase/wiggle beyond what the r300 numbers show; it was the routes' pictured wiggle, which the render shows, that this card removed.
+
+### Mesh gate, W1 (old armature) vs W1a (new), mesh.ts unchanged
+W1:
+| case | ms | cells | band% | inv | dev m (/s) | cell side core/mid/edge | mesh angle spread r200 | junctions |
+|---|---|---|---|---|---|---|---|---|
+| town-s0 | 241 | 1144 | 95.1 | 18 | 6.33 (0.333) | 13/21.3/23.2 | 22.7 | 408 |
+| town-s1 | 288 | 1140 | 93.1 | 31 | 53.09 (3.438) | 14.8/21.2/23.1 | 30.6 | 490 |
+| town-s2 | 249 | 1130 | 94.6 | 20 | 13.46 (0.548) | 13.9/21.5/23.5 | 24.1 | 401 |
+| town-s3 | 265 | 1140 | 92.7 | 34 | 18.88 (0.755) | 12.7/21.3/23.5 | 29.8 | 446 |
+| town-s4 | 270 | 1144 | 95.3 | 23 | 9.9 (0.707) | 12.9/21.1/23.6 | 23.9 | 440 |
+| river-town-s0 | 763 | 1498 | 90.6 | 54 | 11.05 (0.783) | 13.5/18.4/20.6 | 21.1 | 551 |
+
+W1a:
+| case | ms | cells | band% | inv | dev m (/s) | cell side core/mid/edge | mesh angle spread r200 | junctions |
+|---|---|---|---|---|---|---|---|---|
+| town-s0 | 228 | 1144 | 95.5 | 22 | 8.63 (0.452) | 12.9/21.3/23 | 24.9 | 412 |
+| town-s1 | 202 | 1140 | 95.6 | 17 | 4.39 (0.269) | 14.2/21.3/22.9 | 28.5 | 454 |
+| town-s2 | 224 | 1130 | 93.9 | 27 | 14.08 (1.006) | 14/21.4/23.4 | 36.8 | 517 |
+| town-s3 | 203 | 1140 | 94.8 | 20 | 17.57 (1.255) | 14.1/21.2/23.5 | 29.6 | 455 |
+| town-s4 | 220 | 1144 | 96.2 | 21 | 9.76 (0.697) | 13.2/21.2/23.5 | 22.3 | 430 |
+| river-town-s0 | 733 | 1496 | 89.9 | 69 | 6.41 (0.451) | 13.2/18.6/20.5 | 26.5 | 606 |
+
+Reading: **the smoother armature did not fix the mesh.** Inverted cells 18-54 -> 17-69 (river-town worse, 54 -> 69), band share 90.6-95.3% -> 89.9-96.2%, chain deviation s1 53 m -> 4.4 m (that one jump was an old-armature artifact) but s2/s3 now 14-18 m (1.0-1.25 s, still > s/4), spread 22.3-36.8 (all >= 22 incl. river-town 26.5), build time unchanged (<= 0.23 s, river 0.73 s). Still failing the 98% / 0 inverted lines.
+Where the inverted (red) and out-of-band (amber) cells sit in the render: (1) at the market polygon corners and funnel mouths (thin spindle in s1/s2 gives a fan of amber), (2) at forks/trunk splits, (3) in runs along a route where the route curves and the chain pinned to it is shorter than the lattice step (flaps beside the road, e.g. s0 east, s4 centre-left), (4) along the river bank (river-town lower right: red triangles in a row, shore chain vs routes crossing it). None of them sit on the new link/quay roads in particular; flaps persist on the straight s3 north road, so the cause is the mesh's chain/cell handling, not the curve shape. That is W1b's question (untangle step / diagonal cut / chain anchor), not decided here.
