@@ -41,7 +41,7 @@ def violations(W, blds):
     return n, tot
 
 
-def panel_svg(W, blds, x0, y0, label):
+def panel_svg(W, blds, x0, y0, label, cap=None):
     S = SC; X = lambda x: f'{(x + CROP / 2) * S:.1f}'; Y = lambda y: f'{(CROP / 2 - y) * S:.1f}'
     pl = lambda pts: ' '.join(f'{X(p[0])},{Y(p[1])}' for p in pts)
     o = [f'<g transform="translate({x0} {y0})"><clipPath id="c{label}"><rect width="{P}" height="{P}"/></clipPath><g clip-path="url(#c{label})"><rect width="{P}" height="{P}" fill="#efe9da"/>']
@@ -69,7 +69,9 @@ def panel_svg(W, blds, x0, y0, label):
     bx, by = 14, P - 16
     o.append(f'<rect x="{bx}" y="{by}" width="{100 * S:.1f}" height="4" fill="#222"/><text x="{bx}" y="{by - 3}" font-size="11" font-family="sans-serif" fill="#222">100 m</text>')
     o.append(f'<rect x="0" y="0" width="{P}" height="{P}" fill="none" stroke="#222" stroke-width="1.5"/>')
-    o.append(f'<rect x="6" y="6" width="26" height="26" fill="#fff" stroke="#222"/><text x="19" y="26" font-size="20" font-weight="bold" text-anchor="middle" font-family="sans-serif" fill="#111">{label}</text></g>')
+    o.append(f'<rect x="6" y="6" width="26" height="26" fill="#fff" stroke="#222"/><text x="19" y="26" font-size="20" font-weight="bold" text-anchor="middle" font-family="sans-serif" fill="#111">{label}</text>')
+    if cap: o.append(f'<rect x="38" y="6" width="{len(cap) * 7 + 10}" height="26" fill="#fff" stroke="#222"/><text x="43" y="24" font-size="13" font-family="sans-serif" fill="#111">{cap}</text>')
+    o.append('</g>')
     return ''.join(o)
 
 
@@ -80,7 +82,22 @@ def png(svg, path, w, h):
     subprocess.run(['rsvg-convert', '-o', path, sp], check=True); os.remove(sp)
 
 
+def era_sheet():
+    # G-era: 2 rows (town s0, walled-town s0) x 4 eras from scratch/G-era-in (era_sheet.ts), + a real York window as reference. -> out/G-era/era.png
+    outd = f'{HERE}/out/G-era'; os.makedirs(outd, exist_ok=True)
+    jl = lambda f: json.load(open(f'{ROOT}/scratch/G-era-in/{f}'))
+    svg = []
+    for r, pre in enumerate(('town', 'walled-town')):
+        for c, era in enumerate((1250, 1600, 1850, 1930)):
+            i = f'G-{pre}-{era}'
+            svg.append(panel_svg(jl(i + '.json'), jl(i + '.out.json')['buildings'], GAP + c * (P + GAP), GAP + r * (P + GAP), 'ab'[r] + str(c + 1), f'{pre} s0, era.to {era}'))
+    Y = ld('York-1'); svg.append(panel_svg(Y, Y['buildings'], GAP, GAP + 2 * (P + GAP), 'R', 'York (OSM, today): reference'))
+    W_ = 4 * P + 5 * GAP; H_ = 3 * P + 4 * GAP + FOOT
+    png(''.join(svg), f'{outd}/era.png', W_, H_)
+
+
 def main():
+    if sys.argv[1] == 'G-era': return era_sheet()
     cand, seed = sys.argv[1], int(sys.argv[2])
     panels = []  # (id, window dict, buildings, kind)
     if cand == 'o1':
