@@ -1668,3 +1668,7 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - A30 (strategy review) decided: option 2 revised by docs/research/option2-red-team.md (d75b184). A31 (707fcb5) folds it: G-AP = f3c.ts plots on a curved 4–5-route armature (invented local roads allowed), side-street marching off, fossil arc; kill test pre-registered in A31.
 - Orchestrator defaults (Alexey said "run the spike"): both density gates; look after G-AP1; no plots-on-old-graphs card; planned quarter after CP-A-M2-1.
 - G-AP0 finds a lattice gate (refs pass, F3c and G1c-split fail). If none separates → stop and report.
+
+## STATUS 2026-12-15 — next: G-AP1 running (spike-runner, sonnet); then orchestrator + Alexey look before G-AP2 is written | waiting: G-AP1 hand-back
+- G-AP0 done (e778968): lattice gate = blk_cv (block-area CV, r300) 0.99..1.46; F3c fails 5/5 (noisy, 6–15 blocks), G1c-split fails 5/5. rect_share secondary. Ludlow (by eye) 1.61, outside the range.
+- Ref OSM cache copied to scratch/osm-ref/ (gitignored; was in a session scratchpad).
