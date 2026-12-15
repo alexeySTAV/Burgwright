@@ -126,3 +126,57 @@ flips (s1 26.8 vs 27.4) are noise-level.
    where plots and footpaths add many more junctions and the share stabilises.
 Files worth promoting if chosen: the cost-grid Dijkstra armature, the trace() streamline with frame and goal steering, the
 exclusion/band bookkeeping (`excess`, `edgeOK`), `g1_metrics.py`, `render_g1.py`.
+
+## G1b — inside-out growth, plain streets, denser network (fix card)
+
+**Result: partial. The growth order and the geometry are fixed; the density and the look are not.** Code `g1b.ts` (copy of g1.ts: prologue,
+market, armature kept; unit section rewritten), run `./run5b.sh`, metrics `g1_metrics.py out/G1b`, renders `out/G1b/*.png` (4 PNGs).
+Kept from G1: armature, dated phases (4), provenance (id/phase/parent/rank in graph JSON), atomic acceptance, 0 free ends.
+New: potential = 2.2 dM/R0 - mass attraction + slope/water, seeds sampled with radius uniform (so the core is sampled densely), 48 draws,
+lowest potential wins, failed seeds are blacklisted (16 m). Three unit types: **link** (seed in a gap, Barthelemy connector: visible feet,
+relative-neighbourhood filter, shortest two + binomial extras, shared tangent at the seed, Bezier arrival bending), **join** (seed on a street,
+one connector to the nearest visible street; short fine link), **lane** (offset of a non-lane parent at 28-42 m, ends at a cross street or a
+dogleg back to the parent). No jitter, no smoothing, no noise: curvature is only Bezier bending, terrain and avoidance.
+λ0 = 40 m. Lengths: links/joins capped near 1.5-2.4 λ0 (mean unit street 67-115 m, lanes longer); lanes are not capped at 1.5 λ0.
+
+### Numbers (default PP=0.9, Barthelemy)
+| item | s0 | s1 | s2 | s3 | s4 | limit |
+|---|---|---|---|---|---|---|
+| share_dom10 r200 / entropy r200 | .29/3.25 | .34/3.30 | .37/3.29 | .31/3.23 | .31/3.27 | <=.45 / >=2.6: pass all |
+| junc_gap_std r200 (27.4..35.6) | 36.3 X | 26.0 X | 25.7 X | 29.2 | 28.6 | **2/5: FAIL (need 4)** |
+| T_perp r200 (report only) | .450 | .548 | .488 | .654 | .417 | .445..678 |
+| street m/ha r200 (refs 332-420) | 142 | 204 | 247 | 172 | 215 | **fail, 43-74% of ref** |
+| r200 length vs r200-r300 annulus (m) | 1775/472 | 2560/911 | 3100/909 | 2153/1000 | 2699/1132 | inside-out: pass all |
+| free ends | 0 | 0 | 0 | 0 | 0 | pass |
+| acceptance (accepted/tried) | 11/356 | 17/465 | 24/507 | 17/409 | 24/606 | 3-5% (G1: 7-16%) |
+| whole generate() time | 2.7 s | 3.3 s | 3.0 s | 2.4 s | 3.1 s | <=2 s (spike body 2.1-3.5 s): **fail** (G1 1.1-1.2 s) |
+Units by type (s4): join 8, lane 8, link 8. Completeness gates (cells, junctions/ha, block cover) are far off, as in G1 (cells r300 10-25 vs 50-88).
+
+### Connector comparison (s0, s4; `CONN=stream` is the G1 streamline tracer with jitter, smoothing and frame-steering removed)
+- Barthelemy (Bezier, shared tangent, perpendicular arrival with probability PP): s0 11 units, 142 m/ha, s4 24 units, 215 m/ha; junc_gap 36.3/28.6.
+- Streamline, plain: s0 11 units, 153 m/ha, s4 19 units, 185 m/ha; junc_gap 38.0/30.6; T_perp .42/.50.
+- Kept **Barthelemy**: the numbers are equal within noise, the curves are smooth single bends (no S-wiggle), the meeting angles are
+  cleaner; the plain tracer gives straight, angular segments that look like a polygon mesh (`out/G1b/G1b-s4-default-pp04-stream.png`, right panel).
+- PP = 0.4 (middle panels): looks more grown (more oblique arrivals, Y-forks), but T_perp falls to .37 (s0) and .26 (s4), as in G1; street m/ha 151/267.
+
+### What the pictures show
+- Inside-out: yes. Seeds start at the market and spread outward, r200 holds 2-3 x the length of the r200-r300 ring on every seed; the s0/s3 outer
+  rings and the s4 fan are gone. The curves are plain.
+- Still failing the look in two ways: (1) **s3 (and s0) read as a comb**: rungs or pockets hung off a straight trunk with a large empty core
+  (`G1b-default-s3-s4-ref-alnwick.png`); (2) the lane units give **closed pocket loops** (a lane doglegging back to its parent at both ends), so the
+  s1/s4 blocks read as blobs of small loops, not as a network; large empty land remains inside r200 (density is half the refs).
+- Alnwick (right panel, same scale) has 54 m blocks everywhere; ours have none outside the pockets.
+
+### Why density stalls (diagnosis, not fixed)
+Acceptance is 3-5%. Refusals are "noseed" (no admissible seed, ~150-300 per seed), "clear" (50-85: the edge passes within CLR x band sum of another
+street or the market band), "dog-spot" (30-50: a lane's dogleg foot lands within 8 m of an end or 10 m of a junction), "rng<2" (links with fewer than
+two visible feet). The exclusion bands plus the clearance rule leave no room for a unit in gaps of 80-120 m, which is exactly the typical gap here.
+
+### Could not show
+No third unit edge in most units; no fringe uses; no plots. The time overrun is spike code (O(streets) reach/closestOn scans per draw), not a
+property of the method. Single-seed gate flips are noise-level (n=5, 10-20 T junctions).
+
+### Verdict
+**Still reads as a comb (s0, s3) and as loose pocket loops (s1, s2, s4), at half the reference density; not as York/Alnwick.** Angle gates: junction
+spread 2/5, below the card's 4/5. Per the card, the next step is CP-A-M2-1 with the kill option, not another fix card.
+Files worth promoting only if the owner picks this method: the Barthelemy connector in `tryLink`/`tryJoin`, the potential/seed sampler, `g1_metrics.py`.
