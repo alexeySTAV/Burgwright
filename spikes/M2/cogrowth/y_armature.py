@@ -107,8 +107,9 @@ def render(name):
         for p in St['plots']: d.polygon([f(q) for q in p['ring']], fill=(232, 222, 205), outline=(200, 185, 160))
         for e in St['edges']:
             if e['cls'] == 'market': continue
-            w = 3 if e['cls'] == 'main' else 2
-            d.line([f(q) for q in e['path']], fill=(90, 90, 90) if not e['bridge'] else (150, 90, 40), width=w)
+            w = {'main': 3, 'street': 2, 'lane': 2, 'path': 1}.get(e['cls'], 2)
+            col = (150, 90, 40) if e['bridge'] else {'path': (200, 60, 60), 'lane': (60, 90, 190)}.get(e['cls'], (90, 90, 90)) if os.environ.get('Y_COLOR') else (90, 90, 90)
+            d.line([f(q) for q in e['path']], fill=col, width=w)
         for b in St['buildings']: d.polygon([f(q) for q in b['ring']], fill=(70, 60, 60))
         for l in A['landmarks']: d.polygon([f(q) for q in l['footprint']], fill=(160, 40, 40))
         d.text((6, 4), f'{name} {y}  e{len(St["edges"])} p{len(St["plots"])} b{len(St["buildings"])}', fill=(0, 0, 0))

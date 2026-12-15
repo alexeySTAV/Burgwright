@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { streamFor } from "@burgwright/core";
 import type { Rng } from "@burgwright/core";
 import { buildPlot } from "./y_build.ts";
+import { runOps, PARAMS, pvName } from "./y_ops.ts";
 import { bufferPolyline, shrink } from "../../../packages/layers/src/geom2/buffer.ts";
 import { difference, intersection, intersectionArea } from "../../../packages/layers/src/geom2/boolean.ts";
 import { BURGAGE_WIDTH_M, BURGAGE_STRIP } from "../../../packages/layers/src/tuning.ts";
@@ -13,7 +14,8 @@ import type { Polygon } from "@burgwright/core/geom";
 
 const ROOT = new URL("../../../", import.meta.url).pathname;
 const HERE = `${ROOT}spikes/M2/cogrowth/`;
-const SCR = `${ROOT}scratch/y2a/`; mkdirSync(SCR, { recursive: true });
+const SCRTAG = process.env.Y_SCR ?? "y2b";
+const SCR = `${ROOT}scratch/${SCRTAG}/`; mkdirSync(SCR, { recursive: true });
 const YEARS = [1250, 1600, 1850, 1930];
 type P = [number, number];
 type Edge = { id: string; cls: "market" | "main" | "street" | "lane" | "path"; path: P[]; since: number; bridge: boolean; osm?: string };
@@ -58,8 +60,8 @@ interface State { year: number; edges: Edge[]; plots: Plot[]; buildings: Buildin
 
 // ---- operator slots (empty in Y1). Fixed order; each gets a stream keyed by (town, year, op, stable id), never by draw order.
 type OpCtx = { town: string; year: number; state: State; rng: (stableId: string) => Rng };
-type Operator = { name: string; run(c: OpCtx): Omit<Edge, "since">[] };
-const OPS: Operator[] = ["backland-access", "desire-path", "side-street", "promotion"].map((name) => ({ name, run: () => [] }));
+type _Operator = { name: string; run(c: OpCtx): Omit<Edge, "since">[] };
+const _OPS: _Operator[] = ["backland-access", "desire-path", "side-street", "promotion"].map((name) => ({ name, run: () => [] }));
 
 const hwOf = (e: Edge) => (e.cls === "market" ? 0.6 : BURGAGE_WIDTH_M[e.cls as "main"] / 2);
 type Run = { edgeId: string; rank: number; side: 1 | -1; s0: number; s1: number };
@@ -174,7 +176,7 @@ function validate(town: string, st: State, A: any, obs: Hash<Obs>) {
     if (e.path.length < 2) v.edgeBadGeom!++;
     for (let k = 0; k + 1 < e.path.length; k++) { const a = e.path[k]!, b = e.path[k+1]!; if (a[0] === b[0] && a[1] === b[1]) v.edgeBadGeom!++; const s = { a, b, e, bb: bboxOf([a, b]) }; segs.push(s); sh.add(s); }
   }
-  for (const s of segs) for (const t of sh.near(s.bb)) { if (t === s || t.e.id < s.e.id || (t.e === s.e)) continue; if ((s.e.bridge || t.e.bridge)) continue; if (segmentsCrossProperly(s.a, s.b, t.a, t.b)) v.edgeCross!++; }
+  for (const s of segs) for (const t of sh.near(s.bb)) { if (t === s || t.e.id < s.e.id || (t.e === s.e)) continue; if ((s.e.bridge || t.e.bridge)) continue; if (segmentsCrossProperly(s.a, s.b, t.a, t.b)) { v.edgeCross!++; if (process.env.DBG) console.log('XING', s.e.id, s.e.cls, t.e.id, t.e.cls, JSON.stringify([s.a, s.b, t.a, t.b])); } }
   for (const e of st.edges) { const ss = segs.filter((s) => s.e === e); for (let i = 0; i < ss.length; i++) for (let j = i + 2; j < ss.length; j++) if (segmentsCrossProperly(ss[i]!.a, ss[i]!.b, ss[j]!.a, ss[j]!.b)) v.edgeSelfCross!++; }
   const ph = new Hash<Plot & { bb: readonly number[] }>(); const pb = st.plots.map((p) => Object.assign({}, p, { bb: bboxOf(p.ring) })); for (const p of pb) ph.add(p);
   for (const p of pb) {
@@ -280,7 +282,7 @@ function deadEnds(st: State, A: any, plotsH: Hash<Plot & { bb: readonly number[]
 }
 
 const tag = process.argv[2]!, towns = process.argv.slice(3);
-mkdirSync(`${HERE}out/Y2a`, { recursive: true });
+mkdirSync(`${HERE}out/Y2b`, { recursive: true });
 const numbers: any[] = []; let bad = 0;
 for (const town of towns) {
   const A = JSON.parse(readFileSync(`${HERE}out/Y1/armatures/${town}.json`, "utf8"));
@@ -290,11 +292,8 @@ for (const town of towns) {
   const mkRes = { kind: "market", poly: M.poly }; A.reserved = [...A.reserved, mkRes];
   let prev: State | null = null;
   for (const year of YEARS) {
-    if (prev) for (const op of OPS) {
-      const rngs = (id: string) => streamFor("y2a", town, "op", op.name, year, id);
-      const probe = rngs("probe").next(); prev.opProbe[`${op.name}@${year}`] = Math.round(probe * 1e6) / 1e6;
-      for (const ne of op.run({ town, year, state: prev, rng: rngs })) edges.push({ ...ne, since: year });
-    }
+    let opInfo: any = null;
+    if (prev && process.env.Y_OPS !== "0") opInfo = runOps({ town, year, edges, plots: prev.plots, buildings: prev.buildings, reserved: A.reserved, landmarks: A.landmarks, market: M.poly, rng: (id) => streamFor("y2b", town, "op", year, id) });
     const live = edges.filter((e) => e.since <= year);
     const pt = partition(town, live, A, year);
     const bd = placeBuildings(town, pt.plots, year);
@@ -310,7 +309,7 @@ for (const town of towns) {
     const sh = (x: number) => +(x / an.total).toFixed(3);
     const n = { town, year, edges: live.length, plots: st.plots.length, buildings: st.buildings.length, plotsWithoutBuilding: bd.stats.plotsWithoutBuilding, buildingLoss: +(bd.stats.plotsWithoutBuilding / st.plots.length).toFixed(3),
       streetLenM: Math.round(an.total), noPlotShare: sh(an.noPlot), noPlotReasons: Object.fromEntries(Object.entries(an.reasons).sort().map(([k, v]) => [k, sh(v)])), plotNoBuildingShare: sh(an.plotNoBld),
-      market: { ...M.info, ...mf }, deadEnds: de, coverWindow600: +(bW / 360000).toFixed(3), coverOfPlots: +(bA / pA).toFixed(3), roles: { front: st.buildings.filter((b) => b.role === "front").length, rear: st.buildings.filter((b) => b.role === "rear").length, backland: st.buildings.filter((b) => b.role === "backland").length }, ...pt.stats, violations: val };
+      market: { ...M.info, ...mf }, deadEnds: de, coverWindow600: +(bW / 360000).toFixed(3), coverOfPlots: +(bA / pA).toFixed(3), roles: { front: st.buildings.filter((b) => b.role === "front").length, rear: st.buildings.filter((b) => b.role === "rear").length, backland: st.buildings.filter((b) => b.role === "backland").length }, ...pt.stats, violations: val, ops: opInfo, edgeClass: Object.fromEntries(["main","street","lane","path","market"].map((k) => [k, Math.round(st.edges.filter((e) => e.cls === k).reduce((t, e) => t + arc(e.path).tot, 0))])) };
     numbers.push(n); console.log(JSON.stringify(n));
     writeFileSync(`${SCR}${town}-${year}.json`, JSON.stringify({ edges: live, plots: st.plots, buildings: st.buildings, opProbe: st.opProbe, market: M.poly }));
     prev = st;

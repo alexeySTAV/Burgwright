@@ -1,0 +1,1440 @@
+[
+ {
+  "town": "Ludlow",
+  "year": 1250,
+  "edges": 19,
+  "plots": 283,
+  "buildings": 280,
+  "plotsWithoutBuilding": 14,
+  "buildingLoss": 0.049,
+  "streetLenM": 2898,
+  "noPlotShare": 0.044,
+  "noPlotReasons": {
+   "market": 0.006,
+   "other street (junction)": 0.004,
+   "unexplained": 0.004,
+   "water": 0.03
+  },
+  "plotNoBuildingShare": 0.035,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 5,
+   "served": 5,
+   "reasons": {}
+  },
+  "coverWindow600": 0.016,
+  "coverOfPlots": 0.213,
+  "roles": {
+   "front": 269,
+   "rear": 0,
+   "backland": 11
+  },
+  "quads": 294,
+  "dropped": 11,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": null,
+  "edgeClass": {
+   "main": 1435,
+   "street": 0,
+   "lane": 0,
+   "path": 0,
+   "market": 211
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1600,
+  "edges": 75,
+  "plots": 738,
+  "buildings": 1018,
+  "plotsWithoutBuilding": 91,
+  "buildingLoss": 0.123,
+  "streetLenM": 8580,
+  "noPlotShare": 0.072,
+  "noPlotReasons": {
+   "market": 0.002,
+   "other street (junction)": 0.048,
+   "unexplained": 0.012,
+   "water": 0.01
+  },
+  "plotNoBuildingShare": 0.065,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 29,
+   "served": 29,
+   "reasons": {}
+  },
+  "coverWindow600": 0.028,
+  "coverOfPlots": 0.27,
+  "roles": {
+   "front": 647,
+   "rear": 237,
+   "backland": 134
+  },
+  "quads": 901,
+  "dropped": 163,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 40,
+    "backDepth": 26.83198569119144,
+    "pBack": 0.4783591787852693,
+    "nDesire": 230,
+    "detour": 1.4686768407655773,
+    "desireD": 86.89588754353368,
+    "closeLen": 48.43224900851358,
+    "promFront": 238.21690743748673
+   },
+   "log": {
+    "b": 2,
+    "bReuse": 0,
+    "c": 0,
+    "cTry": 1380,
+    "d": 21,
+    "dLink": 3,
+    "dClose": 18,
+    "dTry": 76,
+    "pathToLane": 0,
+    "laneToStreet": 0,
+    "addedM": 1524.8481722284187,
+    "vCross": 222,
+    "cA": 1380,
+    "cB": 742,
+    "cC": 742,
+    "cD": 54,
+    "cInvalid": 162,
+    "vSep": 26,
+    "vShort": 10,
+    "vBld": 2,
+    "vBlocked": 10,
+    "dNoPlot": 58,
+    "dShort": 19,
+    "dNoGap": 3
+   }
+  },
+  "edgeClass": {
+   "main": 1561,
+   "street": 1320,
+   "lane": 1462,
+   "path": 63,
+   "market": 211
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1850,
+  "edges": 175,
+  "plots": 995,
+  "buildings": 985,
+  "plotsWithoutBuilding": 250,
+  "buildingLoss": 0.251,
+  "streetLenM": 13303,
+  "noPlotShare": 0.105,
+  "noPlotReasons": {
+   "church yard": 0.001,
+   "market": 0.001,
+   "other street (junction)": 0.082,
+   "unexplained": 0.014,
+   "water": 0.007
+  },
+  "plotNoBuildingShare": 0.132,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 72,
+   "served": 72,
+   "reasons": {}
+  },
+  "coverWindow600": 0.028,
+  "coverOfPlots": 0.225,
+  "roles": {
+   "front": 745,
+   "rear": 135,
+   "backland": 105
+  },
+  "quads": 1395,
+  "dropped": 401,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 67.01158226412296,
+    "backDepth": 28.805396950756926,
+    "pBack": 0.41324382970303464,
+    "nDesire": 86,
+    "detour": 1.3,
+    "desireD": 53.765348762240876,
+    "closeLen": 36.49433432705189,
+    "promFront": 155.80124816097486
+   },
+   "log": {
+    "b": 36,
+    "bReuse": 4,
+    "c": 0,
+    "cTry": 516,
+    "d": 13,
+    "dLink": 0,
+    "dClose": 13,
+    "dTry": 60,
+    "pathToLane": 2,
+    "laneToStreet": 3,
+    "addedM": 2040.0095959622327,
+    "vCross": 389,
+    "vBlocked": 5,
+    "vDup": 3,
+    "vSep": 26,
+    "cA": 516,
+    "cB": 334,
+    "cC": 332,
+    "cD": 84,
+    "cInvalid": 252,
+    "vBld": 22,
+    "vShort": 12,
+    "dNoPlot": 12,
+    "dShort": 13,
+    "dNoGap": 5
+   }
+  },
+  "edgeClass": {
+   "main": 1561,
+   "street": 1985,
+   "lane": 1927,
+   "path": 1331,
+   "market": 211
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1930,
+  "edges": 280,
+  "plots": 1207,
+  "buildings": 1015,
+  "plotsWithoutBuilding": 386,
+  "buildingLoss": 0.32,
+  "streetLenM": 17985,
+  "noPlotShare": 0.122,
+  "noPlotReasons": {
+   "church yard": 0.001,
+   "market": 0.002,
+   "other street (junction)": 0.102,
+   "unexplained": 0.013,
+   "water": 0.006
+  },
+  "plotNoBuildingShare": 0.173,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 97,
+   "served": 97,
+   "reasons": {}
+  },
+  "coverWindow600": 0.03,
+  "coverOfPlots": 0.209,
+  "roles": {
+   "front": 821,
+   "rear": 141,
+   "backland": 53
+  },
+  "quads": 1888,
+  "dropped": 682,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 49.063812008748485,
+    "backDepth": 22.850669366827912,
+    "pBack": 0.47801871816532915,
+    "nDesire": 184,
+    "detour": 1.4463246865407724,
+    "desireD": 48.614333760370535,
+    "closeLen": 112.84105931552475,
+    "promFront": 231.1878955624099
+   },
+   "log": {
+    "b": 32,
+    "bReuse": 2,
+    "c": 6,
+    "cTry": 1104,
+    "d": 13,
+    "dLink": 9,
+    "dClose": 4,
+    "dTry": 63,
+    "pathToLane": 21,
+    "laneToStreet": 0,
+    "addedM": 2380.9482062642674,
+    "vCross": 748,
+    "vSep": 32,
+    "vDup": 3,
+    "cA": 1104,
+    "cB": 762,
+    "cC": 727,
+    "cD": 179,
+    "cInvalid": 523,
+    "vBlocked": 7,
+    "vBld": 51,
+    "vShort": 26,
+    "dNoPlot": 13,
+    "dShort": 13,
+    "dNoGap": 5
+   }
+  },
+  "edgeClass": {
+   "main": 1561,
+   "street": 1985,
+   "lane": 3630,
+   "path": 2009,
+   "market": 211
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1250,
+  "edges": 60,
+  "plots": 902,
+  "buildings": 793,
+  "plotsWithoutBuilding": 138,
+  "buildingLoss": 0.153,
+  "streetLenM": 10471,
+  "noPlotShare": 0.237,
+  "noPlotReasons": {
+   "church yard": 0.003,
+   "market": 0.004,
+   "other street (junction)": 0.227,
+   "unexplained": 0.004
+  },
+  "plotNoBuildingShare": 0.045,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.73,
+   "buildingShare": 0.683
+  },
+  "deadEnds": {
+   "ends": 23,
+   "served": 23,
+   "reasons": {}
+  },
+  "coverWindow600": 0.066,
+  "coverOfPlots": 0.203,
+  "roles": {
+   "front": 764,
+   "rear": 0,
+   "backland": 29
+  },
+  "quads": 1080,
+  "dropped": 178,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": null,
+  "edgeClass": {
+   "main": 2328,
+   "street": 2989,
+   "lane": 0,
+   "path": 0,
+   "market": 179
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1600,
+  "edges": 194,
+  "plots": 2215,
+  "buildings": 2742,
+  "plotsWithoutBuilding": 433,
+  "buildingLoss": 0.195,
+  "streetLenM": 27491,
+  "noPlotShare": 0.184,
+  "noPlotReasons": {
+   "church yard": 0.002,
+   "market": 0.002,
+   "other street (junction)": 0.16,
+   "unexplained": 0.01,
+   "water": 0.003,
+   "window edge": 0.007
+  },
+  "plotNoBuildingShare": 0.102,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.683,
+   "buildingShare": 0.635
+  },
+  "deadEnds": {
+   "ends": 71,
+   "served": 65,
+   "reasons": {
+    "window edge": 6
+   }
+  },
+  "coverWindow600": 0.146,
+  "coverOfPlots": 0.263,
+  "roles": {
+   "front": 1782,
+   "rear": 625,
+   "backland": 335
+  },
+  "quads": 2853,
+  "dropped": 638,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 40,
+    "backDepth": 27.777726062831203,
+    "pBack": 0.3239780287473913,
+    "nDesire": 108,
+    "detour": 1.3,
+    "desireD": 35,
+    "closeLen": 76.7663939954792,
+    "promFront": 327.59888131885015
+   },
+   "log": {
+    "b": 3,
+    "bReuse": 0,
+    "c": 2,
+    "cTry": 648,
+    "d": 42,
+    "dLink": 5,
+    "dClose": 37,
+    "dTry": 270,
+    "pathToLane": 0,
+    "laneToStreet": 0,
+    "addedM": 4842.457457652617,
+    "vCross": 607,
+    "cA": 648,
+    "cB": 419,
+    "cC": 397,
+    "cD": 143,
+    "cInvalid": 423,
+    "vSep": 47,
+    "vBld": 62,
+    "vShort": 20,
+    "vBlocked": 4,
+    "dNoPlot": 184,
+    "dShort": 99,
+    "dNoGap": 10
+   }
+  },
+  "edgeClass": {
+   "main": 4261,
+   "street": 4857,
+   "lane": 4531,
+   "path": 311,
+   "market": 179
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1850,
+  "edges": 542,
+  "plots": 2986,
+  "buildings": 2797,
+  "plotsWithoutBuilding": 850,
+  "buildingLoss": 0.285,
+  "streetLenM": 43384,
+  "noPlotShare": 0.179,
+  "noPlotReasons": {
+   "church yard": 0.001,
+   "market": 0.001,
+   "other street (junction)": 0.157,
+   "unexplained": 0.012,
+   "water": 0.002,
+   "window edge": 0.005
+  },
+  "plotNoBuildingShare": 0.133,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.683,
+   "buildingShare": 0.635
+  },
+  "deadEnds": {
+   "ends": 207,
+   "served": 198,
+   "reasons": {
+    "window edge": 9
+   }
+  },
+  "coverWindow600": 0.129,
+  "coverOfPlots": 0.227,
+  "roles": {
+   "front": 2136,
+   "rear": 411,
+   "backland": 250
+  },
+  "quads": 4615,
+  "dropped": 1630,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 83.02272893499857,
+    "backDepth": 25.77040620826257,
+    "pBack": 0.477379821679607,
+    "nDesire": 169,
+    "detour": 1.6443509053659107,
+    "desireD": 166.02771919891586,
+    "closeLen": 88.00906484561705,
+    "promFront": 455.9479321490593
+   },
+   "log": {
+    "b": 136,
+    "bReuse": 16,
+    "c": 1,
+    "cTry": 1014,
+    "d": 23,
+    "dLink": 8,
+    "dClose": 15,
+    "dTry": 170,
+    "pathToLane": 5,
+    "laneToStreet": 0,
+    "addedM": 7235.747197868939,
+    "xJunction": 1,
+    "vDup": 26,
+    "vCross": 1483,
+    "vSep": 41,
+    "vBlocked": 2,
+    "vWin": 5,
+    "cA": 1014,
+    "cB": 696,
+    "cC": 644,
+    "cD": 313,
+    "cInvalid": 937,
+    "vBld": 60,
+    "vShort": 22,
+    "dNoPlot": 46,
+    "dShort": 55,
+    "dNoGap": 22
+   }
+  },
+  "edgeClass": {
+   "main": 4575,
+   "street": 5429,
+   "lane": 6953,
+   "path": 5125,
+   "market": 179
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1930,
+  "edges": 864,
+  "plots": 3547,
+  "buildings": 2822,
+  "plotsWithoutBuilding": 1222,
+  "buildingLoss": 0.345,
+  "streetLenM": 55608,
+  "noPlotShare": 0.172,
+  "noPlotReasons": {
+   "church yard": 0.001,
+   "market": 0.001,
+   "other street (junction)": 0.154,
+   "unexplained": 0.011,
+   "water": 0.001,
+   "window edge": 0.004
+  },
+  "plotNoBuildingShare": 0.165,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.683,
+   "buildingShare": 0.635
+  },
+  "deadEnds": {
+   "ends": 323,
+   "served": 314,
+   "reasons": {
+    "window edge": 9
+   }
+  },
+  "coverWindow600": 0.121,
+  "coverOfPlots": 0.209,
+  "roles": {
+   "front": 2325,
+   "rear": 367,
+   "backland": 130
+  },
+  "quads": 5966,
+  "dropped": 2421,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 91.25705440158028,
+    "backDepth": 26.09511544353512,
+    "pBack": 0.9,
+    "nDesire": 205,
+    "detour": 1.329819846625729,
+    "desireD": 113.42993479051417,
+    "closeLen": 36.64154962031529,
+    "promFront": 304.4526969529623
+   },
+   "log": {
+    "b": 137,
+    "bReuse": 16,
+    "c": 7,
+    "cTry": 1230,
+    "d": 18,
+    "dLink": 6,
+    "dClose": 12,
+    "dTry": 126,
+    "pathToLane": 96,
+    "laneToStreet": 0,
+    "addedM": 6250.429984169216,
+    "vCross": 2274,
+    "vBlocked": 6,
+    "vWin": 14,
+    "vSep": 71,
+    "vDup": 7,
+    "cA": 1230,
+    "cB": 935,
+    "cC": 868,
+    "cD": 525,
+    "cInvalid": 1558,
+    "vShort": 37,
+    "vBld": 85,
+    "dNoPlot": 27,
+    "dNoGap": 14,
+    "dShort": 47
+   }
+  },
+  "edgeClass": {
+   "main": 4575,
+   "street": 5429,
+   "lane": 10837,
+   "path": 7492,
+   "market": 179
+  }
+ },
+ {
+  "town": "York",
+  "year": 1250,
+  "edges": 31,
+  "plots": 233,
+  "buildings": 204,
+  "plotsWithoutBuilding": 37,
+  "buildingLoss": 0.159,
+  "streetLenM": 2477,
+  "noPlotShare": 0.171,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "church yard": 0.01,
+   "market": 0.003,
+   "other street (junction)": 0.149,
+   "unexplained": 0.008
+  },
+  "plotNoBuildingShare": 0.069,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.857,
+   "buildingShare": 0.714
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.021,
+  "coverOfPlots": 0.195,
+  "roles": {
+   "front": 196,
+   "rear": 0,
+   "backland": 8
+  },
+  "quads": 257,
+  "dropped": 24,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": null,
+  "edgeClass": {
+   "main": 816,
+   "street": 484,
+   "lane": 0,
+   "path": 0,
+   "market": 99
+  }
+ },
+ {
+  "town": "York",
+  "year": 1600,
+  "edges": 74,
+  "plots": 556,
+  "buildings": 715,
+  "plotsWithoutBuilding": 110,
+  "buildingLoss": 0.198,
+  "streetLenM": 6435,
+  "noPlotShare": 0.117,
+  "noPlotReasons": {
+   "church yard": 0.005,
+   "market place": 0.001,
+   "market": 0.004,
+   "other street (junction)": 0.095,
+   "unexplained": 0.012,
+   "water": 0.001
+  },
+  "plotNoBuildingShare": 0.095,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.8,
+   "buildingShare": 0.514
+  },
+  "deadEnds": {
+   "ends": 26,
+   "served": 26,
+   "reasons": {}
+  },
+  "coverWindow600": 0.041,
+  "coverOfPlots": 0.268,
+  "roles": {
+   "front": 446,
+   "rear": 188,
+   "backland": 81
+  },
+  "quads": 679,
+  "dropped": 123,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 49.92040753787876,
+    "backDepth": 22.654493426916428,
+    "pBack": 0.6670399128337599,
+    "nDesire": 400,
+    "detour": 1.744988011801063,
+    "desireD": 35,
+    "closeLen": 51.61849152411797,
+    "promFront": 246.77627579685765
+   },
+   "log": {
+    "b": 3,
+    "bReuse": 0,
+    "c": 2,
+    "cTry": 2400,
+    "d": 13,
+    "dLink": 0,
+    "dClose": 13,
+    "dTry": 40,
+    "pathToLane": 0,
+    "laneToStreet": 0,
+    "addedM": 1227.6558660110695,
+    "vCross": 851,
+    "cA": 2400,
+    "cB": 1362,
+    "cC": 1313,
+    "cD": 228,
+    "cInvalid": 679,
+    "vBld": 71,
+    "vShort": 31,
+    "vSep": 46,
+    "dNoGap": 3,
+    "dNoPlot": 20,
+    "dShort": 5
+   }
+  },
+  "edgeClass": {
+   "main": 816,
+   "street": 1259,
+   "lane": 1033,
+   "path": 195,
+   "market": 99
+  }
+ },
+ {
+  "town": "York",
+  "year": 1850,
+  "edges": 185,
+  "plots": 730,
+  "buildings": 622,
+  "plotsWithoutBuilding": 246,
+  "buildingLoss": 0.337,
+  "streetLenM": 10814,
+  "noPlotShare": 0.135,
+  "noPlotReasons": {
+   "church yard": 0.004,
+   "market place": 0,
+   "market": 0.002,
+   "other street (junction)": 0.12,
+   "unexplained": 0.007,
+   "water": 0.001
+  },
+  "plotNoBuildingShare": 0.161,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.8,
+   "buildingShare": 0.514
+  },
+  "deadEnds": {
+   "ends": 64,
+   "served": 64,
+   "reasons": {}
+  },
+  "coverWindow600": 0.034,
+  "coverOfPlots": 0.219,
+  "roles": {
+   "front": 484,
+   "rear": 100,
+   "backland": 38
+  },
+  "quads": 1152,
+  "dropped": 424,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 40,
+    "backDepth": 28.17113256626981,
+    "pBack": 0.6669457604271226,
+    "nDesire": 96,
+    "detour": 1.3934155366568697,
+    "desireD": 35,
+    "closeLen": 57.61296991878537,
+    "promFront": 83.73721592988926
+   },
+   "log": {
+    "b": 46,
+    "bReuse": 7,
+    "c": 1,
+    "cTry": 576,
+    "d": 9,
+    "dLink": 4,
+    "dClose": 5,
+    "dTry": 46,
+    "pathToLane": 4,
+    "laneToStreet": 10,
+    "addedM": 2243.4773209246537,
+    "vCross": 491,
+    "vSep": 26,
+    "vDup": 8,
+    "vBlocked": 11,
+    "cA": 576,
+    "cB": 402,
+    "cC": 394,
+    "cD": 112,
+    "cInvalid": 333,
+    "vBld": 34,
+    "vShort": 13,
+    "dNoPlot": 2,
+    "dNoGap": 2,
+    "dShort": 13
+   }
+  },
+  "edgeClass": {
+   "main": 816,
+   "street": 1871,
+   "lane": 1087,
+   "path": 1771,
+   "market": 99
+  }
+ },
+ {
+  "town": "York",
+  "year": 1930,
+  "edges": 229,
+  "plots": 789,
+  "buildings": 625,
+  "plotsWithoutBuilding": 283,
+  "buildingLoss": 0.359,
+  "streetLenM": 12521,
+  "noPlotShare": 0.141,
+  "noPlotReasons": {
+   "church yard": 0.005,
+   "market place": 0,
+   "market": 0.002,
+   "other street (junction)": 0.126,
+   "unexplained": 0.006,
+   "water": 0.001
+  },
+  "plotNoBuildingShare": 0.184,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.8,
+   "buildingShare": 0.514
+  },
+  "deadEnds": {
+   "ends": 78,
+   "served": 78,
+   "reasons": {}
+  },
+  "coverWindow600": 0.034,
+  "coverOfPlots": 0.216,
+  "roles": {
+   "front": 506,
+   "rear": 92,
+   "backland": 27
+  },
+  "quads": 1340,
+  "dropped": 553,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 40,
+    "backDepth": 20.362398169250447,
+    "pBack": 0.32200867368519664,
+    "nDesire": 324,
+    "detour": 1.3,
+    "desireD": 127.1839260550886,
+    "closeLen": 30,
+    "promFront": 128.41014941285658
+   },
+   "log": {
+    "b": 16,
+    "bReuse": 3,
+    "c": 1,
+    "cTry": 1944,
+    "d": 4,
+    "dLink": 2,
+    "dClose": 2,
+    "dTry": 32,
+    "pathToLane": 26,
+    "laneToStreet": 1,
+    "addedM": 871.3487774156721,
+    "vCross": 2311,
+    "cA": 1944,
+    "cB": 1221,
+    "cC": 1158,
+    "cD": 588,
+    "cInvalid": 1762,
+    "vBld": 75,
+    "vShort": 33,
+    "vSep": 60,
+    "vBlocked": 21,
+    "dShort": 12,
+    "dNoGap": 4,
+    "dNoPlot": 1
+   }
+  },
+  "edgeClass": {
+   "main": 816,
+   "street": 1957,
+   "lane": 2077,
+   "path": 1567,
+   "market": 99
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1250,
+  "edges": 83,
+  "plots": 735,
+  "buildings": 639,
+  "plotsWithoutBuilding": 113,
+  "buildingLoss": 0.154,
+  "streetLenM": 7720,
+  "noPlotShare": 0.097,
+  "noPlotReasons": {
+   "church yard": 0.01,
+   "market": 0.001,
+   "other street (junction)": 0.07,
+   "unexplained": 0.007,
+   "water": 0.009
+  },
+  "plotNoBuildingShare": 0.088,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.973,
+   "buildingShare": 0.96
+  },
+  "deadEnds": {
+   "ends": 15,
+   "served": 15,
+   "reasons": {}
+  },
+  "coverWindow600": 0.068,
+  "coverOfPlots": 0.207,
+  "roles": {
+   "front": 622,
+   "rear": 0,
+   "backland": 17
+  },
+  "quads": 806,
+  "dropped": 71,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": null,
+  "edgeClass": {
+   "main": 1922,
+   "street": 2065,
+   "lane": 0,
+   "path": 0,
+   "market": 211
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1600,
+  "edges": 252,
+  "plots": 1751,
+  "buildings": 2040,
+  "plotsWithoutBuilding": 403,
+  "buildingLoss": 0.23,
+  "streetLenM": 20059,
+  "noPlotShare": 0.114,
+  "noPlotReasons": {
+   "castle": 0,
+   "church yard": 0.012,
+   "market": 0.001,
+   "other street (junction)": 0.083,
+   "unexplained": 0.014,
+   "water": 0.005,
+   "window edge": 0
+  },
+  "plotNoBuildingShare": 0.134,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.947,
+   "buildingShare": 0.933
+  },
+  "deadEnds": {
+   "ends": 62,
+   "served": 60,
+   "reasons": {
+    "window edge": 2
+   }
+  },
+  "coverWindow600": 0.106,
+  "coverOfPlots": 0.252,
+  "roles": {
+   "front": 1348,
+   "rear": 457,
+   "backland": 235
+  },
+  "quads": 2130,
+  "dropped": 379,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 43.33823132562347,
+    "backDepth": 27.65519881196942,
+    "pBack": 0.5832149986337246,
+    "nDesire": 77,
+    "detour": 1.3,
+    "desireD": 144.89401258187908,
+    "closeLen": 43.08019434409785,
+    "promFront": 144.73291499750243
+   },
+   "log": {
+    "b": 4,
+    "bReuse": 0,
+    "c": 1,
+    "cTry": 462,
+    "d": 45,
+    "dLink": 5,
+    "dClose": 40,
+    "dTry": 155,
+    "pathToLane": 0,
+    "laneToStreet": 0,
+    "addedM": 2849.2602004883975,
+    "vCross": 429,
+    "cA": 462,
+    "cB": 258,
+    "cC": 252,
+    "cD": 107,
+    "cInvalid": 318,
+    "vBld": 54,
+    "vShort": 12,
+    "vSep": 28,
+    "vBlocked": 2,
+    "dNoPlot": 89,
+    "dShort": 34,
+    "dNoGap": 12
+   }
+  },
+  "edgeClass": {
+   "main": 2818,
+   "street": 4666,
+   "lane": 2591,
+   "path": 259,
+   "market": 211
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1850,
+  "edges": 497,
+  "plots": 2214,
+  "buildings": 1963,
+  "plotsWithoutBuilding": 698,
+  "buildingLoss": 0.315,
+  "streetLenM": 30413,
+  "noPlotShare": 0.126,
+  "noPlotReasons": {
+   "castle": 0,
+   "church yard": 0.009,
+   "market place": 0,
+   "market": 0,
+   "other street (junction)": 0.103,
+   "unexplained": 0.011,
+   "water": 0.004,
+   "window edge": 0
+  },
+  "plotNoBuildingShare": 0.17,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.947,
+   "buildingShare": 0.933
+  },
+  "deadEnds": {
+   "ends": 164,
+   "served": 161,
+   "reasons": {
+    "window edge": 3
+   }
+  },
+  "coverWindow600": 0.095,
+  "coverOfPlots": 0.217,
+  "roles": {
+   "front": 1516,
+   "rear": 241,
+   "backland": 206
+  },
+  "quads": 3256,
+  "dropped": 1045,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 101.32926501142401,
+    "backDepth": 25.66265782183103,
+    "pBack": 0.6075679615015523,
+    "nDesire": 265,
+    "detour": 1.5512256109369276,
+    "desireD": 119.49581793681573,
+    "closeLen": 48.881410314175646,
+    "promFront": 258.7431338716617
+   },
+   "log": {
+    "b": 111,
+    "bReuse": 12,
+    "c": 1,
+    "cTry": 1590,
+    "d": 11,
+    "dLink": 3,
+    "dClose": 8,
+    "dTry": 63,
+    "pathToLane": 3,
+    "laneToStreet": 0,
+    "addedM": 4823.536452378871,
+    "vCross": 1350,
+    "vSep": 50,
+    "vDup": 11,
+    "vWin": 8,
+    "vSelf": 1,
+    "cA": 1590,
+    "cB": 1090,
+    "cC": 1013,
+    "cD": 309,
+    "cInvalid": 924,
+    "vBld": 98,
+    "vShort": 28,
+    "vBlocked": 4,
+    "dShort": 21,
+    "dNoPlot": 12,
+    "dNoGap": 5
+   }
+  },
+  "edgeClass": {
+   "main": 2818,
+   "street": 5202,
+   "lane": 3381,
+   "path": 4292,
+   "market": 211
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1930,
+  "edges": 607,
+  "plots": 2338,
+  "buildings": 1851,
+  "plotsWithoutBuilding": 809,
+  "buildingLoss": 0.346,
+  "streetLenM": 34061,
+  "noPlotShare": 0.139,
+  "noPlotReasons": {
+   "castle": 0,
+   "church yard": 0.008,
+   "market": 0,
+   "other street (junction)": 0.118,
+   "unexplained": 0.009,
+   "water": 0.004,
+   "window edge": 0
+  },
+  "plotNoBuildingShare": 0.18,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.947,
+   "buildingShare": 0.933
+  },
+  "deadEnds": {
+   "ends": 206,
+   "served": 203,
+   "reasons": {
+    "window edge": 3
+   }
+  },
+  "coverWindow600": 0.093,
+  "coverOfPlots": 0.207,
+  "roles": {
+   "front": 1529,
+   "rear": 241,
+   "backland": 81
+  },
+  "quads": 3684,
+  "dropped": 1349,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  },
+  "ops": {
+   "place": {
+    "pitchSide": 109.30840060073929,
+    "backDepth": 23.00729678948092,
+    "pBack": 0.40052841076566836,
+    "nDesire": 196,
+    "detour": 1.382922288173986,
+    "desireD": 51.50278710111806,
+    "closeLen": 66.6441651188842,
+    "promFront": 126.37640763611522
+   },
+   "log": {
+    "b": 51,
+    "bReuse": 11,
+    "c": 0,
+    "cTry": 1176,
+    "d": 3,
+    "dLink": 1,
+    "dClose": 2,
+    "dTry": 47,
+    "pathToLane": 75,
+    "laneToStreet": 3,
+    "addedM": 1864.9661351959387,
+    "vCross": 1118,
+    "vDup": 11,
+    "vSep": 67,
+    "vWin": 7,
+    "cA": 1176,
+    "cB": 889,
+    "cC": 804,
+    "cD": 270,
+    "cInvalid": 810,
+    "vBld": 86,
+    "vShort": 34,
+    "vBlocked": 7,
+    "dShort": 11,
+    "dNoPlot": 3,
+    "dNoGap": 10
+   }
+  },
+  "edgeClass": {
+   "main": 2818,
+   "street": 5469,
+   "lane": 5806,
+   "path": 3464,
+   "market": 211
+  }
+ }
+]
