@@ -7,6 +7,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 type V = [number, number];
 const [preset = "town", seed = "s0", outArg = "out/W2a"] = process.argv.slice(2);
+const RELAX = Number(process.env['RELAX'] ?? 0); const NOL = Number(process.env['NOL'] ?? 0); const FC = { t: 0, l: 0 }; let LF = '';
+const CONT = Number(process.env["CONT"] ?? 0); // W2c line-continuation rules (1 = on)
 const HERE = new URL(".", import.meta.url).pathname;
 const OUT = `${HERE}${outArg}/`; mkdirSync(OUT, { recursive: true });
 const MESHDIR = process.env["MESHDIR"] ?? "out/W1b";
@@ -31,7 +33,7 @@ const cellCen: V[] = cells.map((c) => [c.reduce((s, v) => s + PV[v]![0], 0) / c.
 const cellOpen = cellCen.map((p) => dist(p, M) > OPEN_R);
 const cellNb: number[][] = cellEdges.map((es, c) => { const o: number[] = []; for (const e of es) for (const d of edgeCells[e]!) if (d !== c && !o.includes(d)) o.push(d); return o; });
 // inverted cells (renderer's convention)
-const inverted = cells.map((c) => { const n = c.length; for (let q = 0; q < n; q++) { const pa = PV[c[(q + n - 1) % n]!]!, b = PV[c[q]!]!, d = PV[c[(q + 1) % n]!]!; const ux = pa[0] - b[0], uy = pa[1] - b[1], wx = d[0] - b[0], wy = d[1] - b[1]; if (Math.atan2(wx * uy - wy * ux, ux * wx + uy * wy) <= 0) return true; } return false; });
+const inverted = cells.map((c) => { const n = c.length; for (let q = 0; q < n; q++) { const pa = PV[c[(q + n - 1) % n]!]!, b = PV[c[q]!]!, d = PV[c[(q + 1) % n]!]!; const ux = pa[0] - b[0], uy = pa[1] - b[1], wx = d[0] - b[0], wy = d[1] - b[1]; { const an = Math.atan2(wx * uy - wy * ux, ux * wx + uy * wy); if (Math.abs(an) >= 2.88) continue; if (an <= 0) return true; } } return false; });
 // ---------------------------------------------------------------- fixed inputs
 const kind = new Uint8Array(E); // 0 free 1 route/market (street) 2 waterfront 3 outer
 const FIX = new Uint8Array(E).fill(FULL);
@@ -68,10 +70,20 @@ function run(): boolean {
   let ok = true;
   while ((vq.length || cq.length) && ok) {
     while (vq.length && ok) {
-      const v = vq.pop()!; inV[v] = 0; if (exV[v]) continue;
+      const v = vq.pop()!; inV[v] = 0;
+      if (CONT) {
+        let n = 0, sN = 0; const Us: number[] = []; const used: number[] = []; let canS = false;
+        for (const e of vEdges[v]!) { if (isW(e)) continue; const d = dom[e]!; if (d === STREET || d === LANE) { n++; used.push(e); if (d === STREET) sN++; } else if (d & (STREET | LANE)) { Us.push(e); if (d & STREET) canS = true; } }
+        if (n === 2 && !(kind[used[0]!] === 1 && kind[used[1]!] === 1)) {
+          const a = other(used[0]!, v), b = other(used[1]!, v);
+          if (turnDeg(a, v, b) > 30) { if (Us.length === 0 && !RELAX) { ok = false; FC.t++; LF = 't' + v; break; } if (Us.length === 1) { ok = restrict(Us[0]!, STREET | LANE); if (!ok) break; } }
+        }
+        if (!NOL && n >= 2 && sN === 0 && !canS) { if (n >= 3) { ok = false; FC.l++; LF = 'l' + v; break; } for (const e of Us) { ok = restrict(e, NONE); if (!ok) break; } if (!ok) break; }
+      }
+      if (exV[v]) continue;
       let c = 0; const U: number[] = [];
       for (const e of vEdges[v]!) { const d = dom[e]!; if (d === STREET) c++; else if (d & STREET) U.push(e); }
-      if (c === 1) { if (U.length === 0) ok = false; else if (U.length === 1) ok = restrict(U[0]!, STREET); }
+      if (c === 1) { if (U.length === 0) { ok = false; LF = 'dead' + v; } else if (U.length === 1) ok = restrict(U[0]!, STREET); }
       else if (c === 0 && U.length === 1) ok = restrict(U[0]!, NONE | LANE);
     }
     while (cq.length && ok) {
@@ -143,22 +155,23 @@ function turnDeg(p: number, a: number, b: number): number { const ux = PV[a]![0]
 const straightW = (turn: number): number => Math.exp(-0.5 * (turn / 32) ** 2) + 0.02;
 function repropPrune(): boolean { for (let k = 0; k < 20; k++) { if (!repropagate()) return false; derive(); let any = false; for (let e = 0; e < E; e++) if (chosen[e]! >= 2 && lvl[EA[e]!] === INF && lvl[EB[e]!] === INF) { chosen[e] = -1; any = true; } if (!any) return true; } return false; }
 // ---------------------------------------------------------------- the collapse
-interface Stats { lookRej: number; cont1: number; cont2: number; cont3: number; cont4: number; invalid: number; forcedLanes: number; depthFail: number; steps: number }
+interface Stats { lookRej: number; cont1: number; cont2: number; cont3: number; cont4: number; invalid: number; forcedLanes: number; depthFail: number; steps: number; retreats?: number }
 function solveOnce(lambda: number, salt0 = 0): { dom: Uint8Array; st: Stats; ms: number } {
   const tS = performance.now();
   const st: Stats = { lookRej: 0, cont1: 0, cont2: 0, cont3: 0, cont4: 0, invalid: 0, forcedLanes: 0, depthFail: 0, steps: 0 };
   chosen.fill(-1); salt.fill(0);
   // initial propagation (fixed inputs first), snapshot S0
-  repropagate();
+  { const r0 = repropagate(); if (process.env['DBG']) console.error('initial repropagate', r0); }
   const S0 = dom.slice(); let attempt = salt0, restarts = 0; const failCnt = new Int32Array(C); const forcedNone = new Uint8Array(E);
   const hops = (c0: number, h: number): number[] => { const seen = [c0]; let fr = [c0]; for (let k = 0; k < h; k++) { const nx: number[] = []; for (const c of fr) for (const d of cellNb[c]!) if (!seen.includes(d)) { seen.push(d); nx.push(d); } fr = nx; } return seen; };
   function recover(e: number): void {
+    if (process.env['DBG'] && st.cont4 + st.cont1 < 6) console.error('recover edge', e, EMID[e]!.map(Math.round).join(','), 'dom', [...vEdges[EA[e]!]!, ...vEdges[EB[e]!]!].map((f) => dom[f]).join(''));
     const c0 = edgeCells[e]![0]!; const n = ++failCnt[c0]!;
     const reset = (cs: number[]): void => { for (const c of cs) for (const f of cellEdges[c]!) { if (kind[f] === 0 && FIX[f] === FULL) { chosen[f] = -1; salt[f]!++; } } };
     if (n <= 2) { st.cont1++; reset(hops(c0, 2)); if (repropPrune()) return; }
     if (n <= 4) { st.cont2++; reset(hops(c0, 4)); if (repropPrune()) return; }
     if (restarts < 2 && n <= 6) { st.cont3++; restarts++; attempt++; chosen.fill(-1); for (let f = 0; f < E; f++) salt[f] = 0; if (repropPrune()) return; }
-    st.cont4++; chosen[e] = 0; forcedNone[e] = 1; if (!repropPrune()) { st.invalid++; chosen[e] = -1; for (let f = 0; f < E; f++) dom[f] = chosen[f]! >= 0 ? (chosen[f] === 0 ? NONE : chosen[f]!) : FIX[f]!; dom[e] = NONE; }
+    st.cont4++; if (process.env['DBG'] && st.cont4 < 8) console.error('cont4', e, 'LF', LF, EMID[e]!.map(Math.round).join(',')); chosen[e] = 0; forcedNone[e] = 1; if (!repropPrune()) { st.invalid++; chosen[e] = -1; for (let f = 0; f < E; f++) dom[f] = chosen[f]! >= 0 ? (chosen[f] === 0 ? NONE : chosen[f]!) : FIX[f]!; dom[e] = NONE; }
   }
   const rank = (e: number): number => hash01(e, 91 + salt[e]!, attempt);
   let guard = 0;
@@ -169,10 +182,11 @@ function solveOnce(lambda: number, salt0 = 0): { dom: Uint8Array; st: Stats; ms:
     for (let v = 0; v < NV; v++) if (!exV[v] && lvl[v]! < INF && scount(v) === 1 && (pv < 0 || lvl[v]! < lvl[pv]!)) pv = v;
     if (pv >= 0) {
       const U = vEdges[pv]!.filter((e) => dom[e]! & STREET && dom[e] !== STREET);
+      if (U.length === 0 && CONT) { let inc0 = -1; for (const e of vEdges[pv]!) if (dom[e] === STREET) inc0 = e; if (inc0 >= 0 && kind[inc0] === 0) { chosen[inc0] = 0; forcedNone[inc0] = 1; st.retreats = (st.retreats ?? 0) + 1; if (repropPrune()) continue; chosen[inc0] = -1; repropPrune(); } }
       if (U.length === 0) { recover(vEdges[pv]![0]!); continue; }
       let inc = -1; for (const e of vEdges[pv]!) if (dom[e] === STREET) inc = e;
       const p = other(inc, pv);
-      const w = U.map((e) => { const b = other(e, pv); let x = straightW(turnDeg(p, pv, b)); if (scount(b) >= 2) x *= 12; else if (vEdges[b]!.some((f) => dom[f] === STREET)) x *= 2.5; if (cellNb[0] && vEdges[b]!.every((g) => edgeCells[g]!.every((c) => cellOpen[c]))) x *= 0.1; return x; });
+      const w = U.map((e) => { const b = other(e, pv); let x = straightW(turnDeg(p, pv, b)); if (CONT && turnDeg(p, pv, b) > 30) x *= 0.1; if (scount(b) >= 2) x *= 12; else if (vEdges[b]!.some((f) => dom[f] === STREET)) x *= 2.5; if (cellNb[0] && vEdges[b]!.every((g) => edgeCells[g]!.every((c) => cellOpen[c]))) x *= 0.1; return x; });
       let tot = w.reduce((s, x) => s + x, 0), r = hash01(inc, 5 + salt[inc]!, st.steps) * tot, k = 0; while (k < w.length - 1 && r > w[k]!) { r -= w[k]!; k++; }
       const e = U[k]!;
       if (!tryAssign(e, STREET)) { st.lookRej++; if (!ban(e, STREET)) recover(e); }
@@ -189,12 +203,13 @@ function solveOnce(lambda: number, salt0 = 0): { dom: Uint8Array; st: Stats; ms:
     if (d & STREET) {
       const spacing = 100 - 35 * rr; const f = (v: number): number => { if (scount(v) === 0) return 1; if (junc(v)) return 0.1; return clamp01((runLen(v) - 30) / (spacing - 30)); };
       const sa = scount(a0) >= 1, sb = scount(b0) >= 1;
-      ws = !sa && !sb ? 0 : lambda * (0.3 + 0.7 * rr) * (sa ? f(a0) : 1) * (sb ? (scount(b0) >= 1 ? f(b0) * 4 : 1) : 1);
+      let cm = 1; if (CONT) for (const [v, o] of [[a0, b0], [b0, a0]] as [number, number][]) { const sc = scount(v); if (sc === 0) continue; if (sc === 1) { let inc = -1; for (const f of vEdges[v]!) if (dom[f] === STREET) inc = f; cm *= turnDeg(other(inc, v), v, o) <= 30 ? 3 : 0.3; } else cm *= 0.7; }
+      ws = !sa && !sb ? 0 : cm * lambda * (0.3 + 0.7 * rr) * (sa ? f(a0) : 1) * (sb ? (scount(b0) >= 1 ? f(b0) * 4 : 1) : 1);
     }
     let wl = 0;
     if (d & LANE) {
       const cs = edgeCells[e]!; const bm = Math.max(...cs.map((c) => bmax[comp[c]!]!)); const dm = Math.max(...cs.map((c) => (dC[c]! >= INF ? 0 : dC[c]!)));
-      if (bm >= DD) { wl = MU * (1 + dm); if (scount(a0) === 0 && lcount(a0) === 1) { let inc = -1; for (const f of vEdges[a0]!) if (dom[f] === LANE) inc = f; wl *= 2 * straightW(turnDeg(other(inc, a0), a0, b0)); } if (scount(b0) + lcount(b0) >= 1) wl *= 2; }
+      if (bm >= DD) { wl = MU * (1 + dm); if (scount(a0) === 0 && lcount(a0) === 1) { let inc = -1; for (const f of vEdges[a0]!) if (dom[f] === LANE) inc = f; wl *= 2 * straightW(turnDeg(other(inc, a0), a0, b0)); } if (scount(b0) + lcount(b0) >= 1) wl *= 2;  if (CONT && ((scount(a0) === 0 && lcount(a0) >= 2) || (scount(b0) === 0 && lcount(b0) >= 2))) wl *= 0.05; }
     }
     const opt: [number, number][] = []; if (d & NONE) opt.push([NONE, 1]); if (d & LANE) opt.push([LANE, wl]); if (d & STREET) opt.push([STREET, ws]);
     let ok = false;
@@ -255,6 +270,7 @@ function validate(d: Uint8Array): Record<string, number> {
   // blocks (components via none edges) sizes: count blocks of size 1
   let minRun = 0; for (let v = 0; v < NV; v++) if (junc(v) && !checkJ(v)) { minRun++; if (process.env['DBG']) console.error('minrun', v, PV[v]!.map(Math.round).join(','), 'fixJ', fixJ[v], 'edges', vEdges[v]!.map((e) => `${dom[e]}${kind[e] ? 'k' + kind[e] : ''}`).join(' ')); }
   out["minRunViolations"] = minRun;
+  { let sharp = 0, lb = 0; for (let v = 0; v < NV; v++) { const us: number[] = []; let sN = 0; for (const e of vEdges[v]!) if ((d[e] === STREET || d[e] === LANE) && !isW(e)) { us.push(e); if (d[e] === STREET) sN++; } if (us.length === 2 && !(kind[us[0]!] === 1 && kind[us[1]!] === 1) && turnDeg(other(us[0]!, v), v, other(us[1]!, v)) > 30) sharp++; if (us.length >= 3 && sN === 0) lb++; } out["sharpTurnVerts"] = sharp; out["laneBranchOffLane"] = lb; }
   let ns = 0, nl = 0, ls = 0, ll = 0; for (let e = 0; e < E; e++) { if (d[e] === STREET && kind[e] === 0) { ns++; ls += ELEN[e]!; } else if (d[e] === LANE && !isW(e)) { nl++; ll += ELEN[e]!; } }
   out["solvedStreetEdges"] = ns; out["laneEdges"] = nl; out["streetLenM"] = Math.round(ls); out["laneLenM"] = Math.round(ll);
   dom = save; return out;
@@ -284,4 +300,5 @@ for (let e = 0; e < E; e++) { if (isW(e)) continue; if (fin[e] === STREET || fin
 writeFileSync(`${OUT}graph-${preset}-${seed}.json`, JSON.stringify({ name: `w2a-${preset}-${seed}`, centre: M, streets, plots: [] }));
 writeFileSync(`${OUT}sol-${preset}-${seed}.json`, JSON.stringify({ dom: Array.from(fin), M, R0 }));
 writeFileSync(`${OUT}nums-${preset}-${seed}.json`, JSON.stringify(nums));
+if (process.env['DBG']) console.error(JSON.stringify(FC));
 console.log(JSON.stringify(nums));

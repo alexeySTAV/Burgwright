@@ -4,6 +4,8 @@ import sys, json, math
 sys.path.insert(0, '../plan-units')
 import metrics as MT
 out, osmdir, name = sys.argv[1:4]; items = sys.argv[4:]
+import os
+MD = os.environ.get('MESHDIR', out + '/../W1b')
 H = 400.0; PW = 400
 def panel(it, ox, oy):
     k = PW/(2*H); o = [f'<g transform="translate({ox},{oy})"><clipPath id="c{ox}_{oy}"><rect width="{PW}" height="{PW}"/></clipPath><g clip-path="url(#c{ox}_{oy})"><rect width="{PW}" height="{PW}" fill="#f4f0e4"/>']
@@ -12,7 +14,7 @@ def panel(it, ox, oy):
         for s in tw['streets']:
             main = s['main']; o.append('<path d="M'+'L'.join(T(p) for p in s['pl'])+f'" fill="none" stroke="{"#222" if main else "#38c"}" stroke-width="{1.6 if main else 0.8}"/>')
         o.append(f'</g><text x="6" y="16" font-size="14" font-family="sans-serif">{it} (OSM)</text></g>'); return ''.join(o)
-    m = json.load(open(f'{out}/../W1b/mesh-{it}.json')); a = json.load(open(f'{out}/../W1b/arm-{it}.json')); sol = json.load(open(f'{out}/sol-{it}.json'))['dom']; v = m['v']
+    m = json.load(open(f'{MD}/mesh-{it}.json')); a = json.load(open(f'{MD}/arm-{it}.json')); sol = json.load(open(f'{out}/sol-{it}.json'))['dom']; v = m['v']
     cx, cy = m['M']; T = lambda p: f'{(p[0]-cx)*k+PW/2:.1f},{PW/2-(p[1]-cy)*k:.1f}'
     for w in a['water']: o.append('<path d="M'+'L'.join(T(p) for p in w['outer'])+'Z" fill="#9cc7e8" stroke="#1f77b4" stroke-width="0.8"/>')
     for ci, c in enumerate(m['cells']):
