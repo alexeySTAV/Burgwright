@@ -1788,3 +1788,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Next, in order: O2a ∥ 34b → O2b ∥ 34c → O2c ∥ G-era → CP-A-M2-4 + CP-G-M2-era (one review: O2c sheet blind first, then the era sheet).
 - Stop rules: C1 stops if too few towns are usable (report scores to Alexey). Don't show pool windows anywhere.
 - Open questions: none. Deferred to after CP-A-M2-4: licence of OSM fragments and OSM-measured constants in the product (D4).
+
+## Step 34a — StreetInput, demand rank and frontage runs (done)
+- Added `packages/layers/src/shared/burgage/{input,frontage,index}.ts`, `BURGAGE_*` in tuning.ts, test adapter `test/burgage-adapter.ts` (gen -> StreetInput, plaza -> market, `clipStreetInput`), `test/burgage.test.ts`, PROVENANCE row. `burgage()` returns empty plots/buildings plus counts; `frontageRuns()` exposes the runs (rank 0 first).
+- Verified: typecheck rc 0, detlint rc 0, burgage.test 5/5 green (~140 s, nine product gens). Layers suite not run: no existing file changed except tuning.ts (append); no pins touched.
+- Rank breaks are length-weighted quartiles of the settlement's own graph distance (B1's breaks were those quartiles), so any size has four ranks. Rank 0 = market edges, both sides, whole length, continuous.
+- Exemplar-size check uses a synthetic radial town (radius 800 m, 24 spokes): breaks 315/536/718 vs B1 351/542/721 (−10%/−1%/0%). Product towns' quartiles run lower and far wider (q25 219-330, q50 414-621, q75 861-1451 m, full towns) because their street length is a dense core plus long outward highways, so ±15% on product fixtures is not met (reported, not asserted).
+- Rank 4 (main class share 0.02 in the exemplars) and sometimes rank 3 drew no run on product towns; added a presence floor (a rank with >= 20 m of street gets one 80 m run on its longest stretch, `BURGAGE_MIN_RANK_RUN_M`). Fronted metres per rank (full towns, both sides): r0 480-680, r1 1050-2550, r2 550-1470, r3 80-430, r4 20-80 (floor only).
+- Question for Alexey/orchestrator: is a synthetic exemplar-sized fixture acceptable for the ±15% invariant, or should Alnwick/Ludlow street graphs be committed as a test fixture (OSM licence deferred)? Also 34b should know product rank 3-4 frontage is thin.
