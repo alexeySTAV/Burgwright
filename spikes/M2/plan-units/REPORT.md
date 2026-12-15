@@ -247,3 +247,11 @@ Gate flags: junction-angle spread r200 in range 4/5 seeds (s2, s3 at the upper e
 
 ### Verdict
 **Reads as a lattice/estate, not as Alnwick.** Face division fixes the two things plan units could not do at graph level: long through-streets (top-10 median 296-379 m vs 120-146 m) and enough cells/density (cells r300 77-93, m/ha 381-454), and its noseed problem disappears by construction. It does not make Alnwick-like blocks (OBB p75 still short) and, with straight chords and exact continuations, it reproduces the F3c lattice character. The family is not rejected by numbers alone; the look says it needs curvature/obliqueness from terrain and desire lines (a bent, hierarchical division: curved long-cut chords following the nearest street, wedge faces, not exact continuations) before it could pass. Given the stop rule (3rd card since G1), the next step is a strategy review.
+
+## G-AP0 — lattice metric
+
+Result: done-check passes with one metric. `lattice.py` (21 s, no deps) implements four candidates; table and ranges in `out/G0/gates.md` "Lattice".
+- **blk_cv (block-area coefficient of variation, r300): refs 1.11-1.33 (target 0.99..1.46); F3c 0.29-1.58 (outside on 5/5); G1c-split 0.56-0.77 (outside on 5/5).** Chosen as THE lattice gate: it captures "uniform cells" directly, which is what the eye reads as a distorted grid, and refs have mixed large and small blocks. Caveats: F3c has only 6-15 blocks (noisy, s4 fails high at 1.58, others low); too-high CV also fails, so it also bounds a few-huge-blocks town.
+- rect_share (near-rectangle blocks): refs 0.07-0.21; F3c 0.33-0.79 (separates 5/5); G1c-split 0.07-0.21 (does not separate). Useful as a secondary report only.
+- sinuosity and par_share: no separation (refs sinuosity 1.007-1.059, everything 1.00-1.04; parallel share 0.87-0.90 for refs and 0.79-0.97 for controls).
+Controls G1b-d (blk_cv 0.72-1.41) and cp7 (0.23-0.43) also measured.

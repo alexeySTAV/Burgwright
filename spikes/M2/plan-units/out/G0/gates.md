@@ -46,3 +46,14 @@ Definitions: block OBB aspect = long/short side of each face min-area bounding b
 | thr_top10_med | 227/386/218 | 236 | 164..292 | 120..146 | 218..386 | 196..425 | no | YES |
 | thr_share150 | 0.457/0.619/0.376 | 0.397 | 0.384..0.531 | 0.185..0.345 | 0.376..0.619 | 0.339..0.681 | no | YES |
 | x100 | 36/30/84 | 67 | 37..64 | 50..78 | 30..84 | 27..92.4 | no | no |
+
+## Lattice (G-AP0; `lattice.py`, data `out/G0/lattice.json`; r300 blocks, r200 streets; refs Aln/Sal/York, Ludlow by eye only)
+
+| metric | Aln/Sal/York | Ludlow | F3c s0-4 | G1c-split s0-4 | ref range | target (+-10%) | F3c outside (of 5) | G1c-split outside (of 5) |
+|---|---|---|---|---|---|---|---|---|
+| blk_cv (block-area CV) | 1.27/1.11/1.33 | 1.61 | 0.93/0.45/0.74/0.29/1.58 | 0.65/0.63/0.77/0.64/0.56 | 1.11..1.33 | 0.99..1.46 | 5 | 5 |
+| sinuosity (len-weighted path/chord, streets >=100 m) | 1.059/1.007/1.027 | 1.047 | 1.00..1.02 | 1.004..1.011 | 1.007..1.059 | 0.99..1.16 | 0 | 0 |
+| rect_share (near-rectangle blocks) | 0.073/0.121/0.212 | 0.20 | 0.33/0.79/0.67/0.33/0.67 | 0.13/0.065/0.21/0.09/0.08 | 0.073..0.212 | 0.066..0.233 | 5 | 0 |
+| par_share (street len with parallel partner 15-120 m) | 0.87/0.89/0.90 | 0.92 | 0.89..0.97 | 0.79..0.90 | 0.87..0.90 | 0.78..0.99 | 0 | 0 |
+
+**Gate: blk_cv in 0.99..1.46.** Block-area CV excludes F3c and G1c-split on 5/5 seeds each. Caveat: F3c exports only 6-15 blocks (mostly open frontage), so its CV is noisy; G1c-split has 77-93 blocks and is uniformly 0.56-0.77. G1b-d (control) is 0.72-1.41. Sinuosity and par_share do not separate (refs' through-streets are also ~straight in OSM; everything has parallel neighbours).
