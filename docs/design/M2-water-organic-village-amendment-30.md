@@ -3,7 +3,7 @@ doc: M2-water-organic-village
 amendment: 30
 date: 2026-12-15
 kind: strategy-review
-status: proposed
+status: decided (option 2 revised by docs/research/option2-red-team.md, invented local roads allowed; Alexey 2026-12-15; applied by amendment 31)
 ready-to-apply: false
 components: [organic core layout (spike spikes/M2/plan-units, §4b row from amendment 29)]
 trigger: Phase 1b stop rule. Three cards since G1 (G1b fix, G1b-d discriminator, G1c-split discriminator). Alexey 2026-12-15 on G1c-split: "looks better but more grid-like now. Unnaturally grid-like, almost like some distorted grid."

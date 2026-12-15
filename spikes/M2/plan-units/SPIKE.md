@@ -228,7 +228,88 @@ Done-check (report; the look is the verdict):
   or as an estate, lattice or foam? Say so plainly.
 Output to `out/G1c-split/`; commit the spike files and the REPORT.md section G1c-split.
 
-**G2 — Plot series on accepted units.**  model: sonnet
+## Re-cut: G-AP, armature and plots first (amendment 31, Alexey 2026-12-15)
+
+G1–G1c-split are closed: they gave a comb, then foam, then a distorted grid (amendment 30). G-AP
+starts from **`spikes/M2/frontage-first/f3c.ts`** (copy it in; don't rewrite its plot machinery),
+not from g1*.ts. Ideas sources:
+- `docs/research/option2-red-team.md` §3–§4;
+- amendment 30, option 2 (in `docs/design/M2-water-organic-village-amendment-30.md`, the option 2
+  bullet only).
+
+The town is judged as a whole, with plots, against Alnwick, Salisbury and Ludlow at the same scale.
+
+Gates after plots, r200, measured by `metrics.py` on the same OSM types as the refs:
+- **Like-for-like density:** every way (streets, lanes, ginnels, paths), 332–420 m/ha.
+- **Streets only:** roads plus pedestrian streets, 190–220 m/ha (red-team §2), widened by 10%.
+- **The G-AP0 lattice metric.**
+- **The G0 one-sided checks:** dominant share ≤ 0.45, entropy ≥ 2.6. Junction-angle spread is
+  reported.
+
+The kill test is pre-registered in amendment 31. Reaching CP-A-M2-1 allows at most one fix card
+after G-AP2.
+
+**G-AP0 — A lattice metric that the refs pass and F3c and G1c-split fail.**  model: sonnet
+Goal: a number for the look Alexey keeps rejecting ("grid", "distorted grid"), so that gates can no
+longer pass a lattice.
+Do:
+- Implement 2–4 candidates in `metrics.py` (or `lattice.py` beside it):
+  - block-area coefficient of variation;
+  - through-street sinuosity (Courtat streets from `extra_metrics`, path length / chord);
+  - share of blocks that are near-rectangles (4 corners within 90 ± 15° and opposite sides within
+    15°);
+  - share of street length in parallel pairs closer than 120 m (within 10°) with no frontage-
+    following curve between them.
+- Measure on Alnwick, Salisbury and York (cached OSM), on F3c s0–s4 and on G1c-split s0–s4 (the
+  graph exports in `out/`). Optionally add land-first cp7 and G1b-d as further controls.
+- Write the result into `out/G0/gates.md` as a "Lattice" section: one row per metric, the ref range,
+  the F3c range and the G1c-split range.
+Done-check: at least one metric whose ref range (widened by 10%) excludes both F3c on ≥ 4 of 5
+seeds and G1c-split on ≥ 4 of 5 seeds. Pick it as THE lattice gate and say why. If none separates,
+say so plainly and stop; that is a finding for the orchestrator. No render needed. Commit the
+script and the REPORT.md section G-AP0.
+
+**G-AP1 — Curved multi-route armature plus F3c plots, no marching side streets.**  model: sonnet
+Goal: show whether a strong, curved armature with plots carries the Alnwick look, before any
+growth logic. **The orchestrator and Alexey look here, before G-AP2.**
+Do:
+- `gap1.ts` = copy of f3c.ts. **Armature:**
+  - the site routes, plus invented local roads (Alexey: allowed), up to 4–5 routes converging on
+    the F2 market. Candidate destinations: fields, church, castle, mill, ford or bridge, typed
+    `local-road`;
+  - lay them by cost-grid Dijkstra with the cost halved on reuse (copy from g1.ts), so routes merge
+    and fork before the market;
+  - where routes meet, a wedge or street market (F2 market reused).
+- **Fossil structure:** one precinct or castle arc (a curved boundary of a church close or a bailey,
+  radius 60–120 m, placed off the market) that routes and plots must skirt. Routes follow the
+  river bank and contours where the cost grid already penalises slope and water. Use the case's
+  castle or precinct site if f3c has one; otherwise invent one and say so.
+- **Plots:** F3c series on every armature frontage, back lanes on the plot tails (typed lanes, no
+  frontage). Side-street marching OFF (`SIDE_SP` path disabled). Gap filling ON. No new growth
+  rules. If the lot target is not met, report the shortfall; don't fill it.
+- Cases: town s0–s4 and river-town s0.
+Done-check (report; the look is the verdict):
+- per case:
+  - the gates above;
+  - lots placed against the lot target;
+  - r90/R0;
+  - backland fraction;
+  - route count (site and invented);
+  - time (≤ 4 s);
+- renders: the whole town with plots, s0–s4 and river-town s0, plus Alnwick and Ludlow at the same
+  scale, in one or two contact sheets;
+- a plain verdict: does it read as Alnwick, as F3c or a grid, or as a ribbon town?
+
+**G-AP2 — Need-driven lanes and growth.**  model: sonnet
+(Written in full after the G-AP1 look. Outline:
+- ginnels and cross-lanes only where a plot or backland patch is beyond an access distance (Conzen
+  cut-through);
+- when the frontage runs out before the lot target, ribbon along the next route out, or one
+  secondary street between two armature streets, in dated phases;
+- lot target ±5%, funnel, river-town;
+- the full gate set and the kill test.)
+
+**G2 — Plot series on accepted units.**  model: sonnet  — SUPERSEDED by G-AP (amendment 31).
 Goal: burgage plots on the G1 network; the town reads as York, Ludlow, Alnwick or Salisbury.
 Do:
 - Bereczki-chained series on every accepted unit's frontage: burgage 6–10 m wide, 30–60 m deep by
