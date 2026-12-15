@@ -1,0 +1,2043 @@
+[
+ {
+  "n": "town-s0-mixed",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_-88_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-296_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_-66",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_90",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-171_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_161_-20",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Ludlow_221_347",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-259_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Tabor_386_-186",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_83_152",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Tabor_136_-436",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_471_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "town-s0-regional",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_36_-145",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_-114_-66",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_-28_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_58",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_-88_-20",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_6_71",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-259_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_365_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-9_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Ludlow_221_347",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Stamford_256_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_-213_354",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "planted grid"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "town-s1-mixed",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_-88_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_136_-186",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_63",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_37",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_-66",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_90",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-46_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_-28_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-9_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_333_152",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "KutnaHora_6_465",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Totnes_-134_178",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Stamford_-368_321",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "town-s1-regional",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-171_-66",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_3_-212",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_-34",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-171_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_-186",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_136_-186",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_90",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-46_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_208_152",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "KutnaHora_6_465",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_333_152",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_378_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-546_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "town-s2-mixed",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_161_-20",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_58",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_128_-212",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_-34",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-171_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_-61",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-509_53",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Ludlow_346_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_333_27",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-134_-321",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_-463_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_-28_222",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_308",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "town-s2-regional",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_36_-145",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_10_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_-28_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-38_174",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_36_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_-114_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_96_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_365_-321",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Stamford_381_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_240_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Stamford_256_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_36_-270",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_221_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_308",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "walled-town-s0-mixed",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_128_-212",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_-28_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_63",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_-239_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_161_-145",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-46_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Stamford_506_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Tabor_-113_-311",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Totnes_-384_-71",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_128_37",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Totnes_115_53",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "York_-163_-200",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "CeskyKrumlov_328_-66",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_221_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_308",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_-441",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Prachatice_458_27",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_503_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "Prachatice_-416_152",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "KutnaHora_256_340",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "walled-town-s0-regional",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_128_-212",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-46_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_63",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_90",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-171_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_136_-186",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-46_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_37",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_83_402",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Tabor_11_-311",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Prachatice_333_-97",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Prachatice_458_27",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_503_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Tabor_136_438",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "CeskyKrumlov_328_-66",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-587",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-546_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_378_287",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 1,
+    "frag": "KutnaHora_-368_-284",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "back",
+    "tier": 1,
+    "frag": "KutnaHora_131_-534",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "KutnaHora_256_340",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "Prachatice_458_-97",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "river-town-s0-mixed",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_96_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_-88_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "CeskyKrumlov_-296_-316",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-87",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "KutnaHora_-118_-34",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-163_49",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_-28_-27",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Tabor_261_-61",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "SteinamRhein_128_-212",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Stamford_506_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_365_178",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Ludlow_221_-402",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_365_53",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "CeskyKrumlov_203_-191",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "riverside"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Salisbury_-364_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "York_-288_-75",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Stamford_131_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Prachatice_583_27",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_10_-566",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Tabor_136_-436",
+    "town": "Tabor",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_411_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_536_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "edge"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "CeskyKrumlov_328_-66",
+    "town": "CeskyKrumlov",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "SteinamRhein_253_-587",
+    "town": "SteinamRhein",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_-441",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Prachatice_458_27",
+    "town": "Prachatice",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "York_-413_-75",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "KutnaHora_6_-409",
+    "town": "KutnaHora",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   }
+  ]
+ },
+ {
+  "n": "river-town-s0-regional",
+  "log": [
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_36_-145",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_-114_58",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_131_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "riverside"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_36_-20",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Ludlow_96_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Salisbury_-114_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Stamford_-118_196",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "York_-38_174",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "ribbon",
+    "tier": 0,
+    "frag": "Shrewsbury_-88_-20",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "market-side ribbon",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "main",
+    "tier": 0,
+    "frag": "Stamford_-493_-53",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": []
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Salisbury_-364_-191",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Ludlow_221_-402",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_365_-196",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_240_53",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_-9_178",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Totnes_365_178",
+    "town": "Totnes",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "York_211_-200",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "riverside",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "river",
+    "tier": 0,
+    "frag": "Shrewsbury_-213_229",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "riverside"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_-28_222",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Stamford_-118_-428",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_10_-566",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Salisbury_-364_-441",
+    "town": "Salisbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_471_97",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "York_-163_-200",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "riverside",
+     "edge",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Shrewsbury_411_104",
+    "town": "Shrewsbury",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block"
+    ]
+   },
+   {
+    "role": "back",
+    "tier": 0,
+    "frag": "Ludlow_96_472",
+    "town": "Ludlow",
+    "reuse": false,
+    "fragRoles": [
+     "back-lane block",
+     "planted grid"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "York_336_174",
+    "town": "York",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   },
+   {
+    "role": "edge",
+    "tier": 0,
+    "frag": "Stamford_-368_71",
+    "town": "Stamford",
+    "reuse": false,
+    "fragRoles": [
+     "edge"
+    ]
+   }
+  ]
+ }
+]

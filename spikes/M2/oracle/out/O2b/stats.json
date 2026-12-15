@@ -1,0 +1,891 @@
+[
+ {
+  "town": "town-s0",
+  "variant": "mixed",
+  "name": "town-s0-mixed",
+  "md5": "d16f88ebb06eb3f2e6755f0bfbec9c72",
+  "ms": 81,
+  "slots": 15,
+  "placed": 15,
+  "base": 7202,
+  "kept": 6952,
+  "trimmedShare": 0.035,
+  "trimmedExSliver": 0.023,
+  "by": {
+   "market": 160,
+   "landmark": 5,
+   "sliver": 83,
+   "reserved": 1
+  },
+  "seamEnds": 57,
+  "snappedToVertex": 23,
+  "snappedToEdge": 1,
+  "stubs": 33,
+  "marketEndsSnapped": 4,
+  "marketEnds": 4,
+  "crossingsSplit": 0,
+  "finalSplits": 0,
+  "edges": 647,
+  "bySource": [
+   [
+    "York",
+    0.07
+   ],
+   [
+    "Shrewsbury",
+    0.13
+   ],
+   [
+    "CeskyKrumlov",
+    0.13
+   ],
+   [
+    "Salisbury",
+    0.07
+   ],
+   [
+    "SteinamRhein",
+    0.07
+   ],
+   [
+    "KutnaHora",
+    0.07
+   ],
+   [
+    "Stamford",
+    0.07
+   ],
+   [
+    "Ludlow",
+    0.13
+   ],
+   [
+    "Totnes",
+    0.07
+   ],
+   [
+    "Tabor",
+    0.13
+   ],
+   [
+    "Prachatice",
+    0.07
+   ]
+  ],
+  "maxShare": 0.13,
+  "nSources": 11,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 706
+ },
+ {
+  "town": "town-s0",
+  "variant": "regional",
+  "name": "town-s0-regional",
+  "md5": "d001b26205bf95d2adb79e9be2946bad",
+  "ms": 87,
+  "slots": 15,
+  "placed": 15,
+  "base": 7597,
+  "kept": 7434,
+  "trimmedShare": 0.021,
+  "trimmedExSliver": 0.01,
+  "by": {
+   "market": 71,
+   "landmark": 5,
+   "sliver": 88
+  },
+  "seamEnds": 68,
+  "snappedToVertex": 25,
+  "snappedToEdge": 0,
+  "stubs": 43,
+  "marketEndsSnapped": 3,
+  "marketEnds": 3,
+  "crossingsSplit": 1,
+  "finalSplits": 0,
+  "edges": 733,
+  "bySource": [
+   [
+    "Shrewsbury",
+    0.2
+   ],
+   [
+    "Stamford",
+    0.2
+   ],
+   [
+    "Salisbury",
+    0.2
+   ],
+   [
+    "Ludlow",
+    0.13
+   ],
+   [
+    "York",
+    0.07
+   ],
+   [
+    "Totnes",
+    0.2
+   ]
+  ],
+  "maxShare": 0.2,
+  "nSources": 6,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 798
+ },
+ {
+  "town": "town-s1",
+  "variant": "mixed",
+  "name": "town-s1-mixed",
+  "md5": "e4aabf7a198d066c1c660162d90f1d71",
+  "ms": 74,
+  "slots": 14,
+  "placed": 14,
+  "base": 7858,
+  "kept": 7756,
+  "trimmedShare": 0.013,
+  "trimmedExSliver": 0.007,
+  "by": {
+   "sliver": 50,
+   "reserved": 52
+  },
+  "seamEnds": 68,
+  "snappedToVertex": 22,
+  "snappedToEdge": 3,
+  "stubs": 43,
+  "marketEndsSnapped": 0,
+  "marketEnds": 0,
+  "crossingsSplit": 2,
+  "finalSplits": 0,
+  "edges": 610,
+  "bySource": [
+   [
+    "Shrewsbury",
+    0.07
+   ],
+   [
+    "Tabor",
+    0.14
+   ],
+   [
+    "SteinamRhein",
+    0.07
+   ],
+   [
+    "Salisbury",
+    0.07
+   ],
+   [
+    "KutnaHora",
+    0.14
+   ],
+   [
+    "CeskyKrumlov",
+    0.07
+   ],
+   [
+    "Stamford",
+    0.14
+   ],
+   [
+    "Ludlow",
+    0.07
+   ],
+   [
+    "Totnes",
+    0.14
+   ],
+   [
+    "Prachatice",
+    0.07
+   ]
+  ],
+  "maxShare": 0.14,
+  "nSources": 10,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 652
+ },
+ {
+  "town": "town-s1",
+  "variant": "regional",
+  "name": "town-s1-regional",
+  "md5": "f0373eccc99ff2e9a1d18a815a389c9b",
+  "ms": 28,
+  "slots": 14,
+  "placed": 14,
+  "base": 7121,
+  "kept": 6954,
+  "trimmedShare": 0.023,
+  "trimmedExSliver": 0.013,
+  "by": {
+   "market": 56,
+   "sliver": 77,
+   "reserved": 33
+  },
+  "seamEnds": 56,
+  "snappedToVertex": 20,
+  "snappedToEdge": 0,
+  "stubs": 36,
+  "marketEndsSnapped": 2,
+  "marketEnds": 2,
+  "crossingsSplit": 0,
+  "finalSplits": 0,
+  "edges": 632,
+  "bySource": [
+   [
+    "CeskyKrumlov",
+    0.29
+   ],
+   [
+    "SteinamRhein",
+    0.21
+   ],
+   [
+    "KutnaHora",
+    0.21
+   ],
+   [
+    "Tabor",
+    0.14
+   ],
+   [
+    "Prachatice",
+    0.14
+   ]
+  ],
+  "maxShare": 0.29,
+  "nSources": 5,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 688
+ },
+ {
+  "town": "town-s2",
+  "variant": "mixed",
+  "name": "town-s2-mixed",
+  "md5": "01dd86ccbdd92fc5a4e9b4703984ffb8",
+  "ms": 82,
+  "slots": 16,
+  "placed": 16,
+  "base": 7215,
+  "kept": 7027,
+  "trimmedShare": 0.026,
+  "trimmedExSliver": 0.017,
+  "by": {
+   "market": 115,
+   "landmark": 5,
+   "sliver": 68
+  },
+  "seamEnds": 54,
+  "snappedToVertex": 18,
+  "snappedToEdge": 0,
+  "stubs": 36,
+  "marketEndsSnapped": 7,
+  "marketEnds": 7,
+  "crossingsSplit": 1,
+  "finalSplits": 0,
+  "edges": 634,
+  "bySource": [
+   [
+    "York",
+    0.06
+   ],
+   [
+    "Shrewsbury",
+    0.13
+   ],
+   [
+    "Salisbury",
+    0.13
+   ],
+   [
+    "Stamford",
+    0.06
+   ],
+   [
+    "SteinamRhein",
+    0.13
+   ],
+   [
+    "KutnaHora",
+    0.06
+   ],
+   [
+    "CeskyKrumlov",
+    0.06
+   ],
+   [
+    "Tabor",
+    0.06
+   ],
+   [
+    "Totnes",
+    0.13
+   ],
+   [
+    "Ludlow",
+    0.13
+   ],
+   [
+    "Prachatice",
+    0.06
+   ]
+  ],
+  "maxShare": 0.13,
+  "nSources": 11,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    3,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 695
+ },
+ {
+  "town": "town-s2",
+  "variant": "regional",
+  "name": "town-s2-regional",
+  "md5": "78fce7aa832451a38ed5e9c6372f7bd7",
+  "ms": 37,
+  "slots": 16,
+  "placed": 16,
+  "base": 6947,
+  "kept": 6760,
+  "trimmedShare": 0.027,
+  "trimmedExSliver": 0.016,
+  "by": {
+   "market": 85,
+   "sliver": 74,
+   "reserved": 24,
+   "landmark": 4
+  },
+  "seamEnds": 61,
+  "snappedToVertex": 13,
+  "snappedToEdge": 1,
+  "stubs": 47,
+  "marketEndsSnapped": 2,
+  "marketEnds": 2,
+  "crossingsSplit": 0,
+  "finalSplits": 0,
+  "edges": 592,
+  "bySource": [
+   [
+    "Shrewsbury",
+    0.19
+   ],
+   [
+    "Salisbury",
+    0.19
+   ],
+   [
+    "Stamford",
+    0.19
+   ],
+   [
+    "Ludlow",
+    0.19
+   ],
+   [
+    "York",
+    0.13
+   ],
+   [
+    "Totnes",
+    0.13
+   ]
+  ],
+  "maxShare": 0.19,
+  "nSources": 6,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    3,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 649
+ },
+ {
+  "town": "walled-town-s0",
+  "variant": "mixed",
+  "name": "walled-town-s0-mixed",
+  "md5": "b37e20af5146bfb189051a5ba71d4b21",
+  "ms": 107,
+  "slots": 22,
+  "placed": 22,
+  "base": 8824,
+  "kept": 8589,
+  "trimmedShare": 0.027,
+  "trimmedExSliver": 0.02,
+  "by": {
+   "market": 1,
+   "sliver": 59,
+   "reserved": 163,
+   "castle": 12
+  },
+  "seamEnds": 84,
+  "snappedToVertex": 19,
+  "snappedToEdge": 0,
+  "stubs": 65,
+  "marketEndsSnapped": 0,
+  "marketEnds": 0,
+  "crossingsSplit": 1,
+  "finalSplits": 0,
+  "edges": 698,
+  "bySource": [
+   [
+    "SteinamRhein",
+    0.14
+   ],
+   [
+    "Ludlow",
+    0.09
+   ],
+   [
+    "Tabor",
+    0.09
+   ],
+   [
+    "Salisbury",
+    0.14
+   ],
+   [
+    "York",
+    0.09
+   ],
+   [
+    "Shrewsbury",
+    0.05
+   ],
+   [
+    "CeskyKrumlov",
+    0.09
+   ],
+   [
+    "Stamford",
+    0.09
+   ],
+   [
+    "Totnes",
+    0.09
+   ],
+   [
+    "Prachatice",
+    0.09
+   ],
+   [
+    "KutnaHora",
+    0.05
+   ]
+  ],
+  "maxShare": 0.14,
+  "nSources": 11,
+  "tierCount": {
+   "ribbon": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "edge": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 786
+ },
+ {
+  "town": "walled-town-s0",
+  "variant": "regional",
+  "name": "walled-town-s0-regional",
+  "md5": "66c63b745749442dc5ff899640d103ef",
+  "ms": 104,
+  "slots": 22,
+  "placed": 22,
+  "base": 10185,
+  "kept": 9815,
+  "trimmedShare": 0.036,
+  "trimmedExSliver": 0.029,
+  "by": {
+   "reserved": 256,
+   "sliver": 72,
+   "castle": 41
+  },
+  "seamEnds": 92,
+  "snappedToVertex": 35,
+  "snappedToEdge": 0,
+  "stubs": 57,
+  "marketEndsSnapped": 0,
+  "marketEnds": 0,
+  "crossingsSplit": 0,
+  "finalSplits": 0,
+  "edges": 788,
+  "bySource": [
+   [
+    "SteinamRhein",
+    0.23
+   ],
+   [
+    "CeskyKrumlov",
+    0.23
+   ],
+   [
+    "Tabor",
+    0.18
+   ],
+   [
+    "KutnaHora",
+    0.18
+   ],
+   [
+    "Prachatice",
+    0.18
+   ]
+  ],
+  "maxShare": 0.23,
+  "nSources": 5,
+  "tierCount": {
+   "ribbon": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    7,
+    2,
+    0,
+    0
+   ],
+   "edge": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 866
+ },
+ {
+  "town": "river-town-s0",
+  "variant": "mixed",
+  "name": "river-town-s0-mixed",
+  "md5": "bcc313e0eb6e8a14a36387d0c2a87213",
+  "ms": 212,
+  "slots": 28,
+  "placed": 28,
+  "base": 11280,
+  "kept": 10070,
+  "trimmedShare": 0.107,
+  "trimmedExSliver": 0.1,
+  "by": {
+   "market": 245,
+   "sliver": 82,
+   "reserved": 148,
+   "water": 735
+  },
+  "seamEnds": 96,
+  "snappedToVertex": 32,
+  "snappedToEdge": 0,
+  "stubs": 64,
+  "marketEndsSnapped": 4,
+  "marketEnds": 4,
+  "crossingsSplit": 2,
+  "finalSplits": 0,
+  "edges": 878,
+  "bySource": [
+   [
+    "Ludlow",
+    0.11
+   ],
+   [
+    "Shrewsbury",
+    0.11
+   ],
+   [
+    "CeskyKrumlov",
+    0.11
+   ],
+   [
+    "SteinamRhein",
+    0.11
+   ],
+   [
+    "KutnaHora",
+    0.07
+   ],
+   [
+    "York",
+    0.11
+   ],
+   [
+    "Tabor",
+    0.07
+   ],
+   [
+    "Stamford",
+    0.07
+   ],
+   [
+    "Totnes",
+    0.07
+   ],
+   [
+    "Salisbury",
+    0.11
+   ],
+   [
+    "Prachatice",
+    0.07
+   ]
+  ],
+  "maxShare": 0.11,
+  "nSources": 11,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "river": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "edge": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 993
+ },
+ {
+  "town": "river-town-s0",
+  "variant": "regional",
+  "name": "river-town-s0-regional",
+  "md5": "605863287bf6dc54f82244ae850924bf",
+  "ms": 140,
+  "slots": 28,
+  "placed": 28,
+  "base": 11599,
+  "kept": 10290,
+  "trimmedShare": 0.113,
+  "trimmedExSliver": 0.102,
+  "by": {
+   "market": 230,
+   "landmark": 8,
+   "sliver": 122,
+   "reserved": 210,
+   "water": 739
+  },
+  "seamEnds": 86,
+  "snappedToVertex": 22,
+  "snappedToEdge": 4,
+  "stubs": 60,
+  "marketEndsSnapped": 8,
+  "marketEnds": 8,
+  "crossingsSplit": 0,
+  "finalSplits": 0,
+  "edges": 881,
+  "bySource": [
+   [
+    "Shrewsbury",
+    0.18
+   ],
+   [
+    "Salisbury",
+    0.18
+   ],
+   [
+    "Stamford",
+    0.18
+   ],
+   [
+    "Ludlow",
+    0.18
+   ],
+   [
+    "York",
+    0.14
+   ],
+   [
+    "Totnes",
+    0.14
+   ]
+  ],
+  "maxShare": 0.18,
+  "nSources": 6,
+  "tierCount": {
+   "ribbon": [
+    9,
+    0,
+    0,
+    0
+   ],
+   "main": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "river": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "back": [
+    8,
+    0,
+    0,
+    0
+   ],
+   "edge": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  "ends": 977
+ }
+]
