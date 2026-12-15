@@ -42,8 +42,8 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
   const edgeById = new Map(input.edges.map((e) => [e.id, e] as const));
   for (const e of input.edges) occ.addLine(e.path, BURGAGE_WIDTH_M[e.cls] / 2, false);
   for (const r of input.reserved) {
-    if (r.poly !== undefined) occ.addPoly(r.poly.outer, r.poly.holes, true);
-    if (r.line !== undefined) occ.addLine(r.line, (r.width ?? 2) / 2 + 0.3, true);
+    if (r.poly !== undefined) occ.addPoly(r.poly.outer, r.poly.holes, true, 0, r.kind === "market");
+    if (r.line !== undefined) occ.addLine(r.line, (r.width ?? 2) / 2 + 0.3, true, r.kind === "market");
   }
   for (const l of input.landmarks) occ.addPoly(l.footprint, [], true, BURGAGE_LANDMARK_CLEAR_M);
 
@@ -95,7 +95,7 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
         const nrm: Pt = [-m0.t[1] * side, m0.t[0] * side], off = hw + setback;
         const f: Frame = { o: [st.p[0] + nrm[0] * off, st.p[1] + nrm[1] * off], t: tv, n: nv };
         for (let d = dep; d >= 6.5 && w * d >= 36; d -= 1) {
-          const h1 = occ.hit(quad(f, 0, w, 0, d)), h2 = h1 === HIT_NONE ? occ.hit(quad(f, 0.4, w - 0.4, 0, d + BURGAGE_BACK_CLEAR_M)) : h1;
+          const fr = rank === 0, h1 = occ.hit(quad(f, 0, w, 0, d), fr), h2 = h1 === HIT_NONE ? occ.hit(quad(f, 0.4, w - 0.4, 0, d + BURGAGE_BACK_CLEAR_M), fr) : h1;
           if (h2 !== HIT_NONE) { if (h2 === HIT_RESERVED) resSeen = true; continue; }
           let id = `${run.edgeId}:${side > 0 ? "L" : "R"}:${Math.round(u * 10)}`;
           while (usedIds.has(id)) id += "'";

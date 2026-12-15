@@ -242,3 +242,36 @@ test("burgage: era phases on town s0 (cover rises to Y3, no rank 3-4 backland at
   const mid = burgage(withEra(base, 1600), streamsOf("s0")), r1600 = new Set(mid.plots.map((pl) => pl.phase));
   assert.ok(r1600.has("repletive") && r1600.has("climax"), "1600 mixes repletive and climax by rank");
 });
+
+// ---- Step 34d: market frame fronted (G-era found it bare: the market district polygon sat on the plaza edges and refused every rank-0 plot)
+/** Convex hull of the market edges' points, pushed `m` metres outward from its centroid: the market district polygon as the S1 adapter emits it. */
+function marketPoly(i: StreetInput, m: number): [number, number][] {
+  const pts = i.edges.filter((e) => e.cls === "market").flatMap((e) => e.path).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: number[], a: number[], b: number[]): number => (a[0]! - o[0]!) * (b[1]! - o[1]!) - (a[1]! - o[1]!) * (b[0]! - o[0]!);
+  const half = (ps: [number, number][]): [number, number][] => { const h: [number, number][] = []; for (const p of ps) { while (h.length >= 2 && cr(h[h.length - 2]!, h[h.length - 1]!, p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const hull = [...half(pts), ...half([...pts].reverse())];
+  const cx = hull.reduce((a, p) => a + p[0], 0) / hull.length, cy = hull.reduce((a, p) => a + p[1], 0) / hull.length;
+  return hull.map((p): [number, number] => { const d = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [p[0] + ((p[0] - cx) / d) * m, p[1] + ((p[1] - cy) / d) * m]; });
+}
+
+test("burgage: market frame fronted at all four eras with the market district polygon reserved (town s0, walled-town s0)", () => {
+  for (const p of ["town", "walled-town"]) {
+    const base = input(p, "s0");
+    const reserved: StreetInput["reserved"] = [{ kind: "market", poly: { outer: marketPoly(base, 3), holes: [] } }];
+    for (const to of [1250, 1600, 1850, 1930]) {
+      const i: StreetInput = { ...base, reserved, era: { from: 1100, to } };
+      const r = burgage(i, streamsOf("s0"));
+      assert.ok(r.counts.marketFrontM > 0, `${p} ${to}: marketFrontM`);
+      const rank0 = new Set(r.plots.filter((pl) => pl.rank === 0).map((pl) => pl.id));
+      assert.ok(rank0.size > 0 && r.buildings.some((b) => rank0.has(b.plotId)), `${p} ${to}: no rank-0 buildings`);
+      const fronted = new Set(r.plots.filter((pl) => pl.rank === 0).map((pl) => pl.edgeId));
+      const long = i.edges.filter((e) => e.cls === "market" && e.path.slice(1).reduce((b, q, k) => b + Math.hypot(q[0] - e.path[k]![0], q[1] - e.path[k]![1]), 0) >= 20);
+      assert.ok(long.length > 0, `${p}: no market edge >= 20 m`);
+      for (const e of long) assert.ok(fronted.has(e.id), `${p} ${to}: market edge ${e.id} has no front buildings`);
+      // nothing built inside the square: no rank-0 building centroid inside the market polygon
+      const poly = reserved[0]!.poly!.outer;
+      const inside = (c: [number, number]): boolean => { let o = false; for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) if ((poly[a]![1] > c[1]) !== (poly[b]![1] > c[1]) && c[0] < ((poly[b]![0] - poly[a]![0]) * (c[1] - poly[a]![1])) / (poly[b]![1] - poly[a]![1]) + poly[a]![0]) o = !o; return o; };
+      for (const b of r.buildings) if (rank0.has(b.plotId) && b.role === "front") assert.ok(!inside([b.footprint.reduce((a, q) => a + q[0], 0) / b.footprint.length, b.footprint.reduce((a, q) => a + q[1], 0) / b.footprint.length]), `${p} ${to}: building inside the square`);
+    }
+  }
+});

@@ -11,6 +11,7 @@ interface Prim {
   k: 0 | 1 | 2; // capsule, solid polygon (outer minus holes), convex rect
   x0: number; y0: number; x1: number; y1: number; // bbox
   res: boolean;
+  mk?: boolean; // the market square's own reserved land: market-front plots may abut it (see hit)
   a?: Pt; b?: Pt; r?: number;
   outer?: Pt[]; holes?: Pt[][];
   ring?: Pt[];
@@ -92,18 +93,18 @@ export class Occupancy {
     }
   }
   /** A street, wall or quay line with a clearance radius. */
-  addCapsule(a: Pt, b: Pt, r: number, res: boolean): void {
-    this.put({ k: 0, a, b, r, res, x0: Math.min(a[0], b[0]) - r, x1: Math.max(a[0], b[0]) + r, y0: Math.min(a[1], b[1]) - r, y1: Math.max(a[1], b[1]) + r });
+  addCapsule(a: Pt, b: Pt, r: number, res: boolean, mk = false): void {
+    this.put({ k: 0, a, b, r, res, mk, x0: Math.min(a[0], b[0]) - r, x1: Math.max(a[0], b[0]) + r, y0: Math.min(a[1], b[1]) - r, y1: Math.max(a[1], b[1]) + r });
   }
-  addLine(line: readonly Pt[], r: number, res: boolean): void {
-    for (let i = 1; i < line.length; i++) this.addCapsule(line[i - 1]!, line[i]!, r, res);
+  addLine(line: readonly Pt[], r: number, res: boolean, mk = false): void {
+    for (let i = 1; i < line.length; i++) this.addCapsule(line[i - 1]!, line[i]!, r, res, mk);
   }
   /** A solid polygon (outer minus holes); `margin` also keeps buildings that far from its boundary. */
-  addPoly(outer: readonly Pt[], holes: readonly (readonly Pt[])[], res: boolean, margin = 0): void {
+  addPoly(outer: readonly Pt[], holes: readonly (readonly Pt[])[], res: boolean, margin = 0, mk = false): void {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of outer) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-    this.put({ k: 1, outer: outer as Pt[], holes: holes as Pt[][], res, x0, y0, x1, y1 });
-    for (const ring of [outer, ...holes]) for (let i = 0; i < ring.length; i++) this.addCapsule(ring[i]!, ring[(i + 1) % ring.length]!, Math.max(margin, 1e-6), res);
+    this.put({ k: 1, outer: outer as Pt[], holes: holes as Pt[][], res, mk, x0, y0, x1, y1 });
+    for (const ring of [outer, ...holes]) for (let i = 0; i < ring.length; i++) this.addCapsule(ring[i]!, ring[(i + 1) % ring.length]!, Math.max(margin, 1e-6), res, mk);
   }
   /** A placed building rectangle. */
   addRect(q: readonly Pt[]): void {
@@ -112,8 +113,9 @@ export class Occupancy {
     this.put({ k: 2, ring: q as Pt[], res: false, x0, y0, x1, y1 });
   }
 
-  /** First obstacle the convex quad `q` touches; HIT_NONE when it is free. */
-  hit(q: readonly Pt[]): number {
+  /** First obstacle the convex quad `q` touches; HIT_NONE when it is free. `front` (quad built from the kerb, far side = q[2], q[3]): the market square's own
+   *  reserved polygon (whose boundary lies at or just outside the market edges) only refuses a quad that reaches into it, so rank-0 plots may abut the square. */
+  hit(q: readonly Pt[], front = false): number {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of q) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     const st = ++this.stamp;
@@ -127,6 +129,10 @@ export class Occupancy {
         const p = this.prims[id]!;
         if (p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1) continue;
         let h = false;
+        if (front && p.mk === true) {
+          if (p.k === 1 && (pip(q[2]!, p.outer!) || pip(q[3]!, p.outer!)) && !p.holes!.some((hh) => pip(q[2]!, hh))) return HIT_RESERVED;
+          continue;
+        }
         if (p.k === 0) h = segQuadWithin(p.a!, p.b!, p.r!, q);
         else if (p.k === 2) h = quadsOverlap(q, p.ring!);
         else {
