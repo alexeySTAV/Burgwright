@@ -73,6 +73,20 @@ applied here.
 - **Golden-output pins re-pinned at checkpoints, not per card.** Between checkpoints a card reports
   whether its hashes moved. *Why:* culture hashes moved on almost every card, costing every agent
   turns and catching nothing.
+- **Strategy reviews start blind, from a fresh agent; the orchestrator judges** (design-doc-amender-v3
+  Phase 1b; init-agd-repo: a `strategy-reviewer` agent template). Proposal, Alexey 2026-12-16:
+  "Reviewer agents are for fresh, unbiased vision, and the orchestrator is for judgement — if the
+  agents' review holds." Phase 1b should: (1) dispatch one or two fresh reviewers (Sonnet) with the raw
+  evidence only (goal, renders, the owner's verdicts and quotes, factual findings, a neutral list of
+  approaches tried) and **none** of the orchestrator's framing (earlier strategy reviews, amendments,
+  retrospectives, recommendations); (2) the orchestrator then checks whether each review holds against
+  the evidence and puts it beside its own reading, marking agreements and differences; (3) the owner
+  decides from both. The orchestrator writes options alone only when no reviewer can be dispatched.
+  *Why:* M2's street layer went through seven approaches (amendments 29–39). Every strategy review was
+  framed by the orchestrator that wrote the failed amendments. The two red teams (option2, fabric)
+  were independent but reviewed options the orchestrator had already framed, so the option space never
+  left its anchoring. *Applied:* amendment 40 (2026-12-16) ran two blind Sonnet reviewers beside the
+  orchestrator's draft; `.claude/agents/strategy-reviewer.md`.
 
 ## 4. Repo-only (stay in Burgwright files, not the skills)
 
