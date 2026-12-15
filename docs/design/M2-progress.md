@@ -1893,3 +1893,15 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 
 ## STATUS 2026-12-16 — Y2a done (a606ed8) | running: Y2b | next: Y3, then STOP at CP-A-cogrowth (Alexey)
 - If a fresh session finds no Y2b hand-back, check `git log` for "M2: spike cogrowth Y2b".
+
+### Y2b — operators, one tuning round (spike) — done (87c8f4a)
+- Operators in `y_ops.ts`. Backland access (b) and side streets (d) make the mesh. Desire paths (c, 0–7 per step) and promotion (e, 0–3) are nearly inert. Many side streets end in a close, which reads as a comb on Ludlow and York.
+- One tuning round, V1 → V2: side-street pitch 150 → 48 m, backland p .22 → .65, detour threshold 2.2 → 1.35, more line noise. params.json frozen.
+- K0 at 1930 (real / Y2a / V2), length in m/ha: Ludlow 255/16/50, Salisbury 298/73/244, York 320/20/69, Shrewsbury 329/64/163. Foot share V2 .17/.30/.19/.19 (real .33–.61). Face CV V2 .78/2.31/.83/3.11.
+- Tripwires (foot < .2, CV < .9): only Salisbury clears both. Ludlow and York miss both, Shrewsbury misses foot share by .01. The agent puts this down to the sparse armature. The operators do act (foot share was 0 in Y2a). Under the spike rules, tripwires flag only "nothing happened" and are not gates, so Y3 goes ahead and the misses are reported at CP-A.
+- Determinism: md5 identical on all 17 outputs (closes Y2a's state-file gap). 0 violations.
+- Y2a building drop: the phase rule (rebuilt each step, no persistence; rear wings and sheds recede). A product build needs persistence and explicit clearance.
+- Off-card: `y_armature.py` changed for render colours only.
+
+## STATUS 2026-12-16 — Y2b done (87c8f4a) | running: Y3 | next: STOP at CP-A-cogrowth (Alexey)
+- If a fresh session finds no Y3 hand-back, check `git log` for "M2: spike cogrowth Y3".
