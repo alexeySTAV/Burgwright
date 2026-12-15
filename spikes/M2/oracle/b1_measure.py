@@ -42,10 +42,10 @@ def measure(W, blds):
     tot = sum(v[1] for v in acc.values()); out['no_frontage_share_all'] = round(1 - sum(v[0] for v in acc.values()) / max(1, tot), 3)
     return out
 def main():
-    cand = 'B1'; kj = f'{HERE}/out/{cand}/key.json'; K = json.load(open(kj)); res = {}
+    cand = os.environ.get('CAND', 'B1'); kj = f'{HERE}/out/{cand}/key.json'; K = json.load(open(kj)); res = {}
     for L, e in K['panels'].items():
         W = json.load(open(f"{INDIR}/{e['panel']}.json"))
-        b = W['buildings'] if e['kind'] == 'real' else json.load(open(f"{ROOT}/scratch/{cand}-in/{e['panel']}.out.json"))['buildings']
+        b = W['buildings'] if e['kind'] == 'real' else json.load(open(f"{ROOT}/scratch/B1-in/{e['panel']}.out.json"))['buildings']
         res[L] = measure(W, b)
         m = res[L]; print(L, e['kind'][0], e['panel'], m['cover'], m['n_buildings'], m['footprint_m2'], m['no_frontage_share_all'])
     if 'merge' in sys.argv:

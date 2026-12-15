@@ -1,0 +1,430 @@
+{
+ "exemplar_targets_note": "exemplar_pooled in out/B0/targets.json: cover 0.25-0.30 (interior 0.19-0.27); footprint rank1 41/93/309/1472, rank3 42/61/178/590; frontage any side residential .70/.44/.28/.35, service .57/.43/.27/.20; corners both faces .15",
+ "panels": {
+  "A": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "measures": {
+    "cover": 0.335,
+    "footprint_m2": {
+     "p10": 47.4,
+     "p50": 103.3,
+     "p90": 481.9,
+     "p99": 1990.7
+    },
+    "frontage_any_side": {
+     "footway/r1": [
+      0.49,
+      610
+     ],
+     "footway/r2": [
+      0.08,
+      890
+     ],
+     "footway/r3": [
+      0.06,
+      565
+     ],
+     "pedestrian/r1": [
+      0.89,
+      495
+     ],
+     "residential/r1": [
+      0.75,
+      200
+     ],
+     "residential/r2": [
+      0.54,
+      800
+     ],
+     "residential/r3": [
+      0.69,
+      240
+     ],
+     "service/r1": [
+      0.73,
+      375
+     ],
+     "service/r2": [
+      0.34,
+      160
+     ],
+     "service/r3": [
+      0.29,
+      880
+     ],
+     "service/r4": [
+      0.54,
+      205
+     ],
+     "tertiary/r1": [
+      0.87,
+      670
+     ],
+     "tertiary/r2": [
+      0.48,
+      145
+     ],
+     "tertiary/r3": [
+      0.08,
+      60
+     ]
+    },
+    "n_buildings": 362,
+    "no_frontage_share_all": 0.532
+   },
+   "panel": "Salisbury-1",
+   "town": "Salisbury"
+  },
+  "B": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "measures": {
+    "cover": 0.249,
+    "footprint_m2": {
+     "p10": 38.3,
+     "p50": 54.7,
+     "p90": 137.6,
+     "p99": 636.4
+    },
+    "frontage_any_side": {
+     "footway/r1": [
+      0.63,
+      520
+     ],
+     "footway/r2": [
+      0.23,
+      195
+     ],
+     "footway/r3": [
+      0.03,
+      380
+     ],
+     "footway/r4": [
+      0.14,
+      325
+     ],
+     "pedestrian/r1": [
+      1.0,
+      70
+     ],
+     "residential/r1": [
+      0.65,
+      965
+     ],
+     "residential/r2": [
+      0.53,
+      945
+     ],
+     "residential/r3": [
+      0.28,
+      1230
+     ],
+     "residential/r4": [
+      0.2,
+      670
+     ],
+     "secondary/r1": [
+      0.39,
+      380
+     ],
+     "secondary/r2": [
+      0.04,
+      135
+     ],
+     "secondary/r3": [
+      0.0,
+      130
+     ],
+     "secondary/r4": [
+      0.11,
+      190
+     ],
+     "service/r1": [
+      0.46,
+      625
+     ],
+     "service/r2": [
+      0.5,
+      670
+     ],
+     "service/r3": [
+      0.18,
+      415
+     ],
+     "tertiary/r2": [
+      0.75,
+      295
+     ]
+    },
+    "n_buildings": 773,
+    "no_frontage_share_all": 0.609
+   },
+   "panel": "Alnwick-1",
+   "town": "Alnwick"
+  },
+  "C": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "measures": {
+    "cover": 0.444,
+    "footprint_m2": {
+     "p10": 33.6,
+     "p50": 205.6,
+     "p90": 1117.5,
+     "p99": 3669.6
+    },
+    "frontage_any_side": {
+     "footway/r1": [
+      0.7,
+      1360
+     ],
+     "footway/r2": [
+      0.5,
+      645
+     ],
+     "footway/r3": [
+      0.4,
+      795
+     ],
+     "pedestrian/r1": [
+      0.83,
+      1735
+     ],
+     "residential/r1": [
+      0.54,
+      965
+     ],
+     "residential/r2": [
+      0.65,
+      820
+     ],
+     "residential/r3": [
+      0.83,
+      325
+     ],
+     "secondary/r1": [
+      0.6,
+      125
+     ],
+     "secondary/r2": [
+      0.58,
+      285
+     ],
+     "secondary/r3": [
+      0.07,
+      150
+     ],
+     "service/r1": [
+      0.5,
+      515
+     ],
+     "service/r2": [
+      0.46,
+      775
+     ],
+     "service/r3": [
+      0.32,
+      500
+     ],
+     "tertiary/r1": [
+      0.73,
+      75
+     ],
+     "tertiary/r2": [
+      0.69,
+      270
+     ],
+     "tertiary/r3": [
+      0.61,
+      155
+     ]
+    },
+    "n_buildings": 242,
+    "no_frontage_share_all": 0.395
+   },
+   "panel": "York-1",
+   "town": "York"
+  },
+  "D": {
+   "houses_in_crop": 227,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "measures": {
+    "cover": 0.122,
+    "footprint_m2": {
+     "p10": 45.6,
+     "p50": 94.0,
+     "p90": 182.1,
+     "p99": 1058.2
+    },
+    "frontage_any_side": {
+     "residential/r1": [
+      0.63,
+      890
+     ],
+     "residential/r2": [
+      0.1,
+      210
+     ],
+     "service/r1": [
+      0.47,
+      1520
+     ],
+     "service/r2": [
+      0.0,
+      205
+     ]
+    },
+    "n_buildings": 227,
+    "no_frontage_share_all": 0.543
+   },
+   "panel": "S1-river-town",
+   "town": "product preset river-town s0"
+  },
+  "E": {
+   "houses_in_crop": 169,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "measures": {
+    "cover": 0.082,
+    "footprint_m2": {
+     "p10": 48.7,
+     "p50": 93.9,
+     "p90": 209.8,
+     "p99": 1126.6
+    },
+    "frontage_any_side": {
+     "residential/r1": [
+      0.71,
+      655
+     ],
+     "residential/r2": [
+      0.5,
+      100
+     ],
+     "service/r1": [
+      0.53,
+      1070
+     ]
+    },
+    "n_buildings": 169,
+    "no_frontage_share_all": 0.409
+   },
+   "panel": "S1-town",
+   "town": "product preset town s0"
+  },
+  "F": {
+   "houses_in_crop": 176,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "measures": {
+    "cover": 0.084,
+    "footprint_m2": {
+     "p10": 45.1,
+     "p50": 88.6,
+     "p90": 172.2,
+     "p99": 831.8
+    },
+    "frontage_any_side": {
+     "residential/r1": [
+      0.59,
+      850
+     ],
+     "residential/r2": [
+      0.39,
+      90
+     ],
+     "secondary/r2": [
+      0.8,
+      75
+     ],
+     "service/r1": [
+      0.63,
+      935
+     ],
+     "service/r2": [
+      0.38,
+      65
+     ]
+    },
+    "n_buildings": 176,
+    "no_frontage_share_all": 0.4
+   },
+   "panel": "S1-walled-town",
+   "town": "product preset walled-town s0"
+  },
+  "G": {
+   "houses_in_crop": 372,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "measures": {
+    "cover": 0.163,
+    "footprint_m2": {
+     "p10": 47.9,
+     "p50": 84.1,
+     "p90": 206.8,
+     "p99": 841.0
+    },
+    "frontage_any_side": {
+     "residential/r1": [
+      0.63,
+      2010
+     ],
+     "residential/r2": [
+      0.29,
+      575
+     ],
+     "secondary/r1": [
+      0.8,
+      785
+     ],
+     "secondary/r2": [
+      0.9,
+      100
+     ],
+     "service/r1": [
+      0.67,
+      920
+     ],
+     "service/r2": [
+      0.39,
+      115
+     ]
+    },
+    "n_buildings": 372,
+    "no_frontage_share_all": 0.376
+   },
+   "panel": "S1-W2c",
+   "town": "spike W2c town-s0 streets"
+  },
+  "H": {
+   "houses_in_crop": 464,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "measures": {
+    "cover": 0.232,
+    "footprint_m2": {
+     "p10": 47.2,
+     "p50": 88.8,
+     "p90": 240.0,
+     "p99": 961.0
+    },
+    "frontage_any_side": {
+     "service/r1": [
+      0.66,
+      910
+     ]
+    },
+    "n_buildings": 464,
+    "no_frontage_share_all": 0.333
+   },
+   "panel": "S1-F3c",
+   "town": "spike F3c town-s0 streets"
+  }
+ },
+ "seed": 11
+}

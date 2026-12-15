@@ -19,3 +19,6 @@ Done-check: two runs identical md5 (lineup.png ace01a7a, key.json 5495b1b2, pair
 Stack: Python (b2.py: numpy, scipy, own raster; lineup.py unchanged). Catalogue 2593 runs from 6 towns (leave-one-town-out); sheet seed 22; out/B2/lineup.png, key.json, pairs.png, catalogue.json.
 Done-check: two runs identical md5 (lineup.png 91dc21f2, key.json 492026a4, catalogue.json 390ec2d8); houses on reserved/landmark 0 of 1186; own-town runs placed 0 (assert per run).
 Reports: catalogue per town/group in catalogue.json; empty-for-lack-of-match 0.28-0.38 of intended frontage length per gen window; 0.6-0.9 s per panel. Details: out/B2/FINDINGS.md.
+
+## S1 (2026-12-16)
+B1 on product streets (town, walled-town, river-town s0), W2c and F3c town-s0. See out/S1/FINDINGS.md. Files: s1_adapter.ts, b1.ts (argv ids), lineup.py (S1 branch), b1_measure.py (CAND env). Class mapping highway/street/lane -> secondary/residential/service. Missing inputs: footways, landmarks and reserved land for W2c/F3c (copied from product town s0). 0.1 s per panel; 0 validity violations; md5 stable over two runs.

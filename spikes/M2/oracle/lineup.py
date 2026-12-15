@@ -89,6 +89,13 @@ def main():
             W = ld('o1-' + t); panels.append((f'R{i}', t, W, W['buildings'], 'real'))
         for t, i in (('Alnwick', 1), ('Ludlow', 2), ('Salisbury', 3), ('W2c', 4), ('F3c', 5)):
             n = 'o1-' + t if i <= 3 else t; W = ld(n); o = ld(n + '.out'); panels.append((f'G{i}', t, W, o['buildings'], 'gen'))
+    elif cand == 'S1':  # S1: B1's sheet-1 real windows (catalogue has none unused) + 5 S1 gen panels (scratch/S1-in/*.out.json)
+        outd = f'{HERE}/out/S1'; pref = ''
+        wins = json.load(open(f'{HERE}/out/B0/windows.json'))['windows']
+        for w in [w for w in wins if w['label'] == 'real' and w['sheet'] == 1]:
+            W = ld(w['id']); panels.append((w['id'], w['town'], W, W['buildings'], 'real'))
+        for p in json.load(open(f'{ROOT}/scratch/S1-in/panels.json')):
+            W = ld(p['id']); o = json.load(open(f"{ROOT}/scratch/B1-in/{p['id']}.out.json")); panels.append((p['id'], p['source'], W, o['buildings'], 'gen'))
     else:
         sheet = int(cand[1:]); outd = f'{HERE}/out/{cand}'; pref = ''
         wins = json.load(open(f'{HERE}/out/B0/windows.json'))['windows']

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 type V = [number, number];
 const ROOT = new URL("../../../", import.meta.url).pathname;
 const WID: Record<string, number> = { main: 8.5, street: 6.5, lane: 3.5, path: 2 };
-const GENS = ["Alnwick-2", "Ludlow-1", "Salisbury-2", "Shrewsbury-2", "Stamford-1"];
+const GENS = process.argv.slice(2).length ? process.argv.slice(2) : ["Alnwick-2", "Ludlow-1", "Salisbury-2", "Shrewsbury-2", "Stamford-1"]; // S1: ids on argv, constants unchanged
 const T = JSON.parse(readFileSync(ROOT + "spikes/M2/oracle/out/B0/targets.json", "utf8")).exemplar_pooled.by_class_rank;
 const BRK = [351, 542, 721]; // mean of Alnwick and Ludlow quartile breaks (targets.json)
 // ---- fitted constants (Alnwick + Ludlow only)
