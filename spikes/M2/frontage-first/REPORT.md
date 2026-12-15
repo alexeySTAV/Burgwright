@@ -166,3 +166,27 @@ field not called).
 
 ### Files
 `f3.ts`, `out/F3/{town-s0..s4,river-town-s0}.png`, `out/F3/numbers.jsonl`.
+
+## F3b — Fix F3 layout (partial: 4 of 5 targets met, r90 not)
+
+`f3b.ts` (copy of f3.ts + changes; `runall.sh` renders s0-s4 + river-town s0 into `out/F3b/`; env `MAXGEN` 3, `RC0` 0.9, `TIERB` 10, `DBG`).
+- **Spatial index**: 32 m uniform grid (`Grid`) for street segments and plots in blocked/rayFree/clipPlot/tryLane. river-town s0 8.6 s -> 2.6 s, town 0.6-0.7 s. Layout identical to F3 before the other changes.
+- **Promotion = mirror series, no ladder**: a back lane is not turned into a one-sided street. The far side gets a NEW street S one rank-2 depth (7 + 36 m) beyond the lane, with a rank-2 series (26-36 m) facing S back to back with the ribbon plots (lane stays between); S joins the lane ends by two short connectors and gets its own outward series (queued, with its own lane and mirror). Blocks are two rows deep, streets ~76 m apart with plots on both sides; no shallow ladder blocks.
+- **Order**: ribbon chunks within the radius RC first, promotions only when none is left (tier penalty), then RC grows by 0.05 R0 (start 0.9). Chunk margins only where a lane/cross lane exists, so the 5 m strips between chunks are gone on lane-less runs.
+- **Quay row**: on rivers, a street at 12 m from water (gradient walk, stops at streets/market/slope, snaps to a street it meets), plots (rank 1) on the landward side, built before growth.
+
+| case | ms | lots | r90 / R0 | back lanes | promoted (share) | rank-1 depth med | parallel % | hooks/stubs | street m/ha r200 / r300 |
+|---|---|---|---|---|---|---|---|---|---|
+| town s0 | 640 | 593 | 491 / 242 (2.0x) | 32 | 16 (0.50) | 38.0 | 94.8 | 0/0 | 68 / 58 |
+| town s1 | 699 | 593 | 428 (1.8x) | 39 | 27 (0.69) | 39.1 | 100 | 0/0 | 73 / 60 |
+| town s2 | 732 | 593 | 366 (1.5x) | 40 | 27 (0.68) | 36.4 | 98.7 | 0/0 | 80 / 74 |
+| town s3 | 629 | 593 | 397 (1.6x) | 35 | 20 (0.57) | 35.2 | 98.5 | 0/0 | 79 / 66 |
+| town s4 | 709 | 593 | 448 (1.9x) | 39 | 22 (0.56) | 30.3 | 98.5 | 0/0 | 76 / 54 |
+| river-town s0 | 2654 | 1185 | 587 / 342 (1.7x) | 69 | 37 (0.54) | 35.2 | 98.9 | 0/0 | 93 / 66 |
+
+river-town quay row: present, 286 m, 28 plots, one end joined to a street (other end open at the bank). Funnel m2/inh 0.49-0.52 (unchanged). Lots exact (593 / 1185).
+
+**Misses**: r90 is 1.5-2.0 x R0 (target <= 1.2); parallelism town s0 94.8% (target 95). Street density fell to 54-93 m/ha, below the F1 range 133-226, because blocks are now ~76 m deep (more backland, fewer lanes). Compactness fails because the towns have only 1-2 routes: ribbons plus mirror series cannot fill a disc of R0; RC rises to 1.5-2.2 R0. The fix needs a side-street unit (cross street with series on both sides, running from a ribbon through the block), which this card did not build. Mirror chains also stop wherever a lane or S fails validation (min 35 m, obstacles).
+
+### Renders and files
+`out/F3b/{town-s0..s4,river-town-s0}.png` (whole town, <= 285 KB), `f3b.ts`, `runall.sh`, `out/F3b/numbers.jsonl`.
