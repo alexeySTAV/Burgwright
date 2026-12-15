@@ -1760,3 +1760,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - In flight: S1 (spike-runner: B1 on our generated streets, blind lineup) and R1 (researcher: docs/research/burgage-cycle-density.md, committed by the orchestrator).
 - Next: CP-A-M2-3. Show Alexey out/S1/lineup.png only, record picks, then open the key; score per source. Then the product wave expansion (B1 rebuild + era density), or O2 if all are named.
 - Open questions: none.
+
+## STATUS 2026-12-16 (second, before /clear)
+- R1 done, partial (2b0b42e, docs/research/burgage-cycle-density.md). The only number is per-plot cover by phase (Koster 2001, after Conzen): institutive 10–30%, repletive 30–60/70%, climax 60/70–100%, recessive none. Nothing on frontage share, depth, block cover or amalgamation per phase. No conversion from plot to block.
+- In flight: S1 (spike-runner, B1 on our generated streets).
+- Next: CP-A-M2-3. Show out/S1/lineup.png only, record picks, then open the key. Remind Alexey that real water and channels appear in every panel.
+- Open question for Alexey (ask at CP-A-M2-3): how to fill R1's gaps. (1) Use the Koster scale plus B1/OSM data for the recessive end and tune the rest by eye [recommended]; (2) get Conzen 1960 or the 2022 Portuguese edition, pp.108–118; (3) a spike measuring the 1850s–80s OS town plans of Alnwick and Ludlow.
