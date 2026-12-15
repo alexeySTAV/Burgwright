@@ -1753,3 +1753,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - B2 key: real F, G, H; gen A–E. All 5 gen named "cursed" → **B2 FAIL** (it placed about 240 houses per crop against about 350 real, and left 28–38% of frontage empty).
 - Alexey's density doubt: real G and H were also called "too much unused land". The reference is modern OSM, whose backlands have been cleared (yards, car parks). Decision pending.
 - Alexey 2026-12-16: B2 **dropped**. Density: one fixed historic density is wrong, because the generator spans the middle ages to 1930 and a 13th-century request must not get 19th-century infill. Proposal put to him: density follows the era (Conzen's burgage cycle). B1 acceptance pending (he asked for a recap).
+
+## STATUS 2026-12-16 (before /clear)
+- Milestone: M2, amending. Amendment 36 folded (d5db9d1).
+- Last done: CP-A-M2-2. B1 PASS, B2 FAIL (dropped). B1 is the plot and building approach; density follows the burgage cycle by era.
+- In flight: S1 (spike-runner: B1 on our generated streets, blind lineup) and R1 (researcher: docs/research/burgage-cycle-density.md, committed by the orchestrator).
+- Next: CP-A-M2-3. Show Alexey out/S1/lineup.png only, record picks, then open the key; score per source. Then the product wave expansion (B1 rebuild + era density), or O2 if all are named.
+- Open questions: none.
