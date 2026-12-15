@@ -20,7 +20,7 @@ Split with seed 37 (pool = Beverley, CeskyKrumlov, 6 windows; sources = Ludlow, 
 
 What decides it: q1 and q3 only. Only 2 continental towns pass q1 (Telc, CeskyKrumlov; the German/French half-timbered towns have q1 0.19-0.37, buildings traced as rectangles).
 q3 ("top class") is noisy in OSM: in many towns the primary/secondary way is a bypass, not the market street (Alnwick, Richmond, Thame, Telc). Sensitivity (diagnostic, not the verdict):
-q3 over all non-path streets instead gives Alnwick .35, Richmond .24, Totnes .42, Stamford .45, Telc .41, Hexham .35 (all >= .231 apart from none); dropping q3, usable = 10
+q3 over all non-path streets instead gives Alnwick .35, Richmond .24, Totnes .42, Stamford .45, Telc .41, Hexham .35 (all above .231); dropping q3, usable = 10
 (Ludlow, Salisbury, York, Shrewsbury, Stamford, Totnes, Beverley, Richmond, Telc, CeskyKrumlov) but only 2 continental (Telc, CeskyKrumlov), so the 1 pool + 2 source continental minima still fail.
 Alnwick's own scores (reported as asked): .456 / .324 / .052.
 
