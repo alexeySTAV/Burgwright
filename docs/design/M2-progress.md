@@ -1830,3 +1830,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Queue: K0 and L1 (parallel-ok), 34e after 34d, K1b after K1a. Then STOP at CP-K-skel: show Alexey out/K1/*.png; his corrections become card K1r (write it then), then K2, then CP-A-M2-4 + CP-G-M2-era (one review).
 - Burgage items ratified (amendment 40 D5): 34b band = real windows A–C; 34c Y3 unshifted and climax 0.62 by eye until CP-G-M2-era.
 - Open: is an outside viewer available for CP-A-M2-4 (Alexey, ask at CP-K-skel).
+
+## Step 34d — Market frame fronted (done)
+- Cause: not the adapter (era_sheet emits `market` edges fine, marketFrontM was > 0 all along). The real market district polygon (reserved kind `market`) lies on/just outside the plaza edges, so its boundary capsule and interior refused every rank-0 plot on both sides (rank-0 plots 0, rejectedOnReserved 67/127). The 34a fixtures carry no reserved land, hence green tests.
+- Fix: `Occupancy.hit(q, front)` in buildings.ts; for rank-0 plot checks the market-kind reserved prims only refuse a quad whose far corners reach into the polygon (so the inward side stays empty, the outward side may abut it). Other ranks, rear/backland unchanged. plots.ts tags market reserved prims and passes `front` for rank 0.
+- New test: town s0 and walled-town s0 at 1250/1600/1850/1930 with a market polygon (hull + 3 m) reserved: marketFrontM > 0, rank-0 buildings > 0, every market edge >= 20 m has front plots, no front building inside the square. burgage.test 10/10; typecheck rc 0, detlint rc 0.
+- Reports (marketFrontM unchanged, 480.8 town / 588.8 walled-town, both sides): rank-0 plots/buildings before 0/0 every era; after town 15/15, 26, 26, 29 (1250/1600/1850/1930), walled-town 14/14, 14, 14, 20. rejectedOnReserved town 67->44, walled 127->90 (other ranks).
+- Sheet re-rendered (out/G-era/era.png): market frame built in every era. Cover town 3.1/8.4/10.6/7.9%, walled 3.6/9.2/11.7/8.7% (was 3.0/7.6/10.1/7.5, 3.2/8.4/11.0/8.1). Pins untouched.
