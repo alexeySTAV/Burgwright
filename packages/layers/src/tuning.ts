@@ -429,3 +429,23 @@ export const REPAIR_FINAL_CLEAR: readonly number[] = [0, 0.1, 0.2, 0.4];
 /** A lane or quay ending on a street under this angle (deg) bends square to it over LANE_JOIN_BEND_M (street-net criterion, Step 28f4b). */
 export const LANE_JOIN_MIN_DEG = 62;
 export const LANE_JOIN_BEND_M = 12.5;
+
+// ---- Burgage plot layer (M2 §6.5.9, amendment 37). Constants fitted to the Alnwick and Ludlow OSM exemplars (spikes/M2/oracle B0/B1, D4).
+/** Graph-distance breaks (m) between demand ranks 1|2, 2|3, 3|4 on an exemplar-sized town (mean of Alnwick and Ludlow quartiles). The module cuts at the settlement's own length-weighted distance quartiles (B1's breaks were those quartiles); these are the reference for the exemplar-size check and the fallback for an empty graph. */
+export const BURGAGE_RANK_BREAKS_M = [351, 542, 721] as const;
+/** Fronted share per side by street class and rank 1..4 (exemplar `frontage_per_side_share`; secondary = main, residential = street, service = lane). */
+export const BURGAGE_FRONT_SHARE = {
+  main: [0.339, 0.388, 0.213, 0.02],
+  street: [0.478, 0.294, 0.158, 0.217],
+  lane: [0.399, 0.259, 0.155, 0.107],
+} as const;
+/** Run-activity scale on the per-side frontage share (collisions and gaps eat some). */
+export const BURGAGE_K_FRONT = 1.2;
+/** Mean fronted run length (m). */
+export const BURGAGE_RUN_M = 80;
+/** Shortest run (m); fronted or not. */
+export const BURGAGE_MIN_RUN_M = 12;
+/** Rank step along an edge is sampled this often (m). */
+export const BURGAGE_RANK_STEP_M = 10;
+/** A rank with no sampled run still gets one on its longest street stretch if that is at least this long (m). */
+export const BURGAGE_MIN_RANK_RUN_M = 20;

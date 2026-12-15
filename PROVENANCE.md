@@ -79,6 +79,7 @@ Non-repository idea sources. Cite as `Provenance: idea — ref:<key>`.
 | `packages/layers/src/shared/landfirst/repair.ts` | original | Final land-first lot/block repair pass (M2 Step 28e3c): ownership-ordered clipping of blocks and lots, free land to the adjacent lot, blocks cut to their lots' land. Original to this repo; no upstream algorithm. |
 | `packages/layers/src/planned/field.ts` | MapGenerator, ref:chen2008 | Tensor field as a weighted sum of grid and radial basis fields with Gaussian decay; eigenvectors in closed form. Ideas only (LGPL-3.0-only upstream), written fresh. |
 | `packages/layers/src/planned/streamlines.ts` | MapGenerator, ref:chen2008 | RK4 streamlines along major/minor eigenvectors with dsep/dtest separation, offset-seed flooding, loop closing and dangling-end joining. Ideas only, written fresh. |
+| `packages/layers/src/shared/burgage/{input,frontage,index}.ts` | original (spikes/M2/oracle/b1.ts, ours) | Burgage plot layer (M2 Step 34a, §6.5.9, amendment 37): demand rank by graph distance from the market and fronted runs per edge side, after Conzen's burgage cycle (docs/research/burgage-cycle-density.md). Constants (`BURGAGE_*` in tuning.ts) measured from OSM exemplars Alnwick and Ludlow (amendment 37 D4); the measurements, not OSM geometry, are what ships. No upstream code. |
 
 ## Third-party code (vendored)
 
