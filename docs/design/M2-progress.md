@@ -1851,3 +1851,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - K1 sheets for Alexey: spikes/M2/skeletons/out/K1/{linear-market,y-fork,bridge-town,bridge-town-w1000}.png; FINDINGS.md (K1a + K1b sections), out/K1/measures-k1b.md.
 - K1b: y-fork 1850 hits real length/faces/block size, but rows are script-drafted (draft_k1b.py, seeded) and the Y is lost in the fit (spine = two widest routes); bridge town fits only river-town s0, far bank mostly dropped. Church pin weight 0.5 when residual > 100 m.
 - Open for Alexey: (1) per-type corrections (plan, era order) → K1r; (2) 34e phaseSince reading (delay by max(0, since − rank start)); rec. accept; (3) outside viewer for CP-A-M2-4?; (4) hand-drafted vs script-drafted rows for skeleton types.
+
+## STATUS 2026-12-16 — CP-K-skel FAILED (Alexey: "хуйня", likely dead end) | running: blind strategy reviewers A and B | next: judge their reports, then design-doc-amender-v3 Phase 1b on the town fabric
+- Alexey's verdict on K1 sheets: everything feels off; skeletons are probably a dead end too. No K1r, no K2.
+- Alexey's direction (2026-12-16): stop treating streets and buildings as separate layers ("they work in synergy, always had"); consider growth models.
+- Orchestrator's own read: y-fork reached K0 density numbers by script-hatched lane patches (my dispatch note pushed K1b to K0 targets); linear-market is a diagram; bridge-town barely a town.
+- Blind reviewers (strategy-reviewer, Sonnet) dispatched with brief docs/research/town-fabric-strategy-brief.md; outputs docs/research/town-fabric-strategy-blind-{a,b}.md (they can't commit; orchestrator commits both).
+- Next session: when both are in, read both, write the orchestrator's judgement, run design-doc-amender-v3 Phase 1b (strategy review) on M2 for Alexey's decision. Nothing else to dispatch.
