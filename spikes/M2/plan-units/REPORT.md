@@ -255,3 +255,24 @@ Result: done-check passes with one metric. `lattice.py` (21 s, no deps) implemen
 - rect_share (near-rectangle blocks): refs 0.07-0.21; F3c 0.33-0.79 (separates 5/5); G1c-split 0.07-0.21 (does not separate). Useful as a secondary report only.
 - sinuosity and par_share: no separation (refs sinuosity 1.007-1.059, everything 1.00-1.04; parallel share 0.87-0.90 for refs and 0.79-0.97 for controls).
 Controls G1b-d (blk_cv 0.72-1.41) and cp7 (0.23-0.43) also measured.
+
+## G-AP1 — curved multi-route armature + F3c plots, side-street marching off
+
+Code: `gap1.ts` (copy of `f3c-export.ts`/f3c.ts; armature block added after the market, side marching in `crossAt` disabled, `SIDE_ON` env re-enables it), `gap1_gates.py`, `render_gap1.py`, `run-gap1.sh`. Outputs in `out/G-AP1/` (`sheetA.png`: Alnwick, Ludlow, s0-s3; `sheetB.png`: Alnwick, s4, river-town s0; `numbers.jsonl`, `gates.json`). Copied in: f3c plot machinery whole, the g1.ts cost-grid Dijkstra with halving on reuse.
+
+Armature as built: site routes (2 on town, 3 on river-town) + up to 3 invented `local-road`s (church close gate first, then fields/mill/ford in the widest angular gaps, from the destination toward the market ring, stopping where it meets an existing road within 11 m). Cost grid: slope, bank bonus (x0.75 within 22 m of water), x40 inside the arc disc. **Fossil arc: invented** (the site has no castle/precinct): a 300 degree arc, r 75-105 m, centre 130-270 m off the market, clear of site routes, opening toward the market, plots on its outer face, interior empty. Not done: contour-following (the site gives slope only), fork-before-the-market geometry (merges are rare: 1-3 per town), wedge market where routes meet (F2 market reused unchanged).
+
+| case | all ways m/ha r200 (299..462) | streets only (171..242) | blk_cv r300 (0.99..1.46) | rect_share (0.07..0.21) | dom10 (<=0.45) | entropy (>=2.6) | lots/target | r90/R0 | backland30 | routes site+inv | ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| s0 | 313 ok | 131 | 0.71 | 0.77 | 0.38 | 2.88 | 593/593 | 1.19 | 0 | 2+3 | 1228 |
+| s1 | 345 ok | 128 | 1.19 ok | 0.81 | 0.26 | 3.21 | 593/593 | 1.17 | 0.002 | 2+3 | 1419 |
+| s2 | 315 ok | 124 | 0.57 | 0.65 | 0.40 | 2.99 | 593/593 | 1.18 | 0 | 2+3 | 1386 |
+| s3 | 245 | 115 | 1.32 ok | 0.53 | 0.46 (fail) | 2.61 | 593/593 | 1.23 | 0.114 | 2+3 | 1173 |
+| s4 | 308 ok | 128 | 0.28 | 0.74 | 0.41 | 2.91 | 593/593 | 1.08 | 0 | 2+3 | 1891 |
+| river-town s0 | 246 | 97 | 0.63 | 0.62 | 0.33 | 3.06 | 1185/1185 | 1.78 | 0 | 3+1 | 3737 |
+
+Junction-angle spread r200 (report): 12.9-28.8 (refs 30.5-32.3). Lot target met everywhere, but only because **gap filling (kept ON per the card) still made 6-10 side streets per town** via marchSide; with it off the shortfall is not measured. Time under 4 s everywhere. Gates passed: all-ways density 4/6, blk_cv 2/6, G0 checks 5/6 (s3 dom10), streets-only 0/6, rect_share 0/6.
+
+Look (sheets): **F3c with extra spokes**, not Alnwick. Blocks are long parallel strips between ribbons and straight side streets from gap filling (rect_share 0.5-0.8 vs refs 0.07-0.21); the invented roads are short, mostly straight and run as extra ribbons, they hardly curve or fork; the church arc reads as a bolted-on circle with plots hugging it. No hierarchy of lanes cutting through blocks, no wedge or triangular blocks, plots all alike. River-town is three long ribbons crossing (renders omit the river).
+
+Verdict: **F3c-grid / ribbon town. Not Alnwick.** More armature routes did not change the character; what Alnwick has beyond the armature (curved through streets that fork and bend with the terrain, small irregular blocks, lanes and ginnels between plots) is not produced by plots on routes.
