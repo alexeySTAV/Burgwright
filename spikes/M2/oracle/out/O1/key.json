@@ -1,0 +1,93 @@
+{
+ "panels": {
+  "A": {
+   "buildingsInCrop": 294,
+   "builtCoverOfBlockLandPct": 23.6,
+   "medianBuildingM2": 130.1,
+   "panel": "R2",
+   "plotMedianDepthM": null,
+   "plotMedianWidthM": null,
+   "plots": null,
+   "source": "Ludlow",
+   "streetLenNoBuildingWithin10mPct": 17.0
+  },
+  "B": {
+   "buildingsInCrop": 677,
+   "builtCoverOfBlockLandPct": 46.0,
+   "medianBuildingM2": 47.6,
+   "panel": "G4",
+   "plotMedianDepthM": 12.6,
+   "plotMedianWidthM": 9.2,
+   "plots": 491,
+   "source": "W2c",
+   "streetLenNoBuildingWithin10mPct": 27.5
+  },
+  "C": {
+   "buildingsInCrop": 1319,
+   "builtCoverOfBlockLandPct": 47.0,
+   "medianBuildingM2": 38.7,
+   "panel": "G5",
+   "plotMedianDepthM": 14.5,
+   "plotMedianWidthM": 7.9,
+   "plots": 925,
+   "source": "F3c",
+   "streetLenNoBuildingWithin10mPct": 11.6
+  },
+  "D": {
+   "buildingsInCrop": 2065,
+   "builtCoverOfBlockLandPct": 29.9,
+   "medianBuildingM2": 41.3,
+   "panel": "G2",
+   "plotMedianDepthM": 11.5,
+   "plotMedianWidthM": 7.8,
+   "plots": 2142,
+   "source": "Ludlow",
+   "streetLenNoBuildingWithin10mPct": 6.4
+  },
+  "E": {
+   "buildingsInCrop": 977,
+   "builtCoverOfBlockLandPct": 66.7,
+   "medianBuildingM2": 76.9,
+   "panel": "R3",
+   "plotMedianDepthM": null,
+   "plotMedianWidthM": null,
+   "plots": null,
+   "source": "Salisbury",
+   "streetLenNoBuildingWithin10mPct": 6.9
+  },
+  "F": {
+   "buildingsInCrop": 2180,
+   "builtCoverOfBlockLandPct": 39.3,
+   "medianBuildingM2": 40.0,
+   "panel": "G1",
+   "plotMedianDepthM": 12.1,
+   "plotMedianWidthM": 8.1,
+   "plots": 1787,
+   "source": "Alnwick",
+   "streetLenNoBuildingWithin10mPct": 9.4
+  },
+  "G": {
+   "buildingsInCrop": 618,
+   "builtCoverOfBlockLandPct": 37.6,
+   "medianBuildingM2": 88.3,
+   "panel": "R1",
+   "plotMedianDepthM": null,
+   "plotMedianWidthM": null,
+   "plots": null,
+   "source": "Alnwick",
+   "streetLenNoBuildingWithin10mPct": 15.2
+  },
+  "H": {
+   "buildingsInCrop": 2809,
+   "builtCoverOfBlockLandPct": 45.8,
+   "medianBuildingM2": 40.9,
+   "panel": "G3",
+   "plotMedianDepthM": 13.3,
+   "plotMedianWidthM": 7.9,
+   "plots": 2726,
+   "source": "Salisbury",
+   "streetLenNoBuildingWithin10mPct": 2.5
+  }
+ },
+ "seed": 20261215
+}

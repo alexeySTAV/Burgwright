@@ -1711,3 +1711,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Alexey's decisions: oracle O1 first and alone; OSM fragments in the spike only; a blind lineup decides (numeric gates report-only); exit if O2 fails = authored or Claude-proposed street skeleton with generated plots.
 - O1 (spikes/M2/oracle/SPIKE.md): our plots and buildings on real Alnwick/Ludlow/Salisbury streets, plus W2c and F3c controls, 8-panel blind lineup.
 - On hand-back: show Alexey out/O1/lineup.png only; record his picks here BEFORE opening key.json; score per CP-A-M2-1 in SPIKE.md.
+
+## O1 oracle (spike-runner) 2026-12-15
+- Plot code: spikes/M2/buildings runSpike via spike-side adapter (spikes/M2/oracle/oracle.ts); product core has no external-graph entry. Adapter invented market (crop centre), one core district, no water/land value/routes.
+- Sheet out/O1/lineup.png (A-H), key.json, pairs.png; two runs md5-identical. Numbers: out/O1/key.json (by letter, opened only after the judgement). Time 1-7 s per panel.
+- Next: show Alexey lineup.png only; record his picks BEFORE opening key.json.
