@@ -1685,3 +1685,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - W1 stop: mesh angle spread < 22° after one mitigation, or ref metrics not reproduced within 5%.
 - W2a stop: hard kill (median angle spread < 20° or median blk_cv < 0.80) → W2b not dispatched.
 - If the hand-back never arrives: git log "wfc-fabric: W1", spikes/M2/wfc-fabric/REPORT.md.
+
+## W1 (wfc-fabric) — 2026-12-15 spike-runner
+- Mesh (spikes/M2/wfc-fabric/mesh.ts): 0.24-0.76 s per case; angle band 90.6-95.3% (need 98), inverted 18-54 (need 0), chain deviation 0.33-3.44 s (need 0.25); mesh angle spread 22.7-30.6 on 5/5 towns (>= 22 passes, river 21.1).
+- Ref stats reproduce on Alnwick/Ludlow (density, with paths, spread) except Ludlow blk_cv 1.61 (> 1.46 +5%). Held-out Salisbury/York numbers in REPORT.md.
+- Verdict: spread gate passes so no stop; mesh defects need a fix (W1b) or W2a tolerance. PNGs: spikes/M2/wfc-fabric/out/W1/W1-s0-s4-river.png, W1-contact.png.

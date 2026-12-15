@@ -1,0 +1,194 @@
+{
+ "Alnwick": {
+  "streets_only_m_ha": 192.047,
+  "with_paths_m_ha": 390.642,
+  "junc_spread_A": 32.104,
+  "junc_spread_S": 36.341,
+  "blk_cv_r300": 1.273,
+  "blk_n": 55,
+  "deg_hist_A": {
+   "1": 29,
+   "2": 195,
+   "3": 77,
+   "4": 8
+  },
+  "dead_end_share_A": 0.094,
+  "T_share_A": 0.906,
+  "X_share_A": 0.094,
+  "Y5plus_share_A": 0.0,
+  "edge_len_med_A": 27.153,
+  "edge_len_p25_A": 15.252,
+  "edge_len_p75_A": 46.776,
+  "deg_hist_S": {
+   "1": 5,
+   "2": 129,
+   "3": 22
+  },
+  "dead_end_share_S": 0.032,
+  "T_share_S": 1.0,
+  "X_share_S": 0.0,
+  "Y5plus_share_S": 0.0,
+  "edge_len_med_S": 58.712,
+  "edge_len_p25_S": 33.61,
+  "edge_len_p75_S": 94.029,
+  "lane_share": 0.508,
+  "bldg_n": 263,
+  "bldg_dist_A": {
+   "p50": 10.224388833643092,
+   "p75": 14.07637101533581,
+   "p90": 18.074443953404963,
+   "p95": 22.86400756935137
+  },
+  "bldg_dist_S": {
+   "p50": 15.266321976647417,
+   "p75": 21.536504775918825,
+   "p90": 30.564275139852317,
+   "p95": 34.79728954313802
+  }
+ },
+ "Salisbury": {
+  "streets_only_m_ha": 222.209,
+  "with_paths_m_ha": 332.304,
+  "junc_spread_A": 30.48,
+  "junc_spread_S": 31.014,
+  "blk_cv_r300": 1.106,
+  "blk_n": 58,
+  "deg_hist_A": {
+   "1": 32,
+   "2": 174,
+   "3": 53,
+   "4": 13
+  },
+  "dead_end_share_A": 0.118,
+  "T_share_A": 0.803,
+  "X_share_A": 0.197,
+  "Y5plus_share_A": 0.0,
+  "edge_len_med_A": 28.315,
+  "edge_len_p25_A": 11.026,
+  "edge_len_p75_A": 56.794,
+  "deg_hist_S": {
+   "1": 11,
+   "2": 132,
+   "3": 21,
+   "4": 8
+  },
+  "dead_end_share_S": 0.064,
+  "T_share_S": 0.724,
+  "X_share_S": 0.276,
+  "Y5plus_share_S": 0.0,
+  "edge_len_med_S": 48.576,
+  "edge_len_p25_S": 21.01,
+  "edge_len_p75_S": 90.606,
+  "lane_share": 0.331,
+  "bldg_n": 338,
+  "bldg_dist_A": {
+   "p50": 11.598799157777886,
+   "p75": 14.841041516570925,
+   "p90": 21.273240578294967,
+   "p95": 25.024973794766968
+  },
+  "bldg_dist_S": {
+   "p50": 12.383275306121192,
+   "p75": 16.988324092211972,
+   "p90": 24.542105117411527,
+   "p95": 29.556816050393277
+  }
+ },
+ "York": {
+  "streets_only_m_ha": 204.788,
+  "with_paths_m_ha": 419.624,
+  "junc_spread_A": 32.347,
+  "junc_spread_S": 28.027,
+  "blk_cv_r300": 1.327,
+  "blk_n": 80,
+  "deg_hist_A": {
+   "1": 48,
+   "2": 294,
+   "3": 99,
+   "4": 12
+  },
+  "dead_end_share_A": 0.106,
+  "T_share_A": 0.892,
+  "X_share_A": 0.108,
+  "Y5plus_share_A": 0.0,
+  "edge_len_med_A": 22.705,
+  "edge_len_p25_A": 9.907,
+  "edge_len_p75_A": 40.711,
+  "deg_hist_S": {
+   "1": 4,
+   "2": 163,
+   "3": 24,
+   "4": 1
+  },
+  "dead_end_share_S": 0.021,
+  "T_share_S": 0.96,
+  "X_share_S": 0.04,
+  "Y5plus_share_S": 0.0,
+  "edge_len_med_S": 53.851,
+  "edge_len_p25_S": 27.066,
+  "edge_len_p75_S": 99.112,
+  "lane_share": 0.512,
+  "bldg_n": 86,
+  "bldg_dist_A": {
+   "p50": 9.522435091550012,
+   "p75": 15.683567534680234,
+   "p90": 20.24766177569149,
+   "p95": 26.73851646196374
+  },
+  "bldg_dist_S": {
+   "p50": 17.195457070896516,
+   "p75": 24.075906712547226,
+   "p90": 31.387218845438163,
+   "p95": 45.303394664598834
+  }
+ },
+ "Ludlow": {
+  "streets_only_m_ha": 176.134,
+  "with_paths_m_ha": 374.283,
+  "junc_spread_A": 29.439,
+  "junc_spread_S": 30.659,
+  "blk_cv_r300": 1.606,
+  "blk_n": 45,
+  "deg_hist_A": {
+   "1": 32,
+   "2": 239,
+   "3": 91,
+   "4": 4,
+   "5": 1
+  },
+  "dead_end_share_A": 0.087,
+  "T_share_A": 0.948,
+  "X_share_A": 0.042,
+  "Y5plus_share_A": 0.01,
+  "edge_len_med_A": 22.396,
+  "edge_len_p25_A": 10.656,
+  "edge_len_p75_A": 46.841,
+  "deg_hist_S": {
+   "1": 5,
+   "2": 126,
+   "3": 22,
+   "4": 2
+  },
+  "dead_end_share_S": 0.032,
+  "T_share_S": 0.917,
+  "X_share_S": 0.083,
+  "Y5plus_share_S": 0.0,
+  "edge_len_med_S": 66.924,
+  "edge_len_p25_S": 13.981,
+  "edge_len_p75_S": 108.501,
+  "lane_share": 0.529,
+  "bldg_n": 113,
+  "bldg_dist_A": {
+   "p50": 9.376637805932964,
+   "p75": 14.408405733269426,
+   "p90": 22.030055607547045,
+   "p95": 27.448601240102175
+  },
+  "bldg_dist_S": {
+   "p50": 15.420593498044108,
+   "p75": 27.448601240102175,
+   "p90": 39.07551230767969,
+   "p95": 49.94298399157492
+  }
+ }
+}
