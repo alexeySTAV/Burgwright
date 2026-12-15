@@ -1705,3 +1705,4 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Field mesh does give long edge lines (81–89% in lines of 100 m or more). Continuation rules made the solver thrash, so the final runs left them soft (RELAX=1, NOL=1).
 - Stop rule hit: no 4th card. The agent's candidates for the review: land-value-driven street weights (core first), W1b triangles over field lines, soft-rule penalties in lookahead.
 - Sheet: spikes/M2/wfc-fabric/out/W2c/sheetW2c.png.
+- Alexey's look (2026-12-15): the W2c gallery looks "alien". The WFC approach is drifting back toward the first streets-first approach (generate the street graph, then fill it), which already failed (cp4c–cp7). The strategy review must treat that drift as evidence, not only the kill numbers. Review starts in a fresh session.
