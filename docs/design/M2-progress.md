@@ -1645,3 +1645,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - G1b-d discriminator card (50266ef): G1b with every clearance scaled to 0.4×; measures whether density and acceptance move toward the refs.
 - Alexey is fetching 3 wanted papers (Barthelemy & Flammini 2009, Duarte 2007, Aliaga 2008) into docs/research/thirdparty/. A second researcher is likely after G1b-d.
 - Open: CI 48560676390 untriaged (leave until the spike is done). OQ-6 rules engine after CP-A.
+
+## STATUS 2026-12-15 — next: researcher #2 running (through-streets + block shape) | waiting: its hand-back → Alexey picks next spike card
+- G1b-d (6fe0baf) supports plan-units-diagnosis.md only partly. Keep-outs at 0.4× roughly doubled density and acceptance; s1–s3 reach the refs' street m/ha. Cells and junctions are still low, and "noseed" refusals (~1.2k) are unchanged.
+- Look: the comb became a foam of small rounded loops. Alnwick has long through-streets and long narrow blocks; the spike has neither.
+- Researcher #2 → docs/research/through-streets-and-blocks.md: foam mechanism, the new papers in docs/research/thirdparty/ (all wanted ones fetched), a ranked method, a discriminator.
+- G1c (from the diagnosis) is on hold until researcher #2 reports.
+- Open: CI 48560676390 untriaged (leave until the spike is done). OQ-6 rules engine after CP-A.
