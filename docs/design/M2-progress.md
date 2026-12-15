@@ -1672,3 +1672,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 ## STATUS 2026-12-15 — next: G-AP1 running (spike-runner, sonnet); then orchestrator + Alexey look before G-AP2 is written | waiting: G-AP1 hand-back
 - G-AP0 done (e778968): lattice gate = blk_cv (block-area CV, r300) 0.99..1.46; F3c fails 5/5 (noisy, 6–15 blocks), G1c-split fails 5/5. rect_share secondary. Ludlow (by eye) 1.61, outside the range.
 - Ref OSM cache copied to scratch/osm-ref/ (gitignored; was in a session scratchpad).
+
+## STATUS 2026-12-15 — next: Alexey decides after G-AP1 (4df2566): stop at CP-A-M2-1 now (kill → option 3 descope) or run G-AP2 | waiting: Alexey
+- G-AP1 read by agent and orchestrator as F3c with spokes: parallel strip blocks, straight gap-fill rungs, bolted-on arc.
+- A31 kill items already hit: lattice blk_cv fails 3/5 town seeds (s0 0.71, s2 0.57, s4 0.28; band 0.99–1.46); river-town r90/R0 up to 1.78.
+- Streets-only density 0/6 (97–131 vs 171–242); junction-angle spread 13–29 vs refs 30–32.
+- Renders: spikes/M2/plan-units/out/G-AP1/sheetA.png, sheetB.png.
