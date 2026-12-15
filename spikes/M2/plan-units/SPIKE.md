@@ -174,6 +174,24 @@ Done-check:
 If the renders still read as rings, a comb or a lattice, say so plainly: the next step is
 CP-A-M2-1 with the kill option, not another fix card.
 
+**G1b-d — Discriminator: is clearance the cause?**  model: sonnet  (diagnostic, not a fix card;
+Alexey, 2026-12-15)
+Goal: test docs/research/plan-units-diagnosis.md's root-cause claim (the add-one-street,
+refuse-on-conflict loop with a block-sized keep-out caps density). Read its "Blind diagnosis"
+section only.
+Do:
+- Run g1b.ts unchanged except clearance: every street-to-street keep-out (λ0, the random tube
+  multiplier, the frontage-band clearance) scaled to 0.4× its G1b value, by env var or a copy
+  `g1bd.ts`. No other change to method or constants.
+- Same cases as G1b (town s0–s4, default PP). Output to out/G1b-d/.
+Done-check (report, no pass/fail beyond these):
+- table G1b vs G1b-d per seed: acceptance %, refusal counts by reason, street m/ha r200 (refs
+  332–420), cells r300, junctions/ha, junction-angle spread, dominant share, entropy, time;
+- which refusal reasons shrank and which did not;
+- renders: s0–s4 in one or two contact sheets, plus the Alnwick reference;
+- one-paragraph verdict: does density/acceptance move toward the refs (diagnosis supported) or
+  not (diagnosis refuted), and does the picture still read as comb/pockets.
+
 **G2 — Plot series on accepted units.**  model: sonnet
 Goal: burgage plots on the G1 network; the town reads as York, Ludlow, Alnwick or Salisbury.
 Do:
