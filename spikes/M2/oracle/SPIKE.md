@@ -251,8 +251,8 @@ OSM geometry stays in scratch/. Committed files are code, FINDINGS, and rendered
 agent: spike-runner · model: sonnet · parallel-ok: yes (with product cards 34a–34c)
 Goal: a catalogue of 26 towns scored for OSM building quality, split into a held-out lineup pool
 and fragment sources.
-Read: this file (lineup protocol, B0, this section); scratch/osm-ref/QUERIES.txt; out/C1/FINDINGS.md (first run,
-amendment 38); catalogue.py; the entry points of
+Read: this file (lineup protocol, B0, this section); scratch/osm-ref/QUERIES.txt; out/C1/FINDINGS.md (runs 1 and 2,
+amendments 38, 39); catalogue.py; the entry points of
 osm_to_graph.py and measure.py you call.
 Do:
 - The first run (amendment 38) fetched 14 towns, now on disk in scratch/osm-ref/: Ledbury, Thame,
@@ -264,9 +264,11 @@ Do:
   outline (> 4 vertices or a non-right angle); q2 coverage (built share of the core's urban blocks);
   q3 share of non-path street length with a building within 5 m (non-path: every highway way
   except footway, path, cycleway, bridleway, steps, track, corridor; pedestrian, living_street and
-  service count; amendment 38). Also report York's and Telč's q3 under the old top-class definition. A town is usable iff no score is
-  worse than the worst of Ludlow, Salisbury and York on that measure. Report Alnwick's scores.
-- Split usable towns with a fixed seed into a lineup pool (≥ 4 towns, ≥ 1 continental, never shown
+  service count; amendment 38). Also report York's and Telč's q3 under the old top-class definition. A town is usable iff neither q1
+  nor q2 is worse than the worst of Ludlow, Salisbury and York on that measure; q3 is reported, not a
+  gate (amendment 39). Report Alnwick's scores.
+- Split usable towns with a fixed seed, stratified by region (English / continental) so both roles
+  meet their continental minima (amendment 39), into a lineup pool (≥ 4 towns, ≥ 1 continental, never shown
   on any sheet: check O1/B0/B1/B2/S1 window lists; ≥ 9 real windows, 3 per future sheet) and
   fragment sources (all the rest, ≥ 6 towns, ≥ 2 continental). Write out/C1/catalogue.json (town,
   country, scores, usable, role, windows).
