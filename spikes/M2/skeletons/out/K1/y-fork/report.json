@@ -1,0 +1,653 @@
+{
+ "town-s0": {
+  "fit": {
+   "flipX": true,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "gate:E": {
+    "realRouteM": 140,
+    "extrapolatedM": 310
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 158
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "castle": false,
+   "crotch-street": true,
+   "kerb-corner-streets": true,
+   "late-spurs": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 35,
+    "lengthM": 1628,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 120,
+    "lengthM": 4422,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 277,
+    "lengthM": 9786,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 392,
+    "lengthM": 13589,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "stem.g: dropped (on water)",
+   "neb.k: dropped (on water)",
+   "seb.a: dropped (on water)",
+   "seb.b: dropped (on water)",
+   "seb.j: dropped (on water)",
+   "nebN1_10: dropped (on water)",
+   "sebN1_1: dropped (on water)",
+   "sebN1_2: dropped (on water)",
+   "sebN2_10: dropped (on water)",
+   "sebS2_10: dropped (on water)",
+   "stemN2_11: dropped (on water)",
+   "stemS2_7: dropped (on water)",
+   "stemS2_8: dropped (on water)",
+   "sebS3_10: dropped (on water)",
+   "stemS3_8: dropped (on water)",
+   "stemS4_6: dropped (on water)",
+   "stemS4_7: dropped (on water)",
+   "stemS4_8: dropped (on water)",
+   "stemS5_6: dropped (on water)",
+   "stemS5_7: dropped (on water)",
+   "sebN1c4: dropped (crosses mktN.c)",
+   "sebN1_3: dropped (crosses mktN.c)",
+   "sebN1c2: dropped (crosses mktS.c)",
+   "sebN1c3: dropped (crosses mktS.c)",
+   "sebN1_4: dropped (crosses churchSt)",
+   "close.b: dropped (crosses churchSt)",
+   "stemN1c12: dropped (crosses stem.e)",
+   "stemN1c10: dropped (crosses stem.f)",
+   "stemS1c8: dropped (crosses stem.h)",
+   "nebS1_1: dropped (crosses neb.a)",
+   "nebS1_2: dropped (crosses neb.a)",
+   "nebN1c0: dropped (crosses neb.b)",
+   "nebN1_0: dropped (crosses neb.b)",
+   "nebN1_1: dropped (crosses neb.c)",
+   "nebN2c1: dropped (crosses neb.c)",
+   "stemS1_8: dropped (crosses spurW.a)",
+   "stemS2c9: dropped (crosses spurW.a)",
+   "stemS3_9: dropped (crosses spurW.b)",
+   "stemS4c8: dropped (crosses spurW.b)",
+   "stemS4c9: dropped (crosses spurW.b)",
+   "spurW_cd2: dropped (crosses stemS1_6)",
+   "sebN1c1: dropped (crosses sebN1c0)",
+   "stemN1_11: dropped (crosses stemN1c8)",
+   "stemN2c12: dropped (crosses stemN1_7)",
+   "stemN2c11: dropped (crosses stemN1_8)",
+   "stemN3c12: dropped (crosses stemN2_7)",
+   "stemN3c10: dropped (crosses stemN2_8)",
+   "stemN3c11: dropped (crosses stemN2_8)",
+   "stemN4c10: dropped (crosses stemN3_8)",
+   "crotchLn.a: dropped (disconnected from market)",
+   "crotchLn.b: dropped (disconnected from market)",
+   "crotchX: dropped (disconnected from market)",
+   "stem.h: dropped (disconnected from market)",
+   "stemS1_10: dropped (disconnected from market)",
+   "stemS1c10: dropped (disconnected from market)",
+   "stemS3_10: dropped (disconnected from market)",
+   "sebS3c11: dropped (disconnected from market)",
+   "stemS3c9: dropped (disconnected from market)",
+   "stemS4_9: dropped (disconnected from market)",
+   "stemS4c10: dropped (disconnected from market)",
+   "stemS6c7: dropped (disconnected from market)"
+  ]
+ },
+ "walled-town-s0": {
+  "fit": {
+   "flipX": true,
+   "flipY": true,
+   "gate:W": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "gate:E": {
+    "realRouteM": 172,
+    "extrapolatedM": 278
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 131
+   },
+   "castle": {
+    "residualM": 230
+   }
+  },
+  "optionalFired": {
+   "castle": true,
+   "crotch-street": false,
+   "kerb-corner-streets": true,
+   "late-spurs": false
+  },
+  "perEra": {
+   "1250": {
+    "edges": 36,
+    "lengthM": 1502,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 127,
+    "lengthM": 4573,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 276,
+    "lengthM": 9911,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 387,
+    "lengthM": 13777,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "stem.f: dropped (on water)",
+   "neb.k: dropped (on water)",
+   "seb.a: dropped (on water)",
+   "seb.j: dropped (on water)",
+   "nebN1_10: dropped (on water)",
+   "sebN1_1: dropped (on water)",
+   "sebN1_2: dropped (on water)",
+   "stemN1_11: dropped (on water)",
+   "stemN1_9: dropped (on water)",
+   "sebN2_10: dropped (on water)",
+   "sebS2_10: dropped (on water)",
+   "stemN2_11: dropped (on water)",
+   "stemS2_2: dropped (on water)",
+   "stemS3_2: dropped (on water)",
+   "stemS3_3: dropped (on water)",
+   "stemS4_3: dropped (on water)",
+   "stemS5_6: dropped (on water)",
+   "stemS6_3: dropped (on water)",
+   "sebN1c1: dropped (crosses mktS.c)",
+   "close: dropped (crosses churchSt)",
+   "stemS4_7: dropped (crosses castleLn)",
+   "stemS4c6: dropped (crosses castleLn)",
+   "stemN1c12: dropped (crosses stem.g)",
+   "stemN1_10: dropped (crosses stemN1c9)",
+   "stemN2c11: dropped (crosses stemN1_8)",
+   "stemN3c12: dropped (crosses stemN2_9)",
+   "stemN3c11: dropped (crosses stemN2_9)",
+   "stemN2c12: dropped (crosses stemN2c9)",
+   "stemN6c0: dropped (crosses sebS3_1)",
+   "stemN5c0: dropped (crosses sebS3c0)",
+   "stemN4c10: dropped (crosses stemN3_8)",
+   "stemN3c10: dropped (crosses stemN3c9)",
+   "stemS3c2: dropped (crosses stemS4c0)",
+   "stemS3c3: dropped (crosses stemS4c0)",
+   "stemN7c0: dropped (crosses sebS4c3)",
+   "stemS4c4: dropped (crosses stemS4_2)",
+   "stemS6c3: dropped (crosses stemS5_4)",
+   "stemS6c0: dropped (crosses stemS5_5)",
+   "sebS7c0: dropped (crosses stemN7_3)",
+   "castleLn: dropped (disconnected from market)",
+   "stemS4_2: dropped (disconnected from market)",
+   "stemS4_6: dropped (disconnected from market)",
+   "stemS4c3: dropped (disconnected from market)",
+   "stemS5_2: dropped (disconnected from market)",
+   "stemS5_3: dropped (disconnected from market)",
+   "stemS5_4: dropped (disconnected from market)",
+   "stemS5_5: dropped (disconnected from market)",
+   "stemS5_7: dropped (disconnected from market)",
+   "stemS5c3: dropped (disconnected from market)",
+   "stemS5c4: dropped (disconnected from market)",
+   "stemS5c6: dropped (disconnected from market)",
+   "stemS6_4: dropped (disconnected from market)",
+   "stemS6c4: dropped (disconnected from market)",
+   "stemS6c7: dropped (disconnected from market)",
+   "stemS7_3: dropped (disconnected from market)",
+   "stemS7c0: dropped (disconnected from market)",
+   "stemS7c3: dropped (disconnected from market)"
+  ]
+ },
+ "river-town-s0": {
+  "fit": {
+   "flipX": true,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "gate:E": {
+    "realRouteM": 333,
+    "extrapolatedM": 117
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 148
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "castle": false,
+   "crotch-street": true,
+   "kerb-corner-streets": true,
+   "late-spurs": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 31,
+    "lengthM": 1343,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 119,
+    "lengthM": 4122,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 239,
+    "lengthM": 7944,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 329,
+    "lengthM": 10852,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "stem.c: water cut into 1 piece(s)",
+   "stem.d: dropped (on water)",
+   "stem.e: dropped (on water)",
+   "stem.f: dropped (on water)",
+   "seb.a: dropped (on water)",
+   "seb.b: dropped (on water)",
+   "seb.j: dropped (on water)",
+   "spurW.a: water cut into 1 piece(s)",
+   "sebN1_1: dropped (on water)",
+   "sebN1_3: dropped (on water)",
+   "stemN1_11: dropped (on water)",
+   "stemN1_5: dropped (on water)",
+   "stemN1c8: dropped (on water)",
+   "stemS1_10: dropped (on water)",
+   "stemS1_8: dropped (on water)",
+   "stemN1c6: dropped (on water)",
+   "stemN1c7: dropped (on water)",
+   "stemS1c7: dropped (on water)",
+   "stemS1c8: dropped (on water)",
+   "sebN2_10: dropped (on water)",
+   "sebN2_5: dropped (on water)",
+   "sebS2_10: dropped (on water)",
+   "stemN2_11: dropped (on water)",
+   "stemN2_5: dropped (on water)",
+   "stemS2c9: dropped (on water)",
+   "stemN3_10: dropped (on water)",
+   "stemN3_11: dropped (on water)",
+   "stemN3_4: dropped (on water)",
+   "stemN3c5: dropped (on water)",
+   "stemN4_3: dropped (on water)",
+   "stemN5_2: dropped (on water)",
+   "stemN5c3: dropped (on water)",
+   "sebN1c4: dropped (crosses mktN.c)",
+   "mktS.c: dropped (crosses seb.c)",
+   "sebN1_4: dropped (crosses churchSt)",
+   "close.b: dropped (crosses churchSt)",
+   "nebS1c11: dropped (crosses neb.i)",
+   "sebN1c0: dropped (crosses seb.c)",
+   "sebN1c10: dropped (crosses seb.h)",
+   "sebS1_8: dropped (crosses spurE.a)",
+   "sebS2_8: dropped (crosses spurE.a)",
+   "sebS3c8: dropped (crosses spurE_cd2)",
+   "sebS3c7: dropped (crosses spurE_cd2)",
+   "nebN1c10: dropped (crosses nebN1_8)",
+   "nebN1c11: dropped (crosses nebN1_8)",
+   "nebS1c1: dropped (crosses nebS1_2)",
+   "nebS2c11: dropped (crosses nebS1_7)",
+   "nebS2c10: dropped (crosses nebS1_7)",
+   "nebS2c9: dropped (crosses nebS1_7)",
+   "sebN2_9: dropped (crosses sebN1_7)",
+   "sebN2c9: dropped (crosses sebN1_7)",
+   "nebS1c8: dropped (crosses nebS1c9)",
+   "sebN1c1: dropped (crosses sebN1c2)",
+   "sebN1c2: dropped (crosses sebN1c3)",
+   "nebN2c10: dropped (crosses nebN2_8)",
+   "sebS3c11: dropped (crosses sebS3_9)",
+   "nebN3c11: dropped (crosses nebN3c9)",
+   "sebS3c10: dropped (crosses sebS3c9)",
+   "crotchLn.a: dropped (disconnected from market)",
+   "crotchLn.b: dropped (disconnected from market)",
+   "crotchX: dropped (disconnected from market)",
+   "stem.g: dropped (disconnected from market)",
+   "stem.h: dropped (disconnected from market)",
+   "spurW.a~0: dropped (disconnected from market)",
+   "spurW.b: dropped (disconnected from market)",
+   "spurW_cd2: dropped (disconnected from market)",
+   "stemN1_10: dropped (disconnected from market)",
+   "stemN1_6: dropped (disconnected from market)",
+   "stemN1_7: dropped (disconnected from market)",
+   "stemN1_8: dropped (disconnected from market)",
+   "stemN1_9: dropped (disconnected from market)",
+   "stemN1c10: dropped (disconnected from market)",
+   "stemN1c9: dropped (disconnected from market)",
+   "stemN1c12: dropped (disconnected from market)",
+   "stemS1c10: dropped (disconnected from market)",
+   "stemS1c9: dropped (disconnected from market)",
+   "stemN2_10: dropped (disconnected from market)",
+   "stemN2_6: dropped (disconnected from market)",
+   "stemN2_7: dropped (disconnected from market)",
+   "stemN2_8: dropped (disconnected from market)",
+   "stemN2_9: dropped (disconnected from market)",
+   "stemN2c7: dropped (disconnected from market)",
+   "stemN2c8: dropped (disconnected from market)",
+   "stemN2c11: dropped (disconnected from market)",
+   "stemN2c12: dropped (disconnected from market)",
+   "stemN2c6: dropped (disconnected from market)",
+   "stemN2c9: dropped (disconnected from market)",
+   "stemN3_5: dropped (disconnected from market)",
+   "stemN3_6: dropped (disconnected from market)",
+   "stemN3_7: dropped (disconnected from market)",
+   "stemN3_8: dropped (disconnected from market)",
+   "stemN3_9: dropped (disconnected from market)",
+   "stemN3c12: dropped (disconnected from market)",
+   "stemN3c9: dropped (disconnected from market)",
+   "stemN3c10: dropped (disconnected from market)",
+   "stemN3c11: dropped (disconnected from market)",
+   "stemN3c6: dropped (disconnected from market)",
+   "stemN4_4: dropped (disconnected from market)",
+   "stemN4_5: dropped (disconnected from market)",
+   "stemN4_6: dropped (disconnected from market)",
+   "stemN4_7: dropped (disconnected from market)",
+   "stemN4_8: dropped (disconnected from market)",
+   "stemN4_9: dropped (disconnected from market)",
+   "stemN4c10: dropped (disconnected from market)",
+   "stemN4c5: dropped (disconnected from market)",
+   "stemN4c6: dropped (disconnected from market)",
+   "stemN4c7: dropped (disconnected from market)",
+   "stemN4c9: dropped (disconnected from market)",
+   "stemN5_3: dropped (disconnected from market)",
+   "stemN5_4: dropped (disconnected from market)",
+   "stemN5_5: dropped (disconnected from market)",
+   "stemN5_6: dropped (disconnected from market)",
+   "stemN5c4: dropped (disconnected from market)",
+   "stemN5c6: dropped (disconnected from market)",
+   "stemN5c7: dropped (disconnected from market)",
+   "stemN5c9: dropped (disconnected from market)",
+   "stemN6_3: dropped (disconnected from market)",
+   "stemN6_4: dropped (disconnected from market)",
+   "stemN6_5: dropped (disconnected from market)",
+   "stemN6c6: dropped (disconnected from market)",
+   "stemN6c3: dropped (disconnected from market)",
+   "stemN6c4: dropped (disconnected from market)",
+   "stemN6c5: dropped (disconnected from market)",
+   "stemN7_3: dropped (disconnected from market)",
+   "stemN7c3: dropped (disconnected from market)",
+   "stemN7c4: dropped (disconnected from market)",
+   "market ring incomplete: no reserved market polygon"
+  ]
+ },
+ "town-s1": {
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 211
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "castle": false,
+   "crotch-street": false,
+   "kerb-corner-streets": true,
+   "late-spurs": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 35,
+    "lengthM": 1453,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 118,
+    "lengthM": 4204,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 271,
+    "lengthM": 9441,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 389,
+    "lengthM": 13408,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 2,
+  "issues": [
+   "seb.a: dropped (on water)",
+   "seb.b: dropped (on water)",
+   "seb.j: dropped (on water)",
+   "nebS1_8: dropped (on water)",
+   "sebN1_1: dropped (on water)",
+   "sebN1_3: dropped (on water)",
+   "stemN1_11: dropped (on water)",
+   "nebS2_7: dropped (on water)",
+   "nebS2_8: dropped (on water)",
+   "sebN2_10: dropped (on water)",
+   "sebS2_10: dropped (on water)",
+   "stemN2_11: dropped (on water)",
+   "stemN3_11: dropped (on water)",
+   "sebS4_7: dropped (on water)",
+   "sebS1c2: dropped (crosses mktS.b)",
+   "mktS.c: dropped (crosses seb.d)",
+   "sebN2_6: dropped (crosses churchSt)",
+   "sebN2c6: dropped (crosses churchSt)",
+   "close: dropped (crosses )",
+   "nebS1_2: dropped (crosses neb.b)",
+   "nebS1_4: dropped (crosses neb.c)",
+   "nebN3c0: dropped (crosses neb.d)",
+   "nebN1_2: dropped (crosses neb.e)",
+   "nebN2_1: dropped (crosses neb.e)",
+   "nebN2c2: dropped (crosses neb.e)",
+   "nebS1c11: dropped (crosses neb.h)",
+   "nebS1c9: dropped (crosses neb.h)",
+   "sebN1c1: dropped (crosses seb.c)",
+   "sebN1c0: dropped (crosses seb.d)",
+   "sebN1_9: dropped (crosses seb.h)",
+   "sebN1c9: dropped (crosses seb.h)",
+   "sebS1_8: dropped (crosses spurE.a)",
+   "sebS2_8: dropped (crosses spurE.a)",
+   "sebS3_7: dropped (crosses spurE.b)",
+   "sebS3c8: dropped (crosses spurE.b)",
+   "sebS3c7: dropped (crosses spurE_cd2)",
+   "spurE_cd2: dropped (crosses sebS3_5)",
+   "nebS1_1: dropped (crosses nebN1c0)",
+   "nebS1c1: dropped (crosses nebN1c0)",
+   "sebN1c2: dropped (crosses sebN1c4)",
+   "sebN1c3: dropped (crosses sebN1c4)",
+   "nebN1c10: dropped (crosses nebN1_8)",
+   "nebN1c11: dropped (crosses nebN1_8)",
+   "nebS2c11: dropped (crosses nebS1_7)",
+   "nebS2c10: dropped (crosses nebS1_7)",
+   "nebS2c9: dropped (crosses nebS1_7)",
+   "sebN1_2: dropped (crosses sebN1_4)",
+   "sebN2_9: dropped (crosses sebN1_7)",
+   "sebN2c9: dropped (crosses sebN1_7)",
+   "nebN1c3: dropped (crosses nebN2_2)",
+   "nebN1c8: dropped (crosses nebN1c9)",
+   "nebN2c10: dropped (crosses nebN2_8)",
+   "sebS3c10: dropped (crosses sebS3_8)",
+   "sebS3c11: dropped (crosses sebS3_8)",
+   "nebN3c11: dropped (crosses nebN3c9)",
+   "nebS1_10: dropped (disconnected from market)",
+   "nebS1_9: dropped (disconnected from market)",
+   "nebS2_10: dropped (disconnected from market)",
+   "nebS2_9: dropped (disconnected from market)",
+   "sebN2_5: dropped (disconnected from market)",
+   "market ring incomplete: no reserved market polygon"
+  ]
+ },
+ "town-s2": {
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 193
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "castle": false,
+   "crotch-street": false,
+   "kerb-corner-streets": true,
+   "late-spurs": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 35,
+    "lengthM": 1467,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 120,
+    "lengthM": 4317,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 274,
+    "lengthM": 9462,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 392,
+    "lengthM": 13319,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 2,
+  "issues": [
+   "seb.a: dropped (on water)",
+   "seb.b: dropped (on water)",
+   "seb.j: dropped (on water)",
+   "nebN1_8: dropped (on water)",
+   "sebN1_1: dropped (on water)",
+   "sebN1_3: dropped (on water)",
+   "stemN1_11: dropped (on water)",
+   "nebS2_7: dropped (on water)",
+   "nebS2_8: dropped (on water)",
+   "sebN2_10: dropped (on water)",
+   "sebN2_5: dropped (on water)",
+   "sebS2_10: dropped (on water)",
+   "stemN2_10: dropped (on water)",
+   "stemN2_11: dropped (on water)",
+   "nebN2c5: dropped (on water)",
+   "stemN3_10: dropped (on water)",
+   "stemN3_11: dropped (on water)",
+   "stemN4_9: dropped (on water)",
+   "mktS.c: dropped (crosses seb.d)",
+   "close: dropped (crosses )",
+   "nebS1_2: dropped (crosses neb.c)",
+   "nebS1_3: dropped (crosses neb.c)",
+   "nebN3c0: dropped (crosses neb.c)",
+   "nebN2_1: dropped (crosses neb.d)",
+   "nebN2c2: dropped (crosses neb.d)",
+   "nebN1_2: dropped (crosses neb.e)",
+   "nebS1c11: dropped (crosses neb.h)",
+   "nebS1c9: dropped (crosses neb.h)",
+   "sebN1c1: dropped (crosses seb.c)",
+   "sebN1c0: dropped (crosses seb.d)",
+   "sebN1_9: dropped (crosses seb.h)",
+   "sebN1c9: dropped (crosses seb.h)",
+   "sebS1_8: dropped (crosses spurE.a)",
+   "sebS2_8: dropped (crosses spurE.a)",
+   "sebS3_8: dropped (crosses spurE.b)",
+   "sebS4c8: dropped (crosses spurE.b)",
+   "sebS3c7: dropped (crosses spurE_cd2)",
+   "sebS3c8: dropped (crosses spurE_cd2)",
+   "spurE_cd2: dropped (crosses sebS3c6)",
+   "nebS1c1: dropped (crosses nebN1c0)",
+   "sebN1_2: dropped (crosses sebN1c4)",
+   "sebN1c2: dropped (crosses sebN1c4)",
+   "nebN1c10: dropped (crosses nebN1_7)",
+   "nebN1c11: dropped (crosses nebN1_7)",
+   "nebN1c9: dropped (crosses nebN1_7)",
+   "nebN1c2: dropped (crosses nebN2_0)",
+   "nebS2c11: dropped (crosses nebS1_7)",
+   "nebS2c10: dropped (crosses nebS1_7)",
+   "nebS2c9: dropped (crosses nebS1_7)",
+   "sebN2_9: dropped (crosses sebN1_7)",
+   "sebN2c9: dropped (crosses sebN1_7)",
+   "nebN2c10: dropped (crosses nebN2_8)",
+   "nebN3c11: dropped (crosses nebN3_8)",
+   "stemN3c11: dropped (crosses stemN3c12)",
+   "nebS1_1: dropped (disconnected from market)",
+   "nebS2_10: dropped (disconnected from market)",
+   "nebS2_9: dropped (disconnected from market)",
+   "market ring incomplete: no reserved market polygon"
+  ]
+ }
+}

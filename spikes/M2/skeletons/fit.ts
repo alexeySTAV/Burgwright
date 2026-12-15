@@ -7,7 +7,7 @@ import { ERAS, existsAt, load, planarIssues, inPoly, nearOnRing, dist, key, type
 
 const HERE = new URL("./", import.meta.url).pathname;
 const TYPE = process.argv[2] ?? "linear-market";
-const SITES: [string, string][] = [["town", "s0"], ["walled-town", "s0"], ["river-town", "s0"]];
+const SITES: [string, string][] = [["town", "s0"], ["walled-town", "s0"], ["river-town", "s0"], ...(process.argv[3] === "5" ? [["town", "s1"], ["town", "s2"]] as [string, string][] : [])];
 const R = (p: number[]): V => [Math.round(p[0]! * 10) / 10, Math.round(p[1]! * 10) / 10];
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
@@ -111,10 +111,11 @@ function spineAt(sp: Spine, s: number): { p: V; n: V } {
 
 // ---- fit
 interface Fit { map: (q: V, pin?: string | null) => V; report: Record<string, any> }
-function makeFit(site: Site, sp: Spine, anchors: Record<string, { at: V }>): Fit {
+function makeFit(site: Site, sp: Spine, anchors: Record<string, { at: V }>, bw?: { x0: number; x1: number; a: number; b: number; fx: number }): Fit {
   let best: { fx: number; fy: number; err: number } | null = null;
-  const base = (fx: number, fy: number) => (q: V): V => { const s = fx * q[0], n = fy * q[1], r = spineAt(sp, s); return [r.p[0] + n * r.n[0], r.p[1] + n * r.n[1]]; };
-  for (const fx of [1, -1]) for (const fy of [1, -1]) {
+  const wx = (x: number) => { if (!bw) return x; const u = x; if (u <= 0) return x; return u <= bw.x0 ? u * bw.a / bw.x0 : u <= bw.x1 ? bw.a + (u - bw.x0) * (bw.b - bw.a) / (bw.x1 - bw.x0) : bw.b + (u - bw.x1); };
+  const base = (fx: number, fy: number) => (q: V): V => { const s = fx * wx(q[0]), n = fy * q[1], r = spineAt(sp, s); return [r.p[0] + n * r.n[0], r.p[1] + n * r.n[1]]; };
+  for (const fx of bw ? [bw.fx] : [1, -1]) for (const fy of [1, -1]) {
     const m0 = base(fx, fy); let err = 0;
     if (site.church) err += dist(m0(anchors["church"]!.at), site.church);
     if (site.castle) err += 0.5 * dist(m0(anchors["castle"]!.at), site.castle);
@@ -133,7 +134,7 @@ function makeFit(site: Site, sp: Spine, anchors: Record<string, { at: V }>): Fit
   const map = (q: V, pin?: string | null): V => {
     let p = m0(q), dx = 0, dy = 0, wsum = 0;
     for (const a of A) {
-      let w = pin === a.name ? 1 : Math.exp(-0.5 * ((q[0] - a.at[0]) ** 2 + (q[1] - a.at[1]) ** 2) / (a.sig * a.sig)) * Math.min(1, Math.abs(q[1]) / 50);
+      let w = pin === a.name ? (Math.hypot(a.R[0], a.R[1]) > 100 ? 0.5 : 1) : Math.exp(-0.5 * ((q[0] - a.at[0]) ** 2 + (q[1] - a.at[1]) ** 2) / (a.sig * a.sig)) * Math.min(1, Math.abs(q[1]) / 50);
       w = Math.min(w, 1 - wsum); wsum += w; dx += w * a.R[0]; dy += w * a.R[1];
     }
     p = [p[0] + dx, p[1] + dy];
@@ -169,7 +170,26 @@ function run() {
       const on = g.needs === "castle" ? !!site.castle : hash(`${name}/${g.name}`) < 0.75;
       fired[g.name] = on; if (!on) off.add(g.name);
     }
-    const sk = load(raw, off), sp = buildSpine(site), fit = makeFit(site, sp, sk.anchors);
+    const sk = load(raw, off), sp = buildSpine(site);
+    let bw: { x0: number; x1: number; a: number; b: number; fx: number } | undefined;
+    if (raw.fit?.bridge) {
+      // find the first water run along the spine on either side, 50..420 m from the market
+      const found: { fx: number; a: number; b: number }[] = [];
+      for (const fx of [1, -1]) {
+        let a = -1, b = -1;
+        for (let s = 40; s <= 440; s += 2) { const p = spineAt(sp, fx * s).p; if (badAt(p, site, 0)) { if (a < 0) a = s; b = s; } else if (a >= 0 && s - b > 30) break; }
+        if (a >= 50) found.push({ fx, a: a - 40, b: b + 40 });
+      }
+      found.sort((x, y) => x.a - y.a);
+      if (!found.length || found[0]!.b > 440) { report[name] = { notApplicable: "no river crossing on the spine within 50-440 m" }; console.log(name, "bridge: not applicable"); continue; }
+      bw = { x0: raw.fit.bridge[0], x1: raw.fit.bridge[1], ...found[0]! };
+    }
+    const fit = makeFit(site, sp, sk.anchors, bw);
+    if (bw) for (const e of sk.edges) if (e.cls === "main") { // subdivide long main/bridge segments so the warp follows the curved spine (bridge types only)
+      const np: V[] = [], nn: (string | null)[] = [];
+      for (let i = 0; i < e.path.length; i++) { if (i) { const a = e.path[i - 1]!, b = e.path[i]!, n = Math.ceil(dist(a, b) / 12); for (let k = 1; k < n; k++) { np.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); nn.push(null); } } np.push(e.path[i]!); nn.push(e.pins[i]!); }
+      e.path = np; e.pins = nn;
+    }
     const spineKeys = new Set<string>(); for (const e of sk.edges) if (e.cls === "main" || e.cls === "market") for (const p of e.path) spineKeys.add(key(p));
     const issues: string[] = [];
     // warp + bend
@@ -188,6 +208,7 @@ function run() {
       }
       if (cur.length) runs.push(cur);
       runs = runs.filter((r) => r.length > 1 && r.reduce((s, p, i) => s + (i ? dist(r[i - 1]!, p) : 0), 0) > 10);
+      if (e.bridge) { pieces.push(e); continue; }
       if (runs.length === 1 && runs[0]!.length === e.path.length) { pieces.push({ ...e, path: runs[0]! }); continue; }
       if (runs.length) issues.push(`${e.id}: water cut into ${runs.length} piece(s)`); else issues.push(`${e.id}: dropped (on water)`);
       runs.forEach((r, k) => pieces.push({ ...e, id: `${e.id}~${k}`, path: r, pins: r.map(() => null) }));
@@ -197,8 +218,9 @@ function run() {
     let cur = pieces;
     for (let it = 0; it < 60; it++) {
       const bad = planarIssues(cur); if (!bad.length) break;
-      const ids = bad[0]!.split(/[x~?]| self/).filter(Boolean);
+      let rest = bad[0]!; const ids: string[] = []; for (const id of cur.map((e) => e.id).sort((a, b) => b.length - a.length)) if (rest.includes(id)) { ids.push(id); rest = rest.replace(id, "#"); }
       const cands = cur.filter((e) => ids.includes(e.id)).sort((a, b) => pri(b) - pri(a));
+      if (!cands.length) { console.log("UNPARSED", bad[0]); break; }
       const drop = cands[0]!; issues.push(`${drop.id}: dropped (crosses ${ids.filter((i) => i !== drop.id).join(",")})`); cur = cur.filter((e) => e !== drop);
     }
     // keep the component connected to the market
@@ -221,14 +243,14 @@ function run() {
     let overLm = 0; for (const e of cur) for (const r of [...site.keepout]) if (e.path.some((p) => inPoly(p, r))) overLm++;
     const perEra: any = {}, files: string[] = [];
     for (const y of ERAS) {
-      const edges = cur.filter((e) => existsAt(e, y)).map((e) => ({ id: e.id, cls: e.cls, path: e.path, since: e.since, ...(e.until !== undefined ? { until: e.until } : {}), ...(e.widenedAt !== undefined ? { widenedAt: e.widenedAt } : {}) }));
+      const edges = cur.filter((e) => existsAt(e, y)).map((e) => ({ id: e.id, cls: e.cls, path: e.path, since: e.since, ...(e.until !== undefined ? { until: e.until } : {}), ...(e.widenedAt !== undefined ? { widenedAt: e.widenedAt } : {}), ...(e.bridge ? { bridge: true } : {}) }));
       // StreetInput at era y holds the edges existing then (34e filter done here)
       const input = { edges, market: [0, 0] as V, reserved, landmarks, era: { from: 1000, to: y } };
       const f = `${outDir}inputs/${name}-${y}.json`; writeFileSync(f, JSON.stringify(input)); files.push(f);
       const L = edges.reduce((s, e) => s + e.path.reduce((t, p, i) => t + (i ? dist(e.path[i - 1]!, p) : 0), 0), 0);
       perEra[y] = { edges: edges.length, lengthM: Math.round(L) };
       // hard validity
-      const pl = planarIssues(edges); const onWater = edges.filter((e) => e.path.some((p) => badAt(p, site, 0))).map((e) => e.id);
+      const pl = planarIssues(edges); const onWater = edges.filter((e) => !(e as any).bridge && e.path.some((p) => badAt(p, site, 0))).map((e) => e.id);
       perEra[y].planarIssues = pl.length; perEra[y].onWater = onWater.length;
     }
     // era nesting
@@ -238,7 +260,7 @@ function run() {
       const bi = new Set<string>(b.edges.map((e: any) => e.id));
       for (const e of a.edges) if (!bi.has(e.id) && !(e.until !== undefined && e.until <= ERAS[i + 1]!)) nest++;
     }
-    report[name] = { fit: fit.report, optionalFired: fired, perEra, nestingViolations: nest, edgesOverLandmark: overLm, issues };
+    report[name] = { bridgeWarp: bw, fit: fit.report, optionalFired: fired, perEra, nestingViolations: nest, edgesOverLandmark: overLm, issues };
     writeFileSync(`${outDir}${name}-cur.json`, JSON.stringify(cur.map((e) => ({ id: e.id, cls: e.cls, since: e.since, until: e.until, path: e.path }))));
     writeFileSync(`${outDir}${name}-site.json`, JSON.stringify({ water: site.water, church: site.church, castle: site.castle, spine: sp.P.filter((_, i) => i % 5 === 0) }));
   }

@@ -91,34 +91,36 @@
   },
   "perEra": {
    "1250": {
-    "edges": 18,
-    "lengthM": 1401,
+    "edges": 17,
+    "lengthM": 1281,
     "planarIssues": 0,
     "onWater": 0
    },
    "1600": {
-    "edges": 29,
-    "lengthM": 2459,
+    "edges": 27,
+    "lengthM": 2318,
     "planarIssues": 0,
     "onWater": 0
    },
    "1850": {
-    "edges": 36,
-    "lengthM": 3242,
+    "edges": 34,
+    "lengthM": 3101,
     "planarIssues": 0,
     "onWater": 0
    },
    "1930": {
-    "edges": 35,
-    "lengthM": 3180,
+    "edges": 33,
+    "lengthM": 3038,
     "planarIssues": 0,
     "onWater": 0
    }
   },
   "nestingViolations": 0,
-  "edgesOverLandmark": 1,
+  "edgesOverLandmark": 0,
   "issues": [
    "backNW.a: dropped (crosses mW.d)",
+   "backNW.b: dropped (crosses mW.d)",
+   "close: dropped (crosses mW.e)",
    "churchSt: dropped (crosses mktS.a)"
   ]
  },

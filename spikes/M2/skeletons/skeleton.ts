@@ -2,7 +2,7 @@
 // Provenance: original (spike M2/skeletons K1a). Skeleton format: types, normalisation, era filter, geometry helpers.
 export type V = [number, number];
 export type Cls = "market" | "main" | "street" | "lane" | "path";
-export interface SEdge { id: string; cls: Cls; path: V[]; pins: (string | null)[]; since: number; until?: number; widenedAt?: number }
+export interface SEdge { id: string; cls: Cls; path: V[]; pins: (string | null)[]; since: number; until?: number; widenedAt?: number; bridge?: boolean }
 export interface Skeleton {
   id: string; anchors: Record<string, { at: V; optional?: boolean }>;
   edges: SEdge[]; optional: { name: string; needs?: string; since?: number; edges: string[] }[];
@@ -17,7 +17,7 @@ export function load(raw: any, off: Set<string>): Skeleton {
   const dropped = new Set<string>();
   for (const g of raw.optional) if (off.has(g.name)) for (const id of g.edges) dropped.add(id);
   let edges: SEdge[] = raw.edges.filter((e: any) => !dropped.has(e.id)).map((e: any) => ({
-    id: e.id, cls: e.cls, since: e.since, until: e.until, widenedAt: e.widenedAt,
+    id: e.id, cls: e.cls, since: e.since, until: e.until, widenedAt: e.widenedAt, bridge: e.bridge,
     path: e.path.map((p: any) => [p[0], p[1]] as V), pins: e.path.map((p: any) => (p[2] as string | undefined) ?? null),
   }));
   const ends = new Set<string>();

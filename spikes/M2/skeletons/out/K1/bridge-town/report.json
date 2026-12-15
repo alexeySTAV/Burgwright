@@ -1,0 +1,178 @@
+{
+ "town-s0": {
+  "notApplicable": "no river crossing on the spine within 50-440 m"
+ },
+ "walled-town-s0": {
+  "notApplicable": "no river crossing on the spine within 50-440 m"
+ },
+ "river-town-s0": {
+  "bridgeWarp": {
+   "x0": 160,
+   "x1": 210,
+   "fx": 1,
+   "a": 236,
+   "b": 396
+  },
+  "fit": {
+   "flipX": false,
+   "flipY": false,
+   "gate:W": {
+    "realRouteM": 333,
+    "extrapolatedM": 117
+   },
+   "gate:E": {
+    "realRouteM": 450,
+    "extrapolatedM": 0
+   },
+   "market": {
+    "residualM": 0
+   },
+   "church": {
+    "residualM": 33
+   },
+   "castle": "no such feature on the site"
+  },
+  "optionalFired": {
+   "castle": false,
+   "far-bank": true,
+   "quay-rows": true,
+   "late-spur": true
+  },
+  "perEra": {
+   "1250": {
+    "edges": 27,
+    "lengthM": 1604,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1600": {
+    "edges": 82,
+    "lengthM": 3716,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1850": {
+    "edges": 138,
+    "lengthM": 5601,
+    "planarIssues": 0,
+    "onWater": 0
+   },
+   "1930": {
+    "edges": 185,
+    "lengthM": 7127,
+    "planarIssues": 0,
+    "onWater": 0
+   }
+  },
+  "nestingViolations": 0,
+  "edgesOverLandmark": 0,
+  "issues": [
+   "quayS: water cut into 2 piece(s)",
+   "fqN: water cut into 2 piece(s)",
+   "mainW.h: dropped (on water)",
+   "bridgeSt.d: dropped (on water)",
+   "farE.b: dropped (on water)",
+   "farE.e: water cut into 1 piece(s)",
+   "farE.f: dropped (on water)",
+   "farE.g: dropped (on water)",
+   "farE.h: dropped (on water)",
+   "farEN1_1: dropped (on water)",
+   "farEN1_6: dropped (on water)",
+   "farES1_1: dropped (on water)",
+   "mainWS1_8: dropped (on water)",
+   "farEN1c6: dropped (on water)",
+   "farEN1c7: dropped (on water)",
+   "farES1c8: dropped (on water)",
+   "farEN2_4: dropped (on water)",
+   "farEN2c0: dropped (on water)",
+   "mainWS2_8: dropped (on water)",
+   "farEN2c5: dropped (on water)",
+   "farEN2c6: dropped (on water)",
+   "mainWS3_8: dropped (on water)",
+   "farEN3c3: dropped (on water)",
+   "spurF.b: dropped (crosses quayN)",
+   "fqN~0: dropped (crosses farE.e~0)",
+   "farEN3_4: dropped (crosses fqN~1)",
+   "farES1_5: dropped (crosses fqS)",
+   "farES2_5: dropped (crosses fqS)",
+   "mainWN1c12: dropped (crosses mainW.i)",
+   "mainWN1c10: dropped (crosses mainW.i)",
+   "farES1c3: dropped (crosses farE.c)",
+   "farES1c4: dropped (crosses farE.c)",
+   "farEN1c1: dropped (crosses farE.e~0)",
+   "farEN1c0: dropped (crosses farE.e~0)",
+   "mainWN3c12: dropped (crosses spurW.a)",
+   "mainWN3_11: dropped (crosses spurW.b)",
+   "farEN1c4: dropped (crosses farEN1_2)",
+   "farEN1_4: dropped (crosses farEN2c2)",
+   "farES2c4: dropped (crosses farES1_2)",
+   "farES1c2: dropped (crosses farES1_4)",
+   "mainWN1c9: dropped (crosses mainWN1_11)",
+   "mainWS1_11: dropped (crosses mainWS1_9)",
+   "mainWS1_9: dropped (crosses mainWS1c12)",
+   "mainWS2c12: dropped (crosses mainWS2_9)",
+   "mainWS3c12: dropped (crosses mainWS3_9)",
+   "farES4c2: dropped (crosses farES4c3)",
+   "quayS~1: dropped (disconnected from market)",
+   "fqN~1: dropped (disconnected from market)",
+   "farE.c: dropped (disconnected from market)",
+   "farE.d: dropped (disconnected from market)",
+   "farE.e~0: dropped (disconnected from market)",
+   "spurF.a: dropped (disconnected from market)",
+   "spurF_cd2: dropped (disconnected from market)",
+   "farEN1_2: dropped (disconnected from market)",
+   "farEN1_3: dropped (disconnected from market)",
+   "farEN1_5: dropped (disconnected from market)",
+   "farES1_2: dropped (disconnected from market)",
+   "farES1_3: dropped (disconnected from market)",
+   "farES1_4: dropped (disconnected from market)",
+   "farES1_6: dropped (disconnected from market)",
+   "farES1_7: dropped (disconnected from market)",
+   "mainWN1_10: dropped (disconnected from market)",
+   "mainWN1_11: dropped (disconnected from market)",
+   "mainWN1_9: dropped (disconnected from market)",
+   "farEN1c3: dropped (disconnected from market)",
+   "farES1c6: dropped (disconnected from market)",
+   "farEN2_2: dropped (disconnected from market)",
+   "farEN2_3: dropped (disconnected from market)",
+   "farEN2_5: dropped (disconnected from market)",
+   "farEN2c2: dropped (disconnected from market)",
+   "farES2_1: dropped (disconnected from market)",
+   "farES2_2: dropped (disconnected from market)",
+   "farES2_3: dropped (disconnected from market)",
+   "farES2_4: dropped (disconnected from market)",
+   "mainWN2_10: dropped (disconnected from market)",
+   "mainWN2_11: dropped (disconnected from market)",
+   "farEN2c3: dropped (disconnected from market)",
+   "farES2c3: dropped (disconnected from market)",
+   "farES2c5: dropped (disconnected from market)",
+   "farES2c6: dropped (disconnected from market)",
+   "mainWN2c12: dropped (disconnected from market)",
+   "farEN3_2: dropped (disconnected from market)",
+   "farEN3_3: dropped (disconnected from market)",
+   "farES3_1: dropped (disconnected from market)",
+   "farES3_2: dropped (disconnected from market)",
+   "farES3_3: dropped (disconnected from market)",
+   "mainWN3_10: dropped (disconnected from market)",
+   "mainWN3_9: dropped (disconnected from market)",
+   "mainWN3c11: dropped (disconnected from market)",
+   "farEN3c5: dropped (disconnected from market)",
+   "farES3c3: dropped (disconnected from market)",
+   "mainWN3c10: dropped (disconnected from market)",
+   "farEN4_2: dropped (disconnected from market)",
+   "farES4_1: dropped (disconnected from market)",
+   "farES4_2: dropped (disconnected from market)",
+   "farES4c3: dropped (disconnected from market)",
+   "farEN4c3: dropped (disconnected from market)",
+   "farES4c1: dropped (disconnected from market)",
+   "mainWN4c10: dropped (disconnected from market)",
+   "farEN5c2: dropped (disconnected from market)"
+  ]
+ },
+ "town-s1": {
+  "notApplicable": "no river crossing on the spine within 50-440 m"
+ },
+ "town-s2": {
+  "notApplicable": "no river crossing on the spine within 50-440 m"
+ }
+}

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { ERAS, load, type V } from "./skeleton.ts";
 const HERE = new URL("./", import.meta.url).pathname, TYPE = process.argv[2] ?? "linear-market", D = `${HERE}out/K1/${TYPE}/`;
-const SITES = ["town-s0", "walled-town-s0", "river-town-s0"], PW = 300, SC = PW / 600, GAP = 8, LAB = 18;
+const REP = JSON.parse(readFileSync(`${D}report.json`, "utf8")), SITES = Object.keys(REP).filter((k) => !REP[k].notApplicable), PW = 300, WIN = Number(process.env.WIN ?? 600), SC = PW / WIN, GAP = 8, LAB = 18;
 const W = { market: 7, main: 6, street: 4.5, lane: 3, path: 1.6 }, COL: Record<string, string> = { market: "#b8650f", main: "#222", street: "#444", lane: "#666", path: "#888" };
 const raw = JSON.parse(readFileSync(`${HERE}types/${TYPE}.json`, "utf8"));
 const NEW = "#c0392b";
@@ -21,7 +21,7 @@ const sk = load(raw, new Set());
 const tn = (p: V) => `${(p[0] * 0.3 + PW / 2).toFixed(1)},${(PW / 2 - p[1] * 0.3).toFixed(1)}`;
 let body = sk.edges.map((e) => line(e.path, tn, e.cls, 0.3, stageCol(e.since), e.until !== undefined)).join("");
 for (const [n, a] of Object.entries(sk.anchors)) body += `<circle cx="${tn(a.at).split(",")[0]}" cy="${tn(a.at).split(",")[1]}" r="3" fill="none" stroke="#c0392b"/><text x="${+tn(a.at).split(",")[0]! + 4}" y="${+tn(a.at).split(",")[1]! - 4}" font-size="8" font-family="sans-serif">${n}</text>`;
-const LW = PW + 2 * GAP, H = LAB + 3 * (PW + LAB + GAP) + 6;
+const H = LAB + SITES.length * (PW + LAB + GAP) + 6;
 const out: string[] = [];
 const sitePanel = (name: string, y: number, ph: number) => {
   const cur = JSON.parse(readFileSync(`${D}${name}-cur.json`, "utf8")), site = JSON.parse(readFileSync(`${D}${name}-site.json`, "utf8"));
@@ -56,7 +56,7 @@ SITES.forEach((name, r) => {
   });
 });
 const WW = GAP + 5 * (PW + GAP);
-const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${WW}" height="${H}" viewBox="0 0 ${WW} ${H}"><rect width="${WW}" height="${H}" fill="#fff"/>${sx}<text x="${GAP}" y="${H - 4}" font-size="9" font-family="sans-serif" fill="#444">600 m windows centred on the market; red = edge new since the previous column; orange = market edges</text></svg>`;
-writeFileSync(`${HERE}out/K1/${TYPE}.svg`, s);
-execFileSync("rsvg-convert", ["-o", `${HERE}out/K1/${TYPE}.png`, `${HERE}out/K1/${TYPE}.svg`]);
+const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${WW}" height="${H}" viewBox="0 0 ${WW} ${H}"><rect width="${WW}" height="${H}" fill="#fff"/>${sx}<text x="${GAP}" y="${H - 4}" font-size="9" font-family="sans-serif" fill="#444">${WIN} m windows centred on the market; red = edge new since the previous column; orange = market edges</text></svg>`;
+writeFileSync(`${HERE}out/K1/${TYPE}${WIN === 600 ? "" : "-w" + WIN}.svg`, s);
+execFileSync("rsvg-convert", ["-o", `${HERE}out/K1/${TYPE}${WIN === 600 ? "" : "-w" + WIN}.png`, `${HERE}out/K1/${TYPE}${WIN === 600 ? "" : "-w" + WIN}.svg`]);
 console.log("ok", WW, H);
