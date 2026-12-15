@@ -1876,3 +1876,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Y1: harness runs on 8 armatures, valid, deterministic; spike-side strip partition (98% plots with rear+neighbour).
 - Findings for the CP-X amendment (batch): (1) burgage() buildings fit the spike cadastre badly (7–17% whole, 26–56% lost) → Y2 must place buildings per cadastre plot first; (2) primary..tertiary armature is very sparse (Ludlow = one through road, market not visible as a place; window cover 0.3–4%); plots fan out along curves; (3) 1850 and 1930 edge sets identical; edge dating rings are the agent's rule.
 - Y2 held so its one tuning round knows the CP-X cues and carries the building-placement fix.
+
+## STATUS 2026-12-16 — CP-X passed (outcome i), amendment 42 folded (ecea186) | running: Y2a | next: Y2b, then Y3, then CP-A-cogrowth (Alexey)
+- CP-X: every generated panel caught on both X1 sheets, no false positives; degraded controls passed. Scored in spikes/M2/cogrowth/out/CP-X-picks.md.
+- Amendment 42: full-size windows (Alexey: crop sheet was a flawed design, dropped); eye cues 1–5 pre-registered (market shape/unfronted, no line noise, senseless layout, unused street/land, even water); degraded control = X2 step d; Y2 split into Y2a (buildings on the cadastre, fronted streets and market) and Y2b (operators, line noise, one tuning round); roadmap OQ-9 (landscape fidelity: water edges, roundabouts).
+- In flight: Y2a (dispatched 2026-12-16). If a fresh session finds no hand-back, check `git log` for "M2: spike cogrowth Y2a".
+- Queue: Y2b after Y2a; Y3 after Y2b. Then STOP at CP-A-cogrowth. Don't tell Alexey per-kind panel counts before his picks.
+- Wave item after a pass: product cadastre card (plots tiling block faces, frontage/rear/neighbours, shared seams; Y0).
