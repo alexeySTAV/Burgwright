@@ -1698,3 +1698,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - W2c0 stop: fewer than 2 valid measures (incl. through-street length) → report to Alexey.
 - W2c: hard kill, item 7 failing, or verdict grid/foam → stop; any failure → strategy review (no 4th fix card). W2b only after Alexey sees the W2c sheet.
 - If the hand-back never arrives: ListAgents, git log "W2c0", REPORT.md W2c0.
+
+## STATUS 2026-12-15 — next: strategy review (design-doc-amender-v3 Phase 1b) on the WFC fabric, if Alexey agrees | waiting: Alexey
+- W2c0 (cad59c7): item 7 gates = through-street p90 [237, 360] m and sinuosity/100 m max [1.215, 1.313]; four other measures report only.
+- W2c (9381318) FAILED, fix card 3: two hard kills (jgs median 15.7 < 20; blk_cv median 0.79 < 0.80) and item 7 fails (sinuosity max 1.01–1.03). Verdict "estate". Orchestrator look agrees: straight perimeter ring streets, empty core, pocket loops.
+- Field mesh does give long edge lines (81–89% in lines of 100 m or more). Continuation rules made the solver thrash, so the final runs left them soft (RELAX=1, NOL=1).
+- Stop rule hit: no 4th card. The agent's candidates for the review: land-value-driven street weights (core first), W1b triangles over field lines, soft-rule penalties in lookahead.
+- Sheet: spikes/M2/wfc-fabric/out/W2c/sheetW2c.png.
