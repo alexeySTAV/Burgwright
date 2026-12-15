@@ -249,23 +249,29 @@ OSM geometry stays in scratch/. Committed files are code, FINDINGS, and rendered
 ### C1 — source catalogue: fetch, score, split
 
 agent: spike-runner · model: sonnet · parallel-ok: yes (with product cards 34a–34c)
-Goal: a catalogue of 20 towns scored for OSM building quality, split into a held-out lineup pool
+Goal: a catalogue of 26 towns scored for OSM building quality, split into a held-out lineup pool
 and fragment sources.
-Read: this file (lineup protocol, B0, this section); scratch/osm-ref/QUERIES.txt; the entry points of
+Read: this file (lineup protocol, B0, this section); scratch/osm-ref/QUERIES.txt; out/C1/FINDINGS.md (first run,
+amendment 38); catalogue.py; the entry points of
 osm_to_graph.py and measure.py you call.
 Do:
-- Fetch into scratch/osm-ref/ (Overpass, the QUERIES.txt pattern, append each query): Ledbury, Thame,
+- The first run (amendment 38) fetched 14 towns, now on disk in scratch/osm-ref/: Ledbury, Thame,
   Bridgnorth, Hexham, Totnes, Lavenham, Beverley, Richmond (N. Yorks), Rothenburg ob der Tauber,
-  Dinkelsbühl, Nördlingen, Telč, Český Krumlov, Monpazier. Historic core plus a 300 m margin.
-- Score all 20 (the 6 on disk too) on the historic core: q1 share of buildings with a non-rectangular
+  Dinkelsbühl, Nördlingen, Telč, Český Krumlov, Monpazier. Re-fetch only a missing file. Fetch 6 more
+  the same way (Overpass, the QUERIES.txt pattern, append each query, ASCII file names, historic core
+  plus a 300 m margin): Tábor, Prachatice, Kutná Hora (CZ), Freistadt (AT), Stein am Rhein, Murten (CH).
+- Score all 26 (the 6 on disk too) on the historic core: q1 share of buildings with a non-rectangular
   outline (> 4 vertices or a non-right angle); q2 coverage (built share of the core's urban blocks);
-  q3 share of top-class street length with a building within 5 m. A town is usable iff no score is
+  q3 share of non-path street length with a building within 5 m (non-path: every highway way
+  except footway, path, cycleway, bridleway, steps, track, corridor; pedestrian, living_street and
+  service count; amendment 38). Also report York's and Telč's q3 under the old top-class definition. A town is usable iff no score is
   worse than the worst of Ludlow, Salisbury and York on that measure. Report Alnwick's scores.
 - Split usable towns with a fixed seed into a lineup pool (≥ 4 towns, ≥ 1 continental, never shown
   on any sheet: check O1/B0/B1/B2/S1 window lists; ≥ 9 real windows, 3 per future sheet) and
   fragment sources (all the rest, ≥ 6 towns, ≥ 2 continental). Write out/C1/catalogue.json (town,
   country, scores, usable, role, windows).
 - Too few usable towns for the minima → stop and report the scores.
+- A new town that fails its fetch twice on every mirror is dropped and reported; don't substitute one.
 Files: code ≤ 3 (catalogue.py plus the helpers you edit), QUERIES.txt, FINDINGS.md, REPORT.md section C1.
 Done-check: catalogue.json meets the minima; two runs give identical md5; no window of a pool town
 was on an earlier sheet.
