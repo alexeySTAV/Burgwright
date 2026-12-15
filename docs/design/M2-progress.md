@@ -1733,3 +1733,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Next: B1 and B2 in parallel (parallel-ok) after B0; then CP-A-M2-2 (two blind sheets, B1 first, record answers before keys).
 - Alexey's answers: landmarks + reserved land are inputs in all panels; B2 ceiling included (spike-only, leave-one-town-out).
 - Open questions: none. O2 parked; amendment 34 D4 exit (authored skeleton) still stands for streets.
+
+## CP-A-M2-2 — B1 sheet picks (recorded 2026-12-16, before opening key.json)
+- Named generated: **A, E** ("unused chunks of land, buildings set too far from streets; borderline okay-ish, almost wrong").
+- Named real: **C, G, H**, by feature, not by look: channels and a round garden or park square, which our generator has never produced.
+- B: "feels weird" (empty streets, unused land) but judged real because it has a channel. F: "looks good", not named. D: not mentioned.
+- Alexey's process finding: the windows were chosen poorly. Real panels show features the generator cannot make (channels, circular squares), so real panels can be ruled out by elimination. The lineup leaks.
