@@ -1630,3 +1630,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Deep read done (04e47f9). Strategy review: amendment 29 (c47c557). Alexey decided: A2 plan-units spike (G0 metrics → G1 street graph, orchestrator and Alexey look → G2 plots → CP-A-M2-1; kill → descope to land-first plus the F2 market). Rules engine goes to roadmap OQ-6, decided after CP-A. G1 on sonnet. Ludlow by eye only.
 - Frontage-first spike closed at F3c. F4/F5 return to outline and are re-planned after CP-A-M2-1.
 - open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.
+
+## STATUS 2026-12-15 — next: G1b running (spike-runner, sonnet); then the orchestrator and Alexey look → G2 or CP-A-M2-1 | waiting: G1b hand-back
+- G0 (492c22a): 5 gates separate the refs from F3c. Two measure shape (junction-angle spread, near-perpendicular T share) and three measure completeness (closed cells, junctions/ha, enclosed share). Bearing entropy and dominant-bearing share are one-sided checks only.
+- G1 (478db60): the numbers mostly pass and there are 0 free ends, but the look fails. It grows outside-in (rings and rungs, a fan, an empty core), streets wiggle, and the network is sparse (155–239 vs 332–420 m/ha, acceptance 7–16%). The agent swapped the Barthelemy connector for streamline tracing.
+- Alexey (2026-12-15): dispatch G1b, the spike's one fix card. The near-perpendicular T share is reported only at G1 and required at G2.
+- Rule: if G1b still reads as rings, a comb or a lattice, go to CP-A-M2-1 with the kill option (descope to land-first plus the F2 market). No G1c.
+- open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.

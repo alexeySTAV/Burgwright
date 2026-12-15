@@ -141,6 +141,39 @@ Done-check:
 
 **Orchestrator and Alexey look at G1 before G2 is dispatched.**
 
+**G1b — Fix G1: inside-out growth, plain streets, denser network.**  model: sonnet
+This is the spike's one fix card before CP-A (Alexey, 2026-12-15). It builds on G1 (478db60);
+keep the armature, the dated phases, provenance, atomic acceptance and 0 free ends.
+Orchestrator view of G1, confirmed by Alexey:
+- it grows outside-in: rings at the rim with rungs between them (s0, s3), a fan on s4, and an
+  almost empty r200 core;
+- streets wiggle in regular S-curves, as decoration;
+- density is 155–239 m/ha against 332–420 in the refs, and acceptance is 7–16%;
+- G1 replaced the Barthelemy connector with streamline tracing, so the method from the papers is
+  still untested.
+Do:
+- Seeding potential: attract to the market and to the mass of existing frontage, decaying with
+  distance. Choose the lowest-potential admissible seed near the built edge, not the free land at
+  the rim. Each phase must start nearest the market and spread outward.
+- Short units: a unit's street ≤ about 1.5 λ0, unless it is a ribbon along an armature street.
+  Unit mix per phase: back lanes parallel to a frontage at burgage depth, oblique links, and short
+  fine links in the last phase.
+- Plain geometry: curvature only from terrain, from avoiding obstacles, and from Barthelemy's
+  bending where a street meets another; no periodic or noise wiggle. Try the Barthelemy connector
+  again (organic-town-methods.md, Deep read §5) beside the streamline tracer, and keep whichever
+  looks better, saying why.
+- Render the looser G1 setting (PP = 0.4) beside the default, for the eye comparison.
+Done-check:
+- one-sided checks on every seed (dominant share ≤ 0.45, entropy ≥ 2.6);
+- junction-angle spread in range on at least 4 of 5 seeds;
+- near-perpendicular T share reported only (Alexey: required at G2);
+- street density r200 reported against the refs' 332–420;
+- r200 street length ≥ r200–r300 street length on every seed (inside-out);
+- 0 free ends; town ≤ 2 s;
+- renders: s0–s4 (default) plus s0 and s4 with PP = 0.4, and the reference.
+If the renders still read as rings, a comb or a lattice, say so plainly: the next step is
+CP-A-M2-1 with the kill option, not another fix card.
+
 **G2 — Plot series on accepted units.**  model: sonnet
 Goal: burgage plots on the G1 network; the town reads as York, Ludlow, Alnwick or Salisbury.
 Do:
@@ -153,8 +186,9 @@ Do:
 Done-check:
 - lots within ±5% of target;
 - funnel ≤ 0.7 m²/inh;
-- all five G0 gates within range on at least 4 of 5 seeds, and on river-town; the G1
-  one-sided checks hold on every seed;
+- all five G0 gates within range on at least 4 of 5 seeds, and on river-town (this includes the
+  near-perpendicular T share, which is required here: Alexey, 2026-12-15); the G1 one-sided checks
+  hold on every seed;
 - backland fraction (G0's distance-from-street definition) reported against the refs;
 - 0 streets without frontage (our rule; the refs' 3–16% is footpaths);
 - parallelism ≥ 95%;
