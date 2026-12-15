@@ -30,13 +30,19 @@ approach). Ideas source: `docs/research/wfc-fabric.md` §2–§6 (read those sec
 2. The mesh code lives in the spike (about 150 lines), with no new dependency.
 3. W2b runs an **ablation arm**: the same mesh, rules and weights, with a random edge subset in
    place of propagation-driven choice.
-4. W1 **stops the spike** if the mesh's own junction-angle spread is below 22°.
+4. W1 stopped the spike if the mesh's own junction-angle spread was below 22°. **Dropped by
+   amendment 33** for the W2c mesh: angle spread is judged on the solved graph only (kill-test
+   item 2).
 5. **Salisbury and York are held out.** They are measured and reported, never tuned on.
 - Junction-angle spread, r90/R0, blk_cv and density use the existing definitions in
   `spikes/M2/plan-units/metrics.py`, `lattice.py` and `gates.py`. No new definitions.
 - A junction-relax post step is decided after the W2b contact sheet, not before.
 6. (after W1a) The W1a armature is the spike's fixed input. **blk_cv band stays [0.99, 1.46]**
    although Ludlow measures 1.61 (pre-registered; revisit only at CP-A-M2-1).
+7. (A33, after the W2a veto) One pre-registration exception: one new rule type (line
+   continuation for streets and lanes, no lane off a lane), one new gate (street shape,
+   kill-test item 7), and the mesh becomes field-aligned quads (W2c). No further rule or gate
+   changes.
 
 ## Open notes for the post-spike amendment (not in this spike)
 
@@ -75,7 +81,8 @@ Runs on town s0–s4 and river-town s0. Density and angle metrics are measured a
 r300.
 
 One tuning round is allowed: bisection on the density scalar, plus at most 3 weight edits. Every
-edit is logged in REPORT.md. No new rule types after seeing results.
+edit is logged in REPORT.md. No new rule types after seeing results. Exception: amendment 33
+(see Decision 7).
 
 **Pass (all required):**
 1. Streets-only density in [171, 242] m/ha on ≥ 4 of 5 town seeds, none below 150 or above 270.
@@ -89,13 +96,18 @@ edit is logged in REPORT.md. No new rule types after seeing results.
    - 0 contradictions that leave an invalid state;
    - 0 one-cell blocks.
 6. Fabric at r300 in < 5 s including bisection. Two runs byte-identical.
-7. Alexey's look at the contact sheet next to F3c and Alnwick. It must read as none of "F3c,
+7. Street shape (bands pinned by W2c0 in REPORT.md, never changed after): through-street length
+   median and p90, street sinuosity over 100 m windows, sharpest 50 m turn, and near-right T
+   share, each within its band on ≥ 4 of 5 town seeds. A measure W2c0 could not validate (its
+   band does not hold all four refs, or does not reject W2a) is reported and not gated.
+8. Alexey's look at the contact sheet next to F3c and Alnwick. It must read as none of "F3c,
    grid, estate, foam". One veto kills it.
 
 **Decision rules:**
 - All pass → CP-A-M2-1 accepts and the build wave is written.
-- 1, 3, 5 and 6 pass but 2 or 7 fails → not a pass. Alexey chooses between one round with a
-  junction-relax post step (fix card W3) and stopping.
+- 1, 3, 5, 6 and 7 pass but 2 or 8 fails → not a pass. Any further fix card (W3 junction-relax
+  included) would be fix card 4 on this component, so it needs a strategy review first
+  (amendment 33).
 - Any hard kill → stop and report.
 - If the ablation arm meets the same gates as WFC, the report says so: the mesh and rules carry
   the result, not the solver.
@@ -278,8 +290,75 @@ Done-check:
 Commit the scripts, PNGs and REPORT.md section W2a. If a hard kill fires, stop there: W2b is not
 dispatched.
 
+**W2c0 — Street-shape gate: measure and pin the bands.**  model: sonnet
+Goal: kill-test item 7 as numbers, pinned before any new mesh or solver code exists.
+Read: this file (Decisions, Kill test); REPORT.md sections W1a and W2a; `shape.py`,
+`w2a_gates.py` (to extend).
+Do:
+- `shape_gate.py`, reading the graph JSON that `metrics.py` reads and the OSM refs in
+  `scratch/osm-ref/` (streets class as in `refstats.py`, routes included as streets), at r300
+  round the centre:
+  - through-streets: at every junction, continue along the edge whose heading is closest to
+    straight ahead, if it is within 30°; each maximal chain is one through-street. Report the
+    median and p90 length (on the refs also at 20° and 40°, as a sensitivity check);
+  - street sinuosity over every 100 m window (p90 and max) and the sharpest turn within 50 m
+    (p90), with the `shape.py` definitions;
+  - near-right T share: degree-3 junctions where one edge meets the straight continuation of
+    the other two at 70–110°, divided by all degree-3 junctions.
+- Measure it on Alnwick, Ludlow, Salisbury and York; on W2a (`out/W2a/`, 6 cases); and on
+  G-AP1/F3c graphs (`spikes/M2/plan-units/out/G-AP1/graph-*.json`) as the lattice control.
+- Bands: for each measure, the smallest two-sided band that holds all four refs, widened by
+  10% of the ref range on each side. A measure is **valid** only if its band rejects W2a on ≥ 4
+  of 5 town seeds. Report whether each band also rejects G-AP1 (report only).
+- Write the table and the pinned bands into REPORT.md section W2c0.
+Done-check:
+- table of refs, W2a and G-AP1 per measure;
+- the pinned bands, and which measures are valid;
+- at least 2 valid measures, including through-street length. If fewer, stop and report: the
+  gate cannot tell W2a from a town.
+Commit `shape_gate.py` and REPORT.md section W2c0.
+
+**W2c — Field-aligned mesh and line continuation.**  model: sonnet
+Goal: streets and lanes as long, gently curving lines on a mesh that has edge lines. This is fix
+card 3 on the component. If it fails, the next step is a strategy review, not another card.
+Read: this file (Decisions, Kill test); REPORT.md sections W1b, W2a and W2c0; `mesh.ts`,
+`solve.ts` (the code you change).
+Do:
+- `mesh.ts`, new mode `--field` (keep the W1b mode):
+  - a cross field: its directions are fixed along pinned lines (routes, market edges, shore)
+    and interpolated smoothly elsewhere (e.g. by Laplacian smoothing of the 4-fold angle on
+    a background grid);
+  - trace two families of streamlines at spacing s from the W1b size field (14 m core to
+    36 m edge), seeded from the pinned lines outwards, stopping at s/2 from a neighbour
+    streamline;
+  - the arrangement of the pinned lines and the streamlines is the mesh. Merge faces under
+    s²/4 into a neighbour; triangles or pentagons at field singularities are legal cells.
+    Export with the same JSON as W1b.
+- Mesh gate (no spread line): build time, cells in band, inverted cells, pinned-line
+  deviation, valence histogram, and edge-line length (chains of edges through 4-valent
+  vertices going straight on). Report W1b next to it.
+- `solve.ts`, one new rule type, line continuation:
+  - at a degree-2 street or lane vertex the line continues on the edge closest to straight on
+    (within 30°), never a sharper one;
+  - a line may turn only at a junction;
+  - a lane may not branch off a lane (every lane leaves a street or route);
+  - weights favour continuing an existing line over starting a new one.
+  All other W2a rules, weights and the bisection stay as they are.
+- Solve town s0–s4 and river-town s0 on the field mesh; run kill-test items 1–3, 5–7 with
+  `w2a_gates.py` and `shape_gate.py`.
+- Contact sheet like W2a's (six cases plus Alnwick and Ludlow, same scale) in `out/W2c/`.
+Done-check:
+- mesh table, W1b vs W2c;
+- kill-test items 1–3, 5–7 per case (item 4 waits for plots);
+- any hard kill reported plainly;
+- a plain verdict: does it read as Alnwick, as F3c or a grid, as an estate or as foam?
+Commit the scripts, PNGs and REPORT.md section W2c. Hard kill, item 7 failing, or a verdict of
+"grid" or "foam": stop. W2b is not dispatched until Alexey has seen the sheet.
+
 **W2b — Geometry, plots, gallery and ablation.**  model: sonnet
-Goal: the whole town with plots, judged against the refs and the kill test.
+Goal: the whole town with plots, judged against the refs and the kill test. On the W2c mesh and
+solver. Dispatched only if W2c passes items 1, 2, 3, 5, 6 and 7 with no hard kill, and Alexey's
+look at the W2c sheet is not a veto.
 Read: this file; `docs/research/wfc-fabric.md` §2.4, §6.
 Do:
 - `geom.ts`:
@@ -311,5 +390,5 @@ Commit the scripts, PNGs and REPORT.md section W2b.
 **CP-A-M2-1 — Approach review (Alexey).** Alexey compares the W2b contact sheets with Alnwick,
 Ludlow, Salisbury and York at the same scale, using the kill-test table. The outcome is one of:
 - accept: an amendment writes the build wave (WFC fabric into `packages/layers`);
-- one junction-relax fix card (W3), under the decision rules above;
+- a strategy review (any further fix card is the 4th on this component);
 - kill: a strategy question back to Alexey (there is no pre-agreed fallback).
