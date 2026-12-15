@@ -260,9 +260,20 @@ Do:
   each.
 - Export the edge graph in the format `metrics.py` already reads (as `f3c-export.ts` does).
 - Cases: town s0–s4 and river-town s0. Render the graph only (no plots) over the mesh.
+- (Alexey, 2026-12-15, after W1b) **Mesh input is the W1b mesh** (`mesh.ts`, W1a armature),
+  accepted as is. Its inverted cells (4: town s0 ×1, s1 ×1, s3 ×2, at fork/market apexes) are
+  pre-collapsed: every free edge of those cells is fixed `none` before propagation (route and
+  market edges stay as they are). The fork chain deviation (up to 0.29 s) is accepted.
+- (Alexey, 2026-12-15) **Ring check**, because the W1b mesh is built in concentric rings round
+  the market: concentric share = share of street + lane length (routes excluded) in the
+  50–250 m annulus round the market centroid whose direction is within 30° of tangential.
+  Measure it with the same script on the solved graphs and on the OSM refs (Alnwick, Ludlow;
+  Salisbury, York held out). Report per case; flag any case above the refs' max. Report only,
+  not a kill.
 Done-check:
 - kill-test items 5 and 6 on every case;
 - items 1–3 reported per seed;
+- ring-check table, cases vs refs;
 - any hard kill reported plainly.
 Commit the scripts, PNGs and REPORT.md section W2a. If a hard kill fires, stop there: W2b is not
 dispatched.
