@@ -141,6 +141,46 @@ Done-check:
   and report.
 Commit the scripts, PNGs and REPORT.md section W1.
 
+**W1a — Armature fix: routes shaped like real approach roads.**  model: sonnet
+Added 2026-12-15 after W1 (Alexey): the armature W1 inherited from `gap1.ts` has snaking,
+staircase and near-looping routes; W1 traced its inverted cells to chains pinched on those
+curves. This card fixes the input before any mesh fix card (W1b) is considered.
+Read: this file; REPORT.md section W1; `armature.ts` (the code you change); `refstats.py` and
+`mesh_gate.py` (to reuse).
+Do:
+- Reference route shape, measured on the cached OSM in `scratch/osm-ref/` (Alnwick, Ludlow,
+  Salisbury, York). Take the main roads (the "streets" class of `refstats.py`) that enter a
+  300 m circle round the centre and reach its edge; follow each as one polyline from centre to
+  edge. Report per town and pooled:
+  - sinuosity = path length ÷ chord, over the whole r300 run and over each 100 m window;
+  - sharpest turn over any 50 m stretch (heading change, degrees);
+  - doubling-back count: stretches where the heading turns > 120° within 100 m;
+  - number of distinct approach roads and the smallest angle between neighbouring ones at the
+    centre.
+  Targets are the pooled reference max for each measure (median for road count). Write them
+  into REPORT.md before touching the armature; they are not changed afterwards.
+- Rebuild the armature in `armature.ts` (copy-and-change is fine; this is spike code) so that
+  routes and the invented local roads both meet those targets:
+  - fewer, long, gently bending roads that follow the terrain; no hairpins, staircase steps or
+    near-loops (no two points of one route closer than 40 m while > 150 m apart along it);
+  - invented local roads only where they connect two things (route to route, route to the
+    market, route to the quay), and under the same shape rules;
+  - keep the site inputs: entries, bridge points, the market, the water. If a site entry forces
+    a bend outside the targets, keep it and report it by name.
+- Routes-only render, over the terrain/water and the market: town s0–s4 and river-town s0, one
+  contact sheet, old armature next to new one at the same scale. This render is judged by
+  Alexey by eye before the mesh results count.
+- Re-run the W1 mesh (`mesh.ts`, unchanged) and `mesh_gate.py` on the new armature; render the
+  same three panels and contact sheet as W1 (inverted cells red, and out-of-band cells in a
+  second colour).
+Done-check:
+- route-shape table for all 6 cases against the reference targets: every route and local road
+  within them, exceptions named;
+- mesh gate table, W1 vs W1a, side by side (band share, inverted, deviation, spread, build time);
+- no mesh fixes in this card: if the mesh still has inverted cells, report them and where they
+  sit; that is W1b's question, decided after Alexey sees this card's renders.
+Commit the scripts, PNGs, `out/W1a/` JSON and REPORT.md section W1a.
+
 **W2a — Edge CSP solver.**  model: sonnet
 Goal: a connected, valid street and lane graph on the W1 mesh. No geometry polish and no plots.
 Read: this file; `docs/research/wfc-fabric.md` §2.2, §2.5, §4, §5 (risks 3–5).
