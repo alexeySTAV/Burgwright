@@ -192,6 +192,42 @@ Done-check (report, no pass/fail beyond these):
 - one-paragraph verdict: does density/acceptance move toward the refs (diagnosis supported) or
   not (diagnosis refuted), and does the picture still read as comb/pockets.
 
+**G1c-split — Discriminator: face division instead of units.**  model: sonnet  (Alexey,
+2026-12-15; this is the component's 3rd card since G1. If it fails, the next step is a strategy
+review, not another card.)
+Goal: test whether hierarchical division of street-graph faces gives long through-streets and
+long narrow blocks at graph level, where plan units gave foam. Read
+`docs/research/through-streets-and-blocks.md`: "Why foam" and "Recommendation: G1c-split" only.
+Do:
+1. **Reference gates first** (Alexey: in this card). Add three metrics to `metrics.py` and measure
+   them on Alnwick, Salisbury and York (the cached G0 OSM data), on F3c s0–s4 and on G1b-d s0–s4:
+   - block OBB aspect: the median and p75 of the long/short sides of each block's minimum
+     bounding box, r300;
+   - through-street length: Courtat hypergraph streets (R_θ, θ = π/10), r200; the median length
+     of the 10 longest, and the share of street length in streets ≥ 150 m;
+   - the number of distinct streets crossing an r100 disc.
+   Write the target ranges (ref min to max, widened by 10%) into `out/G0/gates.md` as a new section.
+2. **Noseed by sub-reason**: rerun g1bd.ts with its refusal logging split by sub-reason (in
+   particular `reach >= 2 streets within cap`, g1bd.ts ~509), town s0–s4. Report only, no fix.
+3. **Division post-pass** (`g1cs.ts`, imports g1bd.ts read-only or as a copy): per seed, keep
+   the G1b-d armature and the phase-1 streets, drop every other unit, then run the recommendation's
+   steps 3–5. Divide the largest face (area / A_target or inscribed disc / R_stop) by the best of k
+   chords: stem continuations within 20° or perpendicular chords at 90 ± 20°, with endpoints
+   ≥ 18 m from junctions. Score long chords, continuation and lognormal pitch, allow at most one gentle
+   bend, end in a T. Cut along the long axis first (depth 60–90 m), then cross-cut at 60–150 m
+   pitch. Reject a chord only for terrain, a junction angle < 25° or a face under the minimum area.
+   Stop when the largest empty disc in r200 is ≤ R_stop and the median block area is in the ref band,
+   or at a deadline. Use a deterministic stream keyed by (phase, face id). There are no seeds.
+   Skip step 2 (phase footprints) and step 7 (heterogeneity) unless trivial; say which you did.
+Done-check (report; the look is the verdict):
+- a table per seed for G1b-d vs G1c-split: all G0 gates and the three new gates against the
+  target ranges, street m/ha r200 (refs 332–420), cells r300, junctions/ha, time;
+- the noseed sub-reason table: is the reach-cap hypothesis confirmed or refuted?;
+- renders: s0–s4 contact sheet(s), plus Alnwick at the same scale;
+- a one-paragraph verdict: does it read as long streets and long narrow blocks (Alnwick-like),
+  or as an estate, lattice or foam? Say so plainly.
+Output to `out/G1c-split/`; commit the spike files and the REPORT.md section G1c-split.
+
 **G2 — Plot series on accepted units.**  model: sonnet
 Goal: burgage plots on the G1 network; the town reads as York, Ludlow, Alnwick or Salisbury.
 Do:
