@@ -3,7 +3,7 @@ doc: M2-water-organic-village
 amendment: 40
 date: 2026-12-16
 kind: strategy-review + decision (new spike, contract addition, burgage ratifications)
-status: decided (Alexey 2026-12-16); patches below await approval to fold
+status: approved (Alexey 2026-12-16: "Fold it and dispatch the agents"), folded
 ready-to-apply: true
 components: [organic core layout (street layer; spike spikes/M2/oracle O2 → spikes/M2/skeletons), plot and building layer (burgage module §6.5.9)]
 reviewers: docs/research/street-layer-strategy-blind-a.md, docs/research/street-layer-strategy-blind-b.md (blind, Sonnet; did not see this draft)

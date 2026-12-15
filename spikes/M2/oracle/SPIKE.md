@@ -326,6 +326,8 @@ Hand back ≤ 15 lines. Commit `M2: spike oracle O2b`.
 
 ### O2c — blind lineup
 
+**CLOSED by amendment 40** (O2b collage; route moved to spikes/M2/skeletons). O2c and the O2 version of CP-A-M2-4 below are not run.
+
 agent: spike-runner · model: sonnet · parallel-ok: no
 Goal: the CP-A-M2-4 sheet.
 Read: this file (lineup protocol, this section); out/O2b/FINDINGS.md; lineup.py and b1.ts entry points.
