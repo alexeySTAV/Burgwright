@@ -1725,3 +1725,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Numbers (real vs ours): median footprint 77–130 vs 39–48 m2; same-town building count 294→2065 (Ludlow), 618→2180 (Alnwick), 977→2809 (Salisbury);
   real cover 24–67% (varies by town), ours 30–47%; our plots ~8 m wide, 11.5–14.5 m deep.
 - Next: strategy review (design-doc-amender-v3) awaiting Alexey's choice of direction.
+
+## STATUS 2026-12-15 (amendment 35 folded, B0 dispatched)
+- Milestone: M2, amending. Component: plot and building layer (spike spikes/M2/oracle), organic core layout parked.
+- Last: O1 (f9e5044) → CP-A-M2-1 FAILED (all 5 generated named; "buildings"). Amendment 35 approved and folded.
+- Running: B0 (spike-runner, sonnet): harness v2 (reserved land, landmarks, windows), exemplar measurements.
+- Next: B1 and B2 in parallel (parallel-ok) after B0; then CP-A-M2-2 (two blind sheets, B1 first, record answers before keys).
+- Alexey's answers: landmarks + reserved land are inputs in all panels; B2 ceiling included (spike-only, leave-one-town-out).
+- Open questions: none. O2 parked; amendment 34 D4 exit (authored skeleton) still stands for streets.

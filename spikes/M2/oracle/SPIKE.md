@@ -1,6 +1,7 @@
 # Spike M2/oracle: is the street graph the blocker? Then fragment synthesis
 
-Amendment 34 (Alexey, 2026-12-15). Status: card O1. Then CP-A-M2-1 (blind lineup). O2 is an outline.
+Amendment 34 (Alexey, 2026-12-15). Amendment 35 (2026-12-15): O1 done, CP-A-M2-1 failed on the plot layer. Cards B0,
+then B1 and B2; CP-A-M2-2. O2 is parked.
 
 ## Why
 
@@ -25,6 +26,8 @@ is wrong (→ O2). If it is picked out, the plot/building layer is the blocker a
   shows Alexey the sheet only and records his answers before opening the key.
 - Pass: Alexey names at most 2 of the 5 generated panels as generated, or names a real one as
   generated at least once.
+- Real and generated panels on one sheet show different windows (area overlap ≤ 30%). Reserved
+  land and landmark footprints are inputs drawn the same way in every panel (amendment 35 D2).
 
 ## O1 — oracle: our plots and buildings on real streets
 
@@ -61,8 +64,115 @@ Commit: scripts, `out/O1/*.png`, `key.json`, FINDINGS.md, REPORT.md section O1 (
 - otherwise → O2 is written in full and dispatched.
 G4/G5 are controls: if they pass as real, the lineup itself is not discriminating; report that.
 
+Result 2026-12-15: G1–G3 all named → plot/building layer is the blocker (amendment 35).
+
+## Plot and building spike (amendment 35)
+
+Real OSM street graphs are held fixed. Only the plot and building layer changes: which street
+edges get frontage, plots, and buildings. OSM geometry stays in gitignored `scratch/`. Rendered
+PNGs carry "© OpenStreetMap contributors". Card order: B0, then B1 and B2 (parallel-ok after B0),
+then CP-A-M2-2.
+
+### B0 — harness v2: reserved land, landmarks, windows, measurements
+
+agent: spike-runner · model: sonnet · parallel-ok: no
+Goal: a lineup harness that judges only ordinary plots and houses, plus measured targets from the
+exemplar towns.
+Read: this file (lineup protocol, O1, this section); `out/O1/FINDINGS.md`; the files you edit.
+Do:
+- Reserved land and landmarks (amendment 35 D2): from the OSM extracts, take castle, place of
+  worship, churchyard/cemetery, park/garden, water and marketplace areas as reserved land. Take
+  landmark footprints (places of worship, castle, market or town hall) as given buildings. Both
+  are drawn the same way in real and generated panels. Generated houses never fall on reserved land.
+- Street edges keep their OSM class (primary … residential, service, footway, path) as data. The
+  adapter no longer turns footways and service roads into lanes with houses; each candidate decides
+  which edges get frontage.
+- Window catalogue (`out/B0/windows.json`): 600 × 600 m windows in Alnwick, Ludlow, Salisbury and
+  York, mostly in or touching the historic core. Each window is labelled `real` (6 windows, 3 per
+  sheet, none reused across sheets) or `gen` (5 windows, shared by B1 and B2). A real window and a
+  gen window on one sheet overlap ≤ 30% by area. At least 2 gen windows come from held-out towns.
+  If the extracts are too small, fetch at most two more held-out towns (suggested: Shrewsbury,
+  Stamford) through Overpass into `scratch/osm-ref/`, and record the query.
+- Measure the real OSM buildings of the exemplar towns (Alnwick, Ludlow) into `out/B0/targets.json`.
+  Per street class and per demand rank (graph distance to the marketplace, or edge betweenness):
+  share of edge length with a building within 5 m; built depth from the frontage; footprint area
+  quantiles (p10, p50, p90, p99); share of plots with a rear range; built cover of block interiors;
+  share of corners built on both faces; share of edges with no frontage. Same table for held-out
+  towns, report-only.
+- `lineup.py` takes a candidate id and a sheet seed, renders reserved land and landmarks, writes
+  `out/<card>/lineup.png`, `key.json` and `pairs.png`. Re-render O1's panels with the v2 harness as
+  `out/B0/o1-v2.png` (unshuffled, for the record; not shown to Alexey).
+Files: code ≤ 4 (`oracle.ts`, `osm_to_graph.py`, `lineup.py`, `measure.py`), plus FINDINGS.md and REPORT.md.
+Done-check: windows.json meets the overlap and held-out rules; targets.json exists for both exemplar
+towns; two runs give identical md5 for targets.json and o1-v2.png; no generated house on reserved
+land in o1-v2 (count reported, must be 0).
+Reports: window list (town, centre, real/gen); targets table; reserved and landmark area per window;
+anything fetched.
+Hand back ≤ 15 lines. Commit: code, `out/B0/*.json`, `o1-v2.png`, FINDINGS.md, REPORT.md section B0
+(`M2: spike oracle B0`).
+
+### B1 — rule-based frontage, plots and buildings
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with B2, after B0)
+Goal: our own plot and building layer whose generated panels pass the blind lineup.
+Read: this file (lineup protocol, B0, B1); `out/B0/FINDINGS.md` and `targets.json`; `spikes/M2/buildings`
+entry points you call (only those files).
+Do:
+- Frontage demand: rank street edges by demand (B0's measure). Edges below a cut get no plots; they
+  are backs, paths and side walls. The cut is fitted per class to the exemplars' no-frontage share.
+- Plots: on high-demand frontages, burgage strips run back to the block's spine or back lane. Widths
+  and depths come from the exemplar targets. Lower-demand edges get shallower or detached plots.
+  Neighbouring plots amalgamate into wide plots (inns, merchant houses) at the exemplar rate.
+- Buildings: one footprint per plot, a main range along the frontage merged with a rear range
+  (union polygon). Footprint areas follow the exemplar quantiles, tail included. No separate
+  outbuilding below the exemplar p10 area. Frontage is continuous on top-rank streets and wraps
+  corners; set back or detached on low-rank streets.
+- Fit only to Alnwick and Ludlow targets. Render the B1 sheet: 3 real windows + 5 gen windows,
+  sheet seed fixed, key to `out/B1/key.json`.
+Files: code ≤ 4 (`b1.ts` plus at most 3 helpers), plus FINDINGS.md and REPORT.md section B1.
+Done-check: lineup.png, key.json, pairs.png exist; two runs give identical md5; hard validity (amendment
+35 D4) reported 0 violations; time per panel ≤ 30 s.
+Reports: per panel, B0's measures next to the exemplar targets (in key.json only, not in FINDINGS);
+rules and fitted constants; time per panel.
+Hand back ≤ 15 lines. Do NOT say which panel is which. Commit `M2: spike oracle B1`.
+
+### B2 — ceiling: pasted real building runs (diagnostic, spike-only)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with B1, after B0)
+Goal: tell "our building shapes are wrong" apart from "the choice of which edges get houses is
+wrong". This is a ceiling, not a product candidate.
+Read: this file (lineup protocol, B0, B2); `out/B0/FINDINGS.md` and `targets.json`; the harness files
+you call.
+Do:
+- Cut a catalogue of frontage runs from the OSM buildings of every town except the window's own
+  (leave-one-town-out). A run is 20–60 m of frontage with its buildings back to the block depth,
+  labelled by street class, demand rank and available block depth.
+- For each frontage in a gen window, choose which edges get runs by B0's measured no-frontage share
+  per class and rank (the same rule family B1 uses). Paste matching runs: rigid placement along the
+  edge, clip to the block, drop overlaps, nothing on reserved land.
+- Render the B2 sheet: its own 3 real windows (not B1's) + the 5 gen windows, a different sheet seed;
+  key to `out/B2/key.json`. Pasted geometry stays in `scratch/`; only PNGs are committed.
+Files: code ≤ 4 (`b2.ts` or `b2.py` plus at most 3 helpers), plus FINDINGS.md and REPORT.md section B2.
+Done-check: as B1, plus no run placed in its own town (checked and reported).
+Reports: catalogue size per town and class; share of frontage left empty for lack of a match; time per panel.
+Hand back ≤ 15 lines. Do NOT say which panel is which. Commit `M2: spike oracle B2`.
+
+**CP-A-M2-2 (blind lineups B1, B2) — Alexey.** The orchestrator shows the B1 sheet, records the
+answers, then shows the B2 sheet, records the answers, and only then opens the keys. Pass per sheet:
+at most 2 of the 5 generated panels named, or a real panel named as generated.
+- B1 passes → the plot and building approach is accepted. Next: a wave expansion that rebuilds the
+  product plot and building layer on B1's rules, and O2 (or the D4 exit) re-planned on top of it.
+- B1 fails, B2 passes → shapes from real examples work and our rules fall short. One B1 fix card
+  (B1b) guided by B2's diagnostics, then a lineup. A second failure goes to a strategy review, where
+  example-based buildings (and their ODbL question) are an option.
+- Both fail → the gap is in which land and edges get houses, or in the lineup itself (renderer,
+  modern buildings in the real panels). Strategy review; no fix card.
+- A real panel named as generated on either sheet is reported as a sign the lineup is not
+  discriminating.
+
 ## Wave outline (not dispatched)
-- **O2 — fragment synthesis (Aliaga-style).** 8–12 fragments of 100–150 m (street graph plus plot
+- **O2 — fragment synthesis (Aliaga-style).** Parked until CP-A-M2-2 passes; O2 then uses the accepted plot layer instead
+  of O1's. 8–12 fragments of 100–150 m (street graph plus plot
   footprints) cut from Alnwick and Ludlow, labelled by role (market-side ribbon, back-lane block,
   riverside, edge, planted grid); placed along town-s0..s4 and river-town-s0 routes and market,
   rigid fit plus smooth warp, raw seams; O1's plot layer where fragments carry no plots. Salisbury

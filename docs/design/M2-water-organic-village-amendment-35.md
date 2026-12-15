@@ -3,8 +3,8 @@ doc: M2-water-organic-village
 amendment: 35
 date: 2026-12-15
 kind: strategy-review
-status: decided (Alexey 2026-12-15: fix the plot and building layer first on real OSM streets; landmarks and reserved land are lineup inputs; B2 ceiling test included); awaiting approval of the text
-ready-to-apply: false
+status: decided (Alexey 2026-12-15: fix the plot and building layer first on real OSM streets; landmarks and reserved land are lineup inputs; B2 ceiling test included); approved, folded
+ready-to-apply: true
 components: [plot and building layer (households, plots, buildings; spike spikes/M2/oracle), organic core layout (parked)]
 trigger: CP-A-M2-1 (O1 blind lineup, f9e5044) failed 2026-12-15. Alexey named all 5 generated panels, including our plots on real streets. His reason: "buildings".
 evidence:
