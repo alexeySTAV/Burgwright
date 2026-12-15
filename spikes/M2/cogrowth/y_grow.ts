@@ -1,11 +1,10 @@
-// Spike Y1 (throwaway): co-growth harness on real armatures. Era loop: dated edges -> burgage() (building placement) + spike-side
+// Spike Y1 + Y2a (throwaway): co-growth harness on real armatures. Era loop: dated edges -> burgage() (building placement) + spike-side
 // block-face partition (plots tile without overlap, seams, rear lines) -> state -> operator slots (empty in Y1).
 // Usage: node y_grow.ts <outTag> town...   (writes scratch/y1/<town>-<year>.json and out/Y1/numbers-<tag>.json)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { streamFor } from "@burgwright/core";
 import type { Rng } from "@burgwright/core";
-import { burgage, frontageRuns, liveInput } from "../../../packages/layers/src/shared/burgage/index.ts";
-import type { StreetInput, FrontRun } from "../../../packages/layers/src/shared/burgage/index.ts";
+import { buildPlot } from "./y_build.ts";
 import { bufferPolyline, shrink } from "../../../packages/layers/src/geom2/buffer.ts";
 import { difference, intersection, intersectionArea } from "../../../packages/layers/src/geom2/boolean.ts";
 import { BURGAGE_WIDTH_M, BURGAGE_STRIP } from "../../../packages/layers/src/tuning.ts";
@@ -14,7 +13,7 @@ import type { Polygon } from "@burgwright/core/geom";
 
 const ROOT = new URL("../../../", import.meta.url).pathname;
 const HERE = `${ROOT}spikes/M2/cogrowth/`;
-const SCR = `${ROOT}scratch/y1/`; mkdirSync(SCR, { recursive: true });
+const SCR = `${ROOT}scratch/y2a/`; mkdirSync(SCR, { recursive: true });
 const YEARS = [1250, 1600, 1850, 1930];
 type P = [number, number];
 type Edge = { id: string; cls: "market" | "main" | "street" | "lane" | "path"; path: P[]; since: number; bridge: boolean; osm?: string };
@@ -62,48 +61,72 @@ type OpCtx = { town: string; year: number; state: State; rng: (stableId: string)
 type Operator = { name: string; run(c: OpCtx): Omit<Edge, "since">[] };
 const OPS: Operator[] = ["backland-access", "desire-path", "side-street", "promotion"].map((name) => ({ name, run: () => [] }));
 
-function partition(town: string, edges: Edge[], A: any, input: StreetInput, year: number): { plots: Plot[]; obs: Hash<Obs>; stats: any } {
-  const streams = (...p: (string | number)[]) => streamFor("y1", town, "plots", String(year >= 0 ? 0 : 0), ...p); // seed independent of year: plots are keyed by edge id and arc position
-  const live = liveInput(input);
-  const { runs } = frontageRuns(live, (...p) => streamFor("y1", town, "bb", ...p));
+const hwOf = (e: Edge) => (e.cls === "market" ? 0.6 : BURGAGE_WIDTH_M[e.cls as "main"] / 2);
+type Run = { edgeId: string; rank: number; side: 1 | -1; s0: number; s1: number };
+/** Graph-distance ranks from the market edges, length-weighted quartiles (own spike rule after §6.5.9). */
+function rankEdges(edges: Edge[]): Map<string, number> {
+  const key = (p: P) => `${p[0]},${p[1]}`, D = new Map<string, number>(), adj = new Map<string, { k: string; L: number }[]>();
+  const len = (e: Edge) => arc(e.path).tot;
+  for (const e of edges) { const a = key(e.path[0]!), b = key(e.path[e.path.length - 1]!), L = len(e); for (const [x, y] of [[a, b], [b, a]] as const) (adj.get(x) ?? adj.set(x, []).get(x)!).push({ k: y, L }); }
+  const q: string[] = []; for (const e of edges) if (e.cls === "market") for (const p of [e.path[0]!, e.path[e.path.length - 1]!]) { D.set(key(p), 0); q.push(key(p)); }
+  while (q.length) { q.sort((x, y) => D.get(x)! - D.get(y)! || (x < y ? -1 : 1)); const k = q.shift()!; for (const n of adj.get(k) ?? []) { const d = D.get(k)! + n.L; if (d < (D.get(n.k) ?? 1e18)) { D.set(n.k, d); q.push(n.k); } } }
+  const ed = edges.filter((e) => e.cls !== "market").map((e) => ({ e, d: ((D.get(key(e.path[0]!)) ?? 3000) + (D.get(key(e.path[e.path.length - 1]!)) ?? 3000)) / 2, L: len(e) })).sort((x, y) => x.d - y.d || (x.e.id < y.e.id ? -1 : 1));
+  const tot = ed.reduce((t, x) => t + x.L, 0); let acc = 0; const out = new Map<string, number>();
+  for (const x of ed) { out.set(x.e.id, Math.min(4, 1 + Math.floor((4 * (acc + x.L / 2)) / tot))); acc += x.L; }
+  for (const e of edges) if (e.cls === "market") out.set(e.id, 0);
+  return out;
+}
+
+function partition(town: string, edges: Edge[], A: any, year: number): { plots: Plot[]; obs: Hash<Obs>; stats: any } {
+  const streams = (...p: (string | number)[]) => streamFor("y2a", town, "plots", ...p);
+  const rank = rankEdges(edges.filter((e) => !e.bridge));
+  const runs: Run[] = [];
+  const mk = A.marketPoly as { outer: P[] } | null;
+  for (const e of edges) { if (e.bridge) continue; const Ar = arc(e.path); if (Ar.tot < 4) continue;
+    for (const side of [1, -1] as const) {
+      if (e.cls === "market" && mk) { const f = frameAt(Ar, Ar.tot / 2); if (pointInPolygon([f.p[0] + f.n[0] * side * 4, f.p[1] + f.n[1] * side * 4], { outer: mk.outer })) continue; }
+      runs.push({ edgeId: e.id, rank: rank.get(e.id) ?? 4, side, s0: 0, s1: Ar.tot });
+    } }
   const eById = new Map(edges.map((e) => [e.id, e]));
-  // obstacles: street buffers, reserved land, landmarks
   const obs = new Hash<Obs>();
-  const streetObs: Obs[] = [];
-  for (const e of edges) for (const [i, pg] of bufferPolyline(e.path, BURGAGE_WIDTH_M[e.cls] / 2).entries()) { const o = mkObs(pg, `st:${e.id}:${i}`); obs.add(o); streetObs.push(o); }
+  for (const e of edges) if (!e.bridge) for (const [i, pg] of bufferPolyline(e.path, hwOf(e)).entries()) obs.add(mkObs(pg, `st:${e.id}:${i}`));
+  for (const e of edges) if (e.bridge) for (const [i, pg] of bufferPolyline(e.path, 4).entries()) obs.add(mkObs(pg, `br:${e.id}:${i}`));
   for (const [i, r] of (A.reserved as any[]).entries()) {
     if (r.poly) obs.add(mkObs(r.poly, `res:${i}`));
     else for (const [j, pg] of bufferPolyline(r.line, (r.width ?? 2) / 2 + 0.3).entries()) obs.add(mkObs(pg, `res:${i}:${j}`));
   }
-  for (const [i, l] of (A.landmarks as any[]).entries()) obs.add(mkObs({ outer: bufferPolyline([...l.footprint, l.footprint[0]], 1.2)[0]?.outer ?? l.footprint }, `lm:${i}`)), obs.add(mkObs({ outer: ccw(l.footprint) }, `lmf:${i}`));
+  for (const [i, l] of (A.landmarks as any[]).entries()) obs.add(mkObs(l.footprint ? { outer: bufferPolyline([...l.footprint, l.footprint[0]], 1.2)[0]?.outer ?? l.footprint } : l, `lm:${i}`)), obs.add(mkObs({ outer: ccw(l.footprint) }, `lmf:${i}`));
   const placed = new Hash<Obs>();
   const order = [...runs].sort((a, b) => a.rank - b.rank || (a.edgeId < b.edgeId ? -1 : a.edgeId > b.edgeId ? 1 : 0) || b.side - a.side || a.s0 - b.s0);
   const plots: Plot[] = [];
   let dropped = 0, quads = 0;
-  const S = BURGAGE_STRIP;
+  const dist4 = (e: Edge, c: P[]) => Math.min(...c.map((v) => distPl(e.path, v)));
   for (const run of order) {
-    const e = eById.get(run.edgeId)!; const Ar = arc(e.path); if (!Ar.seg.length) continue;
-    const hw = BURGAGE_WIDTH_M[e.cls] / 2, off = hw + 0.4, core = run.rank <= 2, end = Math.min(run.s1, Ar.tot);
-    const rng = streams(run.edgeId, run.side > 0 ? "L" : "R", Math.round(run.s0 * 10));
-    // slice positions first, so every shared boundary has one frame
+    const e = eById.get(run.edgeId)!; const Ar = arc(e.path);
+    const off = hwOf(e) + 0.4, core = run.rank <= 2, end = run.s1;
+    const rng = streams(run.edgeId, run.side > 0 ? "L" : "R");
     const us: number[] = [run.s0]; let u = run.s0;
     while (u < end - 3) { u += lognorm(rng, core ? 9 : 10, 0.3, 5, 18); us.push(Math.min(u, end)); }
     if (us.length > 1 && end - us[us.length - 2]! < 4) us.splice(us.length - 1, 1);
-    const fr = us.map((s) => frameAt(Ar, s));
     for (let k = 0; k + 1 < us.length; k++) {
-      const D = lognorm(rng, core ? 36 : 28, 0.28, 14, 62);
-      const f0 = fr[k]!, f1 = fr[k+1]!, sd = run.side;
-      const pt = (f: { p: P; n: P }, d: number): P => q1([f.p[0] + f.n[0] * sd * (off + d), f.p[1] + f.n[1] * sd * (off + d)]);
-      const ring = ccw([pt(f0, 0), pt(f1, 0), pt(f1, D), pt(f0, D)]);
+      const D = lognorm(rng, run.rank === 0 ? 30 : core ? 36 : 28, 0.28, 14, 62);
+      const P0 = frameAt(Ar, us[k]!).p, P1 = frameAt(Ar, us[k + 1]!).p, sd = run.side;
+      const w = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]); if (w < 3) { dropped++; continue; }
+      const t: P = [(P1[0] - P0[0]) / w, (P1[1] - P0[1]) / w], nn: P = [-t[1] * sd, t[0] * sd], M: P = [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2];
+      // square to the chord tangent; push out until the near corners clear the kerb
+      let ring: P[] = [], ex = 0;
+      for (; ex <= 8; ex += 0.4) {
+        const b: P = [M[0] + nn[0] * (off + ex), M[1] + nn[1] * (off + ex)];
+        const near: P[] = [[b[0] - t[0] * w / 2, b[1] - t[1] * w / 2], [b[0] + t[0] * w / 2, b[1] + t[1] * w / 2]];
+        if (dist4(e, near) >= off - 0.15) { ring = ccw([q1(near[0]!), q1(near[1]!), q1([near[1]![0] + nn[0] * D, near[1]![1] + nn[1] * D]), q1([near[0]![0] + nn[0] * D, near[0]![1] + nn[1] * D])]); break; }
+      }
       quads++;
-      if (!isSimplePolygon({ outer: ring }) || polygonArea({ outer: ring }) < 40) { dropped++; continue; }
+      if (!ring.length || !isSimplePolygon({ outer: ring }) || polygonArea({ outer: ring }) < 40) { dropped++; continue; }
       const bb = bboxOf(ring); const near = [...obs.near(bb), ...placed.near(bb)].map((o) => o.poly);
       const id = `${run.edgeId}:${sd > 0 ? "L" : "R"}:${Math.round(us[k]! * 10)}`;
       let pieces: Polygon[] = near.length ? difference({ outer: ring }, ...near) : [{ outer: ring }];
       pieces = pieces.filter((p) => !p.holes?.length);
       if (!pieces.length) { dropped++; continue; }
-      // keep the piece touching the kerb (nearest to own street), then the largest
-      pieces.sort((a, b) => distPl(e.path, q1(a.outer[0] as P)) - distPl(e.path, q1(b.outer[0] as P)) || 0);
       const cand = pieces.filter((p) => polygonArea(p) >= 25).sort((a, b) => Math.min(...(a.outer as P[]).map((v) => distPl(e.path, v))) - Math.min(...(b.outer as P[]).map((v) => distPl(e.path, v))) || polygonArea(b) - polygonArea(a));
       const keep = cand[0]; if (!keep || !isSimplePolygon(keep)) { dropped++; continue; }
       const o = mkObs(keep, id); placed.add(o);
@@ -132,21 +155,14 @@ function partition(town: string, edges: Edge[], A: any, input: StreetInput, year
   return { plots: pb.map(({ bb, ...p }) => p as Plot), obs, stats: { quads, dropped } };
 }
 
-function placeBuildings(town: string, plots: Plot[], input: StreetInput, edges: Edge[], year: number) {
-  const res = burgage(input, (...p) => streamFor("y1", town, "bb", ...p));
-  const ph = new Hash<Plot & { bb: readonly number[] }>(); const pb = plots.map((p) => Object.assign({}, p, { bb: bboxOf(p.ring) })); for (const p of pb) ph.add(p);
-  const out: Building[] = []; let raw = 0, whole = 0, clipped = 0, lost = 0, rawA = 0;
-  for (const b of res.buildings) {
-    raw++; const fp = dedupe(b.footprint as P[]); const fa = polygonArea({ outer: fp }); rawA += fa;
-    const cx = fp.reduce((s, p) => s + p[0], 0) / fp.length, cy = fp.reduce((s, p) => s + p[1], 0) / fp.length;
-    const c = ph.near([cx, cy, cx, cy]).find((p) => pointInPolygon([cx, cy], { outer: p.ring }));
-    if (!c) { lost++; continue; }
-    const ia = intersectionArea({ outer: ccw(fp) }, { outer: c.ring });
-    if (ia >= 0.995 * fa) { out.push({ id: b.id, plotId: c.id, role: b.role, ring: ccw(fp) }); whole++; continue; }
-    const pieces = intersection({ outer: ccw(fp) }, { outer: c.ring }).filter((p) => !p.holes?.length).sort((a, b2) => polygonArea(b2) - polygonArea(a));
-    if (pieces[0] && polygonArea(pieces[0]) >= 0.6 * fa && isSimplePolygon(pieces[0])) { out.push({ id: b.id, plotId: c.id, role: b.role, ring: dedupe(pieces[0].outer as P[]) }); clipped++; } else lost++;
+function placeBuildings(town: string, plots: Plot[], year: number) {
+  const out: Building[] = []; let noBld = 0;
+  for (const p of plots) {
+    const bs = buildPlot(p, year, streamFor("y2a", town, "bld", p.id));
+    if (!bs.length) noBld++;
+    for (const b of bs) out.push({ id: b.id, plotId: b.plotId, role: b.role, ring: b.ring });
   }
-  return { buildings: out, stats: { burgagePlots: res.plots.length, rawBuildings: raw, whole, clipped, lost, rawArea: Math.round(rawA) } };
+  return { buildings: out, stats: { plotsWithoutBuilding: noBld } };
 }
 
 const shr = (r: P[], d: number): Polygon | null => shrink({ outer: r }, d)[0] ?? null;
@@ -169,7 +185,7 @@ function validate(town: string, st: State, A: any, obs: Hash<Obs>) {
   const bh = new Hash<Building & { bb: readonly number[] }>(); const plotById = new Map(st.plots.map((p) => [p.id, p]));
   for (const b of st.buildings) {
     const bb = bboxOf(b.ring); if (!isSimplePolygon({ outer: b.ring }) || polygonArea({ outer: b.ring }) < 2) { v.bldBad!++; if (process.env.DBG) console.log('BAD', b.id, b.plotId, polygonArea({ outer: b.ring }), JSON.stringify(b.ring)); }
-    const pl = plotById.get(b.plotId); if (!pl || intersectionArea({ outer: b.ring }, { outer: pl.ring }) < 0.97 * polygonArea({ outer: b.ring })) v.bldOutsidePlot!++;
+    const pl = plotById.get(b.plotId); if (!pl || intersectionArea({ outer: b.ring }, { outer: pl.ring }) < 0.999 * polygonArea({ outer: b.ring })) v.bldOutsidePlot!++;
     for (const o of obs.near(bb)) { const sb = shr(b.ring, 0.2); if (sb && intersectionArea(sb, o.poly) > 0.05) v.bldBad!++; }
     for (const q of bh.near(bb)) { const sb = shr(b.ring, 0.2); if (sb && intersectionArea(sb, { outer: q.ring }) > 0.05) v.bldOverlap!++; }
     bh.add(Object.assign({}, b, { bb }));
@@ -177,34 +193,126 @@ function validate(town: string, st: State, A: any, obs: Hash<Obs>) {
   return v;
 }
 
+// ---- market: a widening of the through route nearest the market point (lens of two side edges, class "market")
+function subPath(path: P[], A: ReturnType<typeof arc>, sa: number, sb: number): P[] {
+  const out: P[] = [q1(frameAt(A, sa).p)]; let t = 0;
+  for (let k = 1; k < path.length; k++) { const L = Math.hypot(path[k]![0] - path[k-1]![0], path[k]![1] - path[k-1]![1]); t += L; if (t > sa + 0.5 && t < sb - 0.5) out.push(path[k]!); }
+  out.push(q1(frameAt(A, sb).p)); return out;
+}
+function makeMarket(town: string, edges: Edge[], mkPt: P) {
+  let best: { e: Edge; s: number; d: number } | null = null;
+  for (const e of edges) { if (e.bridge || e.cls === "path") continue; const Ar = arc(e.path); for (let s = 0; s <= Ar.tot; s += 2) { const p = frameAt(Ar, s).p; const d = Math.hypot(p[0] - mkPt[0], p[1] - mkPt[1]); if (!best || d < best.d - 1e-9) best = { e, s, d }; } }
+  const { e, s: sc, d } = best!; const Ar = arc(e.path);
+  const H = 50; let s0 = Math.max(0, sc - H), s1 = Math.min(Ar.tot, sc + H);
+  if (s0 === 0 && s1 - s0 < 2 * H) s1 = Math.min(Ar.tot, s0 + 2 * H); if (s1 === Ar.tot && s1 - s0 < 2 * H) s0 = Math.max(0, s1 - 2 * H);
+  const n = Math.max(6, Math.round((s1 - s0) / 8)); let Lp: P[] = [], Rp: P[] = [];
+  const others = edges.filter((x) => x !== e);
+  const hits = (pl: P[]) => others.some((o) => { for (let i = 0; i + 1 < pl.length; i++) for (let j = 0; j + 1 < o.path.length; j++) if (segmentsCrossProperly(pl[i]!, pl[i + 1]!, o.path[j]!, o.path[j + 1]!)) return true; return false; }) || others.some((o) => pl.slice(1, -1).some((p) => distPl(o.path, p) < 5));
+  for (const W of [14, 11, 8, 5, 3]) {
+    Lp = []; Rp = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, f = frameAt(Ar, s0 + (s1 - s0) * t), w = W * Math.pow(Math.sin(Math.PI * t), 0.7); Lp.push(i === 0 || i === n ? q1(f.p) : q1([f.p[0] + f.n[0] * w, f.p[1] + f.n[1] * w])); Rp.push(i === 0 || i === n ? q1(f.p) : q1([f.p[0] - f.n[0] * w, f.p[1] - f.n[1] * w])); }
+    if (!hits(Lp) && !hits(Rp)) break;
+  }
+  const mk = (id: string, path: P[], cls: Edge["cls"]): Edge => ({ id, cls, path, since: e.since, bridge: false, osm: e.osm });
+  const out: Edge[] = edges.filter((x) => x !== e);
+  if (s0 > 0.5) out.push(mk(`${e.id}a`, [...e.path.slice(0, 1), ...subPath(e.path, Ar, 0, s0).slice(1)].map((p, i) => (i === 0 ? e.path[0]! : p)), e.cls));
+  if (s1 < Ar.tot - 0.5) out.push(mk(`${e.id}b`, subPath(e.path, Ar, s1, Ar.tot).map((p, i, a2) => (i === a2.length - 1 ? e.path[e.path.length - 1]! : p)), e.cls));
+  out.push(mk(`${e.id}mL`, Lp, "market"), mk(`${e.id}mR`, Rp, "market"));
+  // keep end vertices of the split pieces exactly the lens tips
+  const ring = ccw([...Lp, ...[...Rp].reverse().slice(1, -1)]);
+  return { edges: out, poly: { outer: ring } as Polygon, info: { edge: e.id, offsetM: Math.round(d), lenM: Math.round(s1 - s0) } };
+}
+
+// ---- unbuilt street length with reasons
+const distRing = (r: P[], p: P) => distPl([...r, r[0]!], p);
+function analyse(st: State, A: any, mk: Polygon, plotsH: Hash<Plot & { bb: readonly number[] }>, bldPlots: Set<string>) {
+  const reasons: Record<string, number> = {}; let total = 0, noPlot = 0, plotNoBld = 0;
+  const add = (k: string, L: number) => { reasons[k] = (reasons[k] ?? 0) + L; };
+  const classify = (p: P, e: Edge): string => {
+    if (Math.abs(p[0]) > 690 || Math.abs(p[1]) > 690) return "window edge";
+    if (pointInPolygon(p, mk)) return "market place";
+    for (const r of A.reserved as any[]) {
+      const near = r.poly ? (pointInPolygon(p, r.poly) ? 0 : distRing(r.poly.outer, p)) : distPl(r.line, p) - (r.width ?? 2) / 2;
+      const lim = r.kind === "water" ? 12 : 14; if (near < lim) return r.kind === "worship" ? "church yard" : r.kind;
+    }
+    for (const l of A.landmarks as any[]) if (pointInPolygon(p, { outer: l.footprint }) || distRing(l.footprint, p) < 14) return l.kind === "castle" ? "castle" : "church yard";
+    for (const o of st.edges) if (o !== e && distPl(o.path, p) < hwOf(o) + 14 && !(o.bridge)) return "other street (junction)";
+    for (const o of st.edges) if (o.bridge && distPl(o.path, p) < 14) return "bridge";
+    return "unexplained";
+  };
+  for (const e of st.edges) {
+    if (e.bridge) continue; const Ar = arc(e.path); if (Ar.tot < 1) continue;
+    for (const side of [1, -1]) {
+      if (e.cls === "market") { const f = frameAt(Ar, Ar.tot / 2); if (pointInPolygon([f.p[0] + f.n[0] * side * 4, f.p[1] + f.n[1] * side * 4], mk)) continue; }
+      for (let s = 2; s < Ar.tot; s += 4) {
+        const L = Math.min(4, Ar.tot - s + 2), f = frameAt(Ar, s), q: P = [f.p[0] + f.n[0] * side * (hwOf(e) + 2.5), f.p[1] + f.n[1] * side * (hwOf(e) + 2.5)];
+        total += L;
+        const pl = plotsH.near([q[0], q[1], q[0], q[1]]).find((p) => pointInPolygon(q, { outer: p.ring }));
+        if (!pl) { noPlot += L; add(classify(q, e), L); }
+        else if (!bldPlots.has(pl.id)) plotNoBld += L;
+      }
+    }
+  }
+  return { total, noPlot, plotNoBld, reasons };
+}
+function marketFront(st: State, mk: Polygon, plotsH: Hash<Plot & { bb: readonly number[] }>, bldPlots: Set<string>) {
+  let tot = 0, withPlot = 0, withBld = 0;
+  const ring = mk.outer as P[];
+  for (let i = 0; i < ring.length; i++) { const a = ring[i]!, b = ring[(i + 1) % ring.length]!, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) continue;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    for (let s = 1; s < L; s += 3) { const q: P = [a[0] + ux * s + uy * 2.5, a[1] + uy * s - ux * 2.5]; // ring is CCW: outward = right of travel
+      tot += 3; const pl = plotsH.near([q[0], q[1], q[0], q[1]]).find((p) => pointInPolygon(q, { outer: p.ring }));
+      if (pl) { withPlot += 3; if (pl.rank === 0 && bldPlots.has(pl.id)) withBld += 3; } } }
+  return { perimeter: Math.round(tot), plotShare: +(withPlot / tot).toFixed(3), buildingShare: +(withBld / tot).toFixed(3) };
+}
+function deadEnds(st: State, A: any, plotsH: Hash<Plot & { bb: readonly number[] }>) {
+  const cnt = new Map<string, { p: P; n: number }>(); const key = (p: P) => `${p[0]},${p[1]}`;
+  for (const e of st.edges) { if (e.bridge) continue; for (const p of [e.path[0]!, e.path[e.path.length - 1]!]) { const c = cnt.get(key(p)) ?? { p, n: 0 }; c.n++; cnt.set(key(p), c); } }
+  let ends = 0, served = 0; const rs: Record<string, number> = {};
+  for (const { p, n } of cnt.values()) { if (n !== 1) continue; ends++;
+    if (Math.abs(p[0]) > 690 || Math.abs(p[1]) > 690) { rs["window edge"] = (rs["window edge"] ?? 0) + 1; continue; }
+    const hit = plotsH.near([p[0] - 25, p[1] - 25, p[0] + 25, p[1] + 25]).some((q) => distRing(q.ring, p) < 25);
+    if (hit) { served++; continue; }
+    let why = "unexplained";
+    for (const r of A.reserved as any[]) { const d = r.poly ? (pointInPolygon(p, r.poly) ? 0 : distRing(r.poly.outer, p)) : distPl(r.line, p) - (r.width ?? 2) / 2; if (d < 40) { why = r.kind === "worship" ? "church yard" : r.kind; break; } }
+    rs[why] = (rs[why] ?? 0) + 1; }
+  return { ends, served, reasons: rs };
+}
+
 const tag = process.argv[2]!, towns = process.argv.slice(3);
+mkdirSync(`${HERE}out/Y2a`, { recursive: true });
 const numbers: any[] = []; let bad = 0;
 for (const town of towns) {
   const A = JSON.parse(readFileSync(`${HERE}out/Y1/armatures/${town}.json`, "utf8"));
+  A.reserved = (A.reserved as any[]).filter((r) => r.kind !== "market");
   let edges: Edge[] = (A.edges as any[]).map((e) => ({ id: e.id, cls: e.cls, path: e.path, since: e.since, bridge: e.bridge, osm: e.osm }));
+  const M = makeMarket(town, edges, A.market); edges = M.edges.sort((a, b) => (a.id < b.id ? -1 : 1)); A.marketPoly = M.poly;
+  const mkRes = { kind: "market", poly: M.poly }; A.reserved = [...A.reserved, mkRes];
   let prev: State | null = null;
   for (const year of YEARS) {
-    // operator slots, fixed order, on last step's state; edges they create get this step's year
     if (prev) for (const op of OPS) {
-      const rngs = (id: string) => streamFor("y1", town, "op", op.name, year, id);
+      const rngs = (id: string) => streamFor("y2a", town, "op", op.name, year, id);
       const probe = rngs("probe").next(); prev.opProbe[`${op.name}@${year}`] = Math.round(probe * 1e6) / 1e6;
       for (const ne of op.run({ town, year, state: prev, rng: rngs })) edges.push({ ...ne, since: year });
     }
     const live = edges.filter((e) => e.since <= year);
-    const input: StreetInput = { edges: live.filter((e) => !e.bridge).map((e) => ({ id: e.id, cls: e.cls, path: e.path, since: e.since })), market: A.market, reserved: A.reserved, landmarks: A.landmarks, era: { from: 1100, to: year } };
-    const pt = partition(town, live.filter((e) => true), A, input, year);
-    const bd = placeBuildings(town, pt.plots, input, live, year);
+    const pt = partition(town, live, A, year);
+    const bd = placeBuildings(town, pt.plots, year);
     const st: State = { year, edges: live, plots: pt.plots, buildings: bd.buildings, opProbe: { ...(prev?.opProbe ?? {}) } };
     const val = validate(town, st, A, pt.obs);
     const nBad = Object.values(val).reduce((s, x) => s + x, 0); bad += nBad;
     const bA = st.buildings.reduce((s, b) => s + polygonArea({ outer: b.ring }), 0), pA = st.plots.reduce((s, p) => s + p.area, 0);
-    // window cover: 600 m around the market (as X1), and plot fill
     const m = A.market as P, inW = (r: P[]) => { const c = r[0]!; return Math.abs(c[0] - m[0]) <= 300 && Math.abs(c[1] - m[1]) <= 300; };
     const bW = st.buildings.filter((b) => inW(b.ring)).reduce((s, b) => s + polygonArea({ outer: b.ring }), 0);
-    const n = { town, year, edges: live.length, bridges: live.filter((e) => e.bridge).length, plots: st.plots.length, buildings: st.buildings.length, plotArea: Math.round(pA), builtArea: Math.round(bA),
-      coverWindow600: +(bW / 360000).toFixed(3), coverOfPlots: +(bA / pA).toFixed(3), withRear: st.plots.filter((p) => p.rear).length, withNeighbour: st.plots.filter((p) => p.neighbours.length).length, ...pt.stats, ...bd.stats, violations: val };
+    const plotsH = new Hash<Plot & { bb: readonly number[] }>(); for (const p of st.plots) plotsH.add(Object.assign({}, p, { bb: bboxOf(p.ring) }));
+    const bldPlots = new Set(st.buildings.filter((b) => b.role === "front").map((b) => b.plotId));
+    const an = analyse(st, A, M.poly, plotsH, bldPlots), mf = marketFront(st, M.poly, plotsH, bldPlots), de = deadEnds(st, A, plotsH);
+    const sh = (x: number) => +(x / an.total).toFixed(3);
+    const n = { town, year, edges: live.length, plots: st.plots.length, buildings: st.buildings.length, plotsWithoutBuilding: bd.stats.plotsWithoutBuilding, buildingLoss: +(bd.stats.plotsWithoutBuilding / st.plots.length).toFixed(3),
+      streetLenM: Math.round(an.total), noPlotShare: sh(an.noPlot), noPlotReasons: Object.fromEntries(Object.entries(an.reasons).sort().map(([k, v]) => [k, sh(v)])), plotNoBuildingShare: sh(an.plotNoBld),
+      market: { ...M.info, ...mf }, deadEnds: de, coverWindow600: +(bW / 360000).toFixed(3), coverOfPlots: +(bA / pA).toFixed(3), roles: { front: st.buildings.filter((b) => b.role === "front").length, rear: st.buildings.filter((b) => b.role === "rear").length, backland: st.buildings.filter((b) => b.role === "backland").length }, ...pt.stats, violations: val };
     numbers.push(n); console.log(JSON.stringify(n));
-    writeFileSync(`${SCR}${town}-${year}.json`, JSON.stringify({ edges: live, plots: st.plots, buildings: st.buildings, opProbe: st.opProbe }));
+    writeFileSync(`${SCR}${town}-${year}.json`, JSON.stringify({ edges: live, plots: st.plots, buildings: st.buildings, opProbe: st.opProbe, market: M.poly }));
     prev = st;
   }
 }

@@ -1,0 +1,850 @@
+[
+ {
+  "town": "Ludlow",
+  "year": 1250,
+  "edges": 19,
+  "plots": 283,
+  "buildings": 280,
+  "plotsWithoutBuilding": 14,
+  "buildingLoss": 0.049,
+  "streetLenM": 2898,
+  "noPlotShare": 0.044,
+  "noPlotReasons": {
+   "market": 0.006,
+   "other street (junction)": 0.004,
+   "unexplained": 0.004,
+   "water": 0.03
+  },
+  "plotNoBuildingShare": 0.035,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 5,
+   "served": 5,
+   "reasons": {}
+  },
+  "coverWindow600": 0.016,
+  "coverOfPlots": 0.213,
+  "roles": {
+   "front": 269,
+   "rear": 0,
+   "backland": 11
+  },
+  "quads": 294,
+  "dropped": 11,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1600,
+  "edges": 33,
+  "plots": 545,
+  "buildings": 821,
+  "plotsWithoutBuilding": 28,
+  "buildingLoss": 0.051,
+  "streetLenM": 5595,
+  "noPlotShare": 0.038,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "market": 0.003,
+   "other street (junction)": 0.014,
+   "unexplained": 0.005,
+   "water": 0.015
+  },
+  "plotNoBuildingShare": 0.031,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 11,
+   "served": 11,
+   "reasons": {}
+  },
+  "coverWindow600": 0.021,
+  "coverOfPlots": 0.269,
+  "roles": {
+   "front": 517,
+   "rear": 183,
+   "backland": 121
+  },
+  "quads": 568,
+  "dropped": 23,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1850,
+  "edges": 35,
+  "plots": 604,
+  "buildings": 800,
+  "plotsWithoutBuilding": 31,
+  "buildingLoss": 0.051,
+  "streetLenM": 6307,
+  "noPlotShare": 0.037,
+  "noPlotReasons": {
+   "bridge": 0,
+   "market": 0.003,
+   "other street (junction)": 0.014,
+   "unexplained": 0.005,
+   "water": 0.014
+  },
+  "plotNoBuildingShare": 0.03,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.019,
+  "coverOfPlots": 0.245,
+  "roles": {
+   "front": 573,
+   "rear": 138,
+   "backland": 89
+  },
+  "quads": 633,
+  "dropped": 29,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Ludlow",
+  "year": 1930,
+  "edges": 35,
+  "plots": 604,
+  "buildings": 752,
+  "plotsWithoutBuilding": 31,
+  "buildingLoss": 0.051,
+  "streetLenM": 6307,
+  "noPlotShare": 0.037,
+  "noPlotReasons": {
+   "bridge": 0,
+   "market": 0.003,
+   "other street (junction)": 0.014,
+   "unexplained": 0.005,
+   "water": 0.014
+  },
+  "plotNoBuildingShare": 0.03,
+  "market": {
+   "edge": "Ludlow-0014",
+   "offsetM": 215,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.92,
+   "buildingShare": 0.893
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.019,
+  "coverOfPlots": 0.241,
+  "roles": {
+   "front": 573,
+   "rear": 138,
+   "backland": 41
+  },
+  "quads": 633,
+  "dropped": 29,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1250,
+  "edges": 60,
+  "plots": 902,
+  "buildings": 793,
+  "plotsWithoutBuilding": 138,
+  "buildingLoss": 0.153,
+  "streetLenM": 10471,
+  "noPlotShare": 0.237,
+  "noPlotReasons": {
+   "church yard": 0.003,
+   "market": 0.004,
+   "other street (junction)": 0.227,
+   "unexplained": 0.004
+  },
+  "plotNoBuildingShare": 0.045,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.73,
+   "buildingShare": 0.683
+  },
+  "deadEnds": {
+   "ends": 23,
+   "served": 23,
+   "reasons": {}
+  },
+  "coverWindow600": 0.066,
+  "coverOfPlots": 0.203,
+  "roles": {
+   "front": 764,
+   "rear": 0,
+   "backland": 29
+  },
+  "quads": 1080,
+  "dropped": 178,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1600,
+  "edges": 103,
+  "plots": 1505,
+  "buildings": 2024,
+  "plotsWithoutBuilding": 287,
+  "buildingLoss": 0.191,
+  "streetLenM": 17904,
+  "noPlotShare": 0.236,
+  "noPlotReasons": {
+   "church yard": 0.002,
+   "market": 0.002,
+   "other street (junction)": 0.214,
+   "unexplained": 0.003,
+   "water": 0.002,
+   "window edge": 0.012
+  },
+  "plotNoBuildingShare": 0.084,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.73,
+   "buildingShare": 0.683
+  },
+  "deadEnds": {
+   "ends": 35,
+   "served": 29,
+   "reasons": {
+    "window edge": 6
+   }
+  },
+  "coverWindow600": 0.091,
+  "coverOfPlots": 0.265,
+  "roles": {
+   "front": 1218,
+   "rear": 513,
+   "backland": 293
+  },
+  "quads": 1842,
+  "dropped": 337,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1850,
+  "edges": 124,
+  "plots": 1662,
+  "buildings": 1821,
+  "plotsWithoutBuilding": 317,
+  "buildingLoss": 0.191,
+  "streetLenM": 19661,
+  "noPlotShare": 0.231,
+  "noPlotReasons": {
+   "church yard": 0.002,
+   "market": 0.002,
+   "other street (junction)": 0.209,
+   "unexplained": 0.003,
+   "water": 0.002,
+   "window edge": 0.012
+  },
+  "plotNoBuildingShare": 0.086,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.73,
+   "buildingShare": 0.683
+  },
+  "deadEnds": {
+   "ends": 40,
+   "served": 31,
+   "reasons": {
+    "window edge": 9
+   }
+  },
+  "coverWindow600": 0.08,
+  "coverOfPlots": 0.232,
+  "roles": {
+   "front": 1345,
+   "rear": 274,
+   "backland": 202
+  },
+  "quads": 2025,
+  "dropped": 363,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Salisbury",
+  "year": 1930,
+  "edges": 124,
+  "plots": 1662,
+  "buildings": 1715,
+  "plotsWithoutBuilding": 317,
+  "buildingLoss": 0.191,
+  "streetLenM": 19661,
+  "noPlotShare": 0.231,
+  "noPlotReasons": {
+   "church yard": 0.002,
+   "market": 0.002,
+   "other street (junction)": 0.209,
+   "unexplained": 0.003,
+   "water": 0.002,
+   "window edge": 0.012
+  },
+  "plotNoBuildingShare": 0.086,
+  "market": {
+   "edge": "Salisbury-0013",
+   "offsetM": 10,
+   "lenM": 83,
+   "perimeter": 189,
+   "plotShare": 0.73,
+   "buildingShare": 0.683
+  },
+  "deadEnds": {
+   "ends": 40,
+   "served": 31,
+   "reasons": {
+    "window edge": 9
+   }
+  },
+  "coverWindow600": 0.079,
+  "coverOfPlots": 0.227,
+  "roles": {
+   "front": 1345,
+   "rear": 274,
+   "backland": 96
+  },
+  "quads": 2025,
+  "dropped": 363,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "York",
+  "year": 1250,
+  "edges": 31,
+  "plots": 233,
+  "buildings": 204,
+  "plotsWithoutBuilding": 37,
+  "buildingLoss": 0.159,
+  "streetLenM": 2477,
+  "noPlotShare": 0.171,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "church yard": 0.01,
+   "market": 0.003,
+   "other street (junction)": 0.149,
+   "unexplained": 0.008
+  },
+  "plotNoBuildingShare": 0.069,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.857,
+   "buildingShare": 0.714
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.021,
+  "coverOfPlots": 0.195,
+  "roles": {
+   "front": 196,
+   "rear": 0,
+   "backland": 8
+  },
+  "quads": 257,
+  "dropped": 24,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "York",
+  "year": 1600,
+  "edges": 39,
+  "plots": 378,
+  "buildings": 537,
+  "plotsWithoutBuilding": 46,
+  "buildingLoss": 0.122,
+  "streetLenM": 4020,
+  "noPlotShare": 0.118,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "church yard": 0.008,
+   "market": 0.002,
+   "other street (junction)": 0.101,
+   "unexplained": 0.006
+  },
+  "plotNoBuildingShare": 0.061,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.857,
+   "buildingShare": 0.714
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.028,
+  "coverOfPlots": 0.256,
+  "roles": {
+   "front": 332,
+   "rear": 135,
+   "backland": 70
+  },
+  "quads": 412,
+  "dropped": 34,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "York",
+  "year": 1850,
+  "edges": 39,
+  "plots": 378,
+  "buildings": 454,
+  "plotsWithoutBuilding": 46,
+  "buildingLoss": 0.122,
+  "streetLenM": 4020,
+  "noPlotShare": 0.118,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "church yard": 0.008,
+   "market": 0.002,
+   "other street (junction)": 0.101,
+   "unexplained": 0.006
+  },
+  "plotNoBuildingShare": 0.061,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.857,
+   "buildingShare": 0.714
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.025,
+  "coverOfPlots": 0.228,
+  "roles": {
+   "front": 332,
+   "rear": 66,
+   "backland": 56
+  },
+  "quads": 412,
+  "dropped": 34,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "York",
+  "year": 1930,
+  "edges": 39,
+  "plots": 378,
+  "buildings": 425,
+  "plotsWithoutBuilding": 46,
+  "buildingLoss": 0.122,
+  "streetLenM": 4020,
+  "noPlotShare": 0.118,
+  "noPlotReasons": {
+   "bridge": 0.001,
+   "church yard": 0.008,
+   "market": 0.002,
+   "other street (junction)": 0.101,
+   "unexplained": 0.006
+  },
+  "plotNoBuildingShare": 0.061,
+  "market": {
+   "edge": "York-0000",
+   "offsetM": 199,
+   "lenM": 46,
+   "perimeter": 105,
+   "plotShare": 0.857,
+   "buildingShare": 0.714
+  },
+  "deadEnds": {
+   "ends": 10,
+   "served": 10,
+   "reasons": {}
+  },
+  "coverWindow600": 0.024,
+  "coverOfPlots": 0.223,
+  "roles": {
+   "front": 332,
+   "rear": 66,
+   "backland": 27
+  },
+  "quads": 412,
+  "dropped": 34,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1250,
+  "edges": 83,
+  "plots": 735,
+  "buildings": 639,
+  "plotsWithoutBuilding": 113,
+  "buildingLoss": 0.154,
+  "streetLenM": 7720,
+  "noPlotShare": 0.097,
+  "noPlotReasons": {
+   "church yard": 0.01,
+   "market": 0.001,
+   "other street (junction)": 0.07,
+   "unexplained": 0.007,
+   "water": 0.009
+  },
+  "plotNoBuildingShare": 0.088,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.973,
+   "buildingShare": 0.96
+  },
+  "deadEnds": {
+   "ends": 15,
+   "served": 15,
+   "reasons": {}
+  },
+  "coverWindow600": 0.068,
+  "coverOfPlots": 0.207,
+  "roles": {
+   "front": 622,
+   "rear": 0,
+   "backland": 17
+  },
+  "quads": 806,
+  "dropped": 71,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1600,
+  "edges": 152,
+  "plots": 1381,
+  "buildings": 1797,
+  "plotsWithoutBuilding": 224,
+  "buildingLoss": 0.162,
+  "streetLenM": 14455,
+  "noPlotShare": 0.108,
+  "noPlotReasons": {
+   "bridge": 0,
+   "church yard": 0.014,
+   "market": 0.001,
+   "other street (junction)": 0.076,
+   "unexplained": 0.008,
+   "water": 0.008
+  },
+  "plotNoBuildingShare": 0.104,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.973,
+   "buildingShare": 0.96
+  },
+  "deadEnds": {
+   "ends": 19,
+   "served": 17,
+   "reasons": {
+    "window edge": 2
+   }
+  },
+  "coverWindow600": 0.097,
+  "coverOfPlots": 0.258,
+  "roles": {
+   "front": 1157,
+   "rear": 421,
+   "backland": 219
+  },
+  "quads": 1529,
+  "dropped": 148,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1850,
+  "edges": 162,
+  "plots": 1475,
+  "buildings": 1683,
+  "plotsWithoutBuilding": 235,
+  "buildingLoss": 0.159,
+  "streetLenM": 15411,
+  "noPlotShare": 0.101,
+  "noPlotReasons": {
+   "bridge": 0,
+   "church yard": 0.014,
+   "market": 0.001,
+   "other street (junction)": 0.072,
+   "unexplained": 0.007,
+   "water": 0.007
+  },
+  "plotNoBuildingShare": 0.104,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.973,
+   "buildingShare": 0.96
+  },
+  "deadEnds": {
+   "ends": 20,
+   "served": 17,
+   "reasons": {
+    "window edge": 3
+   }
+  },
+  "coverWindow600": 0.088,
+  "coverOfPlots": 0.234,
+  "roles": {
+   "front": 1240,
+   "rear": 254,
+   "backland": 189
+  },
+  "quads": 1629,
+  "dropped": 154,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ },
+ {
+  "town": "Shrewsbury",
+  "year": 1930,
+  "edges": 162,
+  "plots": 1475,
+  "buildings": 1585,
+  "plotsWithoutBuilding": 235,
+  "buildingLoss": 0.159,
+  "streetLenM": 15411,
+  "noPlotShare": 0.101,
+  "noPlotReasons": {
+   "bridge": 0,
+   "church yard": 0.014,
+   "market": 0.001,
+   "other street (junction)": 0.072,
+   "unexplained": 0.007,
+   "water": 0.007
+  },
+  "plotNoBuildingShare": 0.104,
+  "market": {
+   "edge": "Shrewsbury-0006",
+   "offsetM": 58,
+   "lenM": 100,
+   "perimeter": 225,
+   "plotShare": 0.973,
+   "buildingShare": 0.96
+  },
+  "deadEnds": {
+   "ends": 20,
+   "served": 17,
+   "reasons": {
+    "window edge": 3
+   }
+  },
+  "coverWindow600": 0.088,
+  "coverOfPlots": 0.229,
+  "roles": {
+   "front": 1240,
+   "rear": 254,
+   "backland": 91
+  },
+  "quads": 1629,
+  "dropped": 154,
+  "violations": {
+   "edgeSelfCross": 0,
+   "edgeCross": 0,
+   "edgeBadGeom": 0,
+   "plotBad": 0,
+   "plotOverlap": 0,
+   "plotOnObstacle": 0,
+   "bldBad": 0,
+   "bldOverlap": 0,
+   "bldOutsidePlot": 0
+  }
+ }
+]

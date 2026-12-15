@@ -9,8 +9,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'spikes', 'M2', 'oracle'))
 import osm_to_graph as O
-OUT = os.path.join(HERE, 'out', 'Y1'); SCR = os.path.join(ROOT, 'scratch', 'y1')
-os.makedirs(os.path.join(OUT, 'armatures'), exist_ok=True); os.makedirs(SCR, exist_ok=True)
+TAGD = os.environ.get('Y_TAG', 'Y1')  # Y2a: Y_TAG=Y2a reads scratch/y2a, writes out/Y2a
+OUT = os.path.join(HERE, 'out', TAGD); SCR = os.path.join(ROOT, 'scratch', TAGD.lower() if TAGD != 'Y1' else 'y1')
+os.makedirs(os.path.join(HERE, 'out', 'Y1', 'armatures'), exist_ok=True); os.makedirs(OUT, exist_ok=True); os.makedirs(SCR, exist_ok=True)
 SOURCE = ['Ludlow', 'Salisbury', 'York', 'Shrewsbury']
 POOL = ['Beverley', 'Richmond', 'Telc', 'Freistadt']
 CLS = {'primary': 'main', 'secondary': 'main', 'trunk': 'main', 'primary_link': 'main', 'secondary_link': 'main',
@@ -91,7 +92,7 @@ def arm():
 
 def render(name):
     from PIL import Image, ImageDraw
-    A = json.load(open(os.path.join(OUT, 'armatures', name + '.json')))
+    A = json.load(open(os.path.join(HERE, 'out', 'Y1', 'armatures', name + '.json')))
     mx, my = A['market']; H = 550; S = 0.42; W = int(2 * H * S)
     sheet = Image.new('RGB', (2 * W + 6, 2 * W + 6), 'white')
     for k, y in enumerate(YEARS):
@@ -102,8 +103,10 @@ def render(name):
             if r['kind'] == 'water':
                 if 'line' in r: d.line([f(p) for p in r['line']], fill=(170, 200, 230), width=max(1, int(r['width'] * S)))
                 else: d.polygon([f(p) for p in r['poly']['outer']], fill=(170, 200, 230))
+        if St.get('market'): d.polygon([f(q) for q in St['market']['outer']], fill=(214, 206, 190))
         for p in St['plots']: d.polygon([f(q) for q in p['ring']], fill=(232, 222, 205), outline=(200, 185, 160))
         for e in St['edges']:
+            if e['cls'] == 'market': continue
             w = 3 if e['cls'] == 'main' else 2
             d.line([f(q) for q in e['path']], fill=(90, 90, 90) if not e['bridge'] else (150, 90, 40), width=w)
         for b in St['buildings']: d.polygon([f(q) for q in b['ring']], fill=(70, 60, 60))
