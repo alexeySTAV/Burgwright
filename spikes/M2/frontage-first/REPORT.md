@@ -118,3 +118,51 @@ shared side and own two sides are within 5 deg. Shortened plots 0-15 per seed, m
 
 ### Files
 `f2.ts`, `out/F2/{town-s0..s4,town-s0-wide}.png`, `out/F2/numbers.jsonl`.
+
+## F3 — Growth loop to the lot target
+
+### What was built
+`f3.ts <preset> <seed>` (SVG in `out/F3/`, PNG by `rsvg-convert -w 800`; env `MAXGEN` 5, `SCALE` 0.4, `BONUS` 0.12). Product code untouched.
+- **Faces** (frontage line, plots left, per-point rank/parent, cursor) replace F2's inlined lines. Plots per face are placed in
+  `placeRange` (F2 width rules, chord-normal sides limited to the stretch between bends, depth by rank x slope).
+- **Growth loop**: candidates = next 110 m chunk of each ribbon face (both sides of every route beyond the market lines) and
+  each back-lane "far-side" face (promotion, whole lane). Score = exp(-dM/(0.4 R0)) - slope - water + promotion bonus
+  (0.12 - 0.03 x generation); ties by face id; generation capped at 5. Stops when plots = lot target (size model
+  `sizePlan(P).target`), the last chunk truncated by budget. No outline, no rerun.
+- **Back lanes**: per chunk, centreline = smoothed offset (depth + 3.5 m) of the frontage, validated (no turn > 60 deg over
+  15 m, clearance to plots/streets/water); split at bends/bisected when it fails, else no lane. Cross lanes at lane-piece
+  ends join the front street (or market) to the lane end, reused within 3.5 m; a lane whose ends cannot join is dropped, so
+  no stubs by construction. Lane becomes a 7 m street when its far side gets plots (promotion).
+- **Corner plots**: when a slot is blocked, the plot is the quad minus streets/market/earlier plots (polygon-clipping
+  difference), kept if >= 55% of the quad and still on the frontage (the wedge becomes its yard); else the slot is skipped.
+  Only 0-3 plots per seed needed it. **Funnel/spindle area** is scaled to 0.5 m2/inh by iteration.
+- **Precinct**: one churchyard rectangle (54 x 30-46 m) on a ribbon 90-260 m from the market, placed before growth.
+- **Backland**: 4 m raster of free cells within 28 m of a plot; components typed yard (<500 m2), garden, close, precinct
+  (touches the precinct), orchard (touches open country; not drawn if > 4 000 m2).
+
+### Numbers (`out/F3/numbers.jsonl`; town P 4 000, target 593 lots)
+| case | lots | ms | market m2/inh | streets m/ha r200 (+alleys) | r300 | hooks | stubs | parallel % | r90 m |
+|---|---|---|---|---|---|---|---|---|---|
+| town s0 funnel | 593 | 1712 | 0.51 | 162 (252) | 100 (175) | 0 | 0 | 92.0 | 378 |
+| town s1 spindle | 593 | 1977 | 0.52 | 168 (298) | 111 (216) | 0 | 0 | 100 | 368 |
+| town s2 spindle | 593 | 2095 | 0.52 | 174 (303) | 120 (232) | 0 | 0 | 97.5 | 353 |
+| town s3 funnel | 593 | 1892 | 0.50 | 174 (273) | 109 (187) | 0 | 0 | 88.6 | 358 |
+| town s4 funnel | 593 | 2103 | 0.49 | 167 (285) | 115 (215) | 0 | 0 | 94.3 | 358 |
+| river-town s0 (P 8 000?) | 1185 | 6930 | 0.53 | 212 (360) | 139 (255) | 0 | 0 | 96.3 | 573 |
+Reference (F1): 133-226 m/ha streets, 289-390 with alleys at r 200-300. Core r200 is inside; r300 is a little low (100-120)
+because the built radius of 593 lots (R0 242) is smaller than 300 m. Lot count is exact by construction (stop at target;
+it is "within 5%" only because the last chunk is truncated). Precinct placed on all six. Generation <= 2.1 s for town;
+river-town 6.9 s (> 4 s: P and lots are twice town's; rayFree/blocked scan all plots linearly, an index would fix it).
+
+### What the renders show
+`out/F3/town-s0..s4.png` (whole town), `out/F3/river-town-s0.png` (river, bridge; no plot on water). Parallel streets with
+plots on both sides, cross lanes every <= 110 m, plots fan only on curved streets. Weaknesses: extent r90 350-380 m vs
+R0 242 (long along the avenues; compactness only partly met, 1.5x); parallelism 88-92% on funnel seeds (fans round market
+corners and curved promoted streets); many 5 m strips between chunks without a cross lane stay empty (listed as yard);
+interior regular "ladders" look planned, not medieval; the market side plots are few (80 incl. ribbons' first rows);
+only back-lane promotion and ribbon units exist: **quay row not built** (water only blocks), cross-lane unit is a by-product
+of lane ends, trunk stub still straight; ribbons carry rank 2 only to 220 m; no walls/gates; V is a distance proxy (landvalue
+field not called).
+
+### Files
+`f3.ts`, `out/F3/{town-s0..s4,river-town-s0}.png`, `out/F3/numbers.jsonl`.
