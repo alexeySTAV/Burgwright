@@ -1,7 +1,8 @@
 # Spike M2/oracle: is the street graph the blocker? Then fragment synthesis
 
 Amendment 34 (Alexey, 2026-12-15). Amendment 35 (2026-12-15): O1 done, CP-A-M2-1 failed on the plot layer. Cards B0,
-then B1 and B2; CP-A-M2-2. O2 is parked.
+then B1 and B2; CP-A-M2-2. Amendment 36 (2026-12-16): CP-A-M2-2 passed on B1, B2 dropped. Cards S1
+and R1 (parallel-ok); CP-A-M2-3. O2 only if S1 fails.
 
 ## Why
 
@@ -170,8 +171,70 @@ at most 2 of the 5 generated panels named, or a real panel named as generated.
 - A real panel named as generated on either sheet is reported as a sign the lineup is not
   discriminating.
 
+Result 2026-12-16 (amendment 36): B1 PASS (1 of 5 generated named; real Alnwick-1 named as
+generated), B2 FAIL (5 of 5; too sparse). B1 accepted; B2 dropped.
+
+## Streets under B1 (amendment 36)
+
+Card order: S1 and R1 (parallel-ok), then CP-A-M2-3.
+
+### S1 — B1 on our generated streets: blind lineup
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with R1)
+Goal: tell whether our street generation reads as real once the buildings are B1's.
+Read: this file (lineup protocol, B0, B1, this section); `out/B1/FINDINGS.md`; the entry points of
+`b1.ts`, `lineup.py` and `oracle.ts` you call; `gen()` in `test/sweep.ts` (only its signature and
+result shape).
+Do:
+- Gen panels (5): 3 from the product generator via `gen()` (`town` s0, `walled-town` s0 or the
+  closest walled preset, `river-town` s0), 1 on W2c town-s0 streets (`spikes/M2/wfc-fabric/out/W2c`),
+  1 on F3c town-s0 streets (`spikes/M2/frontage-first/out/F3c`). Take 600 × 600 m windows over each
+  core. If a town is smaller than the window, use the largest seed or preset whose built area covers
+  it, and report the choice.
+- Adapter: turn each graph into B1's input. Street kinds map to B1's OSM classes, the market is the
+  demand origin, and the generator's own market, church, castle, churchyard, water and wall land
+  become reserved land and landmarks, drawn as in B0. Report the class mapping and anything B1 needs
+  that the graph lacks. This is the street interface the product wave will consume.
+- Run B1 unchanged (same constants; no refit to our streets). Render the S1 sheet: 3 real windows
+  not shown on the B1 or B2 sheets if B0's catalogue has them, otherwise B1's real windows
+  (reported), plus the 5 gen panels, a new sheet seed, key to `out/S1/key.json`.
+Files: code ≤ 4 (`s1_adapter.ts` plus at most 2 helpers; `lineup.py` only if a flag is needed),
+plus FINDINGS.md and REPORT.md section S1.
+Done-check: lineup.png, key.json, pairs.png exist; two runs give identical md5; hard validity
+(amendment 35 D4) 0 violations; time per panel ≤ 30 s.
+Reports: per panel, source (product preset / W2c / F3c), B0 measures next to targets (key.json
+only); the class mapping; missing inputs.
+Hand back ≤ 15 lines. Do NOT say which panel is which. Commit `M2: spike oracle S1`.
+
+### R1 — built cover by burgage-cycle phase (research)
+
+agent: researcher · model: sonnet · parallel-ok: yes (with S1)
+Goal: numbers for era-dependent density (amendment 36 D2), from sources, not guesses.
+Question: for English medieval market towns (Alnwick, Ludlow and comparable), what do plots and
+blocks look like in each phase of Conzen's burgage cycle (institutive, repletive, climax,
+recessive)? Per phase, with date ranges: share of frontage built; built depth from the street;
+backland cover (built share of plot area behind the frontage range); block built cover; typical
+plot widths and whether amalgamation changes with phase. Primary: Conzen 1960 (Alnwick) and later
+town-plan analyses (Whitehand, Slater, Lilley, Baker). Secondary: measurements from 1850s–1880s
+large-scale town plans (OS 1:500/1:528), and published reconstructions of 13th–14th-century
+towns. State where a phase has no data, and the spread between towns.
+Output: `docs/research/burgage-cycle-density.md`, with a table per phase (value, range, source,
+confidence) and a short note on how the phases map onto the generator's era range (to 1930).
+Hand back ≤ 15 lines.
+
+**CP-A-M2-3 (blind lineup S1) — Alexey.** As CP-A-M2-2: show the sheet only, record the picks,
+then open the key. Pass: at most 2 of the 5 generated panels named, or a real panel named as
+generated. Report per source (product / W2c / F3c).
+- Pass → keep the existing street generation. Next: the product wave expansion rebuilds the plot
+  and building layer on B1 (D1) with era density from R1 (D2), consuming S1's street interface.
+- Product panels named but W2c or F3c not → the passing fabric becomes the street candidate. The
+  product wave goes with it.
+- All named → O2 (fragment synthesis) with B1 as its plot layer, written in full; the amendment 34
+  exit applies if O2 fails. The product plot wave is still written (every route needs it),
+  against O2's graph interface.
+
 ## Wave outline (not dispatched)
-- **O2 — fragment synthesis (Aliaga-style).** Parked until CP-A-M2-2 passes; O2 then uses the accepted plot layer instead
+- **O2 — fragment synthesis (Aliaga-style).** Parked until CP-A-M2-3; runs only if S1 fails, with B1 as the plot layer instead
   of O1's. 8–12 fragments of 100–150 m (street graph plus plot
   footprints) cut from Alnwick and Ludlow, labelled by role (market-side ribbon, back-lane block,
   riverside, edge, planted grid); placed along town-s0..s4 and river-town-s0 routes and market,
