@@ -9,3 +9,8 @@ Stack: Python 3 (numpy, scipy, PIL; no shapely) + Node. Window list and checks: 
 Done-check: windows rules met (6 real 3+3, 5 gen, 3 held-out gen, max overlap 0.30); two runs give identical md5 for windows.json (c5f878dd...), targets.json (2e86d59b...), o1-v2.png (318bdf6b...);
 generated houses on reserved land or landmarks in o1-v2: 0 of 6015 (oracle.ts dropped 22 before the check). Fetched: Shrewsbury and Stamford (queries in windows.json, data in scratch/osm-ref/).
 Run times: osm_to_graph 8 s, oracle.ts 10 s, lineup 2 s, measure 5 s. Details: out/B0/FINDINGS.md.
+
+## B1
+Stack: Node (b1.ts, own occupancy raster, no repo layer code) + Python (b1_measure.py merges B0-style per-panel measures into out/B1/key.json; lineup.py renders). Sheet seed 7: out/B1/lineup.png, key.json, pairs.png.
+Rules and fitted constants (K_FRONT 1.2, RUN 80 m, AMALG 0.2, HUGE 0.022, rear range x2.2, backland 0.85/0.7/0.4/0.12, depth 12/9.5 m): out/B1/FINDINGS.md.
+Done-check: two runs identical md5 (lineup.png ace01a7a, key.json 5495b1b2, pairs.png 52244b14); generated houses on reserved/landmark 0 of 2193; time per panel 0.1-0.2 s generation.
