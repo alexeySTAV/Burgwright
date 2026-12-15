@@ -1,6 +1,6 @@
 # Spike M2/wfc-fabric: the town fabric as an edge CSP on a relaxed quad mesh
 
-Amendment 32 (Alexey, 2026-12-15). Status: cards W1, W2a, W2b. Then CP-A-M2-1.
+Amendment 32 (Alexey, 2026-12-15). Status: CLOSED by amendment 34 (W2c failed, stop rule; W2b superseded). Next: spikes/M2/oracle/SPIKE.md.
 
 ## Why
 
