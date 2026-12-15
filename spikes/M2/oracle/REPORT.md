@@ -29,3 +29,8 @@ Scores q1/q2/q3: Alnwick .456/.324/.352 (unusable) | Ludlow .509/.265/.490 | Sal
 Run-3 rule: seed 37, per-region shuffle of usable non-exemplar towns; pool = first 2 continental + first 2 English with >=2 fresh windows; all other usable towns are sources (fragment library, regional variant).
 Roles: pool Beverley, Richmond, Telc, Freistadt (12 windows, 3 per slot P1-P3 plus 3 spare, 0 overlap with earlier sheets). Sources (11, 5 continental): Ludlow, Salisbury, York, Shrewsbury, Stamford, Totnes, CeskyKrumlov, Tabor, Prachatice, KutnaHora, SteinamRhein.
 Done-check: two runs identical md5 (catalogue.json 932d4ef7). Detail: out/C1/FINDINGS.md.
+
+## O2a fragment library
+580 fragments of 125 m from the 11 source towns (tiles within 520 m of the market, >= 100 m of street), planar graphs with shared vertices, roles from measures.
+Per role: ribbon 42, back-lane 38, riverside 169, edge 63, planted grid 252, none 167. Per town 35-57 (max share 9.8%). No role empty overall;
+Prachatice and Totnes have 0 ribbons, KutnaHora 0 back-lane. Planted-grid test is loose. Two runs identical md5. Detail: out/O2a/FINDINGS.md, sheet out/O2a/library.png.
