@@ -1,0 +1,417 @@
+{
+ "S1-town": {
+  "bend": {
+   "moved": 231,
+   "pushed": 19,
+   "frozen": 0
+  },
+  "market": {
+   "frontOfRing": 265.7369763781154,
+   "ring": 265.7369763781154,
+   "edges": 16
+  },
+  "cuts": 8,
+  "classesBefore": {
+   "main": {
+    "n": 2,
+    "m": 338.91897407131677
+   },
+   "street": {
+    "n": 14,
+    "m": 949.613323445661
+   },
+   "lane": {
+    "n": 14,
+    "m": 1226.4722017372756
+   }
+  },
+  "classesAfter": {
+   "main": {
+    "n": 2,
+    "m": 339.22487201420506
+   },
+   "street": {
+    "n": 19,
+    "m": 932.7602730495794
+   },
+   "lane": {
+    "n": 28,
+    "m": 1503.4693522959942
+   },
+   "market": {
+    "n": 16,
+    "m": 265.7369763781154
+   },
+   "path": {
+    "n": 4,
+    "m": 253.83697482121121
+   }
+  },
+  "before": {
+   "plots": 88,
+   "buildings": 127,
+   "cover": 0.6281671869349608,
+   "builtM2perHa": 657.7887805555554,
+   "plotHa": 3.769760119999999,
+   "edgesFronted": 13,
+   "edgesUnfronted": 17,
+   "marketFrontM": 0,
+   "amalgamated": 11,
+   "rejectedOnReserved": 16,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  },
+  "after": {
+   "plots": 81,
+   "buildings": 112,
+   "cover": 0.6117089676172068,
+   "builtM2perHa": 584.1364,
+   "plotHa": 3.4377312600000005,
+   "edgesFronted": 31,
+   "edgesUnfronted": 38,
+   "marketFrontM": 468.24648497169864,
+   "amalgamated": 7,
+   "rejectedOnReserved": 35,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  }
+ },
+ "S1-walled-town": {
+  "bend": {
+   "moved": 427,
+   "pushed": 163,
+   "frozen": 0
+  },
+  "market": {
+   "frontOfRing": 319.2192576815971,
+   "ring": 319.2192576815971,
+   "edges": 16
+  },
+  "cuts": 13,
+  "classesBefore": {
+   "street": {
+    "n": 24,
+    "m": 1620.000036586302
+   },
+   "lane": {
+    "n": 36,
+    "m": 1995.2724097833257
+   },
+   "main": {
+    "n": 2,
+    "m": 186.95903294572318
+   }
+  },
+  "classesAfter": {
+   "street": {
+    "n": 31,
+    "m": 1604.400982363435
+   },
+   "lane": {
+    "n": 57,
+    "m": 2205.580335350707
+   },
+   "main": {
+    "n": 2,
+    "m": 187.18260680991645
+   },
+   "market": {
+    "n": 17,
+    "m": 319.21925781191555
+   },
+   "path": {
+    "n": 10,
+    "m": 515.533268169065
+   }
+  },
+  "before": {
+   "plots": 144,
+   "buildings": 225,
+   "cover": 0.6552962415624851,
+   "builtM2perHa": 582.5974708333341,
+   "plotHa": 3.200614870000001,
+   "edgesFronted": 41,
+   "edgesUnfronted": 21,
+   "marketFrontM": 0,
+   "amalgamated": 18,
+   "rejectedOnReserved": 43,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  },
+  "after": {
+   "plots": 136,
+   "buildings": 172,
+   "cover": 0.5672259327494159,
+   "builtM2perHa": 629.7517152777787,
+   "plotHa": 3.9968309700000004,
+   "edgesFronted": 67,
+   "edgesUnfronted": 50,
+   "marketFrontM": 585.2169860761662,
+   "amalgamated": 9,
+   "rejectedOnReserved": 75,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  }
+ },
+ "S1-river-town": {
+  "bend": {
+   "moved": 670,
+   "pushed": 371,
+   "frozen": 2
+  },
+  "market": {
+   "frontOfRing": 365.3720731722123,
+   "ring": 365.3720731722123,
+   "edges": 18
+  },
+  "cuts": 20,
+  "classesBefore": {
+   "main": {
+    "n": 5,
+    "m": 308.2092483009552
+   },
+   "street": {
+    "n": 30,
+    "m": 1916.3123050511151
+   },
+   "lane": {
+    "n": 33,
+    "m": 2930.1940477423336
+   }
+  },
+  "classesAfter": {
+   "main": {
+    "n": 5,
+    "m": 308.31752244655166
+   },
+   "street": {
+    "n": 41,
+    "m": 1903.231786694512
+   },
+   "lane": {
+    "n": 63,
+    "m": 2970.0278204484225
+   },
+   "market": {
+    "n": 18,
+    "m": 365.3720731722123
+   },
+   "path": {
+    "n": 18,
+    "m": 1087.712563574499
+   }
+  },
+  "before": {
+   "plots": 131,
+   "buildings": 193,
+   "cover": 0.6347314167811655,
+   "builtM2perHa": 927.0476208333336,
+   "plotHa": 5.257926970000001,
+   "edgesFronted": 39,
+   "edgesUnfronted": 29,
+   "marketFrontM": 0,
+   "amalgamated": 24,
+   "rejectedOnReserved": 38,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  },
+  "after": {
+   "plots": 165,
+   "buildings": 217,
+   "cover": 0.5941223100169643,
+   "builtM2perHa": 942.5254430555563,
+   "plotHa": 5.711099444999999,
+   "edgesFronted": 69,
+   "edgesUnfronted": 76,
+   "marketFrontM": 660.3586289543973,
+   "amalgamated": 21,
+   "rejectedOnReserved": 80,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  }
+ },
+ "S1-W2c": {
+  "bend": {
+   "moved": 107,
+   "pushed": 0,
+   "frozen": 0
+  },
+  "market": {
+   "frontOfRing": 264.314730165416,
+   "ring": 264.314730165416,
+   "edges": 32
+  },
+  "cuts": 9,
+  "classesBefore": {
+   "main": {
+    "n": 52,
+    "m": 1159.21168796992
+   },
+   "street": {
+    "n": 154,
+    "m": 3396.6318824676937
+   },
+   "lane": {
+    "n": 50,
+    "m": 1154.5568658563093
+   }
+  },
+  "classesAfter": {
+   "main": {
+    "n": 56,
+    "m": 1159.49370449357
+   },
+   "street": {
+    "n": 161,
+    "m": 3425.6484862896004
+   },
+   "lane": {
+    "n": 58,
+    "m": 1485.9812888163563
+   },
+   "market": {
+    "n": 32,
+    "m": 264.314730165416
+   },
+   "path": {
+    "n": 4,
+    "m": 378.3194170730103
+   }
+  },
+  "before": {
+   "plots": 221,
+   "buildings": 298,
+   "cover": 0.6058906378997927,
+   "builtM2perHa": 1278.1098625000009,
+   "plotHa": 7.594102330000002,
+   "edgesFronted": 147,
+   "edgesUnfronted": 109,
+   "marketFrontM": 0,
+   "amalgamated": 27,
+   "rejectedOnReserved": 46,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  },
+  "after": {
+   "plots": 212,
+   "buildings": 276,
+   "cover": 0.594550873251589,
+   "builtM2perHa": 1179.0114138888894,
+   "plotHa": 7.13890313,
+   "edgesFronted": 164,
+   "edgesUnfronted": 147,
+   "marketFrontM": 413.45899826013795,
+   "amalgamated": 23,
+   "rejectedOnReserved": 47,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  }
+ },
+ "S1-F3c": {
+  "bend": {
+   "moved": 3098,
+   "pushed": 155,
+   "frozen": 0
+  },
+  "market": {
+   "frontOfRing": 265.73697327378994,
+   "ring": 265.73697327378994,
+   "edges": 12
+  },
+  "cuts": 44,
+  "classesBefore": {
+   "main": {
+    "n": 3,
+    "m": 1168.3765311743055
+   },
+   "lane": {
+    "n": 60,
+    "m": 3197.289723143088
+   },
+   "street": {
+    "n": 17,
+    "m": 3030.8180678325884
+   }
+  },
+  "classesAfter": {
+   "main": {
+    "n": 13,
+    "m": 1251.0188217640948
+   },
+   "lane": {
+    "n": 109,
+    "m": 3773.5851580662375
+   },
+   "street": {
+    "n": 53,
+    "m": 3101.8293963675887
+   },
+   "market": {
+    "n": 12,
+    "m": 265.73697327378994
+   },
+   "path": {
+    "n": 34,
+    "m": 1486.659189532091
+   }
+  },
+  "before": {
+   "plots": 309,
+   "buildings": 429,
+   "cover": 0.617014559787377,
+   "builtM2perHa": 2286.6018763888897,
+   "plotHa": 13.341284455000004,
+   "edgesFronted": 54,
+   "edgesUnfronted": 26,
+   "marketFrontM": 0,
+   "amalgamated": 54,
+   "rejectedOnReserved": 19,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  },
+  "after": {
+   "plots": 220,
+   "buildings": 263,
+   "cover": 0.5484768890837896,
+   "builtM2perHa": 1242.6052249999993,
+   "plotHa": 8.156002374999998,
+   "edgesFronted": 106,
+   "edgesUnfronted": 115,
+   "marketFrontM": 478.25241699991483,
+   "amalgamated": 28,
+   "rejectedOnReserved": 51,
+   "valid": {
+    "onReserved": 0,
+    "overlaps": 0,
+    "nonFinite": 0
+   }
+  }
+ }
+}
