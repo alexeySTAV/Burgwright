@@ -11,7 +11,7 @@ export type StreetClass = "market" | "main" | "street" | "lane" | "path";
 export type Phase = "institutive" | "repletive" | "climax" | "recessive";
 
 export interface StreetInput {
-  edges: { id: string; cls: StreetClass; path: Ring }[];
+  edges: { id: string; cls: StreetClass; path: Ring; since?: number; until?: number; widenedAt?: number }[];
   market: [number, number];
   reserved: { kind: "water" | "market" | "yard" | "green" | "castle" | "wall"; poly?: Poly; line?: Ring; width?: number }[];
   landmarks: { kind: string; footprint: Ring }[];

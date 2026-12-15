@@ -8,6 +8,7 @@ import { log } from "@burgwright/core/math";
 import {
   BURGAGE_FRONT_SHARE, BURGAGE_K_FRONT, BURGAGE_MIN_RANK_RUN_M, BURGAGE_MIN_RUN_M, BURGAGE_RANK_BREAKS_M, BURGAGE_RANK_STEP_M, BURGAGE_RUN_M,
 } from "../../tuning.ts";
+import { liveInput } from "./density.ts";
 import type { BurgageResult, BurgageStreams, FrontRun, StreetInput } from "./input.ts";
 
 const vkey = (p: readonly number[]): string => `${p[0]!.toFixed(1)},${p[1]!.toFixed(1)}`;
@@ -68,7 +69,8 @@ export function rankModel(input: StreetInput): RankModel {
 const rankOfDist = (d: number, br: readonly number[]): 1 | 2 | 3 | 4 => (d < br[0]! ? 1 : d < br[1]! ? 2 : d < br[2]! ? 3 : 4);
 
 /** Fronted runs, market frontage first, then by rank, then by edge demand. */
-export function frontageRuns(input: StreetInput, streams: BurgageStreams): { runs: FrontRun[]; model: RankModel } {
+export function frontageRuns(input0: StreetInput, streams: BurgageStreams): { runs: FrontRun[]; model: RankModel } {
+  const input = liveInput(input0);
   const model = rankModel(input);
   const out: { run: FrontRun; d: number; i: number }[] = [];
   const best: ({ edge: StreetInput["edges"][number]; i: number; s0: number; s1: number; d: number } | undefined)[] = [undefined, undefined, undefined, undefined];

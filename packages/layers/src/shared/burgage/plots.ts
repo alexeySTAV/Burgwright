@@ -9,7 +9,7 @@ import {
   BURGAGE_AMALG, BURGAGE_BACKLAND, BURGAGE_BACKLAND_TRIES, BURGAGE_BACK_CLEAR_M, BURGAGE_HUGE, BURGAGE_LANDMARK_CLEAR_M, BURGAGE_REAR_K,
   BURGAGE_CLIMAX_FILL, BURGAGE_INST_FRONT, BURGAGE_REAR_SHARE, BURGAGE_REPL_REAR, BURGAGE_STRIP, BURGAGE_WIDTH_M, BURGAGE_YARD_M,
 } from "../../tuning.ts";
-import { eraTo, phaseOf } from "./density.ts";
+import { eraTo, phaseSince } from "./density.ts";
 import { HIT_NONE, HIT_RESERVED, Occupancy } from "./buildings.ts";
 import type { Pt } from "./buildings.ts";
 import type { BurgageResult, BurgageStreams, FrontRun, Phase, StreetInput } from "./input.ts";
@@ -70,7 +70,7 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
       return { p: [g.a[0] + (g.b[0] - g.a[0]) * f, g.a[1] + (g.b[1] - g.a[1]) * f], t: [(g.b[0] - g.a[0]) / g.L, (g.b[1] - g.a[1]) / g.L] };
     };
     const rng = streams(run.edgeId, side > 0 ? "L" : "R", Math.round(run.s0 * 10));
-    const rank = run.rank, phase = phaseOf(year, rank), core = rank <= 2, rk = (rank === 0 ? 1 : rank) as 1 | 2 | 3 | 4;
+    const rank = run.rank, phase = phaseSince(year, rank, e.since), core = rank <= 2, rk = (rank === 0 ? 1 : rank) as 1 | 2 | 3 | 4;
     const cls = (run.cls === "market" ? "street" : run.cls) as keyof typeof BURGAGE_REAR_SHARE;
     const end = Math.min(run.s1, tot);
     let cur = run.s0;

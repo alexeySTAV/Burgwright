@@ -16,3 +16,17 @@ export function phaseOf(year: number, rank: number): Phase {
   if (year >= BURGAGE_Y1 - early) return "repletive";
   return "institutive";
 }
+
+/** Edges that exist at era.to (R-ERA): since <= era.to < until; absent since = era.from, absent until = infinity. Returns `input` itself when nothing is dropped. */
+export function liveInput(input: StreetInput): StreetInput {
+  const y = eraTo(input);
+  const keep = input.edges.filter((e) => (e.since ?? input.era.from) <= y && y < (e.until ?? Infinity));
+  return keep.length === input.edges.length ? input : { ...input, edges: keep };
+}
+
+/** Phase of a plot on an edge founded at `since`: the plot's date is max(its date by rank, since), so its phase never precedes its street.
+ * The phase clock is delayed by how far `since` lies past the rank's own institutive start. Without `since` this is phaseOf. */
+export function phaseSince(year: number, rank: number, since?: number): Phase {
+  const late = since === undefined ? 0 : Math.max(0, since - (BURGAGE_Y1 - (4 - rank) * BURGAGE_DR));
+  return phaseOf(year - late, rank);
+}

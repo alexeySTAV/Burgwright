@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { streamFor } from "@burgwright/core";
-import { burgage, frontageRuns, rankModel } from "../src/shared/burgage/index.ts";
+import { burgage, frontageRuns, phaseOf, phaseSince, rankModel } from "../src/shared/burgage/index.ts";
 import type { StreetInput } from "../src/shared/burgage/index.ts";
 import { BURGAGE_RANK_BREAKS_M } from "../src/tuning.ts";
 import { streetInputFor } from "./burgage-adapter.ts";
@@ -274,4 +274,51 @@ test("burgage: market frame fronted at all four eras with the market district po
       for (const b of r.buildings) if (rank0.has(b.plotId) && b.role === "front") assert.ok(!inside([b.footprint.reduce((a, q) => a + q[0], 0) / b.footprint.length, b.footprint.reduce((a, q) => a + q[1], 0) / b.footprint.length]), `${p} ${to}: building inside the square`);
     }
   }
+});
+
+// ---- Step 34e: era-dated streets (R-ERA)
+function datedTown(): StreetInput {
+  const t = radialTown(600);
+  const edges = t.edges.map((e) => {
+    const r = Number(/^(?:ring|spoke)(\d+)\./.exec(e.id)![1]);
+    const d: Record<string, number> = {};
+    if (r <= 200) d.since = 1200; else if (r <= 400) d.since = 1500; else d.since = 1800;
+    if (e.id.startsWith("ring200.")) d.until = 1850;
+    return { ...e, ...d };
+  });
+  return { ...t, edges };
+}
+const sinceOf = (e: { since?: number }, i: StreetInput): number => e.since ?? i.era.from;
+
+test("burgage: era-dated streets (since 1200/1500/1800, until 1850): edges, plots and phases follow the rule; no plot on a missing edge", () => {
+  const base = datedTown();
+  const rows: string[] = [];
+  let shifted = 0, prev = -1;
+  for (const to of [1150, 1250, 1600, 1850, 1930]) {
+    const i = withEra(base, to);
+    const live = new Set(i.edges.filter((e) => sinceOf(e, i) <= to && to < (e.until ?? Infinity)).map((e) => e.id));
+    const r = burgage(i, streamsOf("s0"));
+    const byId = new Map(i.edges.map((e) => [e.id, e] as const));
+    assert.equal(r.counts.edgesFronted + r.counts.edgesUnfronted, live.size, `edge count at ${to}`);
+    for (const p of r.plots) {
+      assert.ok(live.has(p.edgeId), `plot ${p.id} on a missing edge at ${to}`);
+      const e = byId.get(p.edgeId)!;
+      assert.equal(p.phase, phaseSince(to, p.rank, e.since), `phase of ${p.id} at ${to}`);
+      if (p.phase !== phaseOf(to, p.rank)) shifted++;
+    }
+    for (const b of r.buildings) assert.ok(r.plots.some((p) => p.id === b.plotId));
+    rows.push(`${to}: edges ${live.size}, plots ${r.plots.length}, buildings ${r.buildings.length}`);
+    if (to === 1150) assert.equal(r.plots.length, 0, "no street exists before 1200");
+    if (to === 1250) { assert.ok(r.plots.length > 0); prev = r.plots.length; }
+    if (to === 1600) assert.ok(r.plots.length > prev, "the 1500 streets add plots");
+    if (to === 1850) assert.ok(!r.plots.some((p) => p.edgeId.startsWith("ring200.")), "ring 200 gone at 1850 (until)");
+  }
+  console.log(`dated radial town, plots per era: ${rows.join(" | ")}; phases delayed by a late street: ${shifted}`);
+  assert.ok(shifted > 0, "a late street delays its plots' phase");
+});
+
+test("burgage: explicit since = era.from and until = Infinity give the same JSON as no fields", () => {
+  const i = withEra(radialTown(500), 1600);
+  const j: StreetInput = { ...i, edges: i.edges.map((e) => ({ ...e, since: 1100, until: Infinity })) };
+  assert.equal(JSON.stringify(burgage(j, streamsOf("s0"))), JSON.stringify(burgage(i, streamsOf("s0"))));
 });
