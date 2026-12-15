@@ -18,10 +18,10 @@ town-variant: slots; trimmed share (ex-sliver); seam ends / snapped vertex+edge 
 - walled-town-s0 mixed 22; 2.7% (2.0); 84/19/65; 11; 0.14. regional 22; 3.6% (2.9); 92/35/57; 5; 0.23
 - river-town-s0 mixed 28; 10.7% (10.0); 96/32/64; 11; 0.11. regional 28; 11.3% (10.2); 86/26/60; 6; 0.18
 Kill (> 20% trimmed): not hit, worst 11.3% (river: water 735 m). Trim causes are mostly market, water, reserved; "another fragment" trim is 0 by construction (slots disjoint; 0-2 crossings after warp, split not trimmed).
-Seams: 24-35% of seam ends snapped (all but 4 to a vertex); 65-76% stay stubs. Networks are fragmentary: 49-97 connected components per town, 183-312 dead ends.
+Seams: 23-42% of seam ends snapped (all but 9 to a vertex); 58-77% stay stubs. Networks are fragmentary: 49-97 connected components per town, 183-312 dead ends.
 Not counted as trim: the loss from clipping a rotated 125 m fragment to its square slot (up to ~20% of fragment area at 45 deg).
 Fragments per town by source: mixed uses 10-11 of 11 towns (1-3 each); regional 5-6. Max share 0.11-0.29 (< 0.5). Unused: none reused (reuse 0). Per-fragment log in placed.json.
-Back-lane slots: 2-3 on the small towns, 9 walled, 8 river. 53 of 55 filled by back-lane-labelled fragments; the 2 exceptions are walled-town regional (continental has few back-lane fragments), filled by tier 1 (lane share >= 0.2, no main). Role pools never ran dry; reuse never needed.
+Back-lane slots: 2-3 on the small towns, 9 walled, 8 river. 46 of 48 filled by back-lane-labelled fragments; the 2 exceptions are walled-town regional (continental has few back-lane fragments), filled by tier 1 (lane share >= 0.2, no main). Role pools never ran dry; reuse never needed.
 Gallery: out/O2b/<town>.png (mixed left, regional right; streets, market red, water blue, landmarks grey; .svg alongside).
 
 What it shows: streets are real OSM geometry and valid input, but the town reads as patches: seams rarely match, many stubs, large gaps (slots only where the product has streets), no continuous through-street. The product's own highway is only matched by bearing and a <= 35 m shift of a 125 m patch.

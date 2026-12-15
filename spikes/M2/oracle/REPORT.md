@@ -37,6 +37,6 @@ Prachatice and Totnes have 0 ribbons, KutnaHora 0 back-lane. Planted grid per to
 
 ## O2b placement (2026-12-16)
 10 StreetInputs in scratch/oracle-in/O2-<town>-<mixed|regional>.json (town s0/s1/s2, walled-town s0, river-town s0). Planar (0 crossings, 0 vertex-on-edge), md5 identical over two runs, 0.03-0.21 s per town.
-Trimmed share 1.3-11.3% (kill 20%; worst river-town regional 11.3%, water). Seam ends 54-96 per town: 24-35% snapped (14-35 to a vertex, 0-4 to an edge), the rest stubs; 49-97 components per town.
-Sources: mixed 10-11 of 11 towns, regional 5-6; max share 0.11-0.29. Back-lane slots (2-9 per town): 2 of 55 filled from a fallback tier (walled-town regional).
+Trimmed share 1.3-11.3% (kill 20%; worst river-town regional 11.3%, water). Seam ends 54-96 per town: 23-42% snapped (13-35 to a vertex, 0-4 to an edge), the rest stubs; 49-97 components per town.
+Sources: mixed 10-11 of 11 towns, regional 5-6; max share 0.11-0.29. Back-lane slots (2-9 per town): 2 of 48 filled from a fallback tier (walled-town regional).
 Overview: spikes/M2/oracle/out/O2b/<town>.png. Details: out/O2b/FINDINGS.md.
