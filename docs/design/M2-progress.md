@@ -1843,3 +1843,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Phase: `phaseSince(year, rank, since)` delays the phase clock by max(0, since - rank's institutive start Y1-(4-rank)*50), i.e. plot date = max(date by rank, since). The doc says only "computed from max(...)"; this reading is mine (a street founded after its rank's start begins institutive and ages from there). Say so if another was meant.
 - burgage.test 12/12 green (~175 s); typecheck (tsc) rc 0, detlint rc 0 (npm not on PATH; tsc and tools/bin/bwtool). Pins untouched.
 - Reports, dated radial town (r ≤ 200 since 1200, ≤ 400 since 1500, rest since 1800, ring 200 until 1850), plots/edges per era.to: 1150 0/0; 1250 186/96; 1600 498/192; 1850 788/264 (ring 200 gone); 1930 825/264. 515 plot-phase checks differed from the undated phase.
+
+## STATUS 2026-12-16 — STOP at CP-K-skel (Alexey) | next after his notes: write K1r, then K2, then CP-A-M2-4 + CP-G-M2-era
+- Done since 3a6a45d: 34d (e058d5d), K0 (b2b6223), K1a (a89fd0e), L1 (c16c71c), 34e (b577168), K1b (2f6c85d). Wave cards before CP-K-skel all done.
+- K0: our gap to 15 real towns is mesh density (blocks 0.06x, footway share 0 vs 0.40, junctions 0.39x); angles/dead ends fine.
+- L1: post-fixing S1 graphs moves junctions/market toward real but density stays 0.3–0.8x; density must come from skeletons.
+- K1 sheets for Alexey: spikes/M2/skeletons/out/K1/{linear-market,y-fork,bridge-town,bridge-town-w1000}.png; FINDINGS.md (K1a + K1b sections), out/K1/measures-k1b.md.
+- K1b: y-fork 1850 hits real length/faces/block size, but rows are script-drafted (draft_k1b.py, seeded) and the Y is lost in the fit (spine = two widest routes); bridge town fits only river-town s0, far bank mostly dropped. Church pin weight 0.5 when residual > 100 m.
+- Open for Alexey: (1) per-type corrections (plan, era order) → K1r; (2) 34e phaseSince reading (delay by max(0, since − rank start)); rec. accept; (3) outside viewer for CP-A-M2-4?; (4) hand-drafted vs script-drafted rows for skeleton types.
