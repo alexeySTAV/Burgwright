@@ -235,3 +235,46 @@ Note the shore step comes after the others in the table only because the shore c
 ### Reading
 The look (W1b-s0-s4-river.png): quads flow around the routes and the bank, the polar lattice leaves a visible ring structure around the market (centre) and the 80%-unpaired triangles give many 3/5-valent vertices; remaining marked cells are all at junctions (red = inverted, amber, green triangles, lilac 5-gons). The core looks denser than the edge as asked.
 Couldn't show: unpaired-heavy meshes may look too irregular for W2a tile fitting; ring structure around the market; quality at the 20 km scale; whether a chain that stops 0.34 s short of a fork matters visually.
+
+## W2a — edge CSP solver (2026-12-15)
+
+Files: `solve.ts` (`node solve.ts <preset> <seed> [out/W2a]`, input `out/W1b` mesh), `runw2a.sh`, `w2a_gates.py` (metrics.py/lattice.py gates + ring check), `render_solve.py`. Output `out/W2a/` (graph/sol/nums JSON, `numbers.jsonl`, `gates.json`, `sheetA.png`); `out/W2a_pre/` = state before the one weight edit (`sheetPre.png`).
+Solver: variables = free mesh edges {none, lane, street}; fixed route/market-edge = street, waterfront = bounded non-street, outer = none, inverted cells' free edges = none, edges inside market or between open cells (centroid > 1.3 R0) = none. Table constraints by propagation: street vertex degree != 1 (exempt at outer/waterfront/route ends), no cell with all edges bounded (= no 1-cell block, covers the 4-street rule), min run: no two junctions (street+lane degree >= 3) within 2 edges (fixed pairs exempt). Growth order: pending street ends first, else frontier edges (touching the network) by (BFS level from routes, hash rank); weighted choice, weights: street = lambda * (0.3+0.7 rho) * run-length ramp (30 m to 100-35 rho m) , lane only where the block max depth >= D=2, straight-through weight at street/lane ends, merge bonus. Contradiction ladder as in the card; counters in nums. Depth rule D=2 (cells beyond 1.3 R0 open): by weights, then a lane-path backstop (counted `forcedLanes`). Density: log-bisection on lambda, 6 trials, then up to 6 more at the bracket midpoint with the next PRNG attempt (**deviation**: density is not monotone in lambda; one long street flips it 130 to 290 m/ha), stop within 10% of 206.
+Interpretations: "minimum straight run of 3" = junction spacing >= 3 edges (not a geometric straightness test). Draws are hashed per (edge, attempt, retry), not a sequential PRNG.
+Tuning log (one round): (1) bug fix, not a weight: a street may only start at a vertex already on a street (lanes first started streets, 149 orphan edges); (2) the extra-attempt trials above; (3) weight edit 1: pending-path merge bonus 5 to 12 (touching a street-adjacent vertex 1.5 to 2.5), open-region factor 0.5 to 0.1. No other edits. Before/after in the tables.
+
+### Kill test, per case (final state; gates from metrics.py, density/angles r200, blk_cv r300)
+| case | 1 streets-only m/ha [171,242] | 2 jgs all / streets-only (>=27) | 3 blk_cv [0.99,1.46] (n blocks) | 5 valid | 6 ms (trials) |
+|---|---|---|---|---|---|
+| town-s0 | 194 ok | 33.4 / 29.0 ok | 0.81 NO (14) | yes | 259 (1) |
+| town-s1 | 207 ok | 32.3 / 33.9 ok | 0.74 NO (12) | yes | 769 (3) |
+| town-s2 | 209 ok | 32.0 / 32.1 ok | 0.96 NO (18) | yes | 479 (2) |
+| town-s3 | 188 ok | 27.8 / 23.4 ok (all) | 0.93 NO (17) | yes | 1576 (9) |
+| town-s4 | 211 ok | 30.5 / 31.3 ok | 0.77 NO (23) | yes | 595 (3) |
+| river-town-s0 | 182 ok | 27.9 / 23.7 | 1.31 ok (20) | yes* | 4484 (12) |
+Item 1: 5/5 in band (188-211), none outside 150-270. Item 2: spread (all streets, the gate's definition) 27.8-33.4, 5/5 >= 27, median 32.0 (hard kill < 20: no). Item 3: **0 of 5 towns in band** (0.74-0.96), median 0.81 (hard kill < 0.80: **not fired, by 0.01**), river 1.31. Item 3 FAILS (not a hard kill). Item 4 (r90/R0) is W2b (needs plots).
+Same table before the weight edit (`out/W2a_pre`; that state also had the waterfront-lane bug): density 194/194/209/190/274/215 (s4 274 > 270), spread 34.7/31.5/29.5/27.5/25.4 (s4 < 27), blk_cv 0.84/0.94/0.82/0.87/1.04/1.25 (median 0.87, 1 of 5 in band), s2 one depth violation. The edit fixed density and validity and moved blk_cv down.
+
+### Item 5 validity and item 6 (final state)
+| case | components (street+lane) | orphan edges | street dead ends | depth violations | 1-cell blocks | min-run violations | contradictions: window / region / snapshot / left-none / invalid | unresolved cells | forced lanes | lookahead rejections |
+|---|---|---|---|---|---|---|---|---|---|---|
+| s0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 / 0 / 0 / 0 / 0 | 0 | 52 | 290 |
+| s1 | 1 | 0 | 0 | 0 | 0 | 0 | 3 / 0 / 0 / 0 / 0 | 0 | 2 | 267 |
+| s2 | 1 | 0 | 0 | 0 | 0 | 0 | 2 / 0 / 0 / 0 / 0 | 0 | 3 | 305 |
+| s3 | 1 | 0 | 0 | 0 | 0 | 0 | 6 / 0 / 0 / 0 / 0 | 0 | 2 | 356 |
+| s4 | 1 | 0 | 0 | 0 | 0 | 0 | 11 / 0 / 0 / 0 / 0 | 0 | 7 | 606 |
+| river | 2 (= the 2 input route pieces) | 0 | 0 | 0 | 0 | 0 | 4 / 0 / 0 / 0 / 0 | 0 | 20 | 414 |
+\* river-town: the input has two disjoint route pieces (the second is across the water); the solver does not bridge them, so "one connected network" holds per input component, not overall. Input one-cell blocks (all edges fixed): 0 in all cases; inverted cells pre-collapsed: s0 1, s1 1, s3 2. All contradictions were resolved by rung 1 (4x4 window); rungs 2-4 never fired.
+Item 6: total fabric time incl. bisection 0.26-1.6 s (towns), 4.5 s river-town (12 trials; < 5 s, close). Two runs byte-identical (md5 of all six graph JSONs): yes. Shuffled input order: not run.
+**What the numbers hide: the 'lookahead rejections' (150-600 per case) are propagation failures caught before commit by trying the next value; if they count as contradictions, items 5 "0 contradictions that leave an invalid state" still holds (none left a state invalid).**
+
+### Ring check (concentric share, 50-250 m annulus round the market centroid, street+lane length within 30 deg of tangential; routes and market-edges excluded)
+| | s0 | s1 | s2 | s3 | s4 | river | Alnwick | Ludlow | Salisbury* | York* |
+|---|---|---|---|---|---|---|---|---|---|---|
+| final | 0.380 | 0.375 | 0.344 | 0.385 | 0.354 | 0.297 | 0.372 | 0.236 | 0.386 | 0.353 |
+| before weight edit | 0.343 | 0.381 | 0.385 | 0.331 | 0.265 | 0.274 | | | | |
+Refs exclude primary/secondary/tertiary/trunk as the proxy for "routes" (including them: Alnwick 0.359, Ludlow 0.255, Salisbury 0.360, York 0.331). A uniformly random direction gives 0.333. Refs max 0.386: no case above it; against the refs-including-all measure (max 0.360) s0, s1, s3 would be flagged. Report only. (*held out, not tuned on.)
+
+### Reading the picture (`out/W2a/sheetA.png`; `out/W2a_pre/sheetPre.png`)
+Honest reading: it does **not** read as Alnwick or Ludlow and I expect a veto at item 7. The graph is meandering worm-like closed loops (zigzag mesh paths, no smoothing yet) wrapping large irregular lumps, with dead-end lanes sprouting radially from them; Alnwick/Ludlow have long straight streets, T-junctions at near-right angles and small tight blocks. Before the weight edit the streets traced a wobbly ring near the open-zone boundary (a concentric artefact, aggravated by the mesh's own ring structure); after it the ring is mostly gone but blocks are bigger (blk_cv down) and lanes fan out radially. The density, angle-spread and validity gates pass while the shape is wrong: the gates are satisfiable by wiggly paths (jgs counts every mesh bend; density does not care about straightness). Not shown: geometry polish (corner-preserving smoothing could straighten some meanders), plots, how the blocks subdivide, the ablation. Ref lane share is 33-53% of path+street length vs 40-45% here (lanes 113-188 edges vs streets 134-243), fine.
+Hard kills: none fired (median spread 32 > 20; median blk_cv 0.81 > 0.80, by 0.01). Item 3 fails 0 of 5, so per the decision rules this is not a pass; W2b is not blocked by a hard kill, but Alexey should look at the sheet before dispatching it.
