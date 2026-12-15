@@ -4,16 +4,16 @@
   "max_overlap_with_retired": 0,
   "max_overlap_within_pool_town": 0.3,
   "meets_minima": true,
-  "pool_continental": 5,
-  "pool_towns": 7,
-  "pool_windows": 21,
+  "pool_continental": 2,
+  "pool_towns": 4,
+  "pool_windows": 12,
   "slots": {
    "P1": 3,
    "P2": 3,
    "P3": 3
   },
-  "source_continental": 2,
-  "source_towns": 8,
+  "source_continental": 5,
+  "source_towns": 11,
   "usable": 15
  },
  "ref": [
@@ -22,7 +22,7 @@
   "York"
  ],
  "seed": 37,
- "split_rule": "usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until >=4 pool towns, >=2 per stratum and >=9 windows; rest sources",
+ "split_rule": "usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until exactly 4 pool towns (2 continental, 2 english) and >=9 windows; all other usable towns are sources; rest sources",
  "thresholds_worst_of_ref": {
   "q1": 0.509,
   "q2": 0.265,
@@ -398,7 +398,7 @@
      "id": "Beverley-P2",
      "reserved_m2": 14590,
      "size_m": 600,
-     "slot": "spare"
+     "slot": "P2"
     },
     {
      "centre_latlon": [
@@ -455,7 +455,7 @@
      "id": "Richmond-P1",
      "reserved_m2": 54687,
      "size_m": 600,
-     "slot": "P2"
+     "slot": "P3"
     },
     {
      "centre_latlon": [
@@ -470,7 +470,7 @@
      "id": "Richmond-P2",
      "reserved_m2": 36570,
      "size_m": 600,
-     "slot": "spare"
+     "slot": "P1"
     },
     {
      "centre_latlon": [
@@ -636,7 +636,7 @@
      "id": "Telc-P3",
      "reserved_m2": 68328,
      "size_m": 600,
-     "slot": "spare"
+     "slot": "P3"
     }
    ]
   },
@@ -656,7 +656,7 @@
     "top_len_m": 4235
    },
    "region": "continental",
-   "role": "pool",
+   "role": "source",
    "scores": {
     "q1": 0.648,
     "q2": 0.344,
@@ -664,53 +664,7 @@
    },
    "town": "CeskyKrumlov",
    "usable": true,
-   "windows": [
-    {
-     "centre_latlon": [
-      48.80999,
-      14.31586
-     ],
-     "centre_m": [
-      -120,
-      -300
-     ],
-     "cover": 0.186,
-     "id": "CeskyKrumlov-P1",
-     "reserved_m2": 136771,
-     "size_m": 600,
-     "slot": "P3"
-    },
-    {
-     "centre_latlon": [
-      48.8127,
-      14.31914
-     ],
-     "centre_m": [
-      120,
-      0
-     ],
-     "cover": 0.167,
-     "id": "CeskyKrumlov-P2",
-     "reserved_m2": 113725,
-     "size_m": 600,
-     "slot": "spare"
-    },
-    {
-     "centre_latlon": [
-      48.81324,
-      14.31368
-     ],
-     "centre_m": [
-      -280,
-      60
-     ],
-     "cover": 0.144,
-     "id": "CeskyKrumlov-P3",
-     "reserved_m2": 137290,
-     "size_m": 600,
-     "slot": "spare"
-    }
-   ]
+   "windows": []
   },
   {
    "country": "FR",
@@ -780,7 +734,7 @@
     "top_len_m": 605
    },
    "region": "continental",
-   "role": "pool",
+   "role": "source",
    "scores": {
     "q1": 0.569,
     "q2": 0.326,
@@ -788,53 +742,7 @@
    },
    "town": "Prachatice",
    "usable": true,
-   "windows": [
-    {
-     "centre_latlon": [
-      49.01045,
-      13.99536
-     ],
-     "centre_m": [
-      -200,
-      -260
-     ],
-     "cover": 0.216,
-     "id": "Prachatice-P1",
-     "reserved_m2": 23028,
-     "size_m": 600,
-     "slot": "P3"
-    },
-    {
-     "centre_latlon": [
-      49.01425,
-      13.99536
-     ],
-     "centre_m": [
-      -200,
-      160
-     ],
-     "cover": 0.232,
-     "id": "Prachatice-P2",
-     "reserved_m2": 5418,
-     "size_m": 600,
-     "slot": "spare"
-    },
-    {
-     "centre_latlon": [
-      49.01226,
-      14.00002
-     ],
-     "centre_m": [
-      140,
-      -60
-     ],
-     "cover": 0.26,
-     "id": "Prachatice-P3",
-     "reserved_m2": 11590,
-     "size_m": 600,
-     "slot": "spare"
-    }
-   ]
+   "windows": []
   },
   {
    "country": "CZ",
@@ -852,7 +760,7 @@
     "top_len_m": 695
    },
    "region": "continental",
-   "role": "pool",
+   "role": "source",
    "scores": {
     "q1": 0.684,
     "q2": 0.418,
@@ -860,53 +768,7 @@
    },
    "town": "KutnaHora",
    "usable": true,
-   "windows": [
-    {
-     "centre_latlon": [
-      49.9475,
-      15.26409
-     ],
-     "centre_m": [
-      -280,
-      -100
-     ],
-     "cover": 0.2,
-     "id": "KutnaHora-P1",
-     "reserved_m2": 40043,
-     "size_m": 600,
-     "slot": "P1"
-    },
-    {
-     "centre_latlon": [
-      49.95075,
-      15.26632
-     ],
-     "centre_m": [
-      -120,
-      260
-     ],
-     "cover": 0.287,
-     "id": "KutnaHora-P2",
-     "reserved_m2": 9828,
-     "size_m": 600,
-     "slot": "spare"
-    },
-    {
-     "centre_latlon": [
-      49.94804,
-      15.26968
-     ],
-     "centre_m": [
-      120,
-      -40
-     ],
-     "cover": 0.248,
-     "id": "KutnaHora-P3",
-     "reserved_m2": 38822,
-     "size_m": 600,
-     "slot": "spare"
-    }
-   ]
+   "windows": []
   },
   {
    "country": "AT",

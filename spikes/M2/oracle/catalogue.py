@@ -112,14 +112,13 @@ def main():
     # amendment 39: stratified by region; shuffle each stratum, alternate continental/english until >=4 towns and >=9 windows
     strat = {r: [n for n in cand if TOWNS[n][1] == r] for r in ('continental', 'english')}
     queues = {r: list(v) for r, v in strat.items()}
-    turn = ['continental', 'english']; i = 0
-    while queues['continental'] or queues['english']:
-        if len(pool) >= 4 and sum(len(v) for v in wins.values()) >= 9 and all(sum(1 for t in pool if TOWNS[t][1] == r) >= 2 for r in queues): break
-        r = turn[i % 2]; i += 1
-        if not queues[r]: continue
-        n = queues[r].pop(0); w = wins_of(n)[:3]
-        if len(w) < 2: continue
-        pool.append(n); wins[n] = w
+    for r in ('continental', 'english'):   # first 2 shuffled towns per region with >=2 fresh windows (3 windows kept when available)
+        got = 0
+        for n in queues[r]:
+            w = wins_of(n)[:3]
+            if len(w) < 2: continue
+            pool.append(n); wins[n] = w; got += 1
+            if got == 2: break
     allw = sum(len(v) for v in wins.values())
     # sheets: 3 sheets x 3 windows, round-robin over towns so a sheet mixes towns
     flat = []
@@ -148,7 +147,7 @@ def main():
     checks['meets_minima'] = (checks['pool_towns'] >= 4 and checks['pool_continental'] >= 1 and checks['pool_windows'] >= 9 and all(v == 3 for v in checks['slots'].values())
                               and checks['source_towns'] >= 6 and checks['source_continental'] >= 2 and checks['max_overlap_with_retired'] == 0)
     os.makedirs(f'{HERE}/out/C1', exist_ok=True)
-    json.dump({'thresholds_worst_of_ref': thr, 'ref': REF, 'seed': SEED, 'split_rule': 'usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until >=4 pool towns, >=2 per stratum and >=9 windows; rest sources',
+    json.dump({'thresholds_worst_of_ref': thr, 'ref': REF, 'seed': SEED, 'split_rule': 'usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until exactly 4 pool towns (2 continental, 2 english) and >=9 windows; all other usable towns are sources; rest sources',
                'towns': cat, 'checks': checks}, open(f'{HERE}/out/C1/catalogue.json', 'w'), indent=1, sort_keys=True)
     for e in cat: print(e['town'], e.get('scores'), e.get('usable'), e.get('role'), len(e.get('windows', [])))
     print(thr); print(json.dumps(checks))
