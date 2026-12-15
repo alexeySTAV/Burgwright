@@ -1625,3 +1625,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - F3c (894bb09): compact (r90/R0 0.98–1.26, refs 1.09–1.32), 0 promotions, density 141–173 (s2 95). Visually a planned grid or lattice: long straight parallel side streets, streets running into open country, shallow blocks, backland lost.
 - Alexey (2026-12-15): "wrong direction". No F3d or F4. Strategy review of the generation approach, plus an evaluation of an abstract entities-and-rules engine (suggested by an outside senior engineer).
 - Research dispatched (researcher, sonnet), each writing to docs/research/: spike-retrospective.md, organic-town-methods.md, rule-based-engines.md, engine-architecture-review.md. Papers that need a manual download are listed in those files; Alexey drops them into docs/research/thirdparty/ (gitignored).
+
+## STATUS 2026-12-15 — next: G0 (spike-runner, sonnet; spikes/M2/plan-units) | waiting: G0 hand-back
+- Deep read done (04e47f9). Strategy review: amendment 29 (c47c557). Alexey decided: A2 plan-units spike (G0 metrics → G1 street graph, orchestrator and Alexey look → G2 plots → CP-A-M2-1; kill → descope to land-first plus the F2 market). Rules engine goes to roadmap OQ-6, decided after CP-A. G1 on sonnet. Ludlow by eye only.
+- Frontage-first spike closed at F3c. F4/F5 return to outline and are re-planned after CP-A-M2-1.
+- open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.

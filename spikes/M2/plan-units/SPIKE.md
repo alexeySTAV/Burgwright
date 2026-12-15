@@ -1,0 +1,168 @@
+# Spike M2/plan-units: towns grown in dated phases of atomic plan units
+
+Status: approved to run (Alexey, 2026-12-15, M2 amendment 29, option A2). This spike follows the
+AGENTS.md spike rules. **No product code changes:** nothing under `packages/*/src` is edited. Spike
+code lives in `spikes/M2/plan-units/` and imports product modules read-only. Code from
+`spikes/M2/frontage-first/` (our own GPL code) may be copied in; say what was copied in the report.
+The result decides CP-A-M2-1: accept (and M2 gets an amendment that replaces the organic core
+layout), one fix card, or descope to land-first plus the F2 market (amendment 29, option A3).
+
+Cards run one at a time, each by a fresh `spike-runner` in agent mode (no questions to the human;
+return them numbered, each with a recommendation).
+- Each card ends with a commit of its spike files (`M2 spike plan-units: <card>`, explicit paths)
+  and a section appended to `spikes/M2/plan-units/REPORT.md`.
+- Foreground runs only, each under `timeout`.
+- Budget ≈ 80 calls per card.
+
+## Why
+
+Three approaches to the organic core have failed, each fix trading one artefact for the next:
+- streets-first, rejected at cp7 ("too wardy");
+- land-first: amendments 20–28, cp4c to cp7 not pinned;
+- frontage-first: F3 gave a ladder of streets, F3b a deeper ladder plus fingers, F3c a planned
+  lattice.
+
+`docs/research/spike-retrospective.md` names the causes:
+1. a greedy argmax over a single global score, with no idea of what a street is for;
+2. side streets marched straight along the parent's normal at a fixed spacing (a geometric
+   lattice);
+3. no plan-unit history and no through-street hierarchy; streets laid before their plots and then
+   cut by the lot budget (roads to nowhere).
+
+The numeric gates used so far (r90, m/ha, gap, parallelism) all pass on a grid.
+
+## The approach (from docs/research/organic-town-methods.md, "Deep read" §9; read §9 and §1–§6)
+
+1. **Armature before any plot.** Routes, gates, fords and crossings come from the existing steps.
+   The market unit comes from F2 (`spikes/M2/frontage-first/f2.ts`, which held up). Trace desire
+   paths gate→market and gate→gate over the cost field. Halve each edge's cost once it is used
+   (Bulbul 2023). The through streets are what the reused paths become.
+2. **Dated phases.** 3–6 phases, each with its own parameter set (Courtat 2011): λ0 (about one
+   burgage depth), organisation P_e, connections ω (≥ about 0.6, because lower values give
+   fingers), series length 3/5/9, burgage width, back-corner jitter.
+   - early: ribbons along routes into the market;
+   - middle: infill and back lanes;
+   - late: fringe uses (precinct, friary, tanyard, orchard) with a larger exclusion.
+3. **Seeding a unit.** Seeded Monte Carlo over points; take the lowest potential.
+   - The potential attracts to the mass of built frontage and the market, and costs water and
+     slope.
+   - Hard exclusion tube around street centrelines and plot backs, at a random 1–3 λ0 (this
+     replaces fixed spacing).
+4. **A unit is a connector plus series, accepted or refused whole.**
+   - Connector (Barthelemy & Flammini 2008): visible ends and orthogonal projections, filtered by
+     relative neighbourhood, shortest first plus binomial(ω) extras. The u_A + u_B bending rule
+     makes streets curve and meet at right angles.
+   - Series (Bereczki 2024): each chained from the previous series' end points, inheriting the
+     local frame plus a bounded Gaussian, with back corners jittered.
+   - Repair: snap, look-ahead and intersect-and-stop (Weber 2009, Parish & Müller 2001).
+   - A refused unit takes its street with it. Street length ≤ k·λ0.
+5. **Gaps.** Shared backs at distance 0; a narrow gap is typed as a lane or a backland strip by its
+   width; a large leftover becomes a garden or a later seed.
+6. **Stop** at a unit boundary when the phase budget is met, or when no admissible seed exists
+   after N draws.
+7. **Determinism.** Streams keyed by (phase, unit id, draw), never by draw order across phases. No
+   `Math.random`, no iteration over unordered sources. Transcendental functions come from
+   `packages/core/src/math/det.ts`.
+8. **Provenance** (Alexey, roadmap OQ-6): every unit, connector and series carries a stable id, its
+   phase and its parent id, so a later rule engine could adopt them.
+
+Don't use these: a global axis, fixed spacing, marching along a normal, argmax over one score,
+block-first lot splitting in the core, agents, traffic loops.
+
+## Reuse (import read-only; do not edit)
+
+From frontage-first:
+- the F2 market unit;
+- the f3b/f3c 32 m grid spatial index;
+- the quay row;
+- the lot funnel;
+- `measure-osm.py`, which uses the OSM API /map bbox and never Overpass (Overpass banned us).
+
+The product terrain, water, routing, crossings and land-value modules, plus the SVG renderer, are
+used as frontage-first used them.
+
+## Renders (every card)
+
+- Render with `rsvg-convert -w 1600` into `spikes/M2/plan-units/out/<card>/`. Commit only PNGs of
+  300 KB or less, at most 6 per card.
+- Always include one reference render at the same scale for side-by-side viewing: Alnwick and
+  Ludlow, from OSM, streets and buildings.
+- The orchestrator looks at every card's renders before dispatching the next.
+- A card whose numbers pass but whose picture is worse than the previous card's has failed.
+
+## Cards
+
+**G0 — Irregularity metrics from the references.**  model: sonnet
+Goal: a gate set that real organic towns pass and the F3c lattice fails.
+Do:
+- Extend a copy of `measure-osm.py` (here, `spikes/M2/plan-units/metrics.py`) to compute these over
+  the street graph within r200 and r300 of the centre:
+  - share of street length within 10° of the dominant bearing;
+  - longest parallel run (m): consecutive streets within 10°, with no cross street between them;
+  - Boeing bearing entropy;
+  - junction-angle spread, and the share of near-perpendicular T junctions;
+  - cell form factor φ = 4A/(πD²), median and spread;
+  - backland fraction (block area not reached by plots or buildings within 1.5 × the median plot
+    depth);
+  - street length with no frontage.
+- Reference towns, fetched through the OSM API /map bbox: Alnwick, Salisbury, York (inside the
+  walls). Ludlow is used **by eye only**, because its OSM data is incomplete (Alexey, 2026-12-15).
+- Negative controls: F3c town s0–s4 (`spikes/M2/frontage-first/f3c.ts`) and the land-first
+  gallery cp7 (`spikes/M2/gallery-cp7/`). Export each control's street graph in the same format.
+- Report a table: metric × town and control. Gate set = the metrics whose reference range does not
+  overlap the F3c range. The target range per gate is the reference min to max, widened by 10%.
+Done-check: at least 3 metrics separate the refs from F3c. If fewer do, say so and stop: that is a
+finding for the orchestrator. Commit metrics.py and REPORT.md G0. Make one render: Alnwick and
+Ludlow street graphs at the same scale as town s0.
+
+**G1 — Armature and plan units, street graph only.**  model: sonnet
+Goal: a street network that reads as grown, judged before any plot exists.
+Do:
+- Desire-path armature over the existing routes, gates and crossings, plus the F2 market. The
+  cost halves on reuse.
+- 3–4 dated phases of units (seeding with an exclusion tube, Barthelemy connectors, atomic
+  acceptance). Each unit reserves a provisional frontage band of rank depth on both sides, so the
+  exclusion sees it. No plots are laid.
+- Provenance on every street: id, phase, parent unit.
+- Cases: town s0–s4. Report the G0 gate metrics per seed against the target ranges, plus the unit
+  acceptance ratio, street count by phase, generation time and the number of streets ending with
+  no unit.
+Done-check:
+- G0 gates within range on at least 4 of 5 seeds;
+- 0 streets that lead nowhere;
+- town ≤ 2 s;
+- renders: s0–s4 street graphs, plus the Alnwick/Ludlow reference at the same scale.
+
+**Orchestrator and Alexey look at G1 before G2 is dispatched.**
+
+**G2 — Plot series on accepted units.**  model: sonnet
+Goal: burgage plots on the G1 network; the town reads as York, Ludlow, Alnwick or Salisbury.
+Do:
+- Bereczki-chained series on every accepted unit's frontage: burgage 6–10 m wide, 30–60 m deep by
+  rank, back corners jittered. Back lanes typed by gap width. The quay row on water frontage, and
+  the lot funnel to the lot target, both from f3c.ts.
+- A unit whose series fall below the minimum length is refused whole, together with its street.
+  Remove it and report it.
+- Cases: town s0–s4 and river-town s0.
+Done-check:
+- lots within ±5% of target;
+- funnel ≤ 0.7 m²/inh;
+- G0 gates within range on at least 4 of 5 seeds, and on river-town;
+- backland fraction within the reference range;
+- 0 streets without frontage;
+- parallelism ≥ 95%;
+- town ≤ 4 s and river-town ≤ 4 s;
+- renders: s0–s4 and river-town s0 as whole towns, plus the reference.
+
+**CP-A-M2-1 — Approach review (Alexey).** Alexey compares G2 with Alnwick, Ludlow, Salisbury and
+York at the same scale, using the G0 metrics. The outcome is one of:
+- accept: amendment 31 expands the build wave (row builder and secondary markets come back from
+  the frontage-first outline);
+- one fix card (G3);
+- **kill:** descope to land-first plus the F2 market (amendment 29 option A3). This applies if the
+  look test fails, or if the gates miss on 2 or more of the 5 seeds after G3.
+
+## Not in this spike
+
+Buildings (row builder), secondary markets beyond F2, city scale, walls from unit extent, editor
+operations, a rules engine (OQ-6), tests in `packages/`, CI.

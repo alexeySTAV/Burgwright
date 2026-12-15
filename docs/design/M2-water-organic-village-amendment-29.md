@@ -3,7 +3,7 @@ doc: M2-water-organic-village
 amendment: 29
 date: 2026-12-15
 kind: strategy-review
-status: proposed
+status: decided (A: option 2; B: option 1; Alexey 2026-12-15)
 ready-to-apply: false
 components: [organic medieval core layout (organic.streets / land-first plots / frontage-first spike)]
 trigger: Alexey 2026-12-15, after F3c: "we're going in the wrong direction"
@@ -166,3 +166,10 @@ and M2 is already the most expensive milestone. If you want the engineer's idea 
    early; mind the Opus weekly budget.*
 4. **Reference set:** Ludlow's OSM is under-mapped (the F3c agent excluded it). Keep Ludlow
    visually only and use Alnwick, Salisbury and the York core for the metrics? *Recommended: yes.*
+
+## Decision (Alexey, 2026-12-15)
+
+A: option 2, the plan-units spike (`spikes/M2/plan-units/SPIKE.md`, cards G0–G2, CP-A-M2-1; G1 on
+sonnet; Ludlow by eye only, with metrics from Alnwick, Salisbury and the York core). B: option 1,
+roadmap OQ-6, decided after CP-A-M2-1; plan units carry id, phase and parent provenance. Doc fix
+2026-12-15: §4b added to the M2 doc.
