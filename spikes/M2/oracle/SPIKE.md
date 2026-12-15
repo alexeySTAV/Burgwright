@@ -347,8 +347,8 @@ agent: spike-runner · model: sonnet · parallel-ok: yes (with O2b/O2c)
 Goal: the CP-G-M2-era sheet: one window at four eras, to judge density by eye.
 Read: §6.5.9 (doc, Era phases); lineup.py entry points; packages/layers/src/shared/burgage/input.ts.
 Do:
-- Call the product burgage() (34c) on town s0's StreetInput (34a's adapter) and on one O2b
-  StreetInput, at era.to 1250, 1600, 1850, 1930. Render 2 rows × 4 columns with the lineup renderer,
+- Call the product burgage() (34c) on town s0's and walled-town s0's StreetInputs (34a's adapter;
+  no O2b input: O2 is paused for a strategy review, doc fix 2026-12-16), at era.to 1250, 1600, 1850, 1930. Render 2 rows × 4 columns with the lineup renderer,
   era labelled, 600 m windows on the market. Add one real 1930-era-comparable window from a
   fragment-source town (not the pool) as reference.
 Files: code ≤ 2 (era_sheet.ts, lineup.py flag), FINDINGS.md.

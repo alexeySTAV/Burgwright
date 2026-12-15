@@ -1812,3 +1812,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Mean plot cover on town s0 at era.to 1250/1600/1850/1930: 0.209/0.543/0.617/0.523. By phase (ranks 0/1/2/3/4): institutive 0.20/0.21/0.20/0.27/0.26; repletive (1600) -/0.50/0.55/0.66/0.67; climax (1850) 0.60/0.57/0.65/0.78/0.78; recessive 0.47/0.50/0.56/0.70/0.64.
 - Climax mean 0.62 is below the §6.5.9 guidance 0.65-1.0 (court fill often fails against neighbours); not tuned (CP-G-M2-era). Rank 3-4 plots cover more than rank 0-2 in every phase since their yards are shorter.
 - Question: the "34b band" for recessive was read as the 34b footprint band (recessive output is unchanged); say so if another band was meant.
+
+## STATUS 2026-12-16 — next: strategy review of the organic core layout (street layer) | waiting: Alexey
+- done since last note: C1 (e08973d, runs 1–3; amendments 38, 39), 34a (c023dcb), 34b (9fc80fc), 34c (96f26c5), O2a (305f408), O2b (65035e0, dc9beab). G-era dispatched (town s0 + walled-town s0, doc fix: no O2b input).
+- O2b passed its numbers (trim 1–11%) but the render is a collage: 49–97 pieces and 183–312 dead ends per town, no through-street, seams 23–42% snapped. O2c is NOT run, and no pool window has been spent (12 unseen: Beverley, Richmond, Telč, Freistadt).
+- Alexey 2026-12-16: strategy review; "plainly using OSM street chunks is a dead end … we need to think of a proper generation" (his feeling, not a ruling).
+- Strategy review inputs: amendments 29–37 (strategy-review frontmatter), docs/research/{generation-approach,organic-town-methods,through-streets-and-blocks,spike-retrospective}.md, C1 catalogue (15 usable towns with morphometrics) as a data target. Assets that passed: B1 plots/buildings on real streets (CP-A-M2-2), the burgage module 34a–34c.
+- Run it with design-doc-amender-v3, Phase 1b, interviewing Alexey.
+- open questions for the review: 34b footprint band (real windows A–C, recommended; the B1 D–H band fails p10 41–46 vs 45–49); 34c Y3 not shifted by rank; climax cover 0.62 < 0.65; the O2a planted-grid label is loose (36%).
