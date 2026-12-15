@@ -1607,3 +1607,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - F2 weak points (agent + orchestrator view): empty wedges at series ends/corners, jogs in back lanes, funnel markets ~0.9–1.0 m²/inh vs real 0.3–0.7, generated straight trunk stub ignores terrain, back lanes up to ~380 m without a cross lane, river-town not run.
 - checkpoint passed: Alexey accepted F2 and all four recommendations (funnel cap 0.3–0.7, corner wedges in F3, river-town s0 in F3) and added: back-lane hooks/appendices on s0/s3/s4 fixed in F3. All folded into the F3 card.
 - open: `ci` run 48560676390 (same SHA) not yet triaged (optional ci-triage card).
+
+## STATUS 2026-12-15 — next: F3b running (spike-runner, sonnet); then view renders → F4 | waiting: F3b hand-back
+- done since last note: F3 growth loop (4c635f5; agent resumed once after the weekly limit cut it off): lots exact 593/593 (river-town 1185), funnel 0.49–0.52 m²/inh, 0 hooks/stubs, core 162–174 m/ha (ref 133–226), town 1.7–2.1 s.
+- F3 misses: river-town 6.9 s (> 4 s), no quay row, r90 350–380 m vs R0 242 (≈1.5×), parallelism 88.6–100%.
+- render review (orchestrator, confirmed by Alexey): back lanes promoted at almost every plot depth → ladder of streets one shallow plot apart (estate look); separate growth fingers with empty land between. Market reads well.
+- decision: F3b fix card written into SPIKE.md and dispatched (fix card 1 of 3 since the F2 checkpoint). F4 waits for F3b renders.
+- open: `ci` run 48560676390 untriaged — Alexey: leave CI until the spike is done.

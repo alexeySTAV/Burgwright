@@ -117,6 +117,27 @@ Done-check: s0–s4 lot count within ±5% of target; renders of the whole town *
 (water, bridges); street length per ha in the core compared with F1's reference range; funnel
 markets ≤ 0.7 m²/inh; no back-lane hook (turn > 60° over < 15 m) or dead-end stub; generation ≤ 4 s.
 
+**F3b — Fix F3 layout: no street ladder, compact growth, speed, quay row.**  model: sonnet
+Goal: F3's growth (f3.ts, 4c635f5) reads as a medieval town, not a housing estate: long burgage
+series backing onto back lanes, growth that fills in before it stretches out.
+Orchestrator view of F3, confirmed by Alexey (2026-12-15): back lanes are promoted to streets at
+almost every plot depth, so blocks become a ladder of parallel streets about one shallow plot apart;
+growth comes out as separate fingers with empty land between them; r90 is 350–380 m against R0 242.
+Do:
+- Back-lane promotion only when the land behind it is exhausted (no cheaper candidate within the
+  compactness radius); a promoted lane gets a series on its far side at full rank depth. Rank 1
+  plots 30–45 m deep, lower ranks per the existing depth table; no shallow ladder blocks.
+- Compactness pressure: candidates filling the gaps between existing ribbons outrank extending a
+  ribbon outward; target r90 ≤ 1.2 × R0.
+- Spatial index for obstacle and plot queries (river-town s0 ≤ 4 s).
+- Quay row unit: where a frontage meets water inside the built area, a quay line with a plot series
+  facing it (river-town s0).
+- Close the empty 5 m strips between chunks (shared back line or a cross lane).
+Done-check: everything in F3's Done-check still holds (lots ±5%, funnel ≤ 0.7 m²/inh, no hook or
+stub, town ≤ 4 s) **plus** river-town s0 ≤ 4 s; r90 ≤ 1.2 × R0 on s0–s4; back-lane promotions per
+seed reported (count, and share of back lanes promoted); median rank-1 depth reported; parallelism
+≥ 95% on s0–s4; quay row present on river-town s0; renders of s0–s4 and river-town s0 whole town.
+
 **F4 — Row builder and burgage stages.**  model: sonnet
 Goal: buildings line every series continuously; rear building grows with stage.
 Do:
