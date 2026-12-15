@@ -138,6 +138,40 @@ stub, town ≤ 4 s) **plus** river-town s0 ≤ 4 s; r90 ≤ 1.2 × R0 on s0–s4
 seed reported (count, and share of back lanes promoted); median rank-1 depth reported; parallelism
 ≥ 95% on s0–s4; quay row present on river-town s0; renders of s0–s4 and river-town s0 whole town.
 
+**F3c — Side streets, gap filling, measured compactness.**  model: sonnet
+Fix card 2 of 3 since the F2 checkpoint. Builds on f3b.ts (8425bbf); keep its spatial index,
+quay row and lot/funnel logic.
+Goal: growth fills in between the arms with side streets that carry plot series, instead of
+stacking parallel mirror streets or stretching fingers outward.
+F3b review by the orchestrator, confirmed by Alexey (2026-12-15): the ladder came back one block
+deeper. Mirror promotion stacks 4–6 parallel streets about 76 m apart (s0 SW arm, s2, river-town),
+like a comb of terraces. Growth is still in fingers with empty land between them. r90 is
+1.5–2.0 × R0, and street density is 68–93 m/ha against 133–226 in the refs.
+Do:
+- Side-street unit: a street leaving a route or an existing street (at a junction, a lane mouth or
+  the end of a series), running into the land between arms, with plot series on both sides at
+  rank-appropriate depth. It is the main way the town grows once the route frontage near the
+  core is taken.
+- Lane-to-street promotion becomes rare. Promote only when the new street joins a route or a
+  street at **both** ends (it forms a through-block street, not a dead parallel). Never stack
+  more than 2 parallel streets of the same orientation before a cross street crosses them.
+  Report promotions per seed.
+- Gap filling: empty land between arms that sits inside the built envelope ranks above any outward
+  extension. Gap rule: inside the built area, no unbuilt gap wider than 2 × the local block depth
+  (report the widest gap per seed, in m).
+- Compactness target from data, not 1.2: extend measure-osm.py to report r90 / R0 for the F1
+  reference towns (R0 by the same definition f3b.ts uses). F1 did not keep its .osm files, so
+  fetch them again through the OSM API /map bbox (not Overpass, which banned us). Store the
+  numbers in REPORT.md. Target: every seed's r90/R0 within the reference range (max + 10%).
+  If the fetch fails, report it and fall back to ≤ 1.4.
+- s0 parallelism ≥ 95% (it was 94.8). Measure the empty 5 m strips between chunks (count, total
+  length) and close any that remain. Render titles name the card (they still said F3).
+Done-check: F3b's Done-check (lots ±5%, funnel ≤ 0.7 m²/inh, no hook or stub, town ≤ 4 s,
+river-town s0 ≤ 4 s, quay row on river-town s0, parallelism ≥ 95% on s0–s4) **plus** r90/R0 within
+the reference range on s0–s4 and river-town s0; widest gap ≤ 2 × block depth; street density r200
+reported against F1's 133–226; promotions and side streets counted per seed; no run of more than 2
+parallel streets without a cross street; renders of s0–s4 and river-town s0 whole town.
+
 **F4 — Row builder and burgage stages.**  model: sonnet
 Goal: buildings line every series continuously; rear building grows with stage.
 Do:

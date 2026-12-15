@@ -1614,3 +1614,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - render review (orchestrator, confirmed by Alexey): back lanes promoted at almost every plot depth → ladder of streets one shallow plot apart (estate look); separate growth fingers with empty land between. Market reads well.
 - decision: F3b fix card written into SPIKE.md and dispatched (fix card 1 of 3 since the F2 checkpoint). F4 waits for F3b renders.
 - open: `ci` run 48560676390 untriaged — Alexey: leave CI until the spike is done.
+
+## STATUS 2026-12-15 — next: F3c running (spike-runner, sonnet) | waiting: F3c hand-back
+- F3b (8425bbf), partial: river-town 2.65 s, quay row present, lots exact, rank-1 depth 30–39 m. Still failing: the ladder is back one block deeper (mirror streets ~76 m apart), growth still in fingers, r90 1.5–2.0 × R0, street density 68–93 m/ha, s0 parallelism 94.8%.
+- Alexey (2026-12-15): reviewed the gallery. Approved F3c (side-street unit, rare promotion, gap filling) and replaced the fixed r90 ≤ 1.2 × R0 with the r90/R0 range measured on the reference towns, plus a rule on gaps between arms.
+- F3c is fix card 2 of 3 since the F2 checkpoint. If it fails, stop and write a strategy review (no F3d).
+- open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.
