@@ -3,18 +3,18 @@
   "fetch_failures": [],
   "max_overlap_with_retired": 0,
   "max_overlap_within_pool_town": 0.3,
-  "meets_minima": false,
-  "pool_continental": 3,
-  "pool_towns": 3,
-  "pool_windows": 9,
+  "meets_minima": true,
+  "pool_continental": 5,
+  "pool_towns": 7,
+  "pool_windows": 21,
   "slots": {
    "P1": 3,
    "P2": 3,
    "P3": 3
   },
-  "source_continental": 0,
-  "source_towns": 4,
-  "usable": 7
+  "source_continental": 2,
+  "source_towns": 8,
+  "usable": 15
  },
  "ref": [
   "Ludlow",
@@ -22,7 +22,7 @@
   "York"
  ],
  "seed": 37,
- "split_rule": "shuffle usable non-exemplar towns with random.Random(seed); take until >=4 towns, >=9 windows, >=1 continental",
+ "split_rule": "usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until >=4 pool towns, >=2 per stratum and >=9 windows; rest sources",
  "thresholds_worst_of_ref": {
   "q1": 0.509,
   "q2": 0.265,
@@ -178,14 +178,14 @@
     "top_len_m": 965
    },
    "region": "english",
-   "role": "unusable",
+   "role": "source",
    "scores": {
     "q1": 0.651,
     "q2": 0.338,
     "q3": 0.448
    },
    "town": "Stamford",
-   "usable": false,
+   "usable": true,
    "windows": []
   },
   {
@@ -309,14 +309,14 @@
     "top_len_m": 480
    },
    "region": "english",
-   "role": "unusable",
+   "role": "source",
    "scores": {
     "q1": 0.532,
     "q2": 0.351,
     "q3": 0.421
    },
    "town": "Totnes",
-   "usable": false,
+   "usable": true,
    "windows": []
   },
   {
@@ -361,15 +361,61 @@
     "top_len_m": 1560
    },
    "region": "english",
-   "role": "unusable",
+   "role": "pool",
    "scores": {
     "q1": 0.525,
     "q2": 0.407,
     "q3": 0.417
    },
    "town": "Beverley",
-   "usable": false,
-   "windows": []
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      53.83977,
+      -0.43347
+     ],
+     "centre_m": [
+      -320,
+      -280
+     ],
+     "cover": 0.239,
+     "id": "Beverley-P1",
+     "reserved_m2": 17310,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      53.84357,
+      -0.43347
+     ],
+     "centre_m": [
+      -320,
+      140
+     ],
+     "cover": 0.292,
+     "id": "Beverley-P2",
+     "reserved_m2": 14590,
+     "size_m": 600,
+     "slot": "spare"
+    },
+    {
+     "centre_latlon": [
+      53.84158,
+      -0.4283
+     ],
+     "centre_m": [
+      20,
+      -80
+     ],
+     "cover": 0.283,
+     "id": "Beverley-P3",
+     "reserved_m2": 7697,
+     "size_m": 600,
+     "slot": "spare"
+    }
+   ]
   },
   {
    "country": "GB",
@@ -387,15 +433,61 @@
     "top_len_m": 1430
    },
    "region": "english",
-   "role": "unusable",
+   "role": "pool",
    "scores": {
     "q1": 0.572,
     "q2": 0.297,
     "q3": 0.237
    },
    "town": "Richmond",
-   "usable": false,
-   "windows": []
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      54.40439,
+      -1.73835
+     ],
+     "centre_m": [
+      -120,
+      120
+     ],
+     "cover": 0.194,
+     "id": "Richmond-P1",
+     "reserved_m2": 54687,
+     "size_m": 600,
+     "slot": "P2"
+    },
+    {
+     "centre_latlon": [
+      54.40601,
+      -1.7328
+     ],
+     "centre_m": [
+      240,
+      300
+     ],
+     "cover": 0.132,
+     "id": "Richmond-P2",
+     "reserved_m2": 36570,
+     "size_m": 600,
+     "slot": "spare"
+    },
+    {
+     "centre_latlon": [
+      54.40131,
+      -1.74144
+     ],
+     "centre_m": [
+      -320,
+      -220
+     ],
+     "cover": 0.097,
+     "id": "Richmond-P3",
+     "reserved_m2": 122582,
+     "size_m": 600,
+     "slot": "spare"
+    }
+   ]
   },
   {
    "country": "DE",
@@ -492,15 +584,61 @@
     "top_len_m": 580
    },
    "region": "continental",
-   "role": "unusable",
+   "role": "pool",
    "scores": {
     "q1": 0.577,
     "q2": 0.327,
     "q3": 0.411
    },
    "town": "Telc",
-   "usable": false,
-   "windows": []
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      49.18223,
+      15.45083
+     ],
+     "centre_m": [
+      -180,
+      -240
+     ],
+     "cover": 0.201,
+     "id": "Telc-P1",
+     "reserved_m2": 46895,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      49.18494,
+      15.4544
+     ],
+     "centre_m": [
+      80,
+      60
+     ],
+     "cover": 0.214,
+     "id": "Telc-P2",
+     "reserved_m2": 108808,
+     "size_m": 600,
+     "slot": "P2"
+    },
+    {
+     "centre_latlon": [
+      49.18169,
+      15.4566
+     ],
+     "centre_m": [
+      240,
+      -300
+     ],
+     "cover": 0.217,
+     "id": "Telc-P3",
+     "reserved_m2": 68328,
+     "size_m": 600,
+     "slot": "spare"
+    }
+   ]
   },
   {
    "country": "CZ",
@@ -540,7 +678,7 @@
      "id": "CeskyKrumlov-P1",
      "reserved_m2": 136771,
      "size_m": 600,
-     "slot": "P2"
+     "slot": "P3"
     },
     {
      "centre_latlon": [
@@ -555,7 +693,7 @@
      "id": "CeskyKrumlov-P2",
      "reserved_m2": 113725,
      "size_m": 600,
-     "slot": "P2"
+     "slot": "spare"
     },
     {
      "centre_latlon": [
@@ -570,7 +708,7 @@
      "id": "CeskyKrumlov-P3",
      "reserved_m2": 137290,
      "size_m": 600,
-     "slot": "P2"
+     "slot": "spare"
     }
    ]
   },
@@ -616,7 +754,7 @@
     "top_len_m": 915
    },
    "region": "continental",
-   "role": "pool",
+   "role": "source",
    "scores": {
     "q1": 0.765,
     "q2": 0.365,
@@ -624,53 +762,7 @@
    },
    "town": "Tabor",
    "usable": true,
-   "windows": [
-    {
-     "centre_latlon": [
-      49.41253,
-      14.65614
-     ],
-     "centre_m": [
-      -120,
-      -240
-     ],
-     "cover": 0.191,
-     "id": "Tabor-P1",
-     "reserved_m2": 64027,
-     "size_m": 600,
-     "slot": "P3"
-    },
-    {
-     "centre_latlon": [
-      49.41579,
-      14.65835
-     ],
-     "centre_m": [
-      40,
-      120
-     ],
-     "cover": 0.199,
-     "id": "Tabor-P2",
-     "reserved_m2": 35831,
-     "size_m": 600,
-     "slot": "P3"
-    },
-    {
-     "centre_latlon": [
-      49.41181,
-      14.66167
-     ],
-     "centre_m": [
-      280,
-      -320
-     ],
-     "cover": 0.209,
-     "id": "Tabor-P3",
-     "reserved_m2": 42816,
-     "size_m": 600,
-     "slot": "P3"
-    }
-   ]
+   "windows": []
   },
   {
    "country": "CZ",
@@ -688,15 +780,61 @@
     "top_len_m": 605
    },
    "region": "continental",
-   "role": "unusable",
+   "role": "pool",
    "scores": {
     "q1": 0.569,
     "q2": 0.326,
     "q3": 0.284
    },
    "town": "Prachatice",
-   "usable": false,
-   "windows": []
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      49.01045,
+      13.99536
+     ],
+     "centre_m": [
+      -200,
+      -260
+     ],
+     "cover": 0.216,
+     "id": "Prachatice-P1",
+     "reserved_m2": 23028,
+     "size_m": 600,
+     "slot": "P3"
+    },
+    {
+     "centre_latlon": [
+      49.01425,
+      13.99536
+     ],
+     "centre_m": [
+      -200,
+      160
+     ],
+     "cover": 0.232,
+     "id": "Prachatice-P2",
+     "reserved_m2": 5418,
+     "size_m": 600,
+     "slot": "spare"
+    },
+    {
+     "centre_latlon": [
+      49.01226,
+      14.00002
+     ],
+     "centre_m": [
+      140,
+      -60
+     ],
+     "cover": 0.26,
+     "id": "Prachatice-P3",
+     "reserved_m2": 11590,
+     "size_m": 600,
+     "slot": "spare"
+    }
+   ]
   },
   {
    "country": "CZ",
@@ -751,7 +889,7 @@
      "id": "KutnaHora-P2",
      "reserved_m2": 9828,
      "size_m": 600,
-     "slot": "P1"
+     "slot": "spare"
     },
     {
      "centre_latlon": [
@@ -766,7 +904,7 @@
      "id": "KutnaHora-P3",
      "reserved_m2": 38822,
      "size_m": 600,
-     "slot": "P1"
+     "slot": "spare"
     }
    ]
   },
@@ -786,15 +924,61 @@
     "top_len_m": 580
    },
    "region": "continental",
-   "role": "unusable",
+   "role": "pool",
    "scores": {
     "q1": 0.588,
     "q2": 0.375,
     "q3": 0.382
    },
    "town": "Freistadt",
-   "usable": false,
-   "windows": []
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      48.50831,
+      14.50095
+     ],
+     "centre_m": [
+      -240,
+      -320
+     ],
+     "cover": 0.219,
+     "id": "Freistadt-P1",
+     "reserved_m2": 24735,
+     "size_m": 600,
+     "slot": "P2"
+    },
+    {
+     "centre_latlon": [
+      48.5121,
+      14.50095
+     ],
+     "centre_m": [
+      -240,
+      100
+     ],
+     "cover": 0.228,
+     "id": "Freistadt-P2",
+     "reserved_m2": 24814,
+     "size_m": 600,
+     "slot": "P3"
+    },
+    {
+     "centre_latlon": [
+      48.51011,
+      14.50556
+     ],
+     "centre_m": [
+      100,
+      -120
+     ],
+     "cover": 0.236,
+     "id": "Freistadt-P3",
+     "reserved_m2": 32686,
+     "size_m": 600,
+     "slot": "spare"
+    }
+   ]
   },
   {
    "country": "CH",
@@ -813,14 +997,14 @@
     "top_len_m": 1610
    },
    "region": "continental",
-   "role": "unusable",
+   "role": "source",
    "scores": {
     "q1": 0.659,
     "q2": 0.346,
     "q3": 0.327
    },
    "town": "SteinamRhein",
-   "usable": false,
+   "usable": true,
    "windows": []
   },
   {

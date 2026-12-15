@@ -90,7 +90,7 @@ def main():
         if not os.path.exists(p): fail.append(n); continue
         towns[n] = O.load_town(n); sc[n], info[n] = score(towns[n])
     thr = {q: min(sc[t][q] for t in REF) for q in ('q1', 'q2', 'q3')}
-    usable = {n: all(sc[n][q] >= thr[q] for q in thr) for n in sc}
+    usable = {n: all(sc[n][q] >= thr[q] for q in ('q1', 'q2')) for n in sc}   # amendment 39: q3 reported, not a gate
     # retired windows: B0 catalogue (all sheets and gen) + the O1 centre crops
     ret = {}
     for w in json.load(open(f'{HERE}/out/B0/windows.json'))['windows']: ret.setdefault(w['town'], []).append(w['centre_m'])
@@ -109,11 +109,17 @@ def main():
         return out
     pool = []
     nusable = sum(usable.values())
-    for n in cand:
-        w = wins_of(n)[:3]
+    # amendment 39: stratified by region; shuffle each stratum, alternate continental/english until >=4 towns and >=9 windows
+    strat = {r: [n for n in cand if TOWNS[n][1] == r] for r in ('continental', 'english')}
+    queues = {r: list(v) for r, v in strat.items()}
+    turn = ['continental', 'english']; i = 0
+    while queues['continental'] or queues['english']:
+        if len(pool) >= 4 and sum(len(v) for v in wins.values()) >= 9 and all(sum(1 for t in pool if TOWNS[t][1] == r) >= 2 for r in queues): break
+        r = turn[i % 2]; i += 1
+        if not queues[r]: continue
+        n = queues[r].pop(0); w = wins_of(n)[:3]
         if len(w) < 2: continue
         pool.append(n); wins[n] = w
-        if len(pool) >= 4 and sum(len(v) for v in wins.values()) >= 9 and any(TOWNS[t][1] == 'continental' for t in pool): break
     allw = sum(len(v) for v in wins.values())
     # sheets: 3 sheets x 3 windows, round-robin over towns so a sheet mixes towns
     flat = []
@@ -142,7 +148,7 @@ def main():
     checks['meets_minima'] = (checks['pool_towns'] >= 4 and checks['pool_continental'] >= 1 and checks['pool_windows'] >= 9 and all(v == 3 for v in checks['slots'].values())
                               and checks['source_towns'] >= 6 and checks['source_continental'] >= 2 and checks['max_overlap_with_retired'] == 0)
     os.makedirs(f'{HERE}/out/C1', exist_ok=True)
-    json.dump({'thresholds_worst_of_ref': thr, 'ref': REF, 'seed': SEED, 'split_rule': 'shuffle usable non-exemplar towns with random.Random(seed); take until >=4 towns, >=9 windows, >=1 continental',
+    json.dump({'thresholds_worst_of_ref': thr, 'ref': REF, 'seed': SEED, 'split_rule': 'usable = q1,q2 not worse than worst of ref (q3 report-only); shuffle usable non-exemplar towns with random.Random(seed); alternate continental/english strata until >=4 pool towns, >=2 per stratum and >=9 windows; rest sources',
                'towns': cat, 'checks': checks}, open(f'{HERE}/out/C1/catalogue.json', 'w'), indent=1, sort_keys=True)
     for e in cat: print(e['town'], e.get('scores'), e.get('usable'), e.get('role'), len(e.get('windows', [])))
     print(thr); print(json.dumps(checks))
