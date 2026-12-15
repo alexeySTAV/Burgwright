@@ -1745,3 +1745,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - "F, G and H still stand somehow; the other six are really cursed", so A–E read as wrong (named generated: A, B, C, D, E).
 - C, G and H: "taken from real towns, but the building placement is fucked, too much unused land".
 - Alexey's doubt: his eye may be calibrated to modern or fantasy-map density, not to the real towns. He asked for the orchestrator's call.
+
+## CP-A-M2-2 — scored against keys (2026-12-16)
+- B1 key: real C (York-1), E (Alnwick-1), G (Salisbury-1); gen A, B, D, F, H.
+  Named generated: A (gen), E (real). 1 of 5 gen named, and 1 real named as generated → **B1 PASS** on both criteria.
+  D and F read as good or "can't tell". H (gen, Salisbury-2) was ruled real by its channels: every panel sits on real OSM streets, so water does not give a panel away.
+- B2 key: real F, G, H; gen A–E. All 5 gen named "cursed" → **B2 FAIL** (it placed about 240 houses per crop against about 350 real, and left 28–38% of frontage empty).
+- Alexey's density doubt: real G and H were also called "too much unused land". The reference is modern OSM, whose backlands have been cleared (yards, car parks). Decision pending.
