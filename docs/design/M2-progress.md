@@ -1766,3 +1766,17 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - In flight: S1 (spike-runner, B1 on our generated streets).
 - Next: CP-A-M2-3. Show out/S1/lineup.png only, record picks, then open the key. Remind Alexey that real water and channels appear in every panel.
 - Open question for Alexey (ask at CP-A-M2-3): how to fill R1's gaps. (1) Use the Koster scale plus B1/OSM data for the recessive end and tune the rest by eye [recommended]; (2) get Conzen 1960 or the 2022 Portuguese edition, pp.108–118; (3) a spike measuring the 1850s–80s OS town plans of Alnwick and Ludlow.
+
+## CP-A-M2-3 picks (recorded 2026-12-16, before opening the key)
+- Alexey named D, E, F, G, H as generated (5 of 5 named). A, B, C called real; he recognised all three from their layout (reused B1 windows) but says he tells the generated ones from our generator's patterns regardless.
+- B (thought real) looks uncanny: square buildings set too far back from the streets.
+- H is the best of the generated panels but leaves the land around the central market empty, so the most valuable land stays vacant.
+- R1 gap answer: option 1. Use the Koster scale plus B1/OSM data and tune the rest by eye. Go after Conzen 1960 only if the eyeballing fails.
+- Key opened after the picks were recorded. A Salisbury, B Alnwick, C York (real); D river-town, E town, F walled-town (product); G W2c; H F3c. **FAIL: all 5 generated panels named, no real panel named.** By source: product 3/3 named, W2c named, F3c named (best of the five, but its market district and landmarks were copied from product town s0, which is invented input).
+- Branch per SPIKE.md: all named → O2 (fragment synthesis) with B1 as its plot layer, written in full. The amendment 34 exit (an authored or Claude-proposed skeleton) applies if O2 fails. The product plot wave is still written, against O2's graph interface.
+- Findings for the amendment: (a) product built cover is 0.08–0.12 against 0.25–0.45 real, because the streets are few and long with empty interiors (S1 FINDINGS); (b) real Alnwick (B) reads as uncanny under our renderer: square buildings set back from the street, so check the Alnwick OSM building data before cutting O2 fragments from it; (c) the land fronting the market must be the first to fill (H left it vacant); (d) promote s1_adapter.ts as the sketch of the street interface.
+
+## STATUS 2026-12-16 (CP-A-M2-3 done)
+- Milestone: M2, amending. CP-A-M2-3 FAILED (5/5 named). Next is O2.
+- Next: design-doc-amender-v3 on M2-water-organic-village.md. Write O2 in full (fragments from Ludlow/Alnwick with B1 plots), write the product plot wave against O2's graph interface, set era density per R1 option 1, and fold in findings (a)–(d) above.
+- Open questions: none blocking. Is Alnwick's OSM building data fit to be a fragment source? The O2 card should check it.
