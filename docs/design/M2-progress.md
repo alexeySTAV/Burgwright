@@ -1871,3 +1871,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Y0: burgage() has no cadastre (overlapping rectangles, no seams); Y1 builds a spike-side block-face partition. Product cadastre card needed at wave expansion if co-growth passes.
 - X1: sheet A (size) over-corrects (generated cover 0.14–0.24 vs controls 0.09–0.14); sheet B (crop) hull fill 0.40–0.77 vs 0.87–1.0, mask shape may be a tell. Agent recommends A.
 - CP-X: Alexey picks + cue per panel on out/X1/size.png, out/X1/crop.png, out/X2/sheet.png before keys are opened.
+
+## STATUS 2026-12-16 — STOP at CP-X (Alexey) | Y1 done (75e842e) | Y2 held for CP-X amendment
+- Y1: harness runs on 8 armatures, valid, deterministic; spike-side strip partition (98% plots with rear+neighbour).
+- Findings for the CP-X amendment (batch): (1) burgage() buildings fit the spike cadastre badly (7–17% whole, 26–56% lost) → Y2 must place buildings per cadastre plot first; (2) primary..tertiary armature is very sparse (Ludlow = one through road, market not visible as a place; window cover 0.3–4%); plots fan out along curves; (3) 1850 and 1930 edge sets identical; edge dating rings are the agent's rule.
+- Y2 held so its one tuning round knows the CP-X cues and carries the building-placement fix.
