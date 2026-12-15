@@ -74,3 +74,128 @@ test("burgage: same input gives identical JSON", () => {
   const a = JSON.stringify([burgage(i, streamsOf("s0")), frontageRuns(i, streamsOf("s0")).runs]);
   assert.equal(JSON.stringify([burgage(i, streamsOf("s0")), frontageRuns(i, streamsOf("s0")).runs]), a);
 });
+
+// ---- Step 34b: plots and buildings (hard validity, footprint band, ranks)
+type P = [number, number];
+const bbox = (r: readonly P[]) => ({ x0: Math.min(...r.map((p) => p[0])), x1: Math.max(...r.map((p) => p[0])), y0: Math.min(...r.map((p) => p[1])), y1: Math.max(...r.map((p) => p[1])) });
+const area = (r: readonly P[]): number => Math.abs(r.reduce((a, p, i) => a + p[0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * p[1], 0) / 2);
+const pip = (p: P, r: readonly P[]): boolean => {
+  let ins = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i]![1] > p[1]) !== (r[j]![1] > p[1]) && p[0] < ((r[j]![0] - r[i]![0]) * (p[1] - r[i]![1])) / (r[j]![1] - r[i]![1]) + r[i]![0]) ins = !ins;
+  return ins;
+};
+const cr = (a: P, b: P, c: P): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const segX = (a: P, b: P, c: P, d: P): boolean => cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0;
+const ptSeg = (p: P, a: P, b: P): number => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L > 0 ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+  return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+};
+/** Do two simple polygons overlap (proper edge crossing, or one inside the other)? */
+function polysOverlap(a: readonly P[], b: readonly P[]): boolean {
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) if (segX(a[i]!, a[(i + 1) % a.length]!, b[j]!, b[(j + 1) % b.length]!)) return true;
+  return pip(a[0]!, b) || pip(b[0]!, a);
+}
+/** Min distance between a ring's boundary-or-inside and a polyline (0 when they meet). */
+function ringLineDist(r: readonly P[], line: readonly P[]): number {
+  let m = Infinity;
+  for (let k = 1; k < line.length; k++) {
+    for (let i = 0; i < r.length; i++) {
+      const c = r[i]!, d = r[(i + 1) % r.length]!;
+      if (segX(line[k - 1]!, line[k]!, c, d)) return 0;
+      m = Math.min(m, ptSeg(c, line[k - 1]!, line[k]!), ptSeg(line[k - 1]!, c, d), ptSeg(line[k]!, c, d));
+    }
+    if (pip(line[k]!, r)) return 0;
+  }
+  return m;
+}
+const WIDTH: Record<string, number> = { market: 6, main: 8.5, street: 6.5, lane: 3.5, path: 2 };
+
+/** Synthetic obstacles near the market: a yard, a water band, a landmark and a wall line (the fixtures carry none). */
+function withObstacles(i: StreetInput): StreetInput {
+  const [mx, my] = i.market, sq = (x: number, y: number, w: number, h: number): [number, number][] => [[mx + x, my + y], [mx + x + w, my + y], [mx + x + w, my + y + h], [mx + x, my + y + h]];
+  return {
+    ...i,
+    reserved: [
+      { kind: "yard", poly: { outer: sq(30, 20, 60, 50), holes: [sq(50, 35, 15, 15)] } },
+      { kind: "water", poly: { outer: sq(-170, -700, 50, 1400), holes: [] } },
+      { kind: "wall", line: [[mx + 150, my - 300], [mx + 150, my + 300]], width: 3 },
+    ],
+    landmarks: [{ kind: "church", footprint: sq(-60, -45, 24, 14) }],
+  };
+}
+
+/** Hard validity (§6.5.9): no building on reserved land or landmarks, none overlapping, none crossing a street. Returns the violations. */
+function violations(i: StreetInput, r: ReturnType<typeof burgage>): string[] {
+  const v: string[] = [];
+  const bs = r.buildings.map((b) => ({ b, bb: bbox(b.footprint) }));
+  for (const { b, bb } of bs) {
+    for (const e of i.edges) {
+      const eb = bbox(e.path), w = WIDTH[e.cls]! / 2;
+      if (eb.x1 + w < bb.x0 || eb.x0 - w > bb.x1 || eb.y1 + w < bb.y0 || eb.y0 - w > bb.y1) continue;
+      if (ringLineDist(b.footprint, e.path) < w - 0.02) v.push(`${b.id} crosses street ${e.id}`);
+    }
+    for (const rs of i.reserved) {
+      if (rs.poly !== undefined) {
+        if (polysOverlap(b.footprint, rs.poly.outer) && !rs.poly.holes.some((h) => b.footprint.every((q) => pip(q, h)))) v.push(`${b.id} on reserved ${rs.kind}`);
+      }
+      if (rs.line !== undefined && ringLineDist(b.footprint, rs.line) < (rs.width ?? 2) / 2) v.push(`${b.id} on reserved line ${rs.kind}`);
+    }
+    for (const l of i.landmarks) if (polysOverlap(b.footprint, l.footprint)) v.push(`${b.id} on landmark ${l.kind}`);
+  }
+  bs.sort((a, b) => a.bb.x0 - b.bb.x0);
+  for (let a = 0; a < bs.length; a++) for (let c = a + 1; c < bs.length && bs[c]!.bb.x0 <= bs[a]!.bb.x1; c++) {
+    const p = bs[a]!, q = bs[c]!;
+    if (q.bb.y1 < p.bb.y0 || q.bb.y0 > p.bb.y1) continue;
+    if (polysOverlap(p.b.footprint, q.b.footprint)) v.push(`${p.b.id} overlaps ${q.b.id}`);
+  }
+  return v;
+}
+
+const results = new Map<string, ReturnType<typeof burgage>>();
+function result(p: string, s: string): ReturnType<typeof burgage> {
+  const k = `${p}/${s}`;
+  let r = results.get(k);
+  if (r === undefined) { r = burgage(input(p, s), streamsOf(s)); results.set(k, r); }
+  return r;
+}
+const quant = (a: number[], f: number): number => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length * f)]!; };
+
+test("burgage: hard validity, 0 violations on the 34a fixtures and on the fixtures with reserved land and a landmark", () => {
+  let reserved = 0, backland = 0;
+  for (const [p, s] of CASES) {
+    const i = input(p, s), r = result(p, s);
+    assert.ok(r.buildings.length > 0, `${p} ${s}: no buildings`);
+    assert.deepEqual(violations(i, r), [], `${p} ${s}`);
+    const io = withObstacles(i), ro = burgage(io, streamsOf(s));
+    assert.deepEqual(violations(io, ro), [], `${p} ${s} with obstacles`);
+    reserved += ro.counts.rejectedOnReserved;
+    backland += r.buildings.filter((b) => b.role === "backland").length;
+    assert.ok(r.plots.every((pl) => r.buildings.some((b) => b.plotId === pl.id)), `${p} ${s}: a plot has no building`);
+  }
+  assert.ok(reserved > 0, "reserved land was never hit (obstacles not exercised)");
+  assert.ok(backland > 0, "no backland building was placed");
+});
+
+test("burgage: footprint p10/p50/p90 within the S1 band (real windows A-C of out/S1/key.json); buildings on every rank 0-3", () => {
+  const BAND = { p10: [33.6, 47.4], p50: [54.7, 205.6], p90: [137.6, 1117.5] } as const;
+  const rows: string[] = [];
+  for (const [p, s] of CASES) {
+    const r = result(p, s), a = r.buildings.map((b) => area(b.footprint));
+    const q = { p10: quant(a, 0.1), p50: quant(a, 0.5), p90: quant(a, 0.9) };
+    rows.push(`${p}/${s}: ${q.p10.toFixed(0)}/${q.p50.toFixed(0)}/${q.p90.toFixed(0)}`);
+    for (const k of ["p10", "p50", "p90"] as const) assert.ok(q[k] >= BAND[k][0] && q[k] <= BAND[k][1], `${p} ${s}: footprint ${k} ${q[k].toFixed(1)} outside ${BAND[k]}`);
+    const rank = new Map(r.plots.map((pl) => [pl.id, pl.rank]));
+    for (const rk of [0, 1, 2, 3]) assert.ok(r.buildings.some((b) => rank.get(b.plotId) === rk), `${p} ${s}: no building on rank ${rk}`);
+  }
+  console.log(`footprint p10/p50/p90 m2 (band ${BAND.p10}/${BAND.p50}/${BAND.p90}): ${rows.join("  ")}`);
+});
+
+test("burgage: wide plots, rear ranges and market frontage exercised", () => {
+  let wide = 0, rear = 0, amalg = 0;
+  for (const [p, s] of CASES) {
+    const r = result(p, s);
+    wide += r.plots.filter((pl) => pl.wide).length; amalg += r.counts.amalgamated;
+    rear += r.buildings.filter((b) => b.role === "front" && b.footprint.length === 8).length;
+  }
+  assert.ok(wide > 0 && amalg > 0 && rear > 0, `wide ${wide} amalgamated ${amalg} rear ${rear}`);
+});

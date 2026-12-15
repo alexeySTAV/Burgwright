@@ -449,3 +449,23 @@ export const BURGAGE_MIN_RUN_M = 12;
 export const BURGAGE_RANK_STEP_M = 10;
 /** A rank with no sampled run still gets one on its longest street stretch if that is at least this long (m). */
 export const BURGAGE_MIN_RANK_RUN_M = 20;
+/** Street half-widths source: full carriageway width (m) by burgage class (B1 WID; market = plaza boundary street). */
+export const BURGAGE_WIDTH_M = { market: 6, main: 8.5, street: 6.5, lane: 3.5, path: 2 } as const;
+/** Rear-range share of frontage rays by class and rank 1..4 (exemplar `rear_range_share_of_frontage_rays`); B1 scales it by BURGAGE_REAR_K. */
+export const BURGAGE_REAR_SHARE = {
+  main: [0.209, 0.118, 0.079, 0.2],
+  street: [0.198, 0.234, 0.137, 0.16],
+  lane: [0.197, 0.254, 0.132, 0.215],
+} as const;
+export const BURGAGE_REAR_K = 2.2;
+/** Share of plots amalgamated from 2-4 strips (scaled 1.3 on ranks 0-2, 0.7 beyond) and share of institutional-size plots. */
+export const BURGAGE_AMALG = 0.2;
+export const BURGAGE_HUGE = 0.022;
+/** Share of plots (rank 1..4; rank 0 uses rank 1) attracting detached backland buildings, and attempts per plot. */
+export const BURGAGE_BACKLAND = [0.85, 0.7, 0.4, 0.12] as const;
+export const BURGAGE_BACKLAND_TRIES = 6;
+/** Strip width (m) median/sigma/min/max for ranks 0-2 and 3-4; depth median ranks 0-2 / 3-4. */
+export const BURGAGE_STRIP = { wCore: 7.6, wOuter: 7.8, wSigma: 0.28, wMin: 4.6, wMax: 14, dCore: 12, dOuter: 9.5, dSigma: 0.24, dMin: 6, dMax: 16 } as const;
+/** Clearance (m) kept behind a footprint and around a backland building; landmark margin. */
+export const BURGAGE_BACK_CLEAR_M = 1.4;
+export const BURGAGE_LANDMARK_CLEAR_M = 1.2;
