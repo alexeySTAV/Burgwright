@@ -300,7 +300,7 @@ Done-check (report; the look is the verdict):
   scale, in one or two contact sheets;
 - a plain verdict: does it read as Alnwick, as F3c or a grid, or as a ribbon town?
 
-**G-AP2 — Need-driven lanes and growth.**  model: sonnet
+**G-AP2 — Need-driven lanes and growth.**  model: sonnet  — SUPERSEDED by spikes/M2/wfc-fabric (amendment 32; G-AP1 failed 4df2566).
 (Written in full after the G-AP1 look. Outline:
 - ginnels and cross-lanes only where a plot or backland patch is beyond an access distance (Conzen
   cut-through);
@@ -330,7 +330,7 @@ Done-check:
 - town ≤ 4 s and river-town ≤ 4 s;
 - renders: s0–s4 and river-town s0 as whole towns, plus the reference.
 
-**CP-A-M2-1 — Approach review (Alexey).** Alexey compares G2 with Alnwick, Ludlow, Salisbury and
+**CP-A-M2-1 — moved to `spikes/M2/wfc-fabric/SPIKE.md` (amendment 32); the text below is historical.** Alexey compares G2 with Alnwick, Ludlow, Salisbury and
 York at the same scale, using the G0 metrics. The outcome is one of:
 - accept: amendment 31 expands the build wave (row builder and secondary markets come back from
   the frontage-first outline);

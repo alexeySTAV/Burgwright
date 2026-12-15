@@ -1,0 +1,213 @@
+# Spike M2/wfc-fabric: the town fabric as an edge CSP on a relaxed quad mesh
+
+Amendment 32 (Alexey, 2026-12-15). Status: cards W1, W2a, W2b. Then CP-A-M2-1.
+
+## Why
+
+Every layout spike since cp7 (frontage-first F1–F3c, plan-units G1–G1c-split, G-AP1) was greedy
+geometric growth: lay a route, march streets, fill gaps, refuse or patch on conflict. Each one
+read as a ladder, a comb, foam or a grid of parallel strips (G-AP1: blk_cv 0.28–0.71 against refs
+0.99–1.46, streets-only density 97–131 against 171–242 m/ha). This spike decides the street and
+lane graph jointly, by constraint propagation, on an irregular mesh (the Stålberg / Merrell
+approach). Ideas source: `docs/research/wfc-fabric.md` §2–§6 (read those sections only).
+
+## Scope
+
+- **Inside WFC:** only the local street and lane graph between the routes. Each mesh edge is one
+  of `none`, `lane`, `street`. Edges fixed beforehand: `route`, `waterfront`, `market-edge`.
+- **Fixed inputs (not solved):** water and terrain from the product layers; the armature (site
+  routes plus invented `local-road`s) and the F2 market, built as `gap1.ts` builds them. Drop the
+  G-AP1 fossil arc.
+- **After WFC:** blocks are the faces of the route + street + lane graph. Plots come from the f3c
+  series machinery, oriented by each cell's frontage edge.
+- **Not here:** buildings, wealth, land use, city scale, walls, editor operations, tests in
+  `packages/`, CI.
+
+## Decisions (Alexey, 2026-12-15)
+
+1. Edge CSP with **hand-written legality rules**, solved with a WFC loop. No learned-pattern
+   WFC. The OSM refs supply only target distributions and weights.
+2. The mesh code lives in the spike (about 150 lines), with no new dependency.
+3. W2b runs an **ablation arm**: the same mesh, rules and weights, with a random edge subset in
+   place of propagation-driven choice.
+4. W1 **stops the spike** if the mesh's own junction-angle spread is below 22°.
+5. **Salisbury and York are held out.** They are measured and reported, never tuned on.
+- Junction-angle spread, r90/R0, blk_cv and density use the existing definitions in
+  `spikes/M2/plan-units/metrics.py`, `lattice.py` and `gates.py`. No new definitions.
+- A junction-relax post step is decided after the W2b contact sheet, not before.
+
+## Reuse (import read-only; do not edit)
+
+- `spikes/M2/plan-units/gap1.ts`: the armature (routes, invented local roads, Dijkstra with reuse
+  discount) and the F2 market. f3c plot series, quay row and lot funnel are reached through it.
+- `spikes/M2/plan-units/metrics.py`, `lattice.py`, `gates.py`: the gates. `render_gap1.py`: the
+  contact-sheet layout with the OSM reference beside it.
+- OSM extracts: `scratch/osm-ref/{Alnwick,Ludlow,Salisbury,York}.osm`. Never call Overpass.
+- Product terrain, water, land-value field and `packages/core/src/math/det.ts`, as gap1.ts uses
+  them.
+
+## Determinism
+
+Iterate by stable ids. Sort by (x, y, id). Use PRNG sub-streams keyed by region id and attempt
+number. Take transcendental functions from `det.ts`. No `Math.random`. Two runs must be
+byte-identical, and so must a run with the input order shuffled.
+
+## Renders (every card)
+
+- Render with `rsvg-convert -w 1600` into `spikes/M2/wfc-fabric/out/<card>/`. Commit only PNGs of
+  300 KB or less, at most 6 per card.
+- Put Alnwick and Ludlow beside the runs at the same scale (H = 400 m, as in G-AP1).
+- The orchestrator looks at every card's renders before dispatching the next. A card whose
+  numbers pass but whose picture is worse than G-AP1 has failed.
+
+## Kill test (pre-registered, amendment 32)
+
+Runs on town s0–s4 and river-town s0. Density and angle metrics are measured at r200, blk_cv at
+r300.
+
+One tuning round is allowed: bisection on the density scalar, plus at most 3 weight edits. Every
+edit is logged in REPORT.md. No new rule types after seeing results.
+
+**Pass (all required):**
+1. Streets-only density in [171, 242] m/ha on ≥ 4 of 5 town seeds, none below 150 or above 270.
+2. Junction-angle spread ≥ 27° on ≥ 4 of 5 seeds. **Hard kill: median < 20°.**
+3. blk_cv in [0.99, 1.46] on ≥ 4 of 5 seeds. **Hard kill: median < 0.80.**
+4. r90/R0 ≤ 1.45 on river-town s0.
+5. Validity:
+   - one connected street network on every run;
+   - every block within D hops of a street;
+   - unresolved cells ≤ 2%;
+   - 0 contradictions that leave an invalid state;
+   - 0 one-cell blocks.
+6. Fabric at r300 in < 5 s including bisection. Two runs byte-identical.
+7. Alexey's look at the contact sheet next to F3c and Alnwick. It must read as none of "F3c,
+   grid, estate, foam". One veto kills it.
+
+**Decision rules:**
+- All pass → CP-A-M2-1 accepts and the build wave is written.
+- 1, 3, 5 and 6 pass but 2 or 7 fails → not a pass. Alexey chooses between one round with a
+  junction-relax post step (fix card W3) and stopping.
+- Any hard kill → stop and report.
+- If the ablation arm meets the same gates as WFC, the report says so: the mesh and rules carry
+  the result, not the solver.
+
+There is **no pre-agreed fallback**: Alexey rejected the land-first + F2 descope (2026-12-15). A
+kill goes back to Alexey as a strategy question.
+
+## Cards
+
+**W1 — Route-fitted relaxed quad mesh, and reference statistics.**  model: sonnet
+Goal: a mesh good enough to carry the solver, and ref numbers measured with our own metric code.
+Read: this file; `docs/research/wfc-fabric.md` §2.1, §2.3, §3, §5 (risks 1, 6, 8).
+Do:
+- `mesh.ts`:
+  - hex triangle lattice at about 2s over the land of the site; snap lattice vertices near
+    routes and the shoreline onto them;
+  - seeded random pairing of triangles into quads, leftover triangles split 3 ways;
+  - one subdivision, then rotate-and-average relaxation with route and shore chain vertices
+    pinned (re-projected onto the polylines each iteration);
+  - cell size s from the land-value field, 14 m (core) to 36 m (edge), default 24 m. Route
+    chains are found by shortest path with a distance-to-polyline cost, sharing a vertex where
+    routes cross;
+  - drop water cells; label the cut boundary `waterfront` and the market polygon's edges
+    `market-edge`;
+  - export mesh JSON.
+- Mesh gate script, run on town s0–s4 and river-town s0:
+  - build time;
+  - share of quad cells with all angles in [35°, 145°];
+  - inverted cells;
+  - route-chain deviation from the polyline (limit s/4);
+  - **junction-angle spread of the mesh edges alone**, measured with the metrics.py definition.
+- Reference statistics, an extension of metrics.py with no new metric definitions. Run on
+  Alnwick and Ludlow (tuning) and Salisbury and York (held out). Report:
+  - streets-only density, and density with paths;
+  - junction-angle spread;
+  - blk_cv at r300;
+  - vertex degree histogram and T/Y/X shares;
+  - edge length between junctions;
+  - dead-end share;
+  - lane share;
+  - building-to-street distance (to calibrate D and the backland weight).
+- Render: the mesh over the routes and water, for town s0, s4 and river-town s0, plus one
+  contact sheet.
+Done-check:
+- mesh under 1 s per case;
+- ≥ 98% of cells within the angle band, and 0 inverted cells;
+- route chains within s/4;
+- the ref metrics reproduce 171–242 m/ha, 299–462 m/ha, 30–32° and blk_cv 0.99–1.46 within 5%
+  on Alnwick and Ludlow (if not, the gates compare unlike things: stop and report);
+- **mesh angle spread ≥ 22°** on at least 4 of 5 town seeds. If not, try the risk-1 mitigations
+  once (under-relaxation, triangle cells at forks); if it is still below 22°, **stop the spike**
+  and report.
+Commit the scripts, PNGs and REPORT.md section W1.
+
+**W2a — Edge CSP solver.**  model: sonnet
+Goal: a connected, valid street and lane graph on the W1 mesh. No geometry polish and no plots.
+Read: this file; `docs/research/wfc-fabric.md` §2.2, §2.5, §4, §5 (risks 3–5).
+Do:
+- `solve.ts`:
+  - variables are the free mesh edges, with domain {none, lane, street}. Table constraints are
+    per vertex and per cell. Fixed edges are pre-collapsed and propagated first;
+  - collapse in growth order: a street or lane only on an edge touching a vertex already on a
+    street or route, in BFS order from the routes; weighted choice. Weights come from the W1
+    reference statistics and the land-value field;
+  - hard rules:
+    - no street vertex of degree 1 (lanes may end);
+    - no cell with 4 street edges;
+    - blocks of at least 2 cells;
+    - minimum straight run of 3 edges;
+    - every cell within D hops (D = 2) of a street or lane unless it is `yard`/`open`.
+    Within the depth rule, lanes inside a block are allowed only when the block is deeper than D;
+  - on contradiction, in order:
+    1. un-collapse a 4 × 4 window and re-collapse it;
+    2. restart the region (route-bounded area or 6 × 6 cells);
+    3. restart from the snapshot taken after the fixed inputs propagated;
+    4. leave the cell `none` and count it.
+    No backtracking;
+  - density by bisection on one scalar toward the streets-only target.
+- A post-validator checks connectivity, the depth rule, one-cell blocks and dead ends, and counts
+  each.
+- Export the edge graph in the format `metrics.py` already reads (as `f3c-export.ts` does).
+- Cases: town s0–s4 and river-town s0. Render the graph only (no plots) over the mesh.
+Done-check:
+- kill-test items 5 and 6 on every case;
+- items 1–3 reported per seed;
+- any hard kill reported plainly.
+Commit the scripts, PNGs and REPORT.md section W2a. If a hard kill fires, stop there: W2b is not
+dispatched.
+
+**W2b — Geometry, plots, gallery and ablation.**  model: sonnet
+Goal: the whole town with plots, judged against the refs and the kill test.
+Read: this file; `docs/research/wfc-fabric.md` §2.4, §6.
+Do:
+- `geom.ts`:
+  - chain street and lane edges through degree-2 vertices into polylines;
+  - smooth with a corner-preserving filter capped at 0.2 s displacement, keeping junction
+    vertices;
+  - widths by class;
+  - blocks as the faces of the route + street + lane graph;
+  - hand each block, with its frontage orientations, to the f3c series machinery for plots
+    (quay row on the waterfront, lot funnel to the lot target). Lanes inside blocks are ginnels.
+- Ablation arm: the same mesh, rules, weights and density scalar, but a random edge subset
+  repaired by the same post-validator, with no propagation-driven choice.
+- Run the full gate table for WFC, the ablation arm and G-AP1/F3c as controls:
+  - kill-test items 1–6;
+  - lots against the lot target;
+  - backland fraction;
+  - time.
+  Report the held-out Salisbury and York numbers in the same table.
+- Contact sheets at the same scale:
+  - Alnwick, Ludlow, s0–s3;
+  - Alnwick, s4, river-town s0 (with the river drawn), and ablation s0.
+Done-check:
+- the table;
+- the sheets;
+- a plain verdict: does it read as Alnwick, as F3c or a grid, as an estate or as foam?
+- whether the ablation matches WFC.
+Commit the scripts, PNGs and REPORT.md section W2b.
+
+**CP-A-M2-1 — Approach review (Alexey).** Alexey compares the W2b contact sheets with Alnwick,
+Ludlow, Salisbury and York at the same scale, using the kill-test table. The outcome is one of:
+- accept: an amendment writes the build wave (WFC fabric into `packages/layers`);
+- one junction-relax fix card (W3), under the decision rules above;
+- kill: a strategy question back to Alexey (there is no pre-agreed fallback).
