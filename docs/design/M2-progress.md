@@ -1690,3 +1690,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Mesh (spikes/M2/wfc-fabric/mesh.ts): 0.24-0.76 s per case; angle band 90.6-95.3% (need 98), inverted 18-54 (need 0), chain deviation 0.33-3.44 s (need 0.25); mesh angle spread 22.7-30.6 on 5/5 towns (>= 22 passes, river 21.1).
 - Ref stats reproduce on Alnwick/Ludlow (density, with paths, spread) except Ludlow blk_cv 1.61 (> 1.46 +5%). Held-out Salisbury/York numbers in REPORT.md.
 - Verdict: spread gate passes so no stop; mesh defects need a fix (W1b) or W2a tolerance. PNGs: spikes/M2/wfc-fabric/out/W1/W1-s0-s4-river.png, W1-contact.png.
+
+## STATUS 2026-12-15 — next: W2c0 running (spike-runner, sonnet); then W2c verbatim | waiting: W2c0 hand-back
+- Since the last note: W1 (d38ecaf) → W1a armature fix (de0df23, routes in OSM shape bands; mesh not better) → W1b chain-first mesh (c77a5cb, accepted as is) → W2a solver (fcc7d99) VETOED by Alexey's look: worm loops, lane trees, no through-streets; numbers passed (false positive).
+- Amendment 33 folded (6fbc1e5): one exception to pre-registration. Kill item 7 = street shape (through-street length, sinuosity / 50 m turn, near-right T share), look = item 8; field-aligned quad mesh (W1 spread gate dropped); line continuation for streets and lanes, no lane off a lane. Cards W2c0 (bands), W2c (fix card 3).
+- Decisions: blk_cv band stays [0.99, 1.46] (DECISIONS.md); route-network shape (s1/s2 single road, bypass-like arcs) parked in SPIKE.md "Open notes".
+- W2c0 stop: fewer than 2 valid measures (incl. through-street length) → report to Alexey.
+- W2c: hard kill, item 7 failing, or verdict grid/foam → stop; any failure → strategy review (no 4th fix card). W2b only after Alexey sees the W2c sheet.
+- If the hand-back never arrives: ListAgents, git log "W2c0", REPORT.md W2c0.
