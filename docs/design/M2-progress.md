@@ -1864,3 +1864,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Cards: spikes/M2/cogrowth/SPIKE.md. X1, X2, Y0 parallel-ok (max two at a time); then Y1 → Y2 → Y3 (Y3 also waits on CP-X).
 - In flight (dispatched 2026-12-16): X1 and X2. If a fresh session finds no hand-back, check `git log` for "M2: spike cogrowth X1/X2" before re-dispatching.
 - Checkpoints: CP-X after X1+X2 (Alexey picks + cue per panel); CP-A-cogrowth after Y3.
+
+## STATUS 2026-12-16 — STOP at CP-X (Alexey) | running: Y1 | next: Y2 after Y1; Y3 after Y2 + CP-X
+- Done: X2 (f5819a2), Y0 (5f9a3d1), X1 (88a17ca).
+- X2: footway drop (b) carries ~0.6 of the K0 gap; chord drop (c) brings faces to ours; recommends b+c as Y3 cues.
+- Y0: burgage() has no cadastre (overlapping rectangles, no seams); Y1 builds a spike-side block-face partition. Product cadastre card needed at wave expansion if co-growth passes.
+- X1: sheet A (size) over-corrects (generated cover 0.14–0.24 vs controls 0.09–0.14); sheet B (crop) hull fill 0.40–0.77 vs 0.87–1.0, mask shape may be a tell. Agent recommends A.
+- CP-X: Alexey picks + cue per panel on out/X1/size.png, out/X1/crop.png, out/X2/sheet.png before keys are opened.
