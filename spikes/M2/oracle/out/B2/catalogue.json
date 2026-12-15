@@ -1,0 +1,125 @@
+{
+ "catalogue_runs_per_town_and_group": {
+  "Alnwick": {
+   "footway": 66,
+   "path": 8,
+   "pedestrian": 14,
+   "residential": 172,
+   "secondary": 27,
+   "service": 78,
+   "tertiary": 22
+  },
+  "Ludlow": {
+   "footway": 72,
+   "path": 9,
+   "pedestrian": 13,
+   "residential": 155,
+   "secondary": 24,
+   "service": 59,
+   "tertiary": 21
+  },
+  "Salisbury": {
+   "footway": 116,
+   "path": 20,
+   "pedestrian": 34,
+   "primary": 3,
+   "residential": 369,
+   "service": 164,
+   "tertiary": 123
+  },
+  "Shrewsbury": {
+   "footway": 122,
+   "path": 22,
+   "pedestrian": 27,
+   "primary": 12,
+   "residential": 139,
+   "service": 128,
+   "tertiary": 49
+  },
+  "Stamford": {
+   "footway": 74,
+   "path": 14,
+   "pedestrian": 17,
+   "primary": 39,
+   "residential": 111,
+   "secondary": 9,
+   "service": 54,
+   "tertiary": 8
+  },
+  "York": {
+   "footway": 57,
+   "path": 4,
+   "pedestrian": 26,
+   "residential": 42,
+   "secondary": 3,
+   "service": 55,
+   "tertiary": 12
+  }
+ },
+ "fillmean": 0.939,
+ "leave_one_town_out": true,
+ "own_town_runs_placed": 0,
+ "panels": {
+  "Alnwick-2": {
+   "b_dropped": 124,
+   "b_pasted": 371,
+   "edge_len": 36837.7,
+   "empty_share_no_match": 0.3,
+   "nomatch_len": 2370.0,
+   "placed_len": 5368.2,
+   "placed_run_towns_exclude": "Alnwick",
+   "runs": 243,
+   "seconds": 0.6,
+   "yes_len": 7738.2
+  },
+  "Ludlow-1": {
+   "b_dropped": 156,
+   "b_pasted": 355,
+   "edge_len": 37564.9,
+   "empty_share_no_match": 0.3,
+   "nomatch_len": 2070.0,
+   "placed_len": 5381.0,
+   "placed_run_towns_exclude": "Ludlow",
+   "runs": 241,
+   "seconds": 0.7,
+   "yes_len": 7451.0
+  },
+  "Salisbury-2": {
+   "b_dropped": 128,
+   "b_pasted": 430,
+   "edge_len": 46568.2,
+   "empty_share_no_match": 0.4,
+   "nomatch_len": 4080.0,
+   "placed_len": 7371.4,
+   "placed_run_towns_exclude": "Salisbury",
+   "runs": 338,
+   "seconds": 0.9,
+   "yes_len": 11451.4
+  },
+  "Shrewsbury-2": {
+   "b_dropped": 214,
+   "b_pasted": 434,
+   "edge_len": 48423.8,
+   "empty_share_no_match": 0.4,
+   "nomatch_len": 3810.0,
+   "placed_len": 6090.4,
+   "placed_run_towns_exclude": "Shrewsbury",
+   "runs": 283,
+   "seconds": 0.9,
+   "yes_len": 9900.4
+  },
+  "Stamford-1": {
+   "b_dropped": 194,
+   "b_pasted": 448,
+   "edge_len": 42079.6,
+   "empty_share_no_match": 0.3,
+   "nomatch_len": 3390.0,
+   "placed_len": 6396.2,
+   "placed_run_towns_exclude": "Stamford",
+   "runs": 278,
+   "seconds": 0.8,
+   "yes_len": 9786.2
+  }
+ },
+ "run_total": 2593
+}

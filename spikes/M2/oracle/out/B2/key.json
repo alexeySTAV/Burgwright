@@ -1,0 +1,61 @@
+{
+ "panels": {
+  "A": {
+   "houses_in_crop": 233,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "Shrewsbury-2",
+   "town": "Shrewsbury"
+  },
+  "B": {
+   "houses_in_crop": 264,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "Stamford-1",
+   "town": "Stamford"
+  },
+  "C": {
+   "houses_in_crop": 240,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "Salisbury-2",
+   "town": "Salisbury"
+  },
+  "D": {
+   "houses_in_crop": 229,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "Alnwick-2",
+   "town": "Alnwick"
+  },
+  "E": {
+   "houses_in_crop": 220,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "Ludlow-1",
+   "town": "Ludlow"
+  },
+  "F": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "Ludlow-2",
+   "town": "Ludlow"
+  },
+  "G": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "Shrewsbury-1",
+   "town": "Shrewsbury"
+  },
+  "H": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "Stamford-2",
+   "town": "Stamford"
+  }
+ },
+ "seed": 22
+}
