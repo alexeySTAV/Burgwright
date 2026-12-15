@@ -128,7 +128,13 @@ Do:
   acceptance ratio, street count by phase, generation time and the number of streets ending with
   no unit.
 Done-check:
-- G0 gates within range on at least 4 of 5 seeds;
+- (G0 result, orchestrator 2026-12-15) the two angle gates within range on at least 4 of 5 seeds:
+  junction-angle spread and near-perpendicular T share, with the ranges in
+  `spikes/M2/plan-units/out/G0/gates.md`, measured by `metrics.py`;
+- one-sided checks on every seed: dominant-bearing share ≤ 0.45 and Boeing entropy ≥ 2.6;
+- the three network-completeness gates (closed cells, junctions/ha, enclosed-disc share) are
+  reported but not required here, because the refs count lanes and footpaths that only G2 adds.
+  They are required at G2;
 - 0 streets that lead nowhere;
 - town ≤ 2 s;
 - renders: s0–s4 street graphs, plus the Alnwick/Ludlow reference at the same scale.
@@ -147,9 +153,10 @@ Do:
 Done-check:
 - lots within ±5% of target;
 - funnel ≤ 0.7 m²/inh;
-- G0 gates within range on at least 4 of 5 seeds, and on river-town;
-- backland fraction within the reference range;
-- 0 streets without frontage;
+- all five G0 gates within range on at least 4 of 5 seeds, and on river-town; the G1
+  one-sided checks hold on every seed;
+- backland fraction (G0's distance-from-street definition) reported against the refs;
+- 0 streets without frontage (our rule; the refs' 3–16% is footpaths);
 - parallelism ≥ 95%;
 - town ≤ 4 s and river-town ≤ 4 s;
 - renders: s0–s4 and river-town s0 as whole towns, plus the reference.
