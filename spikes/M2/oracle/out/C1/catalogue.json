@@ -1,0 +1,630 @@
+{
+ "checks": {
+  "fetch_failures": [],
+  "max_overlap_with_retired": 0,
+  "max_overlap_within_pool_town": 0.3,
+  "meets_minima": false,
+  "pool_continental": 1,
+  "pool_towns": 2,
+  "pool_windows": 6,
+  "slots": {
+   "P1": 2,
+   "P2": 2,
+   "P3": 2
+  },
+  "source_continental": 0,
+  "source_towns": 4,
+  "usable": 6
+ },
+ "ref": [
+  "Ludlow",
+  "Salisbury",
+  "York"
+ ],
+ "seed": 37,
+ "split_rule": "shuffle usable non-exemplar towns with random.Random(seed); take until >=4 towns, >=9 windows, >=1 continental",
+ "thresholds_worst_of_ref": {
+  "q1": 0.509,
+  "q2": 0.265,
+  "q3": 0.231
+ },
+ "towns": [
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -67.2,
+     44.2
+    ],
+    "n_blocks": 35,
+    "n_buildings_core": 592,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 1155
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.456,
+    "q2": 0.324,
+    "q3": 0.052
+   },
+   "town": "Alnwick",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -28.4,
+     -27.5
+    ],
+    "n_blocks": 28,
+    "n_buildings_core": 283,
+    "top_class": [
+     "secondary",
+     "tertiary"
+    ],
+    "top_len_m": 405
+   },
+   "region": "english",
+   "role": "source",
+   "scores": {
+    "q1": 0.509,
+    "q2": 0.265,
+    "q3": 0.42
+   },
+   "town": "Ludlow",
+   "usable": true,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -114.7,
+     -66.4
+    ],
+    "n_blocks": 50,
+    "n_buildings_core": 687,
+    "top_class": [
+     "tertiary"
+    ],
+    "top_len_m": 2320
+   },
+   "region": "english",
+   "role": "source",
+   "scores": {
+    "q1": 0.531,
+    "q2": 0.527,
+    "q3": 0.375
+   },
+   "town": "Salisbury",
+   "usable": true,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -38.1,
+     174.1
+    ],
+    "n_blocks": 39,
+    "n_buildings_core": 202,
+    "top_class": [
+     "secondary",
+     "tertiary"
+    ],
+    "top_len_m": 670
+   },
+   "region": "english",
+   "role": "source",
+   "scores": {
+    "q1": 0.584,
+    "q2": 0.464,
+    "q3": 0.231
+   },
+   "town": "York",
+   "usable": true,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     36.4,
+     -20.6
+    ],
+    "n_blocks": 36,
+    "n_buildings_core": 334,
+    "top_class": [
+     "primary",
+     "tertiary"
+    ],
+    "top_len_m": 2020
+   },
+   "region": "english",
+   "role": "source",
+   "scores": {
+    "q1": 0.695,
+    "q2": 0.475,
+    "q3": 0.438
+   },
+   "town": "Shrewsbury",
+   "usable": true,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     6.7,
+     71.8
+    ],
+    "n_blocks": 41,
+    "n_buildings_core": 493,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 965
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.651,
+    "q2": 0.338,
+    "q3": 0.14
+   },
+   "town": "Stamford",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -146.6,
+     -64.7
+    ],
+    "n_blocks": 9,
+    "n_buildings_core": 500,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 680
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.224,
+    "q2": 0.219,
+    "q3": 0.103
+   },
+   "town": "Ledbury",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     3.7,
+     102.7
+    ],
+    "n_blocks": 19,
+    "n_buildings_core": 294,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 730
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.599,
+    "q2": 0.13,
+    "q3": 0.055
+   },
+   "town": "Thame",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -1.8,
+     227.2
+    ],
+    "n_blocks": 32,
+    "n_buildings_core": 193,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 1505
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.482,
+    "q2": 0.141,
+    "q3": 0.143
+   },
+   "town": "Bridgnorth",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -22.8,
+     0.8
+    ],
+    "n_blocks": 35,
+    "n_buildings_core": 318,
+    "top_class": [
+     "primary",
+     "secondary"
+    ],
+    "top_len_m": 870
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.371,
+    "q2": 0.36,
+    "q3": 0.195
+   },
+   "town": "Hexham",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -9.7,
+     -71.5
+    ],
+    "n_blocks": 36,
+    "n_buildings_core": 483,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 480
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.532,
+    "q2": 0.351,
+    "q3": 0.115
+   },
+   "town": "Totnes",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     317.6,
+     -116.0
+    ],
+    "n_blocks": 7,
+    "n_buildings_core": 128,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 450
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.453,
+    "q2": 0.203,
+    "q3": 0.367
+   },
+   "town": "Lavenham",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     -84.5,
+     18.9
+    ],
+    "n_blocks": 33,
+    "n_buildings_core": 667,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 1560
+   },
+   "region": "english",
+   "role": "pool",
+   "scores": {
+    "q1": 0.525,
+    "q2": 0.407,
+    "q3": 0.362
+   },
+   "town": "Beverley",
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      53.83977,
+      -0.43347
+     ],
+     "centre_m": [
+      -320,
+      -280
+     ],
+     "cover": 0.239,
+     "id": "Beverley-P1",
+     "reserved_m2": 17310,
+     "size_m": 600,
+     "slot": "P2"
+    },
+    {
+     "centre_latlon": [
+      53.84357,
+      -0.43347
+     ],
+     "centre_m": [
+      -320,
+      140
+     ],
+     "cover": 0.292,
+     "id": "Beverley-P2",
+     "reserved_m2": 14590,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      53.84158,
+      -0.4283
+     ],
+     "centre_m": [
+      20,
+      -80
+     ],
+     "cover": 0.283,
+     "id": "Beverley-P3",
+     "reserved_m2": 7697,
+     "size_m": 600,
+     "slot": "P3"
+    }
+   ]
+  },
+  {
+   "country": "GB",
+   "info": {
+    "market_m": [
+     8.3,
+     188.0
+    ],
+    "n_blocks": 29,
+    "n_buildings_core": 264,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 1430
+   },
+   "region": "english",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.572,
+    "q2": 0.297,
+    "q3": 0.049
+   },
+   "town": "Richmond",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "DE",
+   "info": {
+    "market_m": [
+     -34.0,
+     82.6
+    ],
+    "n_blocks": 64,
+    "n_buildings_core": 1012,
+    "top_class": [
+     "secondary",
+     "pedestrian"
+    ],
+    "top_len_m": 730
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.324,
+    "q2": 0.464,
+    "q3": 0.342
+   },
+   "town": "Rothenburg",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "DE",
+   "info": {
+    "market_m": [
+     -216.1,
+     -134.5
+    ],
+    "n_blocks": 63,
+    "n_buildings_core": 681,
+    "top_class": [
+     "residential"
+    ],
+    "top_len_m": 6565
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.186,
+    "q2": 0.405,
+    "q3": 0.682
+   },
+   "town": "Dinkelsbuehl",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "DE",
+   "info": {
+    "market_m": [
+     -39.8,
+     81.4
+    ],
+    "n_blocks": 68,
+    "n_buildings_core": 926,
+    "top_class": [
+     "pedestrian"
+    ],
+    "top_len_m": 610
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.369,
+    "q2": 0.562,
+    "q3": 0.541
+   },
+   "town": "Noerdlingen",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CZ",
+   "info": {
+    "market_m": [
+     -118.9,
+     54.2
+    ],
+    "n_blocks": 31,
+    "n_buildings_core": 371,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 580
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.577,
+    "q2": 0.327,
+    "q3": 0.19
+   },
+   "town": "Telc",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CZ",
+   "info": {
+    "market_m": [
+     -171.8,
+     -191.3
+    ],
+    "n_blocks": 46,
+    "n_buildings_core": 423,
+    "top_class": [
+     "pedestrian"
+    ],
+    "top_len_m": 4235
+   },
+   "region": "continental",
+   "role": "pool",
+   "scores": {
+    "q1": 0.648,
+    "q2": 0.344,
+    "q3": 0.661
+   },
+   "town": "CeskyKrumlov",
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      48.80999,
+      14.31586
+     ],
+     "centre_m": [
+      -120,
+      -300
+     ],
+     "cover": 0.186,
+     "id": "CeskyKrumlov-P1",
+     "reserved_m2": 136771,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      48.8127,
+      14.31914
+     ],
+     "centre_m": [
+      120,
+      0
+     ],
+     "cover": 0.167,
+     "id": "CeskyKrumlov-P2",
+     "reserved_m2": 113725,
+     "size_m": 600,
+     "slot": "P3"
+    },
+    {
+     "centre_latlon": [
+      48.81324,
+      14.31368
+     ],
+     "centre_m": [
+      -280,
+      60
+     ],
+     "cover": 0.144,
+     "id": "CeskyKrumlov-P3",
+     "reserved_m2": 137290,
+     "size_m": 600,
+     "slot": "P2"
+    }
+   ]
+  },
+  {
+   "country": "FR",
+   "info": {
+    "market_m": [
+     -230.6,
+     11.0
+    ],
+    "n_blocks": 44,
+    "n_buildings_core": 461,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 445
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.258,
+    "q2": 0.239,
+    "q3": 0.034
+   },
+   "town": "Monpazier",
+   "usable": false,
+   "windows": []
+  }
+ ]
+}

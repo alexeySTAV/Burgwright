@@ -22,3 +22,6 @@ Reports: catalogue per town/group in catalogue.json; empty-for-lack-of-match 0.2
 
 ## S1 (2026-12-16)
 B1 on product streets (town, walled-town, river-town s0), W2c and F3c town-s0. See out/S1/FINDINGS.md. Files: s1_adapter.ts, b1.ts (argv ids), lineup.py (S1 branch), b1_measure.py (CAND env). Class mapping highway/street/lane -> secondary/residential/service. Missing inputs: footways, landmarks and reserved land for W2c/F3c (copied from product town s0). 0.1 s per panel; 0 validity violations; md5 stable over two runs.
+
+## C1 (2026-12-16)
+Catalogue of 20 towns scored; strict rule leaves 6 usable (Ludlow, Salisbury, York, Shrewsbury, Beverley, CeskyKrumlov); minima NOT met (pool 2 towns / 6 windows, sources 4 / 0 continental). Stopped as the card says. See out/C1/FINDINGS.md. Files: catalogue.py, out/C1/catalogue.json. Two runs identical md5 (43d928f8).
