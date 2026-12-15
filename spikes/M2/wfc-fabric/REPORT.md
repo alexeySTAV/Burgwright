@@ -194,3 +194,44 @@ W1a:
 
 Reading: **the smoother armature did not fix the mesh.** Inverted cells 18-54 -> 17-69 (river-town worse, 54 -> 69), band share 90.6-95.3% -> 89.9-96.2%, chain deviation s1 53 m -> 4.4 m (that one jump was an old-armature artifact) but s2/s3 now 14-18 m (1.0-1.25 s, still > s/4), spread 22.3-36.8 (all >= 22 incl. river-town 26.5), build time unchanged (<= 0.23 s, river 0.73 s). Still failing the 98% / 0 inverted lines.
 Where the inverted (red) and out-of-band (amber) cells sit in the render: (1) at the market polygon corners and funnel mouths (thin spindle in s1/s2 gives a fan of amber), (2) at forks/trunk splits, (3) in runs along a route where the route curves and the chain pinned to it is shorter than the lattice step (flaps beside the road, e.g. s0 east, s4 centre-left), (4) along the river bank (river-town lower right: red triangles in a row, shore chain vs routes crossing it). None of them sit on the new link/quay roads in particular; flaps persist on the straight s3 north road, so the cause is the mesh's chain/cell handling, not the curve shape. That is W1b's question (untangle step / diagonal cut / chain anchor), not decided here.
+
+## W1b — mesh fix: chains first, conforming triangulation, size field (2026-12-15)
+
+Files: `mesh.ts` (rewritten; `mesh_w1a.ts` kept only as the W1a record; `node mesh.ts <preset> <seed> [outdir=out/W1b]`, env LEVEL 1-4), `runb.sh`, `render_mesh.py` (triangles green, 5+-gons lilac, out-of-band amber, inverted red), `mesh_gate.py`.
+Output `out/W1b/` (JSON, `gate-W1b.md`, `steps/gate-L1..L3.md`, `W1b-s0-s4-river.png`, `W1b-contact.png`). Input: W1a armature, unchanged.
+Not a patch of the old mesh: the old lattice-then-pin-by-Dijkstra design is gone. New order: (1) chains resampled at s with shared vertices at forks/crossings/market corners/route corners (junction snap radius max(16 m, 0.7 s);
+route vertices closer than 0.34 s to an earlier chain are cut, so a fork starts where the branch is 0.34 s clear; the circle at RM is a chain too); (2) polar lattice (isotropic spacing, jittered 0.3) kept >= 1.3 s from chains;
+(3) conforming Delaunay (splits of missing chain edges: 0 needed); (4) random pairing, never across a chain, 80% of triangles left unpaired (-> 3 quads) for irregularity; (5) subdivide with chain midpoints on the polyline; (6) relax; (7) untangle.
+Size field: s = 18.5 + 19.5 * clamp((d/R0 - 0.1)/0.8)^1.6 (distance to market).
+
+### Final gate W1 -> W1a -> W1b (W1/W1a from the tables above)
+| case | band% W1 / W1a / W1b | inverted | route dev m (/s) W1b | cell side core/mid/edge W1b | spread W1 / W1a / W1b | tri | 5+gon | ms |
+|---|---|---|---|---|---|---|---|---|
+| town-s0 | 95.1 / 95.5 / 98.6 | 18 / 22 / 1 | 9.51 (0.252) | 15/27.3/32 | 22.7 / 24.9 / 25.4 | 3 | 1 | 470 |
+| town-s1 | 93.1 / 95.6 / 98.7 | 31 / 17 / 1 | 4.02 (0.189) | 14.6/27.4/32.3 | 30.6 / 28.5 / 25.5 | 0 | 0 | 432 |
+| town-s2 | 94.6 / 93.9 / 99.3 | 20 / 27 / 0 | 4.14 (0.194) | 14.3/27.4/32 | 24.1 / 36.8 / 24.3 | 0 | 0 | 414 |
+| town-s3 | 92.7 / 94.8 / 98.8 | 34 / 20 / 2 | 9.15 (0.293) | 14.6/26.7/32.1 | 29.8 / 29.6 / 25.8 | 0 | 0 | 460 |
+| town-s4 | 95.3 / 96.2 / 100.0 | 23 / 21 / 0 | 7.47 (0.219) | 14.9/28.5/33.1 | 23.9 / 22.3 / 22.7 | 0 | 0 | 271 |
+| river-town-s0 | 90.6 / 89.9 / 99.6 | 54 / 69 / 0 | 6.94 (0.216) | 16.2/23.8/32.8 | 21.1 / 26.5 / 22.9 | 0 | 2 | 689 |
+(W1/W1a cell side was 13/21/23.) Band: quads/n-gons [35,145], triangles [30,120] (60 ideal). Cells 625-792 (W1: 1130-1500; the cells are larger now, in the doc's range).
+
+### What each step bought (cumulative, same final knobs; band% / inverted per case s0 s1 s2 s3 s4 river)
+| step | band% | inverted | notes |
+|---|---|---|---|
+| 1 chains + size field (no shore chain, no triangle collapse, Laplacian untangle only) | 97.1 97.0 96.8 96.1 99.2 95.5 | 1 1 0 1 0 0 | the big win: 17-69 inverted -> 0-1. Pinned lines are no longer a shortest path through a lattice. |
+| 2 + apex triangles (collapse of acute corners, accepted only if it lowers the bad-cell count) | 97.1 97.2 97.0 96.6 99.2 95.8 | 1 1 0 1 0 0 | 2-4 triangles in 5 cases; +0.1-0.5 points |
+| 3 + shore chain + sliver merge | 97.1 97.2 97.0 96.6 99.2 97.2 | 1 1 0 1 0 0 | shore as a chain only matters for river-town (95.8 -> 97.2); 0 slivers < s^2/4 were left by the chain-first build in 5 cases; merge accepted only if the merged cell is in band |
+| 4 + untangle (pattern-search vertex re-placement on bad cells' free vertices, collapse, merge, 3 passes) | 98.6 98.7 99.3 98.8 100 99.6 | 1 1 0 2 0 0 | +1.2-3.3 points; the pattern search did most of it |
+Note the shore step comes after the others in the table only because the shore chain is off below LEVEL 3; with it off the bank is cut by centroid, as in W1.
+
+### Done-check
+- mesh < 1 s: yes (0.27-0.69 s).
+- >= 98% in band: yes, all 6 (98.6-100). **0 inverted: NO. town-s0 1, s1 1, s3 2; s2, s4, river 0.** They sit at fork/trunk apexes next to the market corner where the cell has 2-3 pinned vertices (e.g. market corner 22 deg interior; link road meeting the trunk); collapse is refused when it does not improve the count or both vertices are pinned. Not fixed in this card.
+- route chains within s/4: **NO, marginally: worst 0.252 s (s0), 0.293 s (s3), the other four 0.19-0.22 s** (9.5 m / 9.2 m). The worst point is a raw route point 0.34 s from the trunk at a fork (the branch is cut until it is 0.34 s clear, as the card's "s/3" rule asks; the two rules conflict by 0.09 s). Away from forks the chain is on the polyline.
+- cell side within 14-36, core <= 16, edge >= 30: yes except river-town core 16.2 (>16 by 0.2); core 14.3-16.2, edge 32-33.1, median 24-28.
+- spread >= 22 on >= 4 of 5 towns: yes, 5 of 5 (22.7-25.8); river 22.9. Held up only by leaving 80% of triangles unpaired + 0.3 jitter; with fewer (pair-everything, no jitter) the spread was 16-19 and fails. The kill line therefore measures how irregular the mesh is allowed to be; the cleaner the mesh the lower it goes.
+- chain vertices within s/3 of an unjoined chain: 1 (town-s3), 0 elsewhere.
+
+### Reading
+The look (W1b-s0-s4-river.png): quads flow around the routes and the bank, the polar lattice leaves a visible ring structure around the market (centre) and the 80%-unpaired triangles give many 3/5-valent vertices; remaining marked cells are all at junctions (red = inverted, amber, green triangles, lilac 5-gons). The core looks denser than the edge as asked.
+Couldn't show: unpaired-heavy meshes may look too irregular for W2a tile fitting; ring structure around the market; quality at the 20 km scale; whether a chain that stops 0.34 s short of a fork matters visually.
