@@ -7,11 +7,12 @@
 import { exp } from "@burgwright/core/math";
 import {
   BURGAGE_AMALG, BURGAGE_BACKLAND, BURGAGE_BACKLAND_TRIES, BURGAGE_BACK_CLEAR_M, BURGAGE_HUGE, BURGAGE_LANDMARK_CLEAR_M, BURGAGE_REAR_K,
-  BURGAGE_REAR_SHARE, BURGAGE_STRIP, BURGAGE_WIDTH_M,
+  BURGAGE_CLIMAX_FILL, BURGAGE_INST_FRONT, BURGAGE_REAR_SHARE, BURGAGE_REPL_REAR, BURGAGE_STRIP, BURGAGE_WIDTH_M, BURGAGE_YARD_M,
 } from "../../tuning.ts";
+import { eraTo, phaseOf } from "./density.ts";
 import { HIT_NONE, HIT_RESERVED, Occupancy } from "./buildings.ts";
 import type { Pt } from "./buildings.ts";
-import type { BurgageResult, BurgageStreams, FrontRun, StreetInput } from "./input.ts";
+import type { BurgageResult, BurgageStreams, FrontRun, Phase, StreetInput } from "./input.ts";
 import type { Rng } from "@burgwright/core";
 
 type Plot = BurgageResult["plots"][number];
@@ -33,7 +34,7 @@ function ccw(ring: Pt[]): Pt[] {
 /** The quad grown by g on all sides (frame coordinates). */
 const grown = (f: Frame, u0: number, u1: number, v0: number, v1: number, g: number): Pt[] => quad(f, u0 - g, u1 + g, v0 - g, v1 + g);
 
-interface PlacedPlot { id: string; f: Frame; w: number; d: number; rank: number; cls: keyof typeof BURGAGE_REAR_SHARE }
+interface PlacedPlot { id: string; f: Frame; w: number; d: number; rank: number; phase: Phase; cls: keyof typeof BURGAGE_REAR_SHARE }
 
 export function placePlots(input: StreetInput, runs: readonly FrontRun[], streams: BurgageStreams): Pick<BurgageResult, "plots" | "buildings"> & { amalgamated: number; rejectedOnReserved: number } {
   // ---- obstacles
@@ -49,7 +50,7 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
   const plots: Plot[] = [], buildings: Building[] = [], placed: PlacedPlot[] = [];
   const usedIds = new Set<string>();
   let amalgamated = 0, rejectedOnReserved = 0;
-  const S = BURGAGE_STRIP;
+  const S = BURGAGE_STRIP, year = eraTo(input);
 
   for (const run of runs) {
     const e = edgeById.get(run.edgeId);
@@ -69,7 +70,7 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
       return { p: [g.a[0] + (g.b[0] - g.a[0]) * f, g.a[1] + (g.b[1] - g.a[1]) * f], t: [(g.b[0] - g.a[0]) / g.L, (g.b[1] - g.a[1]) / g.L] };
     };
     const rng = streams(run.edgeId, side > 0 ? "L" : "R", Math.round(run.s0 * 10));
-    const rank = run.rank, core = rank <= 2, rk = (rank === 0 ? 1 : rank) as 1 | 2 | 3 | 4;
+    const rank = run.rank, phase = phaseOf(year, rank), core = rank <= 2, rk = (rank === 0 ? 1 : rank) as 1 | 2 | 3 | 4;
     const cls = (run.cls === "market" ? "street" : run.cls) as keyof typeof BURGAGE_REAR_SHARE;
     const end = Math.min(run.s1, tot);
     let cur = run.s0;
@@ -84,7 +85,8 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
       const setback = rank === 0 ? 0.05 : core ? (rng.chance(0.1) ? 1 + rng.next() * 2 : 0.25) : rng.chance(0.5) ? 1.5 + rng.next() * 5 : 0.4;
       const rearP = BURGAGE_REAR_SHARE[cls][rk - 1]! * BURGAGE_REAR_K;
       const wr = w * (0.45 + rng.next() * 0.45), dr = 4.5 + rng.next() * 5, ou = rng.chance(0.5) ? 0 : (w - wr) * rng.next();
-      const wantRear = w >= 5.5 && rng.next() < rearP;
+      const rearDraw = w >= 5.5 ? rng.next() : 1;
+      const wantRear = phase === "institutive" || phase === "climax" ? false : w >= 5.5 && rearDraw < (phase === "repletive" ? BURGAGE_REPL_REAR : rearP);
       let ok = false, tries = 0, u = cur, resSeen = false;
       while (!ok && tries < 8 && u < end - 3) {
         const m0 = pos(u + w / 2), st = pos(u);
@@ -95,24 +97,36 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
         for (let d = dep; d >= 6.5 && w * d >= 36; d -= 1) {
           const h1 = occ.hit(quad(f, 0, w, 0, d)), h2 = h1 === HIT_NONE ? occ.hit(quad(f, 0.4, w - 0.4, 0, d + BURGAGE_BACK_CLEAR_M)) : h1;
           if (h2 !== HIT_NONE) { if (h2 === HIT_RESERVED) resSeen = true; continue; }
-          let rear = false, dTot = d, ring: Pt[] = quad(f, 0, w, 0, d);
-          if (wantRear && wr * dr >= 24) {
+          let id = `${run.edgeId}:${side > 0 ? "L" : "R"}:${Math.round(u * 10)}`;
+          while (usedIds.has(id)) id += "'";
+          usedIds.add(id);
+          const prng = streams(id, "phase");
+          let dTot = d, dB = d, ring: Pt[] = quad(f, 0, w, 0, d);
+          if (phase === "institutive") {
+            dB = Math.max(Math.min(4.5, d), d * (BURGAGE_INST_FRONT[0] + BURGAGE_INST_FRONT[1] * prng.next()));
+            ring = quad(f, 0, w, 0, dB);
+          } else if (phase === "climax") {
+            const yd = BURGAGE_YARD_M[core ? 0 : 1] * (0.8 + 0.4 * prng.next());
+            let tt = d + yd * (BURGAGE_CLIMAX_FILL[0] + BURGAGE_CLIMAX_FILL[1] * prng.next());
+            for (; tt >= d + 4; tt -= 2) {
+              if (occ.hit(quad(f, 0, w, d - 0.2, tt)) === HIT_NONE && occ.hit(quad(f, 0.4, w - 0.4, d - 0.2, tt + BURGAGE_BACK_CLEAR_M)) === HIT_NONE) { dB = tt; ring = quad(f, 0, w, 0, tt); break; }
+            }
+            if (dB > d) occ.addRect(grown(f, 0, w, d, tt, 0.3));
+          } else if (wantRear && wr * dr >= 24) {
             const rr = quad(f, ou, ou + wr, d - 0.2, d + dr);
             if (occ.hit(rr) === HIT_NONE && occ.hit(quad(f, ou + 0.4, ou + wr - 0.4, d - 0.2, d + dr + BURGAGE_BACK_CLEAR_M)) === HIT_NONE) {
-              rear = true; dTot = d + dr;
+              dTot = d + dr;
               ring = [at(f, 0, 0), at(f, w, 0), at(f, w, d), at(f, ou + wr, d), at(f, ou + wr, d + dr), at(f, ou, d + dr), at(f, ou, d), at(f, 0, d)];
               occ.addRect(grown(f, ou, ou + wr, d - 0.2, d + dr, 0.3));
             }
           }
           occ.addRect(grown(f, 0, w, 0, d, 0.3));
-          let id = `${run.edgeId}:${side > 0 ? "L" : "R"}:${Math.round(u * 10)}`;
-          while (usedIds.has(id)) id += "'";
-          usedIds.add(id);
-          plots.push({ id, edgeId: run.edgeId, rank, phase: "recessive", area: { outer: ccw(quad(f, 0, w, 0, dTot)), holes: [] }, wide });
+          const plotD = Math.max(dTot, dB) + BURGAGE_YARD_M[core ? 0 : 1] * (0.8 + 0.4 * prng.next());
+          plots.push({ id, edgeId: run.edgeId, rank, phase, area: { outer: ccw(quad(f, 0, w, 0, plotD)), holes: [] }, wide });
           buildings.push({ id: `${id}/f`, plotId: id, role: "front", footprint: ccw(ring) });
           if (amalg) amalgamated++;
-          placed.push({ id, f, w, d: dTot, rank, cls });
-          ok = true; void rear;
+          placed.push({ id, f, w, d: Math.max(dTot, dB), rank, phase, cls });
+          ok = true;
           break;
         }
         if (!ok) { u += 1.8; tries++; }
@@ -126,7 +140,7 @@ export function placePlots(input: StreetInput, runs: readonly FrontRun[], stream
   const base = placed.length;
   for (let pi = 0; pi < base; pi++) {
     const p = placed[pi]!, rng = streams(p.id);
-    const pr = BURGAGE_BACKLAND[(p.rank === 0 ? 1 : p.rank) - 1]!;
+    const pr = p.phase === "institutive" ? 0 : BURGAGE_BACKLAND[(p.rank === 0 ? 1 : p.rank) - 1]!;
     let n = 0;
     for (let k = 0; k < BURGAGE_BACKLAND_TRIES; k++) {
       if (!rng.chance(pr)) continue;

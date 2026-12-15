@@ -469,3 +469,17 @@ export const BURGAGE_STRIP = { wCore: 7.6, wOuter: 7.8, wSigma: 0.28, wMin: 4.6,
 /** Clearance (m) kept behind a footprint and around a backland building; landmark margin. */
 export const BURGAGE_BACK_CLEAR_M = 1.4;
 export const BURGAGE_LANDMARK_CLEAR_M = 1.2;
+
+// ---- Burgage era phases (M2 §6.5.9, step 34c). Starting values, tuned by eye at CP-G-M2-era.
+/** Phase boundaries (year) for the lowest-demand rank 4: institutive before Y1, repletive Y1-Y2, climax Y2-Y3, recessive from Y3. */
+export const BURGAGE_Y1 = 1550;
+export const BURGAGE_Y2 = 1780;
+export const BURGAGE_Y3 = 1880;
+/** Years earlier that Y1 and Y2 arrive per rank step towards the market (rank r is (4 - r) * DR earlier; Y3 is the same for all ranks, see DECISIONS). */
+export const BURGAGE_DR = 50;
+/** Institutive: front range depth as a share of the strip depth (min, span); repletive: share of plots with a rear range; climax: court fill depth share of the yard behind the front range (min, span). */
+export const BURGAGE_INST_FRONT = [0.45, 0.2] as const;
+export const BURGAGE_REPL_REAR = 0.75;
+export const BURGAGE_CLIMAX_FILL = [0.7, 0.25] as const;
+/** Yard depth (m) behind the built strip that completes the plot, ranks 0-2 / 3-4 (scaled 0.8-1.2). */
+export const BURGAGE_YARD_M = [20, 12] as const;

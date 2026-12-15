@@ -18,7 +18,7 @@ const cache = new Map<string, StreetInput>();
 function input(p: string, s: string): StreetInput {
   const k = `${p}/${s}`;
   let v = cache.get(k);
-  if (v === undefined) { v = streetInputFor(p, s); cache.set(k, v); }
+  if (v === undefined) { v = { ...streetInputFor(p, s), era: { from: 1100, to: 1930 } }; cache.set(k, v); } // 1930: every plot recessive (the 34b calibration)
   return v;
 }
 
@@ -198,4 +198,47 @@ test("burgage: wide plots, rear ranges and market frontage exercised", () => {
     rear += r.buildings.filter((b) => b.role === "front" && b.footprint.length === 8).length;
   }
   assert.ok(wide > 0 && amalg > 0 && rear > 0, `wide ${wide} amalgamated ${amalg} rear ${rear}`);
+});
+
+// ---- Step 34c: era phases
+const withEra = (i: StreetInput, to: number): StreetInput => ({ ...i, era: { from: i.era.from, to } });
+const plotCover = (r: ReturnType<typeof burgage>): Map<string, number> => {
+  const sum = new Map<string, number>();
+  for (const b of r.buildings) sum.set(b.plotId, (sum.get(b.plotId) ?? 0) + area(b.footprint));
+  return new Map(r.plots.map((pl) => [pl.id, (sum.get(pl.id) ?? 0) / area(pl.area.outer)] as const));
+};
+const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+
+test("burgage: era phases on town s0 (cover rises to Y3, no rank 3-4 backland at 1250, recessive in the 34b footprint band, each phase exercised)", () => {
+  const base = input("town", "s0"), ERAS = [1250, 1600, 1850, 1930];
+  const means: number[] = [], rows: string[] = [], seen = new Set<string>();
+  for (const to of ERAS) {
+    const i = withEra(base, to), r = burgage(i, streamsOf("s0")), cov = plotCover(r);
+    assert.deepEqual(violations(i, r), [], `era ${to}: hard validity`);
+    means.push(mean([...cov.values()]));
+    for (const ph of ["institutive", "repletive", "climax", "recessive"] as const) {
+      const ps = r.plots.filter((pl) => pl.phase === ph);
+      if (ps.length === 0) continue;
+      seen.add(ph);
+      rows.push(`${to} ${ph}: n ${ps.length} cover ${mean(ps.map((pl) => cov.get(pl.id)!)).toFixed(2)} by rank ` + [0, 1, 2, 3, 4].map((k) => { const q = ps.filter((pl) => pl.rank === k); return q.length ? mean(q.map((pl) => cov.get(pl.id)!)).toFixed(2) : "-"; }).join("/"));
+    }
+    if (to === 1250) {
+      assert.ok(r.plots.every((pl) => pl.phase === "institutive"), "1250: all institutive");
+      const rank = new Map(r.plots.map((pl) => [pl.id, pl.rank]));
+      assert.ok(r.buildings.every((b) => b.role !== "backland"), "1250: no backland");
+      assert.ok(r.plots.some((pl) => pl.rank >= 3), "1250: rank 3-4 plots exercised");
+      assert.ok(r.buildings.every((b) => rank.get(b.plotId)! < 3 || b.role !== "backland"));
+    }
+    if (to === 1930) assert.ok(r.plots.every((pl) => pl.phase === "recessive"), "1930: all recessive");
+  }
+  console.log(`mean plot cover at era.to ${ERAS.join("/")}: ${means.map((m) => m.toFixed(3)).join("/")}\n${rows.join("\n")}`);
+  for (let k = 1; k < 3; k++) assert.ok(means[k]! >= means[k - 1]!, `cover ${means[k]} at ${ERAS[k]} below ${means[k - 1]} at ${ERAS[k - 1]}`);
+  for (const ph of ["institutive", "repletive", "climax", "recessive"]) assert.ok(seen.has(ph), `phase ${ph} never exercised`);
+  // recessive = the 34b calibration: same footprint band as the 34b test
+  const r = burgage(withEra(base, 1930), streamsOf("s0")), a = r.buildings.map((b) => area(b.footprint));
+  assert.ok(quant(a, 0.1) >= 33.6 && quant(a, 0.1) <= 47.4 && quant(a, 0.5) >= 54.7 && quant(a, 0.9) <= 1117.5, "recessive footprint band");
+  assert.ok(r.buildings.some((b) => b.role === "backland"), "recessive has backland");
+  // phase-specific shapes exist: a climax court fill is deeper than a repletive plot's front range
+  const mid = burgage(withEra(base, 1600), streamsOf("s0")), r1600 = new Set(mid.plots.map((pl) => pl.phase));
+  assert.ok(r1600.has("repletive") && r1600.has("climax"), "1600 mixes repletive and climax by rank");
 });

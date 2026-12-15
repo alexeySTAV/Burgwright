@@ -1804,3 +1804,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Generate time of burgage(): city s0 126 ms, town s0 12 ms, walled-town s0 27 ms, river-town s0 33 ms (gen() itself is the slow part).
 - Built cover (building area / 50 m cells within one cell of any street): city s0 0.068, town s0 0.053, walled-town s0 0.053, river-town s0 0.054, against 0.25-0.45 real: the streets are few and long (S1 finding a), not a plot-layer issue. Plots 180-1016, buildings 297-1618 per preset s0.
 - Question: is "S1 band" = real windows min-max OK, or should it be tighter (B1's generated panels D-H: 45-49 / 84-94 / 172-240; mine p10 41-46 is just under)?
+
+## Step 34c — Era phases (done)
+- Added `shared/burgage/density.ts` (`phaseOf(year, rank)`, `eraTo`), `BURGAGE_Y1/Y2/Y3/DR` and phase constants in tuning.ts, per-phase building in plots.ts, test "era phases on town s0". burgage.test 9/9 green; typecheck rc 0, detlint rc 0 (via tsc and tools/bin/bwtool, npm is not on PATH here). Pins untouched; no preset uses the module.
+- Phases: institutive = front range at 0.45-0.65 of strip depth, no rear, no backland; repletive = full front, rear range 75%, backland at the 34b rates; climax = court fill to 70-95% of the yard behind the front range (fits where free), backland as 34b; recessive = the 34b output unchanged (footprints identical, p10/p50/p90 same). Plot area now includes a yard (20 m ranks 0-2, 12 m ranks 3-4, x0.8-1.2) so cover is footprints / plot area; the plot polygon changed for every phase, buildings did not.
+- DECISION: Y3 is not shifted by rank (only Y1, Y2 by (4-rank)*50 y); a shifted Y3 puts ranks 0-3 in recessive by 1850 and the cover drops. Logged in DECISIONS.md.
+- Mean plot cover on town s0 at era.to 1250/1600/1850/1930: 0.209/0.543/0.617/0.523. By phase (ranks 0/1/2/3/4): institutive 0.20/0.21/0.20/0.27/0.26; repletive (1600) -/0.50/0.55/0.66/0.67; climax (1850) 0.60/0.57/0.65/0.78/0.78; recessive 0.47/0.50/0.56/0.70/0.64.
+- Climax mean 0.62 is below the §6.5.9 guidance 0.65-1.0 (court fill often fails against neighbours); not tuned (CP-G-M2-era). Rank 3-4 plots cover more than rank 0-2 in every phase since their yards are shorter.
+- Question: the "34b band" for recessive was read as the 34b footprint band (recessive output is unchanged); say so if another band was meant.
