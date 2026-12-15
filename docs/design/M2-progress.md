@@ -1716,3 +1716,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Plot code: spikes/M2/buildings runSpike via spike-side adapter (spikes/M2/oracle/oracle.ts); product core has no external-graph entry. Adapter invented market (crop centre), one core district, no water/land value/routes.
 - Sheet out/O1/lineup.png (A-H), key.json, pairs.png; two runs md5-identical. Numbers: out/O1/key.json (by letter, opened only after the judgement). Time 1-7 s per panel.
 - Next: show Alexey lineup.png only; record his picks BEFORE opening key.json.
+
+### CP-A-M2-1 (O1 blind lineup) — judged 2026-12-15: FAIL
+- Alexey (blind): A, E, G real; D, F, H generated but okay-ish; B, C generated and wrong. "Buildings give it away."
+- Key: A/E/G = R2 Ludlow, R3 Salisbury, R1 Alnwick (all real, all found). D/F/H = G2/G1/G3, real OSM streets + our plots.
+  B/C = G4 W2c, G5 F3c, our streets + our plots.
+- Rule (A34 ledger): pass needs ≤ 2 of 5 generated named; 5 of 5 named → fail. Our plot/building layer is recognisable even on real streets.
+- Numbers (real vs ours): median footprint 77–130 vs 39–48 m2; same-town building count 294→2065 (Ludlow), 618→2180 (Alnwick), 977→2809 (Salisbury);
+  real cover 24–67% (varies by town), ours 30–47%; our plots ~8 m wide, 11.5–14.5 m deep.
+- Next: strategy review (design-doc-amender-v3) awaiting Alexey's choice of direction.
