@@ -1637,3 +1637,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Alexey (2026-12-15): dispatch G1b, the spike's one fix card. The near-perpendicular T share is reported only at G1 and required at G2.
 - Rule: if G1b still reads as rings, a comb or a lattice, go to CP-A-M2-1 with the kill option (descope to land-first plus the F2 market). No G1c.
 - open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.
+
+## STATUS 2026-12-15 — next: G1b-d running (spike-runner, sonnet); then Alexey decides G1c / another researcher | waiting: G1b-d hand-back
+- G1b (35d4159) failed by eye and gates: comb/pocket loops, street density 142–247 vs refs 332–420 m/ha, acceptance 3–5%.
+- Descoping to land-first + F2 market is not possible: that route was a dead end too (Alexey).
+- Fresh-eyes researcher: docs/research/plan-units-diagnosis.md (b6ddd17). Root cause: add-one-street + refuse-on-conflict with a block-sized keep-out. Proposed G1c: λ0 12–20 m, seed at the largest empty disc, conflicts → T-junctions, stop on R_stop. It did not read the local PDFs.
+- G1b-d discriminator card (50266ef): G1b with every clearance scaled to 0.4×; measures whether density and acceptance move toward the refs.
+- Alexey is fetching 3 wanted papers (Barthelemy & Flammini 2009, Duarte 2007, Aliaga 2008) into docs/research/thirdparty/. A second researcher is likely after G1b-d.
+- Open: CI 48560676390 untriaged (leave until the spike is done). OQ-6 rules engine after CP-A.
