@@ -1,0 +1,225 @@
+{
+ "A": {
+  "panels": {
+   "A": {
+    "buildings_in_window": 271,
+    "built_cover_of_hull": 0.125,
+    "built_cover_of_window": 0.103,
+    "hull_fill_of_window": 0.821,
+    "kind": "degraded",
+    "panel": "Telc-P2",
+    "sheet": "A"
+   },
+   "B": {
+    "P": 15000,
+    "buildings_in_window": 388,
+    "built_cover_of_hull": 0.177,
+    "built_cover_of_window": 0.142,
+    "hull_fill_of_window": 0.8,
+    "kind": "gen",
+    "panel": "X1A-t15-s0",
+    "sheet": "A"
+   },
+   "C": {
+    "P": 18000,
+    "buildings_in_window": 479,
+    "built_cover_of_hull": 0.196,
+    "built_cover_of_window": 0.172,
+    "hull_fill_of_window": 0.881,
+    "kind": "gen",
+    "panel": "X1A-t18-s1",
+    "sheet": "A"
+   },
+   "D": {
+    "buildings_in_window": 245,
+    "built_cover_of_hull": 0.102,
+    "built_cover_of_window": 0.088,
+    "hull_fill_of_window": 0.866,
+    "kind": "control",
+    "panel": "Freistadt-P1",
+    "sheet": "A"
+   },
+   "E": {
+    "buildings_in_window": 357,
+    "built_cover_of_hull": 0.15,
+    "built_cover_of_window": 0.128,
+    "hull_fill_of_window": 0.854,
+    "kind": "control",
+    "panel": "Richmond-P2",
+    "sheet": "A"
+   },
+   "F": {
+    "P": 27000,
+    "buildings_in_window": 668,
+    "built_cover_of_hull": 0.221,
+    "built_cover_of_window": 0.22,
+    "hull_fill_of_window": 0.995,
+    "kind": "gen",
+    "panel": "X1A-t27-s4",
+    "sheet": "A"
+   },
+   "G": {
+    "buildings_in_window": 267,
+    "built_cover_of_hull": 0.123,
+    "built_cover_of_window": 0.101,
+    "hull_fill_of_window": 0.825,
+    "kind": "control",
+    "panel": "Telc-P1",
+    "sheet": "A"
+   },
+   "H": {
+    "P": 21000,
+    "buildings_in_window": 571,
+    "built_cover_of_hull": 0.209,
+    "built_cover_of_window": 0.194,
+    "hull_fill_of_window": 0.932,
+    "kind": "gen",
+    "panel": "X1A-t21-s2",
+    "sheet": "A"
+   },
+   "I": {
+    "P": 24000,
+    "buildings_in_window": 564,
+    "built_cover_of_hull": 0.213,
+    "built_cover_of_window": 0.197,
+    "hull_fill_of_window": 0.926,
+    "kind": "gen",
+    "panel": "X1A-t24-s3",
+    "sheet": "A"
+   },
+   "J": {
+    "P": 30000,
+    "buildings_in_window": 685,
+    "built_cover_of_hull": 0.242,
+    "built_cover_of_window": 0.236,
+    "hull_fill_of_window": 0.974,
+    "kind": "gen",
+    "panel": "X1A-t30-s5",
+    "sheet": "A"
+   },
+   "K": {
+    "buildings_in_window": 367,
+    "built_cover_of_hull": 0.157,
+    "built_cover_of_window": 0.135,
+    "hull_fill_of_window": 0.862,
+    "kind": "control",
+    "panel": "Beverley-P1",
+    "sheet": "A"
+   }
+  },
+  "seed": 41
+ },
+ "B": {
+  "panels": {
+   "A": {
+    "buildings_in_window": 450,
+    "built_cover_of_hull": 0.177,
+    "built_cover_of_window": 0.177,
+    "hull_fill_of_window": 0.996,
+    "kind": "control",
+    "panel": "Beverley-P2",
+    "sheet": "B"
+   },
+   "B": {
+    "buildings_in_window": 180,
+    "built_cover_of_hull": 0.167,
+    "built_cover_of_window": 0.067,
+    "hull_fill_of_window": 0.404,
+    "kind": "gen",
+    "panel": "X1B-town-s1",
+    "sheet": "B"
+   },
+   "C": {
+    "buildings_in_window": 227,
+    "built_cover_of_hull": 0.152,
+    "built_cover_of_window": 0.092,
+    "hull_fill_of_window": 0.602,
+    "kind": "gen",
+    "panel": "S1-river-town",
+    "sheet": "B"
+   },
+   "D": {
+    "buildings_in_window": 389,
+    "built_cover_of_hull": 0.157,
+    "built_cover_of_window": 0.15,
+    "hull_fill_of_window": 0.959,
+    "kind": "control",
+    "panel": "Richmond-P1",
+    "sheet": "B"
+   },
+   "E": {
+    "buildings_in_window": 205,
+    "built_cover_of_hull": 0.067,
+    "built_cover_of_window": 0.063,
+    "hull_fill_of_window": 0.936,
+    "kind": "control",
+    "panel": "Telc-P3",
+    "sheet": "B"
+   },
+   "F": {
+    "buildings_in_window": 208,
+    "built_cover_of_hull": 0.145,
+    "built_cover_of_window": 0.072,
+    "hull_fill_of_window": 0.495,
+    "kind": "gen",
+    "panel": "X1B-walled-s1",
+    "sheet": "B"
+   },
+   "G": {
+    "buildings_in_window": 368,
+    "built_cover_of_hull": 0.146,
+    "built_cover_of_window": 0.145,
+    "hull_fill_of_window": 1.0,
+    "kind": "degraded",
+    "panel": "Freistadt-P3",
+    "sheet": "B"
+   },
+   "H": {
+    "buildings_in_window": 372,
+    "built_cover_of_hull": 0.18,
+    "built_cover_of_window": 0.134,
+    "hull_fill_of_window": 0.744,
+    "kind": "gen",
+    "panel": "S1-W2c",
+    "sheet": "B"
+   },
+   "I": {
+    "buildings_in_window": 464,
+    "built_cover_of_hull": 0.243,
+    "built_cover_of_window": 0.186,
+    "hull_fill_of_window": 0.767,
+    "kind": "gen",
+    "panel": "S1-F3c",
+    "sheet": "B"
+   },
+   "J": {
+    "buildings_in_window": 169,
+    "built_cover_of_hull": 0.171,
+    "built_cover_of_window": 0.071,
+    "hull_fill_of_window": 0.413,
+    "kind": "gen",
+    "panel": "S1-town",
+    "sheet": "B"
+   },
+   "K": {
+    "buildings_in_window": 176,
+    "built_cover_of_hull": 0.106,
+    "built_cover_of_window": 0.061,
+    "hull_fill_of_window": 0.574,
+    "kind": "gen",
+    "panel": "S1-walled-town",
+    "sheet": "B"
+   },
+   "L": {
+    "buildings_in_window": 329,
+    "built_cover_of_hull": 0.138,
+    "built_cover_of_window": 0.12,
+    "hull_fill_of_window": 0.87,
+    "kind": "control",
+    "panel": "Freistadt-P2",
+    "sheet": "B"
+   }
+  },
+  "seed": 42
+ }
+}

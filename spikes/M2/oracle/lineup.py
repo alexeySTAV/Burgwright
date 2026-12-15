@@ -41,22 +41,29 @@ def violations(W, blds):
     return n, tot
 
 
-def panel_svg(W, blds, x0, y0, label, cap=None):
+def panel_svg(W, blds, x0, y0, label, cap=None, widen=False, hull=None):
+    cid = label.replace("'", 'p')
+    # widen: market polygons drawn as street area (X1); hull: panel clipped to this polygon (X1 crop sheet), rest left white
     S = SC; X = lambda x: f'{(x + CROP / 2) * S:.1f}'; Y = lambda y: f'{(CROP / 2 - y) * S:.1f}'
     pl = lambda pts: ' '.join(f'{X(p[0])},{Y(p[1])}' for p in pts)
-    o = [f'<g transform="translate({x0} {y0})"><clipPath id="c{label}"><rect width="{P}" height="{P}"/></clipPath><g clip-path="url(#c{label})"><rect width="{P}" height="{P}" fill="#efe9da"/>']
+    o = [f'<g transform="translate({x0} {y0})"><clipPath id="c{cid}"><rect width="{P}" height="{P}"/></clipPath><g clip-path="url(#c{cid})"><rect width="{P}" height="{P}" fill="{'#ffffff' if hull else '#efe9da'}"/>']
+    if hull:
+        o.append(f'<clipPath id="h{cid}"><polygon points="{pl(hull)}"/></clipPath><polygon points="{pl(hull)}" fill="#efe9da"/><g clip-path="url(#h{cid})">')
     for kind in ('green', 'yard', 'market', 'castle', 'worship', 'water'):
         for r in W['reserved']:
-            if r['kind'] != kind: continue
+            if r['kind'] != kind or (widen and kind == 'market'): continue
             if 'poly' in r:
                 d = ' '.join('M' + ' L'.join(f'{X(p[0])},{Y(p[1])}' for p in ring) + 'Z' for ring in [r['poly']] + r['holes'])
                 o.append(f'<path d="{d}" fill="{COL[kind]}" fill-rule="evenodd" stroke="#a89f8a" stroke-width="0.6"/>')
             else:
                 o.append(f'<polyline points="{pl(r["line"])}" fill="none" stroke="{COL[kind]}" stroke-width="{r["w"] * S:.2f}" stroke-linecap="round" stroke-linejoin="round"/>')
     order = ['path', 'lane', 'street', 'main']
+    mk = [r for r in W['reserved'] if r['kind'] == 'market' and 'poly' in r] if widen else []
+    for r in mk: o.append(f'<polygon points="{pl(r["poly"])}" fill="#7d7360" stroke="#7d7360" stroke-width="{1.6 * S:.2f}" stroke-linejoin="round"/>')
     for cls in order:
         for s in W['streets']:
             if s['cls'] == cls: o.append(f'<polyline points="{pl(s["pl"])}" fill="none" stroke="#7d7360" stroke-width="{(WID[cls] + 1.6) * S:.2f}" stroke-linecap="round" stroke-linejoin="round"/>')
+    for r in mk: o.append(f'<polygon points="{pl(r["poly"])}" fill="#fbf8ee"/>')
     for cls in order:
         for s in W['streets']:
             if s['cls'] == cls: o.append(f'<polyline points="{pl(s["pl"])}" fill="none" stroke="#fbf8ee" stroke-width="{WID[cls] * S:.2f}" stroke-linecap="round" stroke-linejoin="round"/>')
@@ -65,6 +72,7 @@ def panel_svg(W, blds, x0, y0, label, cap=None):
             o.append(f'<polygon points="{pl(b)}" fill="#b7a48e" stroke="#4d3f33" stroke-width="0.5" stroke-linejoin="round"/>')
     for l in W['landmarks']:  # given buildings, one style, same in every panel
         o.append(f'<polygon points="{pl(l["p"])}" fill="#8e7a68" stroke="#3a2f27" stroke-width="0.7" stroke-linejoin="round"/>')
+    if hull: o.append('</g>')
     o.append('</g>')
     bx, by = 14, P - 16
     o.append(f'<rect x="{bx}" y="{by}" width="{100 * S:.1f}" height="4" fill="#222"/><text x="{bx}" y="{by - 3}" font-size="11" font-family="sans-serif" fill="#222">100 m</text>')
@@ -80,6 +88,104 @@ def png(svg, path, w, h):
     open(sp, 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" fill="#ffffff"/>{svg}'
                         f'<text x="8" y="{h - 7}" font-size="12" font-family="sans-serif" fill="#444">&#169; OpenStreetMap contributors</text></svg>')
     subprocess.run(['rsvg-convert', '-o', path, sp], check=True); os.remove(sp)
+
+
+# ---- X1 (cogrowth): size sheet A and crop sheet B, see spikes/M2/cogrowth/FINDINGS.md
+X1_CTRL = {'A': ['Beverley-P1', 'Richmond-P2', 'Telc-P1', 'Freistadt-P1'], 'B': ['Beverley-P2', 'Richmond-P1', 'Telc-P3', 'Freistadt-P2']}
+X1_DEGR = {'A': 'Telc-P2', 'B': 'Freistadt-P3'}
+X1_GEN = {'A': [f'X1A-{x}' for x in ('t15-s0', 't18-s1', 't21-s2', 't24-s3', 't27-s4', 't30-s5')],
+          'B': ['S1-town', 'S1-walled-town', 'S1-river-town', 'S1-W2c', 'S1-F3c', 'X1B-town-s1', 'X1B-walled-s1']}
+
+
+def hull_of(blds, buf=20, half=CROP / 2):
+    """convex hull of buildings with centre in the window, each vertex buffered by 20 m (8 offsets), clipped to the window."""
+    pts = []
+    for b in blds:
+        c = cen(b)
+        if abs(c[0]) > half or abs(c[1]) > half: continue
+        for v in b:
+            for dx, dy in ((buf, 0), (-buf, 0), (0, buf), (0, -buf), (buf * .7, buf * .7), (-buf * .7, buf * .7), (buf * .7, -buf * .7), (-buf * .7, -buf * .7)): pts.append((v[0] + dx, v[1] + dy))
+    pts = sorted(set(pts))
+    if len(pts) < 3: return None
+    def half_(ps):
+        h = []
+        for p in ps:
+            while len(h) >= 2 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0: h.pop()
+            h.append(p)
+        return h[:-1]
+    hull = half_(pts) + half_(pts[::-1])
+    for ax, lim, sg in ((0, half, 1), (0, half, -1), (1, half, 1), (1, half, -1)):  # Sutherland-Hodgman against the window
+        out = []
+        for i, p in enumerate(hull):
+            q = hull[(i + 1) % len(hull)]; pi, qi = sg * p[ax] <= lim, sg * q[ax] <= lim
+            if pi: out.append(p)
+            if pi != qi:
+                t = (sg * lim - p[ax]) / (q[ax] - p[ax]) if q[ax] != p[ax] else 0
+                out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        hull = out
+    return [[round(x, 1), round(y, 1)] for x, y in hull]
+
+
+def x1(step):
+    from osm_to_graph import window_input, load_town
+    cat = json.load(open(f'{HERE}/out/C1/catalogue.json'))
+    pool = {w['id']: (t['town'], w) for t in cat['towns'] if t['role'] == 'pool' for w in t['windows']}
+    if step == 'X1prep':  # pool windows (real streets, reserved, landmarks) -> scratch/oracle-in/X1c-<id>.json; degraded copies drop footways/paths
+        towns = {}
+        for sh in 'AB':
+            for wid in X1_CTRL[sh] + [X1_DEGR[sh]]:
+                tn, w = pool[wid]
+                if tn not in towns: towns[tn] = load_town(tn)
+                W = window_input(towns[tn], *w['centre_m'])
+                if wid == X1_DEGR[sh]:
+                    W['streets'] = [s for s in W['streets'] if s['cls'] != 'path']; wid = 'X1d-' + wid
+                else: wid = 'X1c-' + wid
+                W['buildings'] = []
+                json.dump(W, open(f'{INDIR}/{wid}.json', 'w'))
+                print(wid, len(W['streets']), 'street runs')
+        return
+    global SC, P
+    SC = 0.5; P = int(CROP * SC)
+    outd = f'{HERE}/../cogrowth/out/X1'; os.makedirs(outd, exist_ok=True)
+    key, nums = {}, []
+    for sh, seed, crop in (('A', 41, False), ('B', 42, True)):
+        pan = []  # (id, kind, W, blds)
+        for pid in X1_GEN[sh]:
+            if sh == 'A':
+                W = json.load(open(f'{ROOT}/scratch/X1-in/{pid}.json')); b = json.load(open(f'{ROOT}/scratch/X1-in/{pid}.out.json'))['buildings']
+            else:
+                W = ld(pid); b = json.load(open(f'{ROOT}/scratch/B1-in/{pid}.out.json'))['buildings']
+            pan.append((pid, 'gen', W, b))
+        for pid in X1_CTRL[sh] + [X1_DEGR[sh]]:
+            deg = pid == X1_DEGR[sh]; n = ('X1d-' if deg else 'X1c-') + pid
+            pan.append((pid, 'degraded' if deg else 'control', ld(n), json.load(open(f'{ROOT}/scratch/B1-in/{n}.out.json'))['buildings']))
+        order = list(range(len(pan))); random.Random(seed).shuffle(order)
+        svg, rows = [], {}
+        for slot, idx in enumerate(order):
+            pid, kind, W, b = pan[idx]; L = 'ABCDEFGHIJKL'[slot]
+            h = hull_of(b); win = [[-300, -300], [300, -300], [300, 300], [-300, 300]]
+            hp = lambda poly: abs(sum(p[0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * p[1] for i, p in enumerate(poly))) / 2
+            inw = [x for x in b if abs(cen(x)[0]) <= 300 and abs(cen(x)[1]) <= 300]
+            ba = sum(area(x) for x in inw); ha = hp(h) if h else 0
+            gen_like = kind == 'gen'
+            pw = {**W, 'landmarks': [l for l in W['landmarks'] if kind != 'gen' or True]}
+            wid = (2 * P + GAP)
+            x0 = GAP + (slot % 3) * (wid + GAP); y0 = GAP + (slot // 3) * (P + GAP)
+            hh = h if crop else None
+            svg.append(panel_svg(pw, b, x0, y0, L, widen=gen_like, hull=hh))
+            svg.append(panel_svg({**pw, 'landmarks': []}, [], x0 + P + GAP, y0, L + '\'', widen=gen_like, hull=hh))
+            rows[L] = {'panel': pid, 'kind': kind, 'sheet': sh, 'buildings_in_window': len(inw), 'built_cover_of_window': round(ba / 360000, 3),
+                       'hull_fill_of_window': round(ha / 360000, 3), 'built_cover_of_hull': round(ba / ha, 3) if ha else None, **({'P': W['P']} if 'P' in W else {})}
+        W_ = 3 * (2 * P + GAP) + 4 * GAP; H_ = 4 * P + 5 * GAP + FOOT
+        png(''.join(svg), f'{outd}/{"size" if sh == "A" else "crop"}.png', W_, H_)
+        key[sh] = {'seed': seed, 'panels': rows}
+    json.dump(key, open(f'{outd}/key.json', 'w'), indent=1, sort_keys=True)
+    L_ = ['# X1 numbers: open only after the picks are written (kinds are named here, slots are not) (built cover = footprint area of buildings with centre in the 600 m window / 360 000 m2; hull fill = buffered convex hull of the buildings, clipped to the window / window)', '']
+    for sh in 'AB':
+        L_ += [f'## Sheet {sh} ({"size: window filled, no crop" if sh == "A" else "crop: panels masked to the hull"})', '', '| panel | kind | P | bldgs | cover of window | hull fill | cover of hull |', '|---|---|---|---|---|---|---|']
+        for r in sorted(key[sh]['panels'].values(), key=lambda r: (r['kind'], r['panel'])): L_.append(f"| {r['panel']} | {r['kind']} | {r.get('P', '')} | {r['buildings_in_window']} | {r['built_cover_of_window']} | {r['hull_fill_of_window']} | {r['built_cover_of_hull']} |")
+        L_.append('')
+    open(f'{outd}/numbers.md', 'w').write('\n'.join(L_))
 
 
 def era_sheet():
@@ -98,6 +204,7 @@ def era_sheet():
 
 def main():
     if sys.argv[1] == 'G-era': return era_sheet()
+    if sys.argv[1] in ('X1prep', 'X1'): return x1(sys.argv[1])
     cand, seed = sys.argv[1], int(sys.argv[2])
     panels = []  # (id, window dict, buildings, kind)
     if cand == 'o1':
