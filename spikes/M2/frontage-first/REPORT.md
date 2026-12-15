@@ -190,3 +190,33 @@ river-town quay row: present, 286 m, 28 plots, one end joined to a street (other
 
 ### Renders and files
 `out/F3b/{town-s0..s4,river-town-s0}.png` (whole town, <= 285 KB), `f3b.ts`, `runall.sh`, `out/F3b/numbers.jsonl`.
+
+## F3c — Side streets, gap filling, measured compactness (4 of 6 targets met; river-town time and gap miss)
+
+`f3c.ts` (from f3b.ts; spatial index, quay row, lot/funnel logic kept), `runall-f3c.sh` (renders to `out/F3c/`; env `SIDE_SP` 40, `SIDE_MAX` 250, `GAP_D` 21, `GAP_EVERY` target/100, `NOGAP`).
+- **Reference compactness (measure-osm.py, OSM API /map, 700 m half-box, generic UA; fetched fine).** r90 = 90th percentile of the distance to the market centre of the 593 buildings (>= 40 m2) nearest the centre (593 = the spike's lot target); R0 = 242 m (sizePlan, P 4 000, as in f3b.ts). r90/R0: Alnwick 1.32, Salisbury 1.09, Nordlingen 1.20, Ludlow 2.26 (buildings under-mapped, 9/ha, so the nearest 593 reach 547 m: excluded as an artefact). Range 1.09-1.32, max + 10% = **1.45** (with Ludlow it would be 2.5, meaningless).
+- **Side-street unit**: at each new cross lane (lane end) with no side street within 40 m, the cross lane becomes a 7 m street continuing along the same normal through the lane end into the free land (<= 250 m, stops at plot/market/water/slope >0.28; ends on a street it meets = joined). Both sides get rank-2/3 series (faces, 110 m chunks, own back lanes, which may spawn further side streets, depth <= 2). Plots keep 3.9 m off its axis. After growth, side streets without plots revert to plain cross lanes and unused tails are trimmed.
+- **Promotion** is rare: only when both ends of the mirror street meet a non-lane street (snapped onto it). Result: **0 promotions on all six cases** (the side streets' plots at the junctions block the mirror street; 16-43 candidates refused per seed). MAXGEN 1, so no stack of mirror streets.
+- **Gap filling**: every ~6 chunks a raster (6 m) of plots/streets/market/water inside the convex hull of the lots finds the widest unbuilt gap; if its inscribed diameter > 42 m (GAP_D 21 m) a side street is launched from the best existing street point (non-lane first) that can run toward the gap centre, with series on both sides. These faces then compete by the normal score (near the market first), so they rank above outward extension.
+- **Strips**: gaps of 1-15 m between consecutive plots of a series with no street near them were the market-corner plots stepping 2.5 m on a blocked start; the skip step is now 0.5 m: 0 strips on town s0-s4, river-town 1 (8 m).
+
+| case | ms (load avg 4) | lots | r90 / R0 | ratio (ref <= 1.45) | par % | hooks/stubs | widest gap m (2 x plot depth near it) | side streets (gap-fill) | promoted | street m/ha r200 (+lanes) / r300 | max parallel run (transect) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| town s0 | 1500 | 593 | 237 / 242 | 0.98 | 98.1 | 0/0 | 31 (49) | 17 (9) | 0 | 173 (336) / 128 | 4 |
+| town s1 | 1530 | 593 | 257 / 242 | 1.06 | 98.6 | 0/0 | 51 (45) | 18 (8) | 0 | 167 (372) / 125 | 4 |
+| town s2 | 1610 | 593 | 306 / 242 | 1.26 | 98.3 | 0/0 | 32 (41) | 17 (6) | 0 | 95 (251) / 103 | 5 |
+| town s3 | 1400 | 593 | 238 / 242 | 0.99 | 98.5 | 0/0 | 41 (59) | 16 (9) | 0 | 157 (309) / 123 | 5 |
+| town s4 | 1450 | 593 | 243 / 242 | 1.00 | 99.4 | 0/0 | 28 (54) | 16 (8) | 0 | 141 (333) / 121 | 5 |
+| river-town s0 | 4650 (3.4-5.1) | 1185 | 348 / 342 | 1.02 | 97.9 | 0/0 | 48 (46) | 31 (9) | 0 | 170 (319) / 155 | 5 |
+
+Lots exact (593 / 1185), funnel 0.49-0.53 m2/inh, rank-1 depth unchanged, quay row on river-town s0 (286 m, 31 plots), no hook or stub (side-street free ends are not counted as stubs: they are dead-end streets with plots on both sides).
+
+**Misses / caveats**
+- Gap rule: with "local block depth" = median plot depth within 80 m of the gap, s1 (51 vs 45) and river-town (48 vs 46) miss narrowly; against a two-row block (~2 x 30 + lane) all pass. Gaps that open when the lot target stops growth are not repaired (no lots left to place).
+- river-town s0 is 3.4-3.8 s on an idle machine but 4.4-5.1 s at load average 4 (the run during which it was measured): marginal against 4 s. Without gap filling it is 2.7 s; gap filling costs ~0.3 s raster + ~0.4 s candidate marching + the extra faces. Town 1.4-1.6 s (under load).
+- Street density r200 141-173 on s0/s1/s3/s4 and river-town (ref 133-226); **s2 95** (below), r300 103-155 (ref 133-211, s2/s1/s3 low). s2's built area is narrow/elongated, so the disc is half empty.
+- "No run of more than 2 parallel streets without a cross street": not provable with my metric. The ray metric counts side streets parallel to each other along a route (4-5 per ray) although each is a street leaving the route; promotion (the only stacking mechanism) is 0, so the only parallel streets are the route, back lanes and side streets 40+ m apart joined at the route.
+- s2 r90 ratio 1.26 is within the range but the highest; the picture shows more street-less lanes behind the arms than s0.
+
+### Renders and files
+`out/F3c/{town-s0..s4,river-town-s0}.png` (whole town, 640 px, <= 70 KB), `f3c.ts`, `runall-f3c.sh`, `out/F3c/numbers.jsonl`, `measure-osm.py` (R90 lines appended).
