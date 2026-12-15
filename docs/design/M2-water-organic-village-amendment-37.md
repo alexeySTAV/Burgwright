@@ -3,8 +3,8 @@ doc: M2-water-organic-village
 amendment: 37
 date: 2026-12-16
 kind: wave-expansion (pre-agreed fail branch of CP-A-M2-3) + new contract
-status: draft, awaiting Alexey
-ready-to-apply: false
+status: approved (Alexey 2026-12-16: "Reads well. Fold it, dispatch the agents"), folded
+ready-to-apply: true
 components: [organic core layout (spike spikes/M2/oracle, O2), plot and building layer (product wave on B1)]
 trigger: CP-A-M2-3 scored 2026-12-16 (docs/design/M2-progress.md, 3771d8c): FAIL, 5 of 5 generated named.
 evidence:
@@ -117,7 +117,7 @@ catalogue; burgage module on a StreetInput seam`.
 
 ### §6.5.9 Burgage plot layer [Amendment 37] (P4)
 
-```
+~~~~
 #### 6.5.9 Burgage plot layer (`shared/burgage/`) [Amendment 37]
 
 Standalone until the wiring wave (after CP-A-M2-4). It takes a street graph and returns plots and
@@ -126,6 +126,7 @@ the authored exit all produce StreetInput. Idea source: spikes/M2/oracle/b1.ts (
 burgage cycle (docs/research/burgage-cycle-density.md); PROVENANCE.md lists the OSM-measured
 constants (amendment 37 D4).
 
+```ts
 type Ring = [number, number][];                 // settlement-local metres, CCW outer
 interface StreetInput {
   edges: { id: string;                         // stable id (streams key on it)
@@ -179,7 +180,7 @@ Rules:
   unordered source.
 - **Hard validity**: no building on reserved land or landmarks, no overlapping footprints, no
   footprint crossing a street.
-```
+~~~~
 
 ### Section for §10 (P6)
 

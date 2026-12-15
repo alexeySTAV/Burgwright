@@ -2,7 +2,7 @@
 
 Amendment 34 (Alexey, 2026-12-15). Amendment 35 (2026-12-15): O1 done, CP-A-M2-1 failed on the plot layer. Cards B0,
 then B1 and B2; CP-A-M2-2. Amendment 36 (2026-12-16): CP-A-M2-2 passed on B1, B2 dropped. Cards S1
-and R1 (parallel-ok); CP-A-M2-3. O2 only if S1 fails.
+and R1 (parallel-ok); CP-A-M2-3. Amendment 37 (2026-12-16): CP-A-M2-3 failed (5 of 5). Cards C1 → O2a → O2b → O2c, then G-era (after 34c); CP-A-M2-4 + CP-G-M2-era.
 
 ## Why
 
@@ -29,6 +29,8 @@ is wrong (→ O2). If it is picked out, the plot/building layer is the blocker a
   generated at least once.
 - Real and generated panels on one sheet show different windows (area overlap ≤ 30%). Reserved
   land and landmark footprints are inputs drawn the same way in every panel (amendment 35 D2).
+- Real panels come only from the held-out pool in out/C1/catalogue.json, and a window is shown on at most one sheet
+  (amendment 37 D3).
 
 ## O1 — oracle: our plots and buildings on real streets
 
@@ -233,11 +235,128 @@ generated. Report per source (product / W2c / F3c).
   exit applies if O2 fails. The product plot wave is still written (every route needs it),
   against O2's graph interface.
 
+Result 2026-12-16 (amendment 37): S1 FAIL, 5 of 5 generated named (product ×3, W2c, F3c; F3c the
+best). Next: O2. The real windows of O1, B1, B2 and S1 are retired from lineups.
+
+## O2 (amendment 37)
+
+Card order: C1 → O2a → O2b → O2c. G-era after product Step 34c. Then CP-A-M2-4 and CP-G-M2-era,
+in one review.
+Fragments are street graphs only (OSM class kept). B1 builds every plot and building on them.
+OSM geometry stays in scratch/. Committed files are code, FINDINGS, and rendered PNGs carrying
+"© OpenStreetMap contributors".
+
+### C1 — source catalogue: fetch, score, split
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with product cards 34a–34c)
+Goal: a catalogue of 20 towns scored for OSM building quality, split into a held-out lineup pool
+and fragment sources.
+Read: this file (lineup protocol, B0, this section); scratch/osm-ref/QUERIES.txt; the entry points of
+osm_to_graph.py and measure.py you call.
+Do:
+- Fetch into scratch/osm-ref/ (Overpass, the QUERIES.txt pattern, append each query): Ledbury, Thame,
+  Bridgnorth, Hexham, Totnes, Lavenham, Beverley, Richmond (N. Yorks), Rothenburg ob der Tauber,
+  Dinkelsbühl, Nördlingen, Telč, Český Krumlov, Monpazier. Historic core plus a 300 m margin.
+- Score all 20 (the 6 on disk too) on the historic core: q1 share of buildings with a non-rectangular
+  outline (> 4 vertices or a non-right angle); q2 coverage (built share of the core's urban blocks);
+  q3 share of top-class street length with a building within 5 m. A town is usable iff no score is
+  worse than the worst of Ludlow, Salisbury and York on that measure. Report Alnwick's scores.
+- Split usable towns with a fixed seed into a lineup pool (≥ 4 towns, ≥ 1 continental, never shown
+  on any sheet: check O1/B0/B1/B2/S1 window lists; ≥ 9 real windows, 3 per future sheet) and
+  fragment sources (all the rest, ≥ 6 towns, ≥ 2 continental). Write out/C1/catalogue.json (town,
+  country, scores, usable, role, windows).
+- Too few usable towns for the minima → stop and report the scores.
+Files: code ≤ 3 (catalogue.py plus the helpers you edit), QUERIES.txt, FINDINGS.md, REPORT.md section C1.
+Done-check: catalogue.json meets the minima; two runs give identical md5; no window of a pool town
+was on an earlier sheet.
+Reports: per-town scores and role; fetch failures.
+Hand back ≤ 15 lines. Do not render pool windows. Commit `M2: spike oracle C1`.
+
+### O2a — fragment library
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with product cards)
+Goal: a labelled library of street fragments from the source towns.
+Read: this file (this section); out/C1/catalogue.json; osm_to_graph.py entry points.
+Do:
+- Cut fragments of 100–150 m (street graph with OSM class, water and reserved land inside) from
+  every source town, tiling the historic core and its first suburbs.
+- Label each by role from measures, not by hand: market-side ribbon (touches the marketplace or the
+  top-rank street within 150 m of it), back-lane block, riverside, edge (low density, outer), planted
+  grid (≥ 70% of edges within 15° of two orthogonal directions).
+- Library to scratch/oracle-in/fragments.json (≥ 60 fragments, every source town present, none
+  above 20% of the library). A contact sheet out/O2a/library.png shows ≤ 48 fragments, labelled by
+  role only.
+Files: code ≤ 2 (fragments.py plus one helper), FINDINGS.md, REPORT.md section O2a.
+Done-check: counts meet the rules; two runs give identical md5; every fragment's graph is planar
+and its edges share vertices.
+Reports: fragments per role and per town; roles that came out empty.
+Hand back ≤ 15 lines. Commit `M2: spike oracle O2a` (no fragments.json).
+
+### O2b — placement
+
+agent: spike-runner · model: sonnet · parallel-ok: no
+Goal: towns built from fragments along our routes, emitted as StreetInput.
+Read: this file (this section, S1); s1_adapter.ts; out/O2a/FINDINGS.md; gen() in test/sweep.ts (its
+signature only).
+Do:
+- For town s0, s1, s2, walled-town s0 and river-town s0: take the product's routes, market, water,
+  walls, landmarks and reserved land (s1_adapter). Place fragments by role: market-side ribbons
+  round the market, through-main fragments matched to route segments, back-lane blocks between,
+  edges at the outline, riverside on banks. Rigid fit plus a smooth warp. Seams: snap dangling ends
+  within 15 m, keep the rest as stubs (raw seams).
+- Two variants per town: `mixed` (any source town) and `regional` (English-only or continental-only
+  for the whole town). Each town draws from ≥ 3 source towns, and none supplies > 50% of its
+  fragment area.
+- Trim automatically where a fragment hits water, reserved land or another fragment. Report trimmed
+  share per town.
+- Emit StreetInput per §6.5.9 (doc) to scratch/oracle-in/O2-<town>-<variant>.json: market place
+  boundary as class `market` (D7). Render an unblinded overview per town to out/O2b/ (streets only).
+Files: code ≤ 3 (o2_place.ts plus ≤ 2 helpers), FINDINGS.md, REPORT.md section O2b.
+Done-check: 10 StreetInputs; planar, vertices shared; two runs give identical md5; time per town ≤ 60 s.
+Reports: trimmed share per town (kill at > 20%); seams snapped vs stubs; fragments per town by source.
+Hand back ≤ 15 lines. Commit `M2: spike oracle O2b`.
+
+### O2c — blind lineup
+
+agent: spike-runner · model: sonnet · parallel-ok: no
+Goal: the CP-A-M2-4 sheet.
+Read: this file (lineup protocol, this section); out/O2b/FINDINGS.md; lineup.py and b1.ts entry points.
+Do:
+- Run B1 unchanged (constants as in S1) on 5 of O2b's StreetInputs: 3 mixed, 2 regional, each from
+  a different town (choose with the sheet seed; key records which). Market edges are fronted at top
+  rank: an input change, not a constant change.
+- 3 real windows from the C1 pool (none ever shown), their OSM streets and buildings. Same renderer,
+  reserved land and landmarks drawn as in B0. A new sheet seed; key to out/O2c/key.json.
+Files: code ≤ 2 (lineup.py flag, b1.ts only for the market class), FINDINGS.md, REPORT.md section O2c.
+Done-check: lineup.png, key.json, pairs.png exist; identical md5 on two runs; hard validity 0
+violations; time per panel ≤ 30 s.
+Reports: per panel measures (key.json only).
+Hand back ≤ 15 lines. Do NOT say which panel is which. Commit `M2: spike oracle O2c`.
+
+### G-era — era sheet for the burgage module (after product Step 34c)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with O2b/O2c)
+Goal: the CP-G-M2-era sheet: one window at four eras, to judge density by eye.
+Read: §6.5.9 (doc, Era phases); lineup.py entry points; packages/layers/src/shared/burgage/input.ts.
+Do:
+- Call the product burgage() (34c) on town s0's StreetInput (34a's adapter) and on one O2b
+  StreetInput, at era.to 1250, 1600, 1850, 1930. Render 2 rows × 4 columns with the lineup renderer,
+  era labelled, 600 m windows on the market. Add one real 1930-era-comparable window from a
+  fragment-source town (not the pool) as reference.
+Files: code ≤ 2 (era_sheet.ts, lineup.py flag), FINDINGS.md.
+Done-check: out/G-era/era.png exists; identical md5 on two runs.
+Hand back ≤ 10 lines. Commit `M2: spike oracle G-era`.
+
+**CP-A-M2-4 (O2 lineup) and CP-G-M2-era (density by eye) — Alexey, one review.** First the O2c sheet
+only: record picks, then open the key. Pass: at most 2 of 5 generated named, or a real one named as
+generated, AND trimmed share ≤ 20% on every town, AND no "collage" look named. Report mixed against
+regional. Then the era sheet: Alexey says per era too sparse, right or too dense.
+- O2 pass → wave expansion: O2 as the street source (mixed or regional per the score); the licence
+  question for fragments in the product goes to Alexey (D4); then the burgage wiring wave.
+- O2 fail → the amendment 34 exit (authored or Claude-proposed skeleton) is written in full; the
+  burgage wiring wave goes with it.
+- Era sheet: the answers retune Y1–Y3, ΔR and the phase rates (one card). A second failed era sheet
+  → the Conzen hunt (D5) before a third.
+
 ## Wave outline (not dispatched)
-- **O2 — fragment synthesis (Aliaga-style).** Parked until CP-A-M2-3; runs only if S1 fails, with B1 as the plot layer instead
-  of O1's. 8–12 fragments of 100–150 m (street graph plus plot
-  footprints) cut from Alnwick and Ludlow, labelled by role (market-side ribbon, back-lane block,
-  riverside, edge, planted grid); placed along town-s0..s4 and river-town-s0 routes and market,
-  rigid fit plus smooth warp, raw seams; O1's plot layer where fragments carry no plots. Salisbury
-  and York held out. Lineup as above. Kill: > 2 of 5 generated panels named, or > 20% of fragment
-  area needs manual trimming, or Alexey names a "collage" look → the agreed exit (amendment 34 D4).
+- Exit (amendment 34 D4): if O2 fails, an authored or Claude-proposed street skeleton with generated plots, written in full at CP-A-M2-4.
