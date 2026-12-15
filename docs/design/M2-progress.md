@@ -1706,3 +1706,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Stop rule hit: no 4th card. The agent's candidates for the review: land-value-driven street weights (core first), W1b triangles over field lines, soft-rule penalties in lookahead.
 - Sheet: spikes/M2/wfc-fabric/out/W2c/sheetW2c.png.
 - Alexey's look (2026-12-15): the W2c gallery looks "alien". The WFC approach is drifting back toward the first streets-first approach (generate the street graph, then fill it), which already failed (cp4c–cp7). The strategy review must treat that drift as evidence, not only the kill numbers. Review starts in a fresh session.
+## STATUS 2026-12-15 — next: O1 running (spike-runner, sonnet); then Alexey's blind lineup | waiting: O1 hand-back
+- Amendment 34 (023cf2a): strategy review after W2c. WFC fabric closed (stop rule; W2b superseded). Evidence: REPORT.md W2c, blind red-team docs/research/fabric-red-team.md (b30171f).
+- Alexey's decisions: oracle O1 first and alone; OSM fragments in the spike only; a blind lineup decides (numeric gates report-only); exit if O2 fails = authored or Claude-proposed street skeleton with generated plots.
+- O1 (spikes/M2/oracle/SPIKE.md): our plots and buildings on real Alnwick/Ludlow/Salisbury streets, plus W2c and F3c controls, 8-panel blind lineup.
+- On hand-back: show Alexey out/O1/lineup.png only; record his picks here BEFORE opening key.json; score per CP-A-M2-1 in SPIKE.md.
