@@ -1,6 +1,6 @@
 # Spike: plan-type skeletons (M2, amendment 40)
 
-Status: OPEN. Component: organic core layout (street layer). Replaces O2 (closed by amendment 40).
+Status: CLOSED by amendment 41 (CP-K-skel failed; K1r, K2 dropped). Component: organic core layout (street layer). Replaces O2 (closed by amendment 40).
 Question: do authored, era-dated plan-type street skeletons, fitted to our sites and filled by the
 product burgage module, read as real towns under the controlled lineup? And does the cheap fix of
 the current land-first graphs (footways, bending, market frame) close most of the gap on its own?

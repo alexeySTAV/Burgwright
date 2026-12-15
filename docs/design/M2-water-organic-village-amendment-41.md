@@ -3,8 +3,8 @@ doc: M2-water-organic-village
 amendment: 41
 date: 2026-12-16
 kind: strategy-review
-status: proposed
-ready-to-apply: false
+status: approved (Alexey 2026-12-16: "go with your recommendations": options 1+2, fallback 3b, X1 both sheets then crop, market as widening), folded
+ready-to-apply: true
 components: [town fabric (street layer + plot and building layer; spikes/M2/skeletons, spikes/M2/oracle)]
 reviewers: docs/research/town-fabric-strategy-blind-a.md, docs/research/town-fabric-strategy-blind-b.md (blind, Sonnet; brief docs/research/town-fabric-strategy-brief.md; neither saw this draft or earlier amendments)
 trigger: CP-K-skel failed. Alexey 2026-12-16 rejected the plan-type skeleton sheets ("хуйня", likely dead end). His note: streets and buildings work in synergy; growth models welcome.
