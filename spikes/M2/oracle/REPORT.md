@@ -32,5 +32,5 @@ Done-check: two runs identical md5 (catalogue.json 932d4ef7). Detail: out/C1/FIN
 
 ## O2a fragment library
 580 fragments of 125 m from the 11 source towns (tiles within 520 m of the market, >= 100 m of street), planar graphs with shared vertices, roles from measures.
-Per role: ribbon 42, back-lane 38, riverside 169, edge 63, planted grid 252, none 167. Per town 35-57 (max share 9.8%). No role empty overall;
-Prachatice and Totnes have 0 ribbons, KutnaHora 0 back-lane. Planted-grid test is loose. Two runs identical md5. Detail: out/O2a/FINDINGS.md, sheet out/O2a/library.png.
+Per role: ribbon 42, back-lane 38, riverside 169, edge 63, planted grid 209 (measured on merged streets, >= 3 per family), none 190. Per town 35-57 (max share 9.8%). No role empty overall;
+Prachatice and Totnes have 0 ribbons, KutnaHora 0 back-lane. Planted grid per town: CeskyKrumlov 13, KutnaHora 21, Ludlow 18, Prachatice 19, Salisbury 34, Shrewsbury 23, Stamford 19, SteinamRhein 12, Tabor 8, Totnes 21, York 21. Two runs identical md5. Detail: out/O2a/FINDINGS.md, sheet out/O2a/library.png.

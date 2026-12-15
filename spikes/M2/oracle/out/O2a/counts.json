@@ -4,11 +4,11 @@
  "n": 580,
  "nonplanar": [],
  "per_role": {
-  "(none)": 167,
+  "(none)": 190,
   "back-lane block": 38,
   "edge": 63,
   "market-side ribbon": 42,
-  "planted grid": 252,
+  "planted grid": 209,
   "riverside": 169
  },
  "per_town": {
@@ -29,35 +29,35 @@
    "back-lane block": 2,
    "edge": 3,
    "market-side ribbon": 9,
-   "planted grid": 17,
+   "planted grid": 13,
    "riverside": 29
   },
   "KutnaHora": {
    "back-lane block": 0,
    "edge": 4,
    "market-side ribbon": 2,
-   "planted grid": 12,
+   "planted grid": 21,
    "riverside": 12
   },
   "Ludlow": {
    "back-lane block": 6,
    "edge": 6,
    "market-side ribbon": 2,
-   "planted grid": 31,
+   "planted grid": 18,
    "riverside": 7
   },
   "Prachatice": {
    "back-lane block": 1,
    "edge": 8,
    "market-side ribbon": 0,
-   "planted grid": 13,
+   "planted grid": 19,
    "riverside": 5
   },
   "Salisbury": {
    "back-lane block": 7,
    "edge": 6,
    "market-side ribbon": 8,
-   "planted grid": 38,
+   "planted grid": 34,
    "riverside": 13
   },
   "Shrewsbury": {
@@ -71,35 +71,35 @@
    "back-lane block": 4,
    "edge": 4,
    "market-side ribbon": 3,
-   "planted grid": 29,
+   "planted grid": 19,
    "riverside": 12
   },
   "SteinamRhein": {
    "back-lane block": 6,
    "edge": 3,
    "market-side ribbon": 5,
-   "planted grid": 25,
+   "planted grid": 12,
    "riverside": 14
   },
   "Tabor": {
    "back-lane block": 2,
    "edge": 7,
    "market-side ribbon": 4,
-   "planted grid": 15,
+   "planted grid": 8,
    "riverside": 27
   },
   "Totnes": {
    "back-lane block": 3,
    "edge": 5,
    "market-side ribbon": 0,
-   "planted grid": 25,
+   "planted grid": 21,
    "riverside": 17
   },
   "York": {
    "back-lane block": 1,
    "edge": 9,
    "market-side ribbon": 2,
-   "planted grid": 24,
+   "planted grid": 21,
    "riverside": 13
   }
  }

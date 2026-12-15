@@ -66,14 +66,14 @@ def main():
             dbox = math.sqrt(dbox)
             gs, gmin, ne = F.grid_share(c['verts'], c['edges'])
             m = dict(market_cover=round(mkt, 3), water_cover=round(wpoly, 3), water_line_m=round(wline, 1), top_len_m=round(topL, 1),
-                     lane_share=round(laneL / c['L'], 3), dist_market_box_m=round(dbox, 1), street_len_m=round(c['L'], 1), grid_share=round(gs, 3), grid_min_family=round(gmin, 3), road_len_m=round(roadL, 1), n_edges=ne,
+                     lane_share=round(laneL / c['L'], 3), dist_market_box_m=round(dbox, 1), street_len_m=round(c['L'], 1), grid_share=round(gs, 3), grid_min_family=round(gmin, 3), road_len_m=round(roadL, 1), min_family_streets=ne,
                      rel_density=round(c['L'] / med, 3))
             roles = []
             if mkt > 0 or (dbox <= 150 and topL >= 30): roles.append('market-side ribbon')
             if m['lane_share'] >= 0.4 and roadL >= 40 and 'market-side ribbon' not in roles: roles.append('back-lane block')
             if wpoly >= 0.05 or wline >= 40: roles.append('riverside')
             if c['d'] >= 300 and m['rel_density'] <= 0.6 and 'market-side ribbon' not in roles: roles.append('edge')
-            if gs >= 0.70 and gmin >= 0.25: roles.append('planted grid')
+            if gs >= 0.70 and ne >= 3: roles.append('planted grid')
             c.update(roles=roles, measures=m, reserved=res)
             frags.append(c)
     # cap per town at 20% of library (thin deterministically by hash)

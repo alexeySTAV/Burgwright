@@ -73,17 +73,40 @@ def planar_ok(verts, edges, tol=0.05):
             if 0 < t < 1 and math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) < tol: return False
     return True
 
+def streets_of(verts, edges):
+    """merge edges through degree-2 vertices into chains; returns [(bearing deg mod 180 end to end, length)] (closed loops skipped)."""
+    adj = {}
+    for k, e in enumerate(edges): adj.setdefault(e[0], []).append(k); adj.setdefault(e[1], []).append(k)
+    used = set(); out = []
+    L = lambda k: math.hypot(verts[edges[k][0]][0] - verts[edges[k][1]][0], verts[edges[k][0]][1] - verts[edges[k][1]][1])
+    def walk(v, k):
+        chain = [k]; used.add(k)
+        while True:
+            e = edges[k]; w = e[1] if e[0] == v else e[0]
+            if len(adj[w]) != 2: return chain, w
+            nk = [x for x in adj[w] if x != k][0]
+            if nk in used: return chain, w
+            chain.append(nk); used.add(nk); v, k = w, nk
+    for v in sorted(adj):
+        if len(adj[v]) == 2: continue
+        for k in sorted(adj[v]):
+            if k in used: continue
+            chain, end = walk(v, k)
+            a, b = verts[v], verts[end]
+            if a != b: out.append((math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180, sum(L(c) for c in chain)))
+    return out
+
 def grid_share(verts, edges, tol=15, minlen=12):
-    """length-weighted share of edges (>= minlen m) within tol deg of an orthogonal axis pair; also the weaker family's share and edge count."""
-    es = []
-    for e in edges:
-        a, b = verts[e[0]], verts[e[1]]; L = math.hypot(b[0] - a[0], b[1] - a[1])
-        if L >= minlen: es.append((math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180, L))
+    """length-weighted share of streets (merged chains >= minlen m, end-to-end bearing) within tol deg of an orthogonal axis pair;
+    also the weaker family's share and the street count of the weaker family (guard: >= 3)."""
+    es = [(x, L) for x, L in streets_of(verts, edges) if L >= minlen]
     tot = sum(L for _, L in es)
-    if len(es) < 4 or tot < 100: return 0.0, 0.0, len(es)
+    if len(es) < 6 or tot < 100: return 0.0, 0.0, 0
     dd = lambda x, y: min(abs(x - y) % 180, 180 - abs(x - y) % 180)
-    best = (0, 0)
+    best = None
     for th in range(90):
-        A = sum(L for x, L in es if dd(x, th) <= tol); B = sum(L for x, L in es if dd(x, th + 90) <= tol)
-        if (A + B) > best[0] + best[1] and min(A, B) > 0 or ((A + B) == best[0] + best[1] and min(A, B) > min(best)): best = (A, B)
-    return (best[0] + best[1]) / tot, min(best) / tot, len(es)
+        fa = [L for x, L in es if dd(x, th) <= tol]; fb = [L for x, L in es if dd(x, th + 90) <= tol]
+        if min(len(fa), len(fb)) < 3: continue
+        sc = (sum(fa) + sum(fb)) / tot
+        if best is None or sc > best[0]: best = (sc, min(sum(fa), sum(fb)) / tot, min(len(fa), len(fb)))
+    return best if best else (0.0, 0.0, 0)
