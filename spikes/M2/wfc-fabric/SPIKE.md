@@ -35,6 +35,15 @@ approach). Ideas source: `docs/research/wfc-fabric.md` §2–§6 (read those sec
 - Junction-angle spread, r90/R0, blk_cv and density use the existing definitions in
   `spikes/M2/plan-units/metrics.py`, `lattice.py` and `gates.py`. No new definitions.
 - A junction-relax post step is decided after the W2b contact sheet, not before.
+6. (after W1a) The W1a armature is the spike's fixed input. **blk_cv band stays [0.99, 1.46]**
+   although Ludlow measures 1.61 (pre-registered; revisit only at CP-A-M2-1).
+
+## Open notes for the post-spike amendment (not in this spike)
+
+- **Route network shape (W1a, Alexey 2026-12-15).** Town s1 and s2 have only two collinear site
+  routes, so the town is one straight road (refs: 3–4 approach roads). The invented connectors
+  are long even arcs 110–270 m out that read like bypasses, not old lanes. Fix in the armature
+  / approach layer after CP-A-M2-1, whatever the spike's outcome.
 
 ## Reuse (import read-only; do not edit)
 
@@ -180,6 +189,48 @@ Done-check:
 - no mesh fixes in this card: if the mesh still has inverted cells, report them and where they
   sit; that is W1b's question, decided after Alexey sees this card's renders.
 Commit the scripts, PNGs, `out/W1a/` JSON and REPORT.md section W1a.
+
+**W1b — Mesh fix: clean cells at pinned lines, and the size field.**  model: sonnet
+Added 2026-12-15 after W1a (Alexey): with route shape fixed, the mesh still has 17–69 inverted
+cells and 89.9–96.2% in band. They sit where the mesh is pinned: market corners and funnel
+mouths, route forks and trunk splits, along route chains (also straight ones), and the river
+bank (worst). Fix card 1 of 3 on the mesh.
+Read: this file; REPORT.md sections W1 and W1a; `docs/research/wfc-fabric.md` §2.1, §5 risk 1;
+`mesh.ts` / `mesh_w1a.ts` (the code you change).
+Do:
+- Input is the W1a armature, unchanged. Work in `mesh.ts` (fold `mesh_w1a.ts` back in; one mesh
+  file, output folder as an argument).
+- Fix the pinned lines, in this order, re-running the gate after each and recording what each
+  step bought:
+  1. **Chains:** build route, market-edge and shore chains so that consecutive chain vertices
+     are about s apart along the line (resample, not snap-the-nearest), with one shared vertex
+     at every fork, crossing and market corner. A chain vertex never sits within s/3 of
+     another chain it is not joined to.
+  2. **Corners and forks:** where two pinned lines meet at an angle under ~60° (forks, market
+     funnel mouths), allow a triangle cell (or a short split edge) at the apex instead of
+     forcing a quad. Triangles are counted and reported; they are legal cells for W2a.
+  3. **Shore:** cut cells by the water before relaxation, not after, and pin the cut line as a
+     chain like a route; drop slivers under s²/4 by merging them into a neighbour.
+  4. **Untangle:** after relaxation, any cell still inverted or outside [35°, 145°] gets a
+     local fix (vertex re-placement by the mean of its neighbours with pinned vertices fixed,
+     then edge flip / merge with a neighbour if still bad), up to 3 passes.
+- **Anchor check:** route chain deviation from the polyline ≤ s/4 everywhere; report the worst
+  per case.
+- **Size field:** the cell side must reach the doc's range, 14 m in the core to 36 m at the
+  edge (W1 got 13/21/23). Use the land-value proxy W1 used (distance to the market), with a
+  stronger warp; report realised core / median / edge side.
+- Same renders as W1a (inverted red, out-of-band amber, triangles in a third colour), three
+  panels plus contact sheet, `out/W1b/`.
+Done-check:
+- mesh under 1 s per case;
+- ≥ 98% of cells within the angle band and 0 inverted cells, on all 6 cases;
+- route chains within s/4;
+- realised cell side within 14–36 m, core ≤ 16 m, edge ≥ 30 m;
+- mesh angle spread ≥ 22° on ≥ 4 of 5 town seeds (kill line, unchanged);
+- table W1 → W1a → W1b per case, and per fix step above.
+If a line still fails after the four steps, stop, commit what works and report the measured
+values; do not loosen a threshold.
+Commit the scripts, PNGs, `out/W1b/` JSON and REPORT.md section W1b.
 
 **W2a — Edge CSP solver.**  model: sonnet
 Goal: a connected, valid street and lane graph on the W1 mesh. No geometry polish and no plots.
