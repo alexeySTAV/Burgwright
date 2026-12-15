@@ -1620,3 +1620,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Alexey (2026-12-15): reviewed the gallery. Approved F3c (side-street unit, rare promotion, gap filling) and replaced the fixed r90 ≤ 1.2 × R0 with the r90/R0 range measured on the reference towns, plus a rule on gaps between arms.
 - F3c is fix card 2 of 3 since the F2 checkpoint. If it fails, stop and write a strategy review (no F3d).
 - open: `ci` run 48560676390 untriaged; Alexey said to leave CI until the spike is done.
+
+## STATUS 2026-12-15 — next: strategy review (design-doc-amender-v3 Phase 1b) once research is in | waiting: 4 research agents
+- F3c (894bb09): compact (r90/R0 0.98–1.26, refs 1.09–1.32), 0 promotions, density 141–173 (s2 95). Visually a planned grid or lattice: long straight parallel side streets, streets running into open country, shallow blocks, backland lost.
+- Alexey (2026-12-15): "wrong direction". No F3d or F4. Strategy review of the generation approach, plus an evaluation of an abstract entities-and-rules engine (suggested by an outside senior engineer).
+- Research dispatched (researcher, sonnet), each writing to docs/research/: spike-retrospective.md, organic-town-methods.md, rule-based-engines.md, engine-architecture-review.md. Papers that need a manual download are listed in those files; Alexey drops them into docs/research/thirdparty/ (gitignored).

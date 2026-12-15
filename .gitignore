@@ -13,3 +13,6 @@ coverage/
 # step probes (scripts/_*.ts): local only, never committed
 packages/layers/scripts/_*
 /scripts/_*
+
+# third-party papers downloaded by hand for research; copyrighted, never committed
+docs/research/thirdparty/
