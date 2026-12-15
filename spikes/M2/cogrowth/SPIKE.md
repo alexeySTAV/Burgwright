@@ -1,6 +1,6 @@
 # Spike: lineup repair, ablation and plot/access co-growth (M2, amendment 41)
 
-Status: OPEN. Component: organic core layout (street layer). Replaces the plan-type skeletons
+Status: OPEN (CP-X passed 2026-12-16, outcome (i); amendment 42). Component: organic core layout (street layer). Replaces the plan-type skeletons
 (spikes/M2/skeletons, closed by amendment 41 after CP-K-skel failed).
 
 Questions:
@@ -21,7 +21,7 @@ armatures, controls and ablation only (spike use, amendment 34 D2). Nothing here
 - **Source towns for tuning, pool for judging.** Tuning and debugging renders use the 11 C1 source
   towns. The held-out pool (Beverley, Richmond, Telč, Freistadt) is used only in X1 and Y3 lineup
   sheets, never in a tuning loop.
-- **One tuning round** in Y2. No second revision card, no fix card after Y3.
+- **One tuning round** in Y2b. No second revision card, no fix card after Y3.
 - **Market treatment:** on generated panels the market is a widening of the through route (no ring
   road around a bare lawn); real panels keep theirs. Alexey ruled the ring a known defect (Q4).
 - Determinism: two runs give identical md5 on every output.
@@ -29,12 +29,19 @@ armatures, controls and ablation only (spike use, amendment 34 D2). Nothing here
 ## Lineup protocol (amendment 40 D3, repaired by amendment 41)
 
 As spikes/M2/skeletons/SPIKE.md "Lineup protocol", plus:
-- Panels show built-up fabric edge to edge: either the town is big enough to fill the window or the
-  panel is cropped to the built-up area. X1 compares both; later sheets use **crop** if the two X1
-  verdicts agree, else the one X1's FINDINGS recommends.
+- Panels are **full-size windows** (amendment 42, Alexey at CP-X): the same square window on every
+  panel, no masks or crops; generated towns big enough to fill it. The X1 crop sheet was a flawed
+  design (only the generated panels were visibly cropped; real hulls filled the window) and is
+  dropped.
 - Alexey writes picks and a one-line cue per pick before the key is opened.
-- Each sheet carries one **degraded control** from X2 (a real town with its footways removed), so a
-  "no tell found" result can be trusted.
+- Each sheet carries one **degraded control** from X2: a pool window at ladder step (d) (no footways,
+  no short chords, straightened). The eye caught (d) on 2 of 3 X2 windows; footway removal alone (b)
+  was never caught, so it can't show that the sheet is sensitive (amendment 42).
+- **Pre-registered eye cues** (CP-X, Alexey; spikes/M2/cogrowth/out/CP-X-picks.md): (1) market as a
+  bare shape (ring, rectangle, triangle) or not fronted by buildings; (2) streets without noise (too
+  straight, too even); (3) street layout that makes no sense; (4) unused street ends and unused land
+  next to streets; (5) water edges too even. Footway share and short chords are K0 measures and
+  tripwires only, not eye cues.
 
 ## Cards
 
@@ -112,36 +119,60 @@ Done-check: hard validity (planar, no broken geometry) at every step; two runs i
 Reports: per town and step: edges, plots, built cover.
 Hand back ≤ 10 lines. Commit `M2: spike cogrowth Y1`.
 
-### Y2 — operators, one tuning round (source towns only)
+### Y2a — fronted fabric on the cadastre (source towns only)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: Y1
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: Y1, CP-X
+Goal: every street of the Y1 state reads as built: buildings on Y1's own plots, a fronted market.
+Read: this file; Y1 and Y0 FINDINGS.md; CP-X-picks.md; §6.5.9 (household buildings, market frontage).
+Do:
+- Place buildings per Y1 cadastre plot (the B1/§6.5.9 building rules applied to each plot; spike-side
+  if burgage() can't take given plots). Report building loss against Y1's (26–56% lost there).
+- Every armature street gets plots on each side, or a recorded reason (water, wall, castle, church
+  yard, steep bank); no unexplained unbuilt street lengths or street ends.
+- Market: the real market place as a widening of the through route, fronted on all sides by rank-0
+  plots; nothing built inside it.
+- Plots square to the local street tangent on curves (no fans; Y1 FINDINGS); keep the 1850/1930 edge
+  sets as they are (the operators in Y2b add the later edges).
+Files: code ≤ 2 (`y_grow.ts`, `y_build.ts`), out/Y2a/era-<town>.png, FINDINGS.md.
+Done-check: hard validity at every step; no building outside its plot; two runs identical md5.
+Reports: per source town at 1930: building loss, unbuilt street length share with reasons, market
+fronted share, built cover.
+Hand back ≤ 10 lines. Commit `M2: spike cogrowth Y2a`.
+
+### Y2b — operators, one tuning round (source towns only)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: Y2a
 Goal: the fine network appears as an output of take-up.
-Read: this file; Y1 FINDINGS.md; docs/research/town-fabric-strategy-blind-a.md §2 and
-town-fabric-strategy-blind-b.md §2 (operator descriptions only).
+Read: this file (incl. eye cues); Y2a FINDINGS.md; docs/research/town-fabric-strategy-blind-a.md §2
+and town-fabric-strategy-blind-b.md §2 (operator descriptions only).
 Do:
 - (b) backland access: a plot whose backland is deeper than a threshold and gets a rear building
   cuts a passage along a plot seam to the nearest street; reusing an existing path costs half.
-- (c) desire path between built points where network/straight-line distance is high
-  (heavy-tailed lengths). (d) side street from a gap between plot series, ending in a close or on a
-  street. (e) promotion: a path with fronting plots on both sides becomes a lane, a lane with enough
-  frontage a street; new plots follow along it at the next step.
+  (c) desire path between built points where network/straight-line distance is high
+  (heavy-tailed lengths).
+- (d) side street from a gap between plot series, ending in a close or on a street. (e) promotion:
+  a path with fronting plots on both sides becomes a lane, a lane with enough frontage a street; new
+  plots follow along it at the next step (Y2a's placement, so no grown street is left unbuilt).
+- Grown edges carry line noise like the real armature's (bends from seams, plot ends and obstacles,
+  not a sine on a chord); no straight even runs.
 - No single pitch constant: thresholds are drawn per place from heavy-tailed distributions.
-- One tuning round by eye on the 4 source towns: render, change once, render again. Then freeze.
-Files: code ≤ 2 (`y_grow.ts`, `y_ops.ts`), out/Y2/{before.png, after.png, params.json}, FINDINGS.md.
+- One tuning round by eye on the 4 source towns, against the eye cues: render, change once, render
+  again. Then freeze.
+Files: code ≤ 2 (`y_grow.ts`, `y_ops.ts`), out/Y2b/{before.png, after.png, params.json}, FINDINGS.md.
 Done-check: hard validity at every step; two runs identical md5; params.json frozen.
 Reports: K0 measures before/after against the real source towns; tripwires (foot share, face CV).
-Hand back ≤ 10 lines. Commit `M2: spike cogrowth Y2`.
+Hand back ≤ 10 lines. Commit `M2: spike cogrowth Y2b`.
 
 ### Y3 — lineup on the held-out pool
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: Y2, CP-X
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: Y2b, CP-X
 Goal: the CP-A-cogrowth sheet.
-Read: this file (protocol); X1, X2 and Y2 FINDINGS.md; lineup.py entry points.
+Read: this file (protocol, eye cues); X1, X2 and Y2b FINDINGS.md; lineup.py entry points.
 Do:
-- 8 grown panels: the 4 pool armatures with Y2's frozen params, 2 seeds each, era 1930.
-- 4 controls (pool real streets + B1), 1 degraded control (X2), up to 2 real-with-real-buildings.
-- Window treatment per X1's finding; pre-registered cue list from CP-X printed in FINDINGS (not on
-  the sheet). Street-only render beside each panel. Era sheet: two grown towns at 4 eras.
+- 8 grown panels: the 4 pool armatures with Y2b's frozen params, 2 seeds each, era 1930.
+- 4 controls (pool real streets + B1), 1 degraded control (X2 step d on a pool window), up to 2
+  real-with-real-buildings.
+- Full-size windows; the eye-cue list printed in FINDINGS (not on the sheet). Street-only render beside each panel. Era sheet: two grown towns at 4 eras.
 Files: code ≤ 2 (`y3_lineup.ts`, lineup.py flag), out/Y3/{lineup.png, key.json, era.png,
 numbers.md}, FINDINGS.md.
 Done-check: sheets and key exist; no pool window used twice; two runs identical md5.
@@ -150,7 +181,8 @@ Hand back ≤ 10 lines. Commit `M2: spike cogrowth Y3`.
 
 **CP-A-cogrowth — Alexey, one review.** Picks and cues before the key.
 - **Pass:** grown panels named no more often than the controls plus one, and no street cue (ladder,
-  lattice, foam, dotted ginnels, uniform blocks, empty interior) on more than one grown panel. Era
+  lattice, foam, dotted ginnels, uniform blocks, empty interior, or eye cues 1–5) on more than one
+  grown panel. Era
   sheet: streets grow believably. → Y4 (our armature in place of the real one), then wave expansion.
 - **Kill:** otherwise. No tuning round 2, no fix card, no strategy review: the fallback chosen in
   amendment 41 (3b, descope) is expanded into cards directly.
