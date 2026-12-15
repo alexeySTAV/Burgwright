@@ -1,32 +1,25 @@
-# C1: source catalogue (STOPPED: minima not met)
+# C1 re-run (amendment 38): source catalogue (STOPPED: minima not met)
 
-Question: are there 20 towns of usable OSM building quality, enough for a held-out pool (>=4 towns, >=1 continental, >=9 windows) and fragment sources (>=6, >=2 continental)?
-Answer: no. Strict rule (no score worse than the worst of Ludlow, Salisbury, York) leaves 6 usable of 20. Card says stop and report.
+Question: do 26 towns give a held-out pool (>=4 towns, >=1 continental, >=9 windows) plus fragment sources (>=6, >=2 continental)?
+Answer: no. Usable (no score worse than worst of Ludlow/Salisbury/York) = 7 of 26. Card says stop and report.
 
-Fetch: Overpass, pattern of QUERIES.txt (bbox +-700 m about the town centre = historic core + ~300 m margin; `[out:xml][timeout:120][bbox:s,w,n,e];(way;relation;);(._;>;);out;`),
-14 new towns, 0 final failures (Thame, Bridgnorth, Noerdlingen, Telc needed mirror retries). Bboxes (s,w,n,e; the bbox for the 14 fetched, in order):
-Ledbury [bbox:52.027967,-2.435122,52.040633,-2.414678];Hexham [bbox:54.965167,-2.111955,54.977833,-2.090045];Totnes [bbox:50.425467,-3.695872,50.438133,-3.676128];Lavenham [bbox:52.102167,0.786461,52.114833,0.806939];Beverley [bbox:53.835967,-0.439258,53.848633,-0.417942];Richmond [bbox:54.396967,-1.747303,54.409633,-1.725697];Rothenburg [bbox:49.370967,10.169542,49.383633,10.188858];Thame [bbox:51.740367,-0.988556,51.753033,-0.968244];Bridgnorth [bbox:52.527267,-2.430137,52.539933,-2.409463];Dinkelsbuehl [bbox:49.064167,10.309902,49.076833,10.329098];CeskyKrumlov [bbox:48.806367,14.307951,48.819033,14.327049];Monpazier [bbox:44.673367,0.888956,44.686033,0.906644];Noerdlingen [bbox:48.844567,10.479444,48.857233,10.498556];Telc [bbox:49.178067,15.44368,49.190733,15.46292];
-Town names are ASCII in files (Dinkelsbuehl, Noerdlingen, Telc, CeskyKrumlov). QUERIES.txt is in gitignored scratch/osm-ref/.
+Fetch: 6 new towns via Overpass (bbox +-700 m about the centre, QUERIES.txt pattern, appended), 0 failures. 20 earlier files re-used.
+q3 now = share of non-path street length (all highway except footway, path, cycleway, bridleway, steps, track) with a building within 5 m.
+Thresholds: q1 .509 (Ludlow), q2 .265 (Ludlow), q3 .490 (Ludlow; York .509, Salisbury .526).
+town q1/q2/q3 [q3 old top-class]; "-" ok, else failing measures
+Alnwick .456/.324/.352 [.052] fails q1,q3 | Ludlow .509/.265/.490 [.420] ok | Salisbury .531/.527/.526 [.375] ok | York .584/.464/.509 [.231] ok | Shrewsbury .695/.475/.579 [.438] ok
+Stamford .651/.338/.448 q3 | Ledbury .224/.219/.207 q1,q2,q3 | Thame .599/.130/.096 q2,q3 | Bridgnorth .482/.141/.187 all | Hexham .371/.360/.353 q1,q3
+Totnes .532/.351/.421 q3 | Lavenham .453/.203/.400 all | Beverley .525/.407/.417 q3 | Richmond .572/.297/.237 q3
+Rothenburg .324/.464/.782 q1 | Dinkelsbuehl .186/.405/.638 q1 | Noerdlingen .369/.562/.703 q1 | Telc .577/.327/.411 [.190] q3 | CeskyKrumlov .648/.344/.584 [.661] ok
+Monpazier .258/.239/.473 all | Tabor .765/.365/.570 ok | Prachatice .569/.326/.284 q3 | KutnaHora .684/.418/.557 ok | Freistadt .588/.375/.382 q3 | SteinamRhein .659/.346/.327 q3 | Murten .407/.163/.097 all
+York old q3 .231, Telc old q3 .190 (as asked). Alnwick: .456/.324/.352.
 
-Scores (core = 600 x 600 m square on the market point; q1 non-rectangular outline share, q2 built share of urban blocks (raster faces 150-40000 m2),
-q3 share of top-class street length with a building within 5 m; top class = OSM classes primary, secondary, tertiary, pedestrian, residential accumulated until >= 400 m in the core).
-Thresholds (worst of Ludlow/Salisbury/York): q1 0.509, q2 0.265, q3 0.231.
-town q1/q2/q3: Alnwick .456/.324/.052 (fails q1,q3) | Ludlow .509/.265/.420 ok | Salisbury .531/.527/.375 ok | York .584/.464/.231 ok | Shrewsbury .695/.475/.438 ok
-Stamford .651/.338/.140 (q3) | Ledbury .224/.219/.103 | Thame .599/.130/.055 | Bridgnorth .482/.141/.143 | Hexham .371/.360/.195 | Totnes .532/.351/.115 (q3)
-Lavenham .453/.203/.367 | Beverley .525/.407/.362 ok | Richmond .572/.297/.049 (q3) | Rothenburg .324/.464/.342 (q1) | Dinkelsbuehl .186/.405/.682 (q1)
-Noerdlingen .369/.562/.541 (q1) | Telc .577/.327/.190 (q3) | CeskyKrumlov .648/.344/.661 ok | Monpazier .258/.239/.034
-Usable (6): Ludlow, Salisbury, York, Shrewsbury, Beverley, CeskyKrumlov. Of these the exemplars (Ludlow) are barred from the pool.
-Split with seed 37 (pool = Beverley, CeskyKrumlov, 6 windows; sources = Ludlow, Salisbury, York, Shrewsbury, 0 continental) misses: pool 2 towns / 6 windows, sources 4 towns / 0 continental.
-
-What decides it: q1 and q3 only. Only 2 continental towns pass q1 (Telc, CeskyKrumlov; the German/French half-timbered towns have q1 0.19-0.37, buildings traced as rectangles).
-q3 ("top class") is noisy in OSM: in many towns the primary/secondary way is a bypass, not the market street (Alnwick, Richmond, Thame, Telc). Sensitivity (diagnostic, not the verdict):
-q3 over all non-path streets instead gives Alnwick .35, Richmond .24, Totnes .42, Stamford .45, Telc .41, Hexham .35 (all above .231); dropping q3, usable = 10
-(Ludlow, Salisbury, York, Shrewsbury, Stamford, Totnes, Beverley, Richmond, Telc, CeskyKrumlov) but only 2 continental (Telc, CeskyKrumlov), so the 1 pool + 2 source continental minima still fail.
-Alnwick's own scores (reported as asked): .456 / .324 / .052.
-
-Windows: pool windows were picked with pick() from osm_to_graph.py, overlap 0 with every B0 window and O1 crop in the same town, <= 0.30 within a town, none rendered.
-Not shown: whether q1 is a fair continental measure (no look at the data); rectangle tolerance (8 deg collinear, 12 deg right angle) is mine.
-
-Recommendation: the orchestrator decides. Options: (a) take Alexey's call to relax q1 for continental towns (only per-region thresholds: Rothenburg, Noerdlingen, Dinkelsbuehl pass q2/q3), giving 5 continental;
-(b) redefine q3 as all non-path streets (needs his ok, it changes the contract); (c) fetch more towns. Any of (a)+(b) gives >= 6 sources and a pool; I did not apply them.
-Files: catalogue.py, out/C1/catalogue.json (scores, no geometry; meets_minima false), this file.
+Usable 7: Ludlow, Salisbury, York, Shrewsbury, CeskyKrumlov, Tabor, KutnaHora. Ludlow is an exemplar (barred from pool).
+Split, seed 37: pool = CeskyKrumlov, Tabor, KutnaHora (3 towns, 3 continental, 9 windows, 3 per sheet slot, 0 overlap with retired windows);
+sources = Ludlow, Salisbury, York, Shrewsbury (4 towns, 0 continental). Misses: pool 3 < 4 towns; sources 4 < 6 and 0 < 2 continental.
+Binding constraint: q3 threshold .490 is set by Ludlow itself, so q3 now rejects Stamford .448, Totnes .421, Beverley .417, Telc .411, Freistadt .382 (all near-misses on q3 only);
+q1 rejects the three German half-timbered towns (traced as rectangles). Only Tabor, KutnaHora, CeskyKrumlov pass among 12 continental.
+Note: a pool of those 3 plus relaxing q3 to .40 would add Stamford, Totnes, Beverley, Telc, (Freistadt .382 no) = 4 more usable (2 continental-ish: Telc only) , not applied.
+Not shown: whether q3 .49 reflects real building quality or just Ludlow's dense frontage; no renders (pool windows not rendered).
+Recommendation: orchestrator/Alexey decides. Options: (a) reference = mean/min over Salisbury/York only, or a tolerance (e.g. 10% below worst) on q3: would add Stamford, Totnes, Beverley, Telc (and Freistadt at 20%), giving pool >=4 and sources >=6 with 1-2 continental; (b) per-region q1 for German towns (Rothenburg, Noerdlingen, Dinkelsbuehl pass q2/q3); (c) accept fewer continental sources. Not applied.
+Files: catalogue.py, out/C1/catalogue.json (meets_minima false), this file.

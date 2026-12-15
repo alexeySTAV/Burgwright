@@ -14,7 +14,9 @@ TOWNS = {'Alnwick': ('GB', 'english'), 'Ludlow': ('GB', 'english'), 'Salisbury':
          'Shrewsbury': ('GB', 'english'), 'Stamford': ('GB', 'english'), 'Ledbury': ('GB', 'english'), 'Thame': ('GB', 'english'),
          'Bridgnorth': ('GB', 'english'), 'Hexham': ('GB', 'english'), 'Totnes': ('GB', 'english'), 'Lavenham': ('GB', 'english'),
          'Beverley': ('GB', 'english'), 'Richmond': ('GB', 'english'), 'Rothenburg': ('DE', 'continental'), 'Dinkelsbuehl': ('DE', 'continental'),
-         'Noerdlingen': ('DE', 'continental'), 'Telc': ('CZ', 'continental'), 'CeskyKrumlov': ('CZ', 'continental'), 'Monpazier': ('FR', 'continental')}
+         'Noerdlingen': ('DE', 'continental'), 'Telc': ('CZ', 'continental'), 'CeskyKrumlov': ('CZ', 'continental'), 'Monpazier': ('FR', 'continental'),
+         'Tabor': ('CZ', 'continental'), 'Prachatice': ('CZ', 'continental'), 'KutnaHora': ('CZ', 'continental'), 'Freistadt': ('AT', 'continental'),
+         'SteinamRhein': ('CH', 'continental'), 'Murten': ('CH', 'continental')}
 REF = ['Ludlow', 'Salisbury', 'York']        # usable iff no score is worse than the worst of these on that measure
 EXEMPLARS = ['Alnwick', 'Ludlow']            # B1 was fitted on these: never in the lineup pool
 SEED = 37
@@ -71,8 +73,11 @@ def score(T):
         if g in samp: use.append(g); tot += len(samp[g]) * 5
         if tot >= 400: break
     v = [x for g in use for x in samp[g]]
+    q3_old = sum(v) / len(v) if v else 0.0
+    # amendment 38: q3 = every non-path street (footway, path, cycleway, bridleway, steps, track excluded; GROUP maps those to footway/path)
+    v = [x for g in samp if g not in ('footway', 'path') for x in samp[g]]
     q3 = sum(v) / len(v) if v else 0.0
-    return {'q1': round(q1, 3), 'q2': round(q2, 3), 'q3': round(q3, 3)}, {'n_buildings_core': len(blds), 'top_class': use, 'top_len_m': tot, 'n_blocks': len(ok), 'market_m': T['market']}
+    return {'q1': round(q1, 3), 'q2': round(q2, 3), 'q3': round(q3, 3)}, {'q3_top_class_old': round(q3_old, 3), 'n_buildings_core': len(blds), 'top_class': use, 'top_len_m': tot, 'n_blocks': len(ok), 'market_m': T['market']}
 
 
 def latlon(T, c): return [round(T['latlon0'][0] + c[1] / 110540, 5), round(T['latlon0'][1] + c[0] / (111320 * math.cos(math.radians(T['latlon0'][0]))), 5)]

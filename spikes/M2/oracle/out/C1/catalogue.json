@@ -4,17 +4,17 @@
   "max_overlap_with_retired": 0,
   "max_overlap_within_pool_town": 0.3,
   "meets_minima": false,
-  "pool_continental": 1,
-  "pool_towns": 2,
-  "pool_windows": 6,
+  "pool_continental": 3,
+  "pool_towns": 3,
+  "pool_windows": 9,
   "slots": {
-   "P1": 2,
-   "P2": 2,
-   "P3": 2
+   "P1": 3,
+   "P2": 3,
+   "P3": 3
   },
   "source_continental": 0,
   "source_towns": 4,
-  "usable": 6
+  "usable": 7
  },
  "ref": [
   "Ludlow",
@@ -26,7 +26,7 @@
  "thresholds_worst_of_ref": {
   "q1": 0.509,
   "q2": 0.265,
-  "q3": 0.231
+  "q3": 0.49
  },
  "towns": [
   {
@@ -38,6 +38,7 @@
     ],
     "n_blocks": 35,
     "n_buildings_core": 592,
+    "q3_top_class_old": 0.052,
     "top_class": [
      "secondary"
     ],
@@ -48,7 +49,7 @@
    "scores": {
     "q1": 0.456,
     "q2": 0.324,
-    "q3": 0.052
+    "q3": 0.352
    },
    "town": "Alnwick",
    "usable": false,
@@ -63,6 +64,7 @@
     ],
     "n_blocks": 28,
     "n_buildings_core": 283,
+    "q3_top_class_old": 0.42,
     "top_class": [
      "secondary",
      "tertiary"
@@ -74,7 +76,7 @@
    "scores": {
     "q1": 0.509,
     "q2": 0.265,
-    "q3": 0.42
+    "q3": 0.49
    },
    "town": "Ludlow",
    "usable": true,
@@ -89,6 +91,7 @@
     ],
     "n_blocks": 50,
     "n_buildings_core": 687,
+    "q3_top_class_old": 0.375,
     "top_class": [
      "tertiary"
     ],
@@ -99,7 +102,7 @@
    "scores": {
     "q1": 0.531,
     "q2": 0.527,
-    "q3": 0.375
+    "q3": 0.526
    },
    "town": "Salisbury",
    "usable": true,
@@ -114,6 +117,7 @@
     ],
     "n_blocks": 39,
     "n_buildings_core": 202,
+    "q3_top_class_old": 0.231,
     "top_class": [
      "secondary",
      "tertiary"
@@ -125,7 +129,7 @@
    "scores": {
     "q1": 0.584,
     "q2": 0.464,
-    "q3": 0.231
+    "q3": 0.509
    },
    "town": "York",
    "usable": true,
@@ -140,6 +144,7 @@
     ],
     "n_blocks": 36,
     "n_buildings_core": 334,
+    "q3_top_class_old": 0.438,
     "top_class": [
      "primary",
      "tertiary"
@@ -151,7 +156,7 @@
    "scores": {
     "q1": 0.695,
     "q2": 0.475,
-    "q3": 0.438
+    "q3": 0.579
    },
    "town": "Shrewsbury",
    "usable": true,
@@ -166,6 +171,7 @@
     ],
     "n_blocks": 41,
     "n_buildings_core": 493,
+    "q3_top_class_old": 0.14,
     "top_class": [
      "primary"
     ],
@@ -176,7 +182,7 @@
    "scores": {
     "q1": 0.651,
     "q2": 0.338,
-    "q3": 0.14
+    "q3": 0.448
    },
    "town": "Stamford",
    "usable": false,
@@ -191,6 +197,7 @@
     ],
     "n_blocks": 9,
     "n_buildings_core": 500,
+    "q3_top_class_old": 0.103,
     "top_class": [
      "secondary"
     ],
@@ -201,7 +208,7 @@
    "scores": {
     "q1": 0.224,
     "q2": 0.219,
-    "q3": 0.103
+    "q3": 0.207
    },
    "town": "Ledbury",
    "usable": false,
@@ -216,6 +223,7 @@
     ],
     "n_blocks": 19,
     "n_buildings_core": 294,
+    "q3_top_class_old": 0.055,
     "top_class": [
      "secondary"
     ],
@@ -226,7 +234,7 @@
    "scores": {
     "q1": 0.599,
     "q2": 0.13,
-    "q3": 0.055
+    "q3": 0.096
    },
    "town": "Thame",
    "usable": false,
@@ -241,6 +249,7 @@
     ],
     "n_blocks": 32,
     "n_buildings_core": 193,
+    "q3_top_class_old": 0.143,
     "top_class": [
      "secondary"
     ],
@@ -251,7 +260,7 @@
    "scores": {
     "q1": 0.482,
     "q2": 0.141,
-    "q3": 0.143
+    "q3": 0.187
    },
    "town": "Bridgnorth",
    "usable": false,
@@ -266,6 +275,7 @@
     ],
     "n_blocks": 35,
     "n_buildings_core": 318,
+    "q3_top_class_old": 0.195,
     "top_class": [
      "primary",
      "secondary"
@@ -277,7 +287,7 @@
    "scores": {
     "q1": 0.371,
     "q2": 0.36,
-    "q3": 0.195
+    "q3": 0.353
    },
    "town": "Hexham",
    "usable": false,
@@ -292,6 +302,7 @@
     ],
     "n_blocks": 36,
     "n_buildings_core": 483,
+    "q3_top_class_old": 0.115,
     "top_class": [
      "primary"
     ],
@@ -302,7 +313,7 @@
    "scores": {
     "q1": 0.532,
     "q2": 0.351,
-    "q3": 0.115
+    "q3": 0.421
    },
    "town": "Totnes",
    "usable": false,
@@ -317,6 +328,7 @@
     ],
     "n_blocks": 7,
     "n_buildings_core": 128,
+    "q3_top_class_old": 0.367,
     "top_class": [
      "primary"
     ],
@@ -327,7 +339,7 @@
    "scores": {
     "q1": 0.453,
     "q2": 0.203,
-    "q3": 0.367
+    "q3": 0.4
    },
    "town": "Lavenham",
    "usable": false,
@@ -342,67 +354,22 @@
     ],
     "n_blocks": 33,
     "n_buildings_core": 667,
+    "q3_top_class_old": 0.362,
     "top_class": [
      "secondary"
     ],
     "top_len_m": 1560
    },
    "region": "english",
-   "role": "pool",
+   "role": "unusable",
    "scores": {
     "q1": 0.525,
     "q2": 0.407,
-    "q3": 0.362
+    "q3": 0.417
    },
    "town": "Beverley",
-   "usable": true,
-   "windows": [
-    {
-     "centre_latlon": [
-      53.83977,
-      -0.43347
-     ],
-     "centre_m": [
-      -320,
-      -280
-     ],
-     "cover": 0.239,
-     "id": "Beverley-P1",
-     "reserved_m2": 17310,
-     "size_m": 600,
-     "slot": "P2"
-    },
-    {
-     "centre_latlon": [
-      53.84357,
-      -0.43347
-     ],
-     "centre_m": [
-      -320,
-      140
-     ],
-     "cover": 0.292,
-     "id": "Beverley-P2",
-     "reserved_m2": 14590,
-     "size_m": 600,
-     "slot": "P1"
-    },
-    {
-     "centre_latlon": [
-      53.84158,
-      -0.4283
-     ],
-     "centre_m": [
-      20,
-      -80
-     ],
-     "cover": 0.283,
-     "id": "Beverley-P3",
-     "reserved_m2": 7697,
-     "size_m": 600,
-     "slot": "P3"
-    }
-   ]
+   "usable": false,
+   "windows": []
   },
   {
    "country": "GB",
@@ -413,6 +380,7 @@
     ],
     "n_blocks": 29,
     "n_buildings_core": 264,
+    "q3_top_class_old": 0.049,
     "top_class": [
      "primary"
     ],
@@ -423,7 +391,7 @@
    "scores": {
     "q1": 0.572,
     "q2": 0.297,
-    "q3": 0.049
+    "q3": 0.237
    },
    "town": "Richmond",
    "usable": false,
@@ -438,6 +406,7 @@
     ],
     "n_blocks": 64,
     "n_buildings_core": 1012,
+    "q3_top_class_old": 0.342,
     "top_class": [
      "secondary",
      "pedestrian"
@@ -449,7 +418,7 @@
    "scores": {
     "q1": 0.324,
     "q2": 0.464,
-    "q3": 0.342
+    "q3": 0.782
    },
    "town": "Rothenburg",
    "usable": false,
@@ -464,6 +433,7 @@
     ],
     "n_blocks": 63,
     "n_buildings_core": 681,
+    "q3_top_class_old": 0.682,
     "top_class": [
      "residential"
     ],
@@ -474,7 +444,7 @@
    "scores": {
     "q1": 0.186,
     "q2": 0.405,
-    "q3": 0.682
+    "q3": 0.638
    },
    "town": "Dinkelsbuehl",
    "usable": false,
@@ -489,6 +459,7 @@
     ],
     "n_blocks": 68,
     "n_buildings_core": 926,
+    "q3_top_class_old": 0.541,
     "top_class": [
      "pedestrian"
     ],
@@ -499,7 +470,7 @@
    "scores": {
     "q1": 0.369,
     "q2": 0.562,
-    "q3": 0.541
+    "q3": 0.703
    },
    "town": "Noerdlingen",
    "usable": false,
@@ -514,6 +485,7 @@
     ],
     "n_blocks": 31,
     "n_buildings_core": 371,
+    "q3_top_class_old": 0.19,
     "top_class": [
      "primary"
     ],
@@ -524,7 +496,7 @@
    "scores": {
     "q1": 0.577,
     "q2": 0.327,
-    "q3": 0.19
+    "q3": 0.411
    },
    "town": "Telc",
    "usable": false,
@@ -539,6 +511,7 @@
     ],
     "n_blocks": 46,
     "n_buildings_core": 423,
+    "q3_top_class_old": 0.661,
     "top_class": [
      "pedestrian"
     ],
@@ -549,7 +522,7 @@
    "scores": {
     "q1": 0.648,
     "q2": 0.344,
-    "q3": 0.661
+    "q3": 0.584
    },
    "town": "CeskyKrumlov",
    "usable": true,
@@ -567,7 +540,7 @@
      "id": "CeskyKrumlov-P1",
      "reserved_m2": 136771,
      "size_m": 600,
-     "slot": "P1"
+     "slot": "P2"
     },
     {
      "centre_latlon": [
@@ -582,7 +555,7 @@
      "id": "CeskyKrumlov-P2",
      "reserved_m2": 113725,
      "size_m": 600,
-     "slot": "P3"
+     "slot": "P2"
     },
     {
      "centre_latlon": [
@@ -610,6 +583,7 @@
     ],
     "n_blocks": 44,
     "n_buildings_core": 461,
+    "q3_top_class_old": 0.034,
     "top_class": [
      "primary"
     ],
@@ -620,9 +594,258 @@
    "scores": {
     "q1": 0.258,
     "q2": 0.239,
-    "q3": 0.034
+    "q3": 0.473
    },
    "town": "Monpazier",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CZ",
+   "info": {
+    "market_m": [
+     136.5,
+     -61.8
+    ],
+    "n_blocks": 76,
+    "n_buildings_core": 519,
+    "q3_top_class_old": 0.093,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 915
+   },
+   "region": "continental",
+   "role": "pool",
+   "scores": {
+    "q1": 0.765,
+    "q2": 0.365,
+    "q3": 0.57
+   },
+   "town": "Tabor",
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      49.41253,
+      14.65614
+     ],
+     "centre_m": [
+      -120,
+      -240
+     ],
+     "cover": 0.191,
+     "id": "Tabor-P1",
+     "reserved_m2": 64027,
+     "size_m": 600,
+     "slot": "P3"
+    },
+    {
+     "centre_latlon": [
+      49.41579,
+      14.65835
+     ],
+     "centre_m": [
+      40,
+      120
+     ],
+     "cover": 0.199,
+     "id": "Tabor-P2",
+     "reserved_m2": 35831,
+     "size_m": 600,
+     "slot": "P3"
+    },
+    {
+     "centre_latlon": [
+      49.41181,
+      14.66167
+     ],
+     "centre_m": [
+      280,
+      -320
+     ],
+     "cover": 0.209,
+     "id": "Tabor-P3",
+     "reserved_m2": 42816,
+     "size_m": 600,
+     "slot": "P3"
+    }
+   ]
+  },
+  {
+   "country": "CZ",
+   "info": {
+    "market_m": [
+     83.9,
+     27.1
+    ],
+    "n_blocks": 40,
+    "n_buildings_core": 520,
+    "q3_top_class_old": 0.008,
+    "top_class": [
+     "secondary"
+    ],
+    "top_len_m": 605
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.569,
+    "q2": 0.326,
+    "q3": 0.284
+   },
+   "town": "Prachatice",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CZ",
+   "info": {
+    "market_m": [
+     6.8,
+     -34.9
+    ],
+    "n_blocks": 55,
+    "n_buildings_core": 582,
+    "q3_top_class_old": 0.496,
+    "top_class": [
+     "pedestrian"
+    ],
+    "top_len_m": 695
+   },
+   "region": "continental",
+   "role": "pool",
+   "scores": {
+    "q1": 0.684,
+    "q2": 0.418,
+    "q3": 0.557
+   },
+   "town": "KutnaHora",
+   "usable": true,
+   "windows": [
+    {
+     "centre_latlon": [
+      49.9475,
+      15.26409
+     ],
+     "centre_m": [
+      -280,
+      -100
+     ],
+     "cover": 0.2,
+     "id": "KutnaHora-P1",
+     "reserved_m2": 40043,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      49.95075,
+      15.26632
+     ],
+     "centre_m": [
+      -120,
+      260
+     ],
+     "cover": 0.287,
+     "id": "KutnaHora-P2",
+     "reserved_m2": 9828,
+     "size_m": 600,
+     "slot": "P1"
+    },
+    {
+     "centre_latlon": [
+      49.94804,
+      15.26968
+     ],
+     "centre_m": [
+      120,
+      -40
+     ],
+     "cover": 0.248,
+     "id": "KutnaHora-P3",
+     "reserved_m2": 38822,
+     "size_m": 600,
+     "slot": "P1"
+    }
+   ]
+  },
+  {
+   "country": "AT",
+   "info": {
+    "market_m": [
+     51.5,
+     -27.9
+    ],
+    "n_blocks": 34,
+    "n_buildings_core": 405,
+    "q3_top_class_old": 0.034,
+    "top_class": [
+     "primary"
+    ],
+    "top_len_m": 580
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.588,
+    "q2": 0.375,
+    "q3": 0.382
+   },
+   "town": "Freistadt",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CH",
+   "info": {
+    "market_m": [
+     128.4,
+     -87.1
+    ],
+    "n_blocks": 40,
+    "n_buildings_core": 408,
+    "q3_top_class_old": 0.109,
+    "top_class": [
+     "primary",
+     "secondary"
+    ],
+    "top_len_m": 1610
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.659,
+    "q2": 0.346,
+    "q3": 0.327
+   },
+   "town": "SteinamRhein",
+   "usable": false,
+   "windows": []
+  },
+  {
+   "country": "CH",
+   "info": {
+    "market_m": [
+     -404.2,
+     -435.5
+    ],
+    "n_blocks": 10,
+    "n_buildings_core": 145,
+    "q3_top_class_old": 0.095,
+    "top_class": [
+     "tertiary"
+    ],
+    "top_len_m": 740
+   },
+   "region": "continental",
+   "role": "unusable",
+   "scores": {
+    "q1": 0.407,
+    "q2": 0.163,
+    "q3": 0.097
+   },
+   "town": "Murten",
    "usable": false,
    "windows": []
   }
