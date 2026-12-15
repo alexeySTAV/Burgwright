@@ -1883,3 +1883,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - In flight: Y2a (dispatched 2026-12-16). If a fresh session finds no hand-back, check `git log` for "M2: spike cogrowth Y2a".
 - Queue: Y2b after Y2a; Y3 after Y2b. Then STOP at CP-A-cogrowth. Don't tell Alexey per-kind panel counts before his picks.
 - Wave item after a pass: product cadastre card (plots tiling block faces, frontage/rear/neighbours, shared seams; Y0).
+
+### Y2a — fronted fabric on the cadastre (spike) — done (a606ed8)
+- Plots: rectangles squared to the street, both sides of every non-bridge edge. Buildings placed per plot (`y_build.ts`). Market cut as a lens widening into the nearest through edge.
+- Reports (1930): plots without a building 5–19%; street length with no plot 3.7–23.1%, nearly all explained ("other street within 14 m" is a generous reason); unexplained 0.3–0.7%. Market fronted 0.73–0.97. Window cover 2–9%, so eye cue 4 (unused land) is left for Y2b.
+- Validity: 0 violations over 16 town-steps. numbers.json md5 identical over two runs. **State-file determinism not confirmed** (the run went to the background and the agent didn't see it finish).
+- Off-card: `y_armature.py` edited for rendering only (Y_TAG, market place).
+- Orchestrator look (Salisbury): streets are fronted, the market lens is small, and buildings fall from 2024 to 1715 between 1600 and 1930 while plots stay level.
+
+## STATUS 2026-12-16 — Y2a done (a606ed8) | running: Y2b | next: Y3, then STOP at CP-A-cogrowth (Alexey)
+- If a fresh session finds no Y2b hand-back, check `git log` for "M2: spike cogrowth Y2b".
