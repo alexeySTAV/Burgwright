@@ -3,3 +3,9 @@
 Stack: Node (oracle.ts: noding, repo planarFaces/capsules/difference, spikes/M2/buildings runSpike) + Python 3 stdlib
 (osm_to_graph.py, lineup.py) + rsvg-convert. Sheet: out/O1/lineup.png (2330 x 1192), unblinded out/O1/pairs.png.
 Mapping of letters: out/O1/key.json only. Report-only numbers per letter are in key.json too; adapter inventions and limits: FINDINGS.md.
+
+## B0
+Stack: Python 3 (numpy, scipy, PIL; no shapely) + Node. Window list and checks: out/B0/windows.json; targets: out/B0/targets.json; o1-v2 record: out/B0/o1-v2.png (+ o1-v2-key.json, o1-v2-pairs.png).
+Done-check: windows rules met (6 real 3+3, 5 gen, 3 held-out gen, max overlap 0.30); two runs give identical md5 for windows.json (c5f878dd...), targets.json (2e86d59b...), o1-v2.png (318bdf6b...);
+generated houses on reserved land or landmarks in o1-v2: 0 of 6015 (oracle.ts dropped 22 before the check). Fetched: Shrewsbury and Stamford (queries in windows.json, data in scratch/osm-ref/).
+Run times: osm_to_graph 8 s, oracle.ts 10 s, lineup 2 s, measure 5 s. Details: out/B0/FINDINGS.md.

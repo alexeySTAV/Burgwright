@@ -1,0 +1,61 @@
+{
+ "panels": {
+  "A": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "R1",
+   "town": "Alnwick"
+  },
+  "B": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "R2",
+   "town": "Ludlow"
+  },
+  "C": {
+   "houses_in_crop": null,
+   "houses_on_reserved_or_landmark": null,
+   "kind": "real",
+   "panel": "R3",
+   "town": "Salisbury"
+  },
+  "D": {
+   "houses_in_crop": 1449,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "G1",
+   "town": "Alnwick"
+  },
+  "E": {
+   "houses_in_crop": 843,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "G2",
+   "town": "Ludlow"
+  },
+  "F": {
+   "houses_in_crop": 1727,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "G3",
+   "town": "Salisbury"
+  },
+  "G": {
+   "houses_in_crop": 677,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "G4",
+   "town": "W2c"
+  },
+  "H": {
+   "houses_in_crop": 1319,
+   "houses_on_reserved_or_landmark": 0,
+   "kind": "gen",
+   "panel": "G5",
+   "town": "F3c"
+  }
+ },
+ "seed": 20261215
+}

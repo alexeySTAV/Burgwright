@@ -1,0 +1,4419 @@
+{
+ "exemplar_pooled": {
+  "by_class_rank": {
+   "footway": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 8.5,
+      "p50": 14.5,
+      "p75": 29.5
+     },
+     "built_depth_total_p50_m": 19.5,
+     "footprint_m2": {
+      "p10": 35.9,
+      "p50": 100.8,
+      "p90": 283.9,
+      "p99": 1331.1
+     },
+     "frontage_any_side_share": 0.426,
+     "frontage_per_side_share": 0.304,
+     "length_m": 3118,
+     "n_buildings_assigned": 133,
+     "rear_range_share_of_frontage_rays": 0.203
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 8.5,
+      "p50": 12.5,
+      "p75": 24.5
+     },
+     "built_depth_total_p50_m": 18.5,
+     "footprint_m2": {
+      "p10": 27.2,
+      "p50": 76.8,
+      "p90": 289.2,
+      "p99": 2244.3
+     },
+     "frontage_any_side_share": 0.305,
+     "frontage_per_side_share": 0.18,
+     "length_m": 3153,
+     "n_buildings_assigned": 76,
+     "rear_range_share_of_frontage_rays": 0.201
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 8.5,
+      "p50": 11.5,
+      "p75": 20.5
+     },
+     "built_depth_total_p50_m": 12.5,
+     "footprint_m2": {
+      "p10": 40.6,
+      "p50": 103.0,
+      "p90": 422.2,
+      "p99": 1736.8
+     },
+     "frontage_any_side_share": 0.226,
+     "frontage_per_side_share": 0.135,
+     "length_m": 4960,
+     "n_buildings_assigned": 81,
+     "rear_range_share_of_frontage_rays": 0.107
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 10.5,
+      "p50": 15.0,
+      "p75": 24.5
+     },
+     "built_depth_total_p50_m": 25.0,
+     "footprint_m2": {
+      "p10": 46.0,
+      "p50": 107.3,
+      "p90": 233.8,
+      "p99": 1302.5
+     },
+     "frontage_any_side_share": 0.038,
+     "frontage_per_side_share": 0.019,
+     "length_m": 7963,
+     "n_buildings_assigned": 30,
+     "rear_range_share_of_frontage_rays": 0.293
+    }
+   },
+   "path": {
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 9.8,
+      "p50": 18.5,
+      "p75": 24.5
+     },
+     "built_depth_total_p50_m": 20.0,
+     "footprint_m2": {
+      "p10": 76.9,
+      "p50": 230.2,
+      "p90": 476.9,
+      "p99": 951.6
+     },
+     "frontage_any_side_share": 0.363,
+     "frontage_per_side_share": 0.207,
+     "length_m": 589,
+     "n_buildings_assigned": 10,
+     "rear_range_share_of_frontage_rays": 0.024
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 10.8,
+      "p50": 14.5,
+      "p75": 18.2
+     },
+     "built_depth_total_p50_m": 16.5,
+     "footprint_m2": {
+      "p10": 52.8,
+      "p50": 133.3,
+      "p90": 256.5,
+      "p99": 566.1
+     },
+     "frontage_any_side_share": 0.24,
+     "frontage_per_side_share": 0.14,
+     "length_m": 789,
+     "n_buildings_assigned": 19,
+     "rear_range_share_of_frontage_rays": 0.184
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 8.0,
+      "p50": 14.5,
+      "p75": 24.5
+     },
+     "built_depth_total_p50_m": 19.5,
+     "footprint_m2": {
+      "p10": 33.2,
+      "p50": 91.2,
+      "p90": 91.9,
+      "p99": 92.0
+     },
+     "frontage_any_side_share": 0.028,
+     "frontage_per_side_share": 0.022,
+     "length_m": 1379,
+     "n_buildings_assigned": 3,
+     "rear_range_share_of_frontage_rays": 0.182
+    }
+   },
+   "pedestrian": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 6.5,
+      "p50": 14.5,
+      "p75": 26.5
+     },
+     "built_depth_total_p50_m": 20.5,
+     "footprint_m2": {
+      "p10": 41.9,
+      "p50": 92.6,
+      "p90": 527.9,
+      "p99": 870.2
+     },
+     "frontage_any_side_share": 0.803,
+     "frontage_per_side_share": 0.602,
+     "length_m": 916,
+     "n_buildings_assigned": 60,
+     "rear_range_share_of_frontage_rays": 0.224
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 4.5,
+      "p50": 7.5,
+      "p75": 9.5
+     },
+     "built_depth_total_p50_m": 8.5,
+     "footprint_m2": {
+      "p10": 56.0,
+      "p50": 112.1,
+      "p90": 244.0,
+      "p99": 286.8
+     },
+     "frontage_any_side_share": 0.795,
+     "frontage_per_side_share": 0.557,
+     "length_m": 136,
+     "n_buildings_assigned": 5,
+     "rear_range_share_of_frontage_rays": 0.24
+    }
+   },
+   "residential": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 9.5,
+      "p50": 12.5,
+      "p75": 19.5
+     },
+     "built_depth_total_p50_m": 15.5,
+     "footprint_m2": {
+      "p10": 40.6,
+      "p50": 93.0,
+      "p90": 309.3,
+      "p99": 1471.6
+     },
+     "frontage_any_side_share": 0.704,
+     "frontage_per_side_share": 0.478,
+     "length_m": 4865,
+     "n_buildings_assigned": 270,
+     "rear_range_share_of_frontage_rays": 0.198
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 9.5,
+      "p50": 12.5,
+      "p75": 16.5
+     },
+     "built_depth_total_p50_m": 14.5,
+     "footprint_m2": {
+      "p10": 38.9,
+      "p50": 68.8,
+      "p90": 214.3,
+      "p99": 803.0
+     },
+     "frontage_any_side_share": 0.437,
+     "frontage_per_side_share": 0.294,
+     "length_m": 4389,
+     "n_buildings_assigned": 258,
+     "rear_range_share_of_frontage_rays": 0.234
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 10.5,
+      "p50": 12.5,
+      "p75": 17.5
+     },
+     "built_depth_total_p50_m": 13.5,
+     "footprint_m2": {
+      "p10": 41.9,
+      "p50": 60.7,
+      "p90": 178.0,
+      "p99": 590.3
+     },
+     "frontage_any_side_share": 0.275,
+     "frontage_per_side_share": 0.158,
+     "length_m": 4523,
+     "n_buildings_assigned": 245,
+     "rear_range_share_of_frontage_rays": 0.137
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 10.5,
+      "p50": 13.5,
+      "p75": 17.5
+     },
+     "built_depth_total_p50_m": 14.5,
+     "footprint_m2": {
+      "p10": 42.2,
+      "p50": 91.5,
+      "p90": 243.7,
+      "p99": 931.2
+     },
+     "frontage_any_side_share": 0.347,
+     "frontage_per_side_share": 0.217,
+     "length_m": 5066,
+     "n_buildings_assigned": 270,
+     "rear_range_share_of_frontage_rays": 0.16
+    }
+   },
+   "secondary": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 11.5,
+      "p50": 16.5,
+      "p75": 22.5
+     },
+     "built_depth_total_p50_m": 18.5,
+     "footprint_m2": {
+      "p10": 22.4,
+      "p50": 67.7,
+      "p90": 234.6,
+      "p99": 599.6
+     },
+     "frontage_any_side_share": 0.567,
+     "frontage_per_side_share": 0.339,
+     "length_m": 1291,
+     "n_buildings_assigned": 52,
+     "rear_range_share_of_frontage_rays": 0.209
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 12.5,
+      "p50": 14.5,
+      "p75": 20.5
+     },
+     "built_depth_total_p50_m": 15.5,
+     "footprint_m2": {
+      "p10": 66.8,
+      "p50": 134.5,
+      "p90": 301.6,
+      "p99": 761.6
+     },
+     "frontage_any_side_share": 0.523,
+     "frontage_per_side_share": 0.388,
+     "length_m": 1254,
+     "n_buildings_assigned": 46,
+     "rear_range_share_of_frontage_rays": 0.118
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 11.5,
+      "p50": 14.5,
+      "p75": 16.5
+     },
+     "built_depth_total_p50_m": 14.5,
+     "footprint_m2": {
+      "p10": 57.8,
+      "p50": 124.6,
+      "p90": 220.5,
+      "p99": 322.5
+     },
+     "frontage_any_side_share": 0.333,
+     "frontage_per_side_share": 0.213,
+     "length_m": 1530,
+     "n_buildings_assigned": 43,
+     "rear_range_share_of_frontage_rays": 0.079
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 12.5,
+      "p50": 12.5,
+      "p75": 28.5
+     },
+     "built_depth_total_p50_m": 28.5,
+     "footprint_m2": {
+      "p10": 70.1,
+      "p50": 84.3,
+      "p90": 98.5,
+      "p99": 101.7
+     },
+     "frontage_any_side_share": 0.041,
+     "frontage_per_side_share": 0.02,
+     "length_m": 667,
+     "n_buildings_assigned": 2,
+     "rear_range_share_of_frontage_rays": 0.2
+    }
+   },
+   "service": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 8.5,
+      "p50": 15.5,
+      "p75": 24.5
+     },
+     "built_depth_total_p50_m": 18.5,
+     "footprint_m2": {
+      "p10": 43.4,
+      "p50": 108.8,
+      "p90": 339.7,
+      "p99": 852.6
+     },
+     "frontage_any_side_share": 0.565,
+     "frontage_per_side_share": 0.399,
+     "length_m": 2128,
+     "n_buildings_assigned": 106,
+     "rear_range_share_of_frontage_rays": 0.197
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 9.5,
+      "p50": 14.5,
+      "p75": 21.5
+     },
+     "built_depth_total_p50_m": 19.5,
+     "footprint_m2": {
+      "p10": 43.8,
+      "p50": 96.9,
+      "p90": 241.9,
+      "p99": 1616.6
+     },
+     "frontage_any_side_share": 0.434,
+     "frontage_per_side_share": 0.259,
+     "length_m": 2645,
+     "n_buildings_assigned": 124,
+     "rear_range_share_of_frontage_rays": 0.254
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 10.5,
+      "p50": 13.5,
+      "p75": 23.5
+     },
+     "built_depth_total_p50_m": 15.0,
+     "footprint_m2": {
+      "p10": 57.4,
+      "p50": 108.7,
+      "p90": 798.5,
+      "p99": 1466.3
+     },
+     "frontage_any_side_share": 0.267,
+     "frontage_per_side_share": 0.155,
+     "length_m": 2471,
+     "n_buildings_assigned": 64,
+     "rear_range_share_of_frontage_rays": 0.132
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 14.5,
+      "p50": 25.5,
+      "p75": 38.5
+     },
+     "built_depth_total_p50_m": 31.5,
+     "footprint_m2": {
+      "p10": 51.1,
+      "p50": 130.4,
+      "p90": 1329.6,
+      "p99": 3065.9
+     },
+     "frontage_any_side_share": 0.204,
+     "frontage_per_side_share": 0.107,
+     "length_m": 3043,
+     "n_buildings_assigned": 60,
+     "rear_range_share_of_frontage_rays": 0.215
+    }
+   },
+   "tertiary": {
+    "rank1": {
+     "built_depth_front_m": {
+      "p25": 10.5,
+      "p50": 17.5,
+      "p75": 23.5
+     },
+     "built_depth_total_p50_m": 20.0,
+     "footprint_m2": {
+      "p10": 33.3,
+      "p50": 69.2,
+      "p90": 130.8,
+      "p99": 151.1
+     },
+     "frontage_any_side_share": 0.902,
+     "frontage_per_side_share": 0.705,
+     "length_m": 115,
+     "n_buildings_assigned": 7,
+     "rear_range_share_of_frontage_rays": 0.321
+    },
+    "rank2": {
+     "built_depth_front_m": {
+      "p25": 8.5,
+      "p50": 12.5,
+      "p75": 19.5
+     },
+     "built_depth_total_p50_m": 15.5,
+     "footprint_m2": {
+      "p10": 40.6,
+      "p50": 99.7,
+      "p90": 273.7,
+      "p99": 949.9
+     },
+     "frontage_any_side_share": 0.678,
+     "frontage_per_side_share": 0.438,
+     "length_m": 896,
+     "n_buildings_assigned": 47,
+     "rear_range_share_of_frontage_rays": 0.248
+    },
+    "rank3": {
+     "built_depth_front_m": {
+      "p25": 11.5,
+      "p50": 45.5,
+      "p75": 55.5
+     },
+     "built_depth_total_p50_m": 52.5,
+     "footprint_m2": {
+      "p10": 67.9,
+      "p50": 124.1,
+      "p90": 285.1,
+      "p99": 454.3
+     },
+     "frontage_any_side_share": 0.152,
+     "frontage_per_side_share": 0.09,
+     "length_m": 783,
+     "n_buildings_assigned": 10,
+     "rear_range_share_of_frontage_rays": 0.08
+    },
+    "rank4": {
+     "built_depth_front_m": {
+      "p25": 11.5,
+      "p50": 12.5,
+      "p75": 17.2
+     },
+     "built_depth_total_p50_m": 12.5,
+     "footprint_m2": {
+      "p10": 47.8,
+      "p50": 102.8,
+      "p90": 256.9,
+      "p99": 647.3
+     },
+     "frontage_any_side_share": 0.713,
+     "frontage_per_side_share": 0.488,
+     "length_m": 531,
+     "n_buildings_assigned": 30,
+     "rear_range_share_of_frontage_rays": 0.122
+    }
+   }
+  },
+  "corners_built_both_faces": {
+   "both_faces_built": 88,
+   "by_rank": {
+    "rank1": {
+     "n": 172,
+     "share": 0.267
+    },
+    "rank2": {
+     "n": 136,
+     "share": 0.191
+    },
+    "rank3": {
+     "n": 143,
+     "share": 0.056
+    },
+    "rank4": {
+     "n": 132,
+     "share": 0.061
+    }
+   },
+   "n": 583,
+   "share": 0.151
+  },
+  "rank_breaks_m": [
+   [
+    348,
+    511,
+    705
+   ],
+   [
+    355,
+    573,
+    737
+   ]
+  ]
+ },
+ "meta": {
+  "exemplar": [
+   "Alnwick",
+   "Ludlow"
+  ],
+  "method": "raster 1 m of OSM buildings (landmarks included, footprints >= 8 m2 for the area quantiles); samples every 5 m on street polylines inside +-600 m; frontage = building within 5 m of the kerb (centreline +- half width), on either side (any) or per side; depth = along the normal from the kerb to the end of the first building run (front) and of the last run (total, gaps < 12 m); rear range = a second run behind a gap >= 3 m on a ray with frontage (proxy: OSM has no plots); rank = length-weighted quartile of graph distance to the market point (1 = nearest); corners = pairs of consecutive streets 25-165 degrees at a junction, built if a building covers the cell 12 m out along each leg, 3 m outside the kerb; block = free land between street bands (footways/paths do not split) and reserved land, interior = > 15 m from the block edge. Footprints are assigned to the nearest street sample within 40 m. Report-only for held-out towns."
+ },
+ "towns": {
+  "Alnwick": {
+   "blocks": {
+    "built_cover_block_all": 0.299,
+    "built_cover_frontage_band_le15m": 0.313,
+    "built_cover_interior_gt15m": 0.27,
+    "by_rank_cover_all": {
+     "rank1": 0.381,
+     "rank2": 0.254,
+     "rank3": 0.179,
+     "rank4": 0.373
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.355,
+     "rank2": 0.202,
+     "rank3": 0.213,
+     "rank4": 0.468
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 21,
+      "share": 0.143
+     },
+     "footway/rank2": {
+      "n": 17,
+      "share": 0.353
+     },
+     "footway/rank3": {
+      "n": 22,
+      "share": 0.545
+     },
+     "footway/rank4": {
+      "n": 36,
+      "share": 0.861
+     },
+     "path/rank1": {
+      "n": 1,
+      "share": 1.0
+     },
+     "path/rank2": {
+      "n": 4,
+      "share": 0.0
+     },
+     "path/rank3": {
+      "n": 4,
+      "share": 0.5
+     },
+     "path/rank4": {
+      "n": 8,
+      "share": 0.875
+     },
+     "pedestrian/rank1": {
+      "n": 7,
+      "share": 0.0
+     },
+     "residential/rank1": {
+      "n": 42,
+      "share": 0.119
+     },
+     "residential/rank2": {
+      "n": 35,
+      "share": 0.286
+     },
+     "residential/rank3": {
+      "n": 32,
+      "share": 0.344
+     },
+     "residential/rank4": {
+      "n": 32,
+      "share": 0.094
+     },
+     "secondary/rank1": {
+      "n": 17,
+      "share": 0.235
+     },
+     "secondary/rank2": {
+      "n": 12,
+      "share": 0.417
+     },
+     "secondary/rank3": {
+      "n": 14,
+      "share": 0.643
+     },
+     "secondary/rank4": {
+      "n": 4,
+      "share": 0.75
+     },
+     "service/rank1": {
+      "n": 23,
+      "share": 0.087
+     },
+     "service/rank2": {
+      "n": 28,
+      "share": 0.321
+     },
+     "service/rank3": {
+      "n": 22,
+      "share": 0.455
+     },
+     "service/rank4": {
+      "n": 31,
+      "share": 0.548
+     },
+     "tertiary/rank1": {
+      "n": 2,
+      "share": 0.0
+     },
+     "tertiary/rank2": {
+      "n": 8,
+      "share": 0.125
+     },
+     "tertiary/rank3": {
+      "n": 5,
+      "share": 0.6
+     },
+     "tertiary/rank4": {
+      "n": 7,
+      "share": 0.0
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 96,
+      "share": 0.542
+     },
+     "n": 434,
+     "residential": {
+      "n": 141,
+      "share": 0.206
+     },
+     "service": {
+      "n": 104,
+      "share": 0.365
+     },
+     "share": 0.355
+    },
+    "interior_share_of_block_area": 0.322,
+    "n_blocks": 56
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 18.5,
+       "p75": 32.5
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 30.7,
+       "p50": 86.6,
+       "p90": 225.9,
+       "p99": 1566.9
+      },
+      "frontage_any_side_share": 0.542,
+      "frontage_per_side_share": 0.398,
+      "length_m": 1300,
+      "n_buildings_assigned": 89,
+      "rear_range_share_of_frontage_rays": 0.243
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 12.5,
+       "p75": 22.0
+      },
+      "built_depth_total_p50_m": 12.5,
+      "footprint_m2": {
+       "p10": 18.3,
+       "p50": 80.3,
+       "p90": 224.2,
+       "p99": 468.6
+      },
+      "frontage_any_side_share": 0.306,
+      "frontage_per_side_share": 0.188,
+      "length_m": 1179,
+      "n_buildings_assigned": 38,
+      "rear_range_share_of_frontage_rays": 0.1
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 11.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 37.3,
+       "p50": 86.4,
+       "p90": 458.9,
+       "p99": 1365.5
+      },
+      "frontage_any_side_share": 0.164,
+      "frontage_per_side_share": 0.099,
+      "length_m": 2508,
+      "n_buildings_assigned": 29,
+      "rear_range_share_of_frontage_rays": 0.073
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 6.5,
+       "p50": 12.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 51.7,
+       "p50": 63.0,
+       "p90": 326.4,
+       "p99": 419.8
+      },
+      "frontage_any_side_share": 0.042,
+      "frontage_per_side_share": 0.021,
+      "length_m": 3903,
+      "n_buildings_assigned": 14,
+      "rear_range_share_of_frontage_rays": 0.303
+     }
+    },
+    "path": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 20.5,
+       "p75": 25.0
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 130.1,
+       "p50": 230.2,
+       "p90": 284.0,
+       "p99": 307.5
+      },
+      "frontage_any_side_share": 0.465,
+      "frontage_per_side_share": 0.262,
+      "length_m": 291,
+      "n_buildings_assigned": 6,
+      "rear_range_share_of_frontage_rays": 0.037
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 15.0,
+       "p50": 17.0,
+       "p75": 22.5
+      },
+      "built_depth_total_p50_m": 17.0,
+      "footprint_m2": {
+       "p10": 119.2,
+       "p50": 154.9,
+       "p90": 377.9,
+       "p99": 607.8
+      },
+      "frontage_any_side_share": 0.109,
+      "frontage_per_side_share": 0.061,
+      "length_m": 440,
+      "n_buildings_assigned": 7,
+      "rear_range_share_of_frontage_rays": 0.2
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 17.2,
+       "p50": 24.5,
+       "p75": 31.0
+      },
+      "built_depth_total_p50_m": 30.5,
+      "footprint_m2": {
+       "p10": 92.0,
+       "p50": 92.0,
+       "p90": 92.0,
+       "p99": 92.0
+      },
+      "frontage_any_side_share": 0.016,
+      "frontage_per_side_share": 0.016,
+      "length_m": 987,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.167
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 16.5,
+       "p75": 29.5
+      },
+      "built_depth_total_p50_m": 27.5,
+      "footprint_m2": {
+       "p10": 42.0,
+       "p50": 90.7,
+       "p90": 222.6,
+       "p99": 673.5
+      },
+      "frontage_any_side_share": 0.87,
+      "frontage_per_side_share": 0.649,
+      "length_m": 343,
+      "n_buildings_assigned": 42,
+      "rear_range_share_of_frontage_rays": 0.306
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 12.5,
+       "p75": 18.5
+      },
+      "built_depth_total_p50_m": 15.0,
+      "footprint_m2": {
+       "p10": 40.6,
+       "p50": 71.4,
+       "p90": 216.4,
+       "p99": 571.6
+      },
+      "frontage_any_side_share": 0.683,
+      "frontage_per_side_share": 0.466,
+      "length_m": 2587,
+      "n_buildings_assigned": 196,
+      "rear_range_share_of_frontage_rays": 0.167
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.8,
+       "p50": 12.5,
+       "p75": 16.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 41.2,
+       "p50": 59.7,
+       "p90": 168.2,
+       "p99": 334.7
+      },
+      "frontage_any_side_share": 0.469,
+      "frontage_per_side_share": 0.333,
+      "length_m": 2303,
+      "n_buildings_assigned": 176,
+      "rear_range_share_of_frontage_rays": 0.281
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 12.5,
+       "p75": 19.2
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 41.9,
+       "p50": 54.2,
+       "p90": 103.6,
+       "p99": 591.3
+      },
+      "frontage_any_side_share": 0.238,
+      "frontage_per_side_share": 0.132,
+      "length_m": 2584,
+      "n_buildings_assigned": 187,
+      "rear_range_share_of_frontage_rays": 0.151
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 13.5,
+       "p75": 17.5
+      },
+      "built_depth_total_p50_m": 13.5,
+      "footprint_m2": {
+       "p10": 45.2,
+       "p50": 57.2,
+       "p90": 275.4,
+       "p99": 1145.8
+      },
+      "frontage_any_side_share": 0.539,
+      "frontage_per_side_share": 0.343,
+      "length_m": 2189,
+      "n_buildings_assigned": 132,
+      "rear_range_share_of_frontage_rays": 0.134
+     }
+    },
+    "secondary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 17.0,
+       "p75": 27.2
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 22.4,
+       "p50": 62.3,
+       "p90": 231.6,
+       "p99": 388.8
+      },
+      "frontage_any_side_share": 0.469,
+      "frontage_per_side_share": 0.256,
+      "length_m": 1028,
+      "n_buildings_assigned": 44,
+      "rear_range_share_of_frontage_rays": 0.2
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 17.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 54.6,
+       "p50": 136.6,
+       "p90": 293.0,
+       "p99": 602.3
+      },
+      "frontage_any_side_share": 0.338,
+      "frontage_per_side_share": 0.237,
+      "length_m": 771,
+      "n_buildings_assigned": 23,
+      "rear_range_share_of_frontage_rays": 0.077
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 14.5,
+       "p75": 16.5
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 58.1,
+       "p50": 106.6,
+       "p90": 214.0,
+       "p99": 228.8
+      },
+      "frontage_any_side_share": 0.231,
+      "frontage_per_side_share": 0.126,
+      "length_m": 907,
+      "n_buildings_assigned": 24,
+      "rear_range_share_of_frontage_rays": 0.025
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 12.5,
+       "p75": 28.5
+      },
+      "built_depth_total_p50_m": 28.5,
+      "footprint_m2": {
+       "p10": 102.0,
+       "p50": 102.0,
+       "p90": 102.0,
+       "p99": 102.0
+      },
+      "frontage_any_side_share": 0.053,
+      "frontage_per_side_share": 0.027,
+      "length_m": 514,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.2
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 18.5,
+       "p75": 33.2
+      },
+      "built_depth_total_p50_m": 21.5,
+      "footprint_m2": {
+       "p10": 45.6,
+       "p50": 93.8,
+       "p90": 241.8,
+       "p99": 655.5
+      },
+      "frontage_any_side_share": 0.496,
+      "frontage_per_side_share": 0.332,
+      "length_m": 1152,
+      "n_buildings_assigned": 61,
+      "rear_range_share_of_frontage_rays": 0.216
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 15.5,
+       "p75": 22.2
+      },
+      "built_depth_total_p50_m": 19.0,
+      "footprint_m2": {
+       "p10": 43.4,
+       "p50": 86.7,
+       "p90": 232.3,
+       "p99": 1891.5
+      },
+      "frontage_any_side_share": 0.444,
+      "frontage_per_side_share": 0.277,
+      "length_m": 1673,
+      "n_buildings_assigned": 98,
+      "rear_range_share_of_frontage_rays": 0.217
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 21.5
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 56.2,
+       "p50": 94.2,
+       "p90": 320.4,
+       "p99": 1318.4
+      },
+      "frontage_any_side_share": 0.264,
+      "frontage_per_side_share": 0.148,
+      "length_m": 1395,
+      "n_buildings_assigned": 42,
+      "rear_range_share_of_frontage_rays": 0.128
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 12.8,
+       "p50": 29.0,
+       "p75": 56.5
+      },
+      "built_depth_total_p50_m": 32.0,
+      "footprint_m2": {
+       "p10": 51.1,
+       "p50": 109.2,
+       "p90": 1439.6,
+       "p99": 3205.9
+      },
+      "frontage_any_side_share": 0.182,
+      "frontage_per_side_share": 0.094,
+      "length_m": 2162,
+      "n_buildings_assigned": 32,
+      "rear_range_share_of_frontage_rays": 0.149
+     }
+    },
+    "tertiary": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.8,
+       "p50": 13.0,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 41.4,
+       "p50": 88.0,
+       "p90": 222.0,
+       "p99": 1103.2
+      },
+      "frontage_any_side_share": 0.742,
+      "frontage_per_side_share": 0.475,
+      "length_m": 444,
+      "n_buildings_assigned": 29,
+      "rear_range_share_of_frontage_rays": 0.269
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 15.5,
+       "p50": 15.5,
+       "p75": 15.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 113.8,
+       "p50": 156.0,
+       "p90": 252.7,
+       "p99": 263.1
+      },
+      "frontage_any_side_share": 0.025,
+      "frontage_per_side_share": 0.012,
+      "length_m": 298,
+      "n_buildings_assigned": 5,
+      "rear_range_share_of_frontage_rays": 0.0
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 14.5,
+       "p75": 18.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 48.4,
+       "p50": 91.9,
+       "p90": 232.8,
+       "p99": 564.0
+      },
+      "frontage_any_side_share": 0.594,
+      "frontage_per_side_share": 0.419,
+      "length_m": 322,
+      "n_buildings_assigned": 12,
+      "rear_range_share_of_frontage_rays": 0.191
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 43,
+    "by_rank": {
+     "rank1": {
+      "n": 108,
+      "share": 0.194
+     },
+     "rank2": {
+      "n": 84,
+      "share": 0.167
+     },
+     "rank3": {
+      "n": 79,
+      "share": 0.013
+     },
+     "rank4": {
+      "n": 87,
+      "share": 0.08
+     }
+    },
+    "n": 358,
+    "share": 0.12
+   },
+   "rank_breaks_m": [
+    348,
+    511,
+    705
+   ],
+   "role": "exemplar target"
+  },
+  "Ludlow": {
+   "blocks": {
+    "built_cover_block_all": 0.254,
+    "built_cover_frontage_band_le15m": 0.297,
+    "built_cover_interior_gt15m": 0.189,
+    "by_rank_cover_all": {
+     "rank1": 0.377,
+     "rank2": 0.184,
+     "rank3": 0.241,
+     "rank4": 0.205
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.228,
+     "rank2": 0.135,
+     "rank3": 0.241,
+     "rank4": 0.223
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 30,
+      "share": 0.4
+     },
+     "footway/rank2": {
+      "n": 29,
+      "share": 0.207
+     },
+     "footway/rank3": {
+      "n": 29,
+      "share": 0.448
+     },
+     "footway/rank4": {
+      "n": 44,
+      "share": 0.886
+     },
+     "path/rank2": {
+      "n": 6,
+      "share": 0.5
+     },
+     "path/rank3": {
+      "n": 4,
+      "share": 0.25
+     },
+     "path/rank4": {
+      "n": 4,
+      "share": 0.75
+     },
+     "pedestrian/rank1": {
+      "n": 12,
+      "share": 0.25
+     },
+     "pedestrian/rank2": {
+      "n": 2,
+      "share": 0.0
+     },
+     "residential/rank1": {
+      "n": 34,
+      "share": 0.0
+     },
+     "residential/rank2": {
+      "n": 27,
+      "share": 0.259
+     },
+     "residential/rank3": {
+      "n": 32,
+      "share": 0.375
+     },
+     "residential/rank4": {
+      "n": 29,
+      "share": 0.586
+     },
+     "secondary/rank1": {
+      "n": 6,
+      "share": 0.0
+     },
+     "secondary/rank2": {
+      "n": 8,
+      "share": 0.125
+     },
+     "secondary/rank3": {
+      "n": 10,
+      "share": 0.3
+     },
+     "service/rank1": {
+      "n": 17,
+      "share": 0.059
+     },
+     "service/rank2": {
+      "n": 20,
+      "share": 0.2
+     },
+     "service/rank3": {
+      "n": 14,
+      "share": 0.429
+     },
+     "service/rank4": {
+      "n": 10,
+      "share": 0.4
+     },
+     "tertiary/rank1": {
+      "n": 1,
+      "share": 0.0
+     },
+     "tertiary/rank2": {
+      "n": 12,
+      "share": 0.083
+     },
+     "tertiary/rank3": {
+      "n": 8,
+      "share": 0.625
+     },
+     "tertiary/rank4": {
+      "n": 1,
+      "share": 0.0
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 132,
+      "share": 0.53
+     },
+     "n": 389,
+     "residential": {
+      "n": 122,
+      "share": 0.295
+     },
+     "service": {
+      "n": 61,
+      "share": 0.246
+     },
+     "share": 0.362
+    },
+    "interior_share_of_block_area": 0.405,
+    "n_blocks": 33
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 13.0,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 45.8,
+       "p50": 129.3,
+       "p90": 461.0,
+       "p99": 972.6
+      },
+      "frontage_any_side_share": 0.343,
+      "frontage_per_side_share": 0.236,
+      "length_m": 1817,
+      "n_buildings_assigned": 44,
+      "rear_range_share_of_frontage_rays": 0.156
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 12.5,
+       "p75": 30.8
+      },
+      "built_depth_total_p50_m": 20.0,
+      "footprint_m2": {
+       "p10": 32.6,
+       "p50": 75.3,
+       "p90": 319.3,
+       "p99": 2979.9
+      },
+      "frontage_any_side_share": 0.305,
+      "frontage_per_side_share": 0.175,
+      "length_m": 1974,
+      "n_buildings_assigned": 38,
+      "rear_range_share_of_frontage_rays": 0.266
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 11.5,
+       "p75": 18.5
+      },
+      "built_depth_total_p50_m": 12.5,
+      "footprint_m2": {
+       "p10": 68.9,
+       "p50": 136.5,
+       "p90": 405.7,
+       "p99": 1816.9
+      },
+      "frontage_any_side_share": 0.291,
+      "frontage_per_side_share": 0.171,
+      "length_m": 2452,
+      "n_buildings_assigned": 52,
+      "rear_range_share_of_frontage_rays": 0.132
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 16.5,
+       "p75": 25.5
+      },
+      "built_depth_total_p50_m": 25.5,
+      "footprint_m2": {
+       "p10": 38.1,
+       "p50": 123.8,
+       "p90": 210.3,
+       "p99": 1443.9
+      },
+      "frontage_any_side_share": 0.034,
+      "frontage_per_side_share": 0.017,
+      "length_m": 4059,
+      "n_buildings_assigned": 16,
+      "rear_range_share_of_frontage_rays": 0.28
+     }
+    },
+    "path": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 8.0,
+       "p50": 10.5,
+       "p75": 22.0
+      },
+      "built_depth_total_p50_m": 10.5,
+      "footprint_m2": {
+       "p10": 51.7,
+       "p50": 249.7,
+       "p90": 828.5,
+       "p99": 986.7
+      },
+      "frontage_any_side_share": 0.263,
+      "frontage_per_side_share": 0.154,
+      "length_m": 298,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.0
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 13.0,
+       "p75": 17.5
+      },
+      "built_depth_total_p50_m": 15.0,
+      "footprint_m2": {
+       "p10": 42.0,
+       "p50": 106.6,
+       "p90": 246.7,
+       "p99": 259.4
+      },
+      "frontage_any_side_share": 0.404,
+      "frontage_per_side_share": 0.24,
+      "length_m": 349,
+      "n_buildings_assigned": 12,
+      "rear_range_share_of_frontage_rays": 0.179
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 8.5,
+       "p75": 9.5
+      },
+      "built_depth_total_p50_m": 8.5,
+      "footprint_m2": {
+       "p10": 25.9,
+       "p50": 54.9,
+       "p90": 83.9,
+       "p99": 90.4
+      },
+      "frontage_any_side_share": 0.06,
+      "frontage_per_side_share": 0.037,
+      "length_m": 392,
+      "n_buildings_assigned": 2,
+      "rear_range_share_of_frontage_rays": 0.2
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 5.2,
+       "p50": 13.5,
+       "p75": 22.0
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 55.7,
+       "p50": 110.8,
+       "p90": 750.9,
+       "p99": 887.9
+      },
+      "frontage_any_side_share": 0.763,
+      "frontage_per_side_share": 0.574,
+      "length_m": 573,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.164
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 4.5,
+       "p50": 7.5,
+       "p75": 9.5
+      },
+      "built_depth_total_p50_m": 8.5,
+      "footprint_m2": {
+       "p10": 56.0,
+       "p50": 112.1,
+       "p90": 244.0,
+       "p99": 286.8
+      },
+      "frontage_any_side_share": 0.795,
+      "frontage_per_side_share": 0.557,
+      "length_m": 136,
+      "n_buildings_assigned": 5,
+      "rear_range_share_of_frontage_rays": 0.24
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 12.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 49.8,
+       "p50": 136.7,
+       "p90": 640.2,
+       "p99": 1634.9
+      },
+      "frontage_any_side_share": 0.728,
+      "frontage_per_side_share": 0.491,
+      "length_m": 2278,
+      "n_buildings_assigned": 74,
+      "rear_range_share_of_frontage_rays": 0.231
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 11.5,
+       "p75": 16.5
+      },
+      "built_depth_total_p50_m": 12.5,
+      "footprint_m2": {
+       "p10": 37.4,
+       "p50": 121.2,
+       "p90": 314.5,
+       "p99": 1529.1
+      },
+      "frontage_any_side_share": 0.403,
+      "frontage_per_side_share": 0.25,
+      "length_m": 2086,
+      "n_buildings_assigned": 82,
+      "rear_range_share_of_frontage_rays": 0.164
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 12.5,
+       "p75": 17.2
+      },
+      "built_depth_total_p50_m": 13.5,
+      "footprint_m2": {
+       "p10": 43.5,
+       "p50": 123.6,
+       "p90": 273.5,
+       "p99": 525.5
+      },
+      "frontage_any_side_share": 0.324,
+      "frontage_per_side_share": 0.192,
+      "length_m": 1939,
+      "n_buildings_assigned": 58,
+      "rear_range_share_of_frontage_rays": 0.123
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 18.0
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 38.2,
+       "p50": 113.5,
+       "p90": 229.0,
+       "p99": 433.3
+      },
+      "frontage_any_side_share": 0.2,
+      "frontage_per_side_share": 0.12,
+      "length_m": 2876,
+      "n_buildings_assigned": 138,
+      "rear_range_share_of_frontage_rays": 0.22
+     }
+    },
+    "secondary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 9.8,
+       "p50": 15.0,
+       "p75": 19.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 29.4,
+       "p50": 102.3,
+       "p90": 311.3,
+       "p99": 708.1
+      },
+      "frontage_any_side_share": 0.952,
+      "frontage_per_side_share": 0.664,
+      "length_m": 262,
+      "n_buildings_assigned": 8,
+      "rear_range_share_of_frontage_rays": 0.224
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 16.8
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 80.7,
+       "p50": 132.4,
+       "p90": 433.7,
+       "p99": 770.5
+      },
+      "frontage_any_side_share": 0.819,
+      "frontage_per_side_share": 0.629,
+      "length_m": 483,
+      "n_buildings_assigned": 23,
+      "rear_range_share_of_frontage_rays": 0.144
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 14.5,
+       "p75": 16.2
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 67.5,
+       "p50": 132.0,
+       "p90": 243.3,
+       "p99": 331.2
+      },
+      "frontage_any_side_share": 0.482,
+      "frontage_per_side_share": 0.339,
+      "length_m": 622,
+      "n_buildings_assigned": 19,
+      "rear_range_share_of_frontage_rays": 0.108
+     },
+     "rank4": {
+      "built_depth_front_m": null,
+      "built_depth_total_p50_m": null,
+      "footprint_m2": {
+       "p10": 66.5,
+       "p50": 66.5,
+       "p90": 66.5,
+       "p99": 66.5
+      },
+      "frontage_any_side_share": 0.0,
+      "frontage_per_side_share": 0.0,
+      "length_m": 153,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": null
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 12.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 45.9,
+       "p50": 135.3,
+       "p90": 486.4,
+       "p99": 1681.8
+      },
+      "frontage_any_side_share": 0.646,
+      "frontage_per_side_share": 0.478,
+      "length_m": 976,
+      "n_buildings_assigned": 45,
+      "rear_range_share_of_frontage_rays": 0.18
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 10.5,
+       "p75": 14.2
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 56.9,
+       "p50": 127.0,
+       "p90": 313.5,
+       "p99": 637.4
+      },
+      "frontage_any_side_share": 0.416,
+      "frontage_per_side_share": 0.226,
+      "length_m": 972,
+      "n_buildings_assigned": 26,
+      "rear_range_share_of_frontage_rays": 0.333
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.0,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 82.2,
+       "p50": 218.8,
+       "p90": 1124.1,
+       "p99": 1393.4
+      },
+      "frontage_any_side_share": 0.272,
+      "frontage_per_side_share": 0.164,
+      "length_m": 1076,
+      "n_buildings_assigned": 22,
+      "rear_range_share_of_frontage_rays": 0.136
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 16.0,
+       "p50": 24.5,
+       "p75": 27.5
+      },
+      "built_depth_total_p50_m": 26.5,
+      "footprint_m2": {
+       "p10": 61.8,
+       "p50": 216.5,
+       "p90": 942.3,
+       "p99": 1692.1
+      },
+      "frontage_any_side_share": 0.257,
+      "frontage_per_side_share": 0.14,
+      "length_m": 881,
+      "n_buildings_assigned": 28,
+      "rear_range_share_of_frontage_rays": 0.319
+     }
+    },
+    "tertiary": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 10.5,
+       "p75": 15.0
+      },
+      "built_depth_total_p50_m": 12.5,
+      "footprint_m2": {
+       "p10": 46.9,
+       "p50": 125.5,
+       "p90": 266.4,
+       "p99": 451.4
+      },
+      "frontage_any_side_share": 0.615,
+      "frontage_per_side_share": 0.402,
+      "length_m": 451,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.22
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 50.0,
+       "p75": 55.8
+      },
+      "built_depth_total_p50_m": 53.5,
+      "footprint_m2": {
+       "p10": 58.5,
+       "p50": 100.0,
+       "p90": 324.0,
+       "p99": 458.2
+      },
+      "frontage_any_side_share": 0.23,
+      "frontage_per_side_share": 0.138,
+      "length_m": 485,
+      "n_buildings_assigned": 5,
+      "rear_range_share_of_frontage_rays": 0.083
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 11.5,
+       "p75": 12.0
+      },
+      "built_depth_total_p50_m": 11.5,
+      "footprint_m2": {
+       "p10": 43.1,
+       "p50": 109.0,
+       "p90": 255.6,
+       "p99": 621.8
+      },
+      "frontage_any_side_share": 0.896,
+      "frontage_per_side_share": 0.594,
+      "length_m": 209,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.047
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 45,
+    "by_rank": {
+     "rank1": {
+      "n": 64,
+      "share": 0.391
+     },
+     "rank2": {
+      "n": 52,
+      "share": 0.231
+     },
+     "rank3": {
+      "n": 64,
+      "share": 0.109
+     },
+     "rank4": {
+      "n": 45,
+      "share": 0.022
+     }
+    },
+    "n": 225,
+    "share": 0.2
+   },
+   "rank_breaks_m": [
+    355,
+    573,
+    737
+   ],
+   "role": "exemplar target"
+  },
+  "Salisbury": {
+   "blocks": {
+    "built_cover_block_all": 0.433,
+    "built_cover_frontage_band_le15m": 0.451,
+    "built_cover_interior_gt15m": 0.392,
+    "by_rank_cover_all": {
+     "rank1": 0.592,
+     "rank2": 0.414,
+     "rank3": 0.303,
+     "rank4": 0.287
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.644,
+     "rank2": 0.345,
+     "rank3": 0.239,
+     "rank4": 0.282
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 40,
+      "share": 0.2
+     },
+     "footway/rank2": {
+      "n": 46,
+      "share": 0.739
+     },
+     "footway/rank3": {
+      "n": 40,
+      "share": 0.375
+     },
+     "footway/rank4": {
+      "n": 19,
+      "share": 0.526
+     },
+     "path/rank1": {
+      "n": 3,
+      "share": 0.667
+     },
+     "path/rank2": {
+      "n": 5,
+      "share": 0.4
+     },
+     "path/rank3": {
+      "n": 14,
+      "share": 0.5
+     },
+     "path/rank4": {
+      "n": 14,
+      "share": 0.571
+     },
+     "pedestrian/rank1": {
+      "n": 23,
+      "share": 0.0
+     },
+     "pedestrian/rank2": {
+      "n": 3,
+      "share": 0.0
+     },
+     "primary/rank4": {
+      "n": 14,
+      "share": 1.0
+     },
+     "residential/rank1": {
+      "n": 38,
+      "share": 0.0
+     },
+     "residential/rank2": {
+      "n": 65,
+      "share": 0.046
+     },
+     "residential/rank3": {
+      "n": 75,
+      "share": 0.2
+     },
+     "residential/rank4": {
+      "n": 59,
+      "share": 0.22
+     },
+     "service/rank1": {
+      "n": 34,
+      "share": 0.206
+     },
+     "service/rank2": {
+      "n": 53,
+      "share": 0.358
+     },
+     "service/rank3": {
+      "n": 44,
+      "share": 0.227
+     },
+     "service/rank4": {
+      "n": 15,
+      "share": 0.2
+     },
+     "tertiary/rank1": {
+      "n": 49,
+      "share": 0.102
+     },
+     "tertiary/rank2": {
+      "n": 19,
+      "share": 0.053
+     },
+     "tertiary/rank3": {
+      "n": 11,
+      "share": 0.091
+     },
+     "tertiary/rank4": {
+      "n": 3,
+      "share": 0.667
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 145,
+      "share": 0.462
+     },
+     "n": 686,
+     "residential": {
+      "n": 237,
+      "share": 0.131
+     },
+     "service": {
+      "n": 146,
+      "share": 0.267
+     },
+     "share": 0.261
+    },
+    "interior_share_of_block_area": 0.302,
+    "n_blocks": 108
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 29.5,
+       "p75": 63.2
+      },
+      "built_depth_total_p50_m": 33.5,
+      "footprint_m2": {
+       "p10": 31.4,
+       "p50": 104.2,
+       "p90": 407.8,
+       "p99": 2992.9
+      },
+      "frontage_any_side_share": 0.478,
+      "frontage_per_side_share": 0.322,
+      "length_m": 2295,
+      "n_buildings_assigned": 95,
+      "rear_range_share_of_frontage_rays": 0.161
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 16.5,
+       "p75": 34.0
+      },
+      "built_depth_total_p50_m": 22.0,
+      "footprint_m2": {
+       "p10": 36.1,
+       "p50": 46.2,
+       "p90": 304.4,
+       "p99": 1340.0
+      },
+      "frontage_any_side_share": 0.196,
+      "frontage_per_side_share": 0.123,
+      "length_m": 3300,
+      "n_buildings_assigned": 78,
+      "rear_range_share_of_frontage_rays": 0.171
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 16.5,
+       "p75": 32.8
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 38.0,
+       "p50": 54.8,
+       "p90": 272.2,
+       "p99": 1017.4
+      },
+      "frontage_any_side_share": 0.249,
+      "frontage_per_side_share": 0.148,
+      "length_m": 2515,
+      "n_buildings_assigned": 95,
+      "rear_range_share_of_frontage_rays": 0.132
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 13.0,
+       "p50": 16.5,
+       "p75": 29.0
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 40.4,
+       "p50": 49.9,
+       "p90": 449.5,
+       "p99": 703.7
+      },
+      "frontage_any_side_share": 0.176,
+      "frontage_per_side_share": 0.098,
+      "length_m": 1536,
+      "n_buildings_assigned": 41,
+      "rear_range_share_of_frontage_rays": 0.182
+     }
+    },
+    "path": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 18.5,
+       "p50": 24.5,
+       "p75": 44.5
+      },
+      "built_depth_total_p50_m": 68.5,
+      "footprint_m2": {
+       "p10": 58.3,
+       "p50": 83.0,
+       "p90": 143.1,
+       "p99": 162.9
+      },
+      "frontage_any_side_share": 0.21,
+      "frontage_per_side_share": 0.128,
+      "length_m": 234,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.417
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.0,
+       "p50": 25.5,
+       "p75": 47.5
+      },
+      "built_depth_total_p50_m": 27.5,
+      "footprint_m2": {
+       "p10": 43.5,
+       "p50": 58.3,
+       "p90": 159.8,
+       "p99": 2738.9
+      },
+      "frontage_any_side_share": 0.449,
+      "frontage_per_side_share": 0.285,
+      "length_m": 440,
+      "n_buildings_assigned": 20,
+      "rear_range_share_of_frontage_rays": 0.093
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 21.5,
+       "p75": 27.5
+      },
+      "built_depth_total_p50_m": 23.5,
+      "footprint_m2": {
+       "p10": 47.2,
+       "p50": 63.8,
+       "p90": 765.6,
+       "p99": 844.3
+      },
+      "frontage_any_side_share": 0.233,
+      "frontage_per_side_share": 0.126,
+      "length_m": 796,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.189
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 15.8,
+       "p50": 19.5,
+       "p75": 32.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 60.3,
+       "p50": 66.7,
+       "p90": 68.7,
+       "p99": 305.9
+      },
+      "frontage_any_side_share": 0.243,
+      "frontage_per_side_share": 0.132,
+      "length_m": 1124,
+      "n_buildings_assigned": 22,
+      "rear_range_share_of_frontage_rays": 0.02
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 17.5,
+       "p50": 26.5,
+       "p75": 49.5
+      },
+      "built_depth_total_p50_m": 30.5,
+      "footprint_m2": {
+       "p10": 53.9,
+       "p50": 116.0,
+       "p90": 369.2,
+       "p99": 2252.9
+      },
+      "frontage_any_side_share": 0.885,
+      "frontage_per_side_share": 0.668,
+      "length_m": 1161,
+      "n_buildings_assigned": 66,
+      "rear_range_share_of_frontage_rays": 0.104
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.2,
+       "p50": 10.5,
+       "p75": 18.0
+      },
+      "built_depth_total_p50_m": 26.0,
+      "footprint_m2": {
+       "p10": 38.6,
+       "p50": 45.1,
+       "p90": 262.7,
+       "p99": 1338.2
+      },
+      "frontage_any_side_share": 0.794,
+      "frontage_per_side_share": 0.474,
+      "length_m": 263,
+      "n_buildings_assigned": 30,
+      "rear_range_share_of_frontage_rays": 0.432
+     }
+    },
+    "primary": {
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 15.5,
+       "p50": 17.5,
+       "p75": 27.5
+      },
+      "built_depth_total_p50_m": 27.5,
+      "footprint_m2": {
+       "p10": 67.7,
+       "p50": 67.7,
+       "p90": 67.7,
+       "p99": 67.7
+      },
+      "frontage_any_side_share": 0.017,
+      "frontage_per_side_share": 0.009,
+      "length_m": 3005,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.222
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 18.5,
+       "p75": 34.5
+      },
+      "built_depth_total_p50_m": 28.5,
+      "footprint_m2": {
+       "p10": 37.2,
+       "p50": 74.9,
+       "p90": 325.3,
+       "p99": 925.5
+      },
+      "frontage_any_side_share": 0.842,
+      "frontage_per_side_share": 0.697,
+      "length_m": 2058,
+      "n_buildings_assigned": 204,
+      "rear_range_share_of_frontage_rays": 0.287
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 34.8,
+       "p50": 50.4,
+       "p90": 151.5,
+       "p99": 646.4
+      },
+      "frontage_any_side_share": 0.761,
+      "frontage_per_side_share": 0.577,
+      "length_m": 3551,
+      "n_buildings_assigned": 456,
+      "rear_range_share_of_frontage_rays": 0.273
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 18.5,
+       "p75": 23.5
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 44.9,
+       "p50": 76.7,
+       "p90": 133.2,
+       "p99": 560.2
+      },
+      "frontage_any_side_share": 0.496,
+      "frontage_per_side_share": 0.33,
+      "length_m": 4564,
+      "n_buildings_assigned": 380,
+      "rear_range_share_of_frontage_rays": 0.184
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 15.5,
+       "p75": 19.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 39.3,
+       "p50": 53.2,
+       "p90": 136.5,
+       "p99": 592.1
+      },
+      "frontage_any_side_share": 0.57,
+      "frontage_per_side_share": 0.377,
+      "length_m": 3888,
+      "n_buildings_assigned": 475,
+      "rear_range_share_of_frontage_rays": 0.178
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 25.0,
+       "p75": 41.5
+      },
+      "built_depth_total_p50_m": 32.5,
+      "footprint_m2": {
+       "p10": 43.9,
+       "p50": 141.2,
+       "p90": 712.1,
+       "p99": 2739.3
+      },
+      "frontage_any_side_share": 0.494,
+      "frontage_per_side_share": 0.363,
+      "length_m": 2014,
+      "n_buildings_assigned": 84,
+      "rear_range_share_of_frontage_rays": 0.234
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 16.5,
+       "p75": 34.5
+      },
+      "built_depth_total_p50_m": 25.5,
+      "footprint_m2": {
+       "p10": 38.0,
+       "p50": 76.7,
+       "p90": 336.1,
+       "p99": 2257.6
+      },
+      "frontage_any_side_share": 0.39,
+      "frontage_per_side_share": 0.288,
+      "length_m": 2832,
+      "n_buildings_assigned": 154,
+      "rear_range_share_of_frontage_rays": 0.246
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.0,
+       "p50": 20.5,
+       "p75": 37.5
+      },
+      "built_depth_total_p50_m": 26.5,
+      "footprint_m2": {
+       "p10": 34.1,
+       "p50": 74.7,
+       "p90": 553.4,
+       "p99": 1820.8
+      },
+      "frontage_any_side_share": 0.358,
+      "frontage_per_side_share": 0.234,
+      "length_m": 2673,
+      "n_buildings_assigned": 109,
+      "rear_range_share_of_frontage_rays": 0.207
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 20.5,
+       "p75": 31.5
+      },
+      "built_depth_total_p50_m": 25.5,
+      "footprint_m2": {
+       "p10": 36.4,
+       "p50": 73.8,
+       "p90": 403.9,
+       "p99": 2743.1
+      },
+      "frontage_any_side_share": 0.357,
+      "frontage_per_side_share": 0.234,
+      "length_m": 975,
+      "n_buildings_assigned": 48,
+      "rear_range_share_of_frontage_rays": 0.272
+     }
+    },
+    "tertiary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 15.5,
+       "p50": 25.5,
+       "p75": 46.8
+      },
+      "built_depth_total_p50_m": 31.5,
+      "footprint_m2": {
+       "p10": 40.8,
+       "p50": 92.5,
+       "p90": 325.5,
+       "p99": 837.6
+      },
+      "frontage_any_side_share": 0.806,
+      "frontage_per_side_share": 0.684,
+      "length_m": 2729,
+      "n_buildings_assigned": 236,
+      "rear_range_share_of_frontage_rays": 0.21
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 15.5,
+       "p75": 22.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 34.4,
+       "p50": 53.3,
+       "p90": 137.5,
+       "p99": 639.0
+      },
+      "frontage_any_side_share": 0.758,
+      "frontage_per_side_share": 0.532,
+      "length_m": 1316,
+      "n_buildings_assigned": 131,
+      "rear_range_share_of_frontage_rays": 0.217
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 14.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 31.1,
+       "p50": 44.3,
+       "p90": 87.3,
+       "p99": 343.8
+      },
+      "frontage_any_side_share": 0.715,
+      "frontage_per_side_share": 0.441,
+      "length_m": 724,
+      "n_buildings_assigned": 69,
+      "rear_range_share_of_frontage_rays": 0.182
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 145,
+    "by_rank": {
+     "rank1": {
+      "n": 135,
+      "share": 0.437
+     },
+     "rank2": {
+      "n": 158,
+      "share": 0.342
+     },
+     "rank3": {
+      "n": 145,
+      "share": 0.11
+     },
+     "rank4": {
+      "n": 90,
+      "share": 0.178
+     }
+    },
+    "n": 528,
+    "share": 0.275
+   },
+   "rank_breaks_m": [
+    429,
+    615,
+    862
+   ],
+   "role": "held out, report-only"
+  },
+  "Shrewsbury": {
+   "blocks": {
+    "built_cover_block_all": 0.366,
+    "built_cover_frontage_band_le15m": 0.365,
+    "built_cover_interior_gt15m": 0.37,
+    "by_rank_cover_all": {
+     "rank1": 0.551,
+     "rank2": 0.314,
+     "rank3": 0.315,
+     "rank4": 0.25
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.538,
+     "rank2": 0.37,
+     "rank3": 0.412,
+     "rank4": 0.133
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 39,
+      "share": 0.205
+     },
+     "footway/rank2": {
+      "n": 38,
+      "share": 0.368
+     },
+     "footway/rank3": {
+      "n": 65,
+      "share": 0.554
+     },
+     "footway/rank4": {
+      "n": 43,
+      "share": 0.535
+     },
+     "path/rank1": {
+      "n": 1,
+      "share": 0.0
+     },
+     "path/rank2": {
+      "n": 12,
+      "share": 0.417
+     },
+     "path/rank3": {
+      "n": 12,
+      "share": 0.5
+     },
+     "path/rank4": {
+      "n": 7,
+      "share": 0.714
+     },
+     "pedestrian/rank1": {
+      "n": 15,
+      "share": 0.0
+     },
+     "pedestrian/rank2": {
+      "n": 10,
+      "share": 0.3
+     },
+     "pedestrian/rank3": {
+      "n": 7,
+      "share": 1.0
+     },
+     "primary/rank2": {
+      "n": 21,
+      "share": 0.286
+     },
+     "primary/rank3": {
+      "n": 18,
+      "share": 0.222
+     },
+     "primary/rank4": {
+      "n": 4,
+      "share": 0.5
+     },
+     "residential/rank1": {
+      "n": 49,
+      "share": 0.02
+     },
+     "residential/rank2": {
+      "n": 23,
+      "share": 0.087
+     },
+     "residential/rank3": {
+      "n": 40,
+      "share": 0.225
+     },
+     "residential/rank4": {
+      "n": 53,
+      "share": 0.057
+     },
+     "secondary/rank4": {
+      "n": 3,
+      "share": 0.333
+     },
+     "service/rank1": {
+      "n": 25,
+      "share": 0.12
+     },
+     "service/rank2": {
+      "n": 32,
+      "share": 0.438
+     },
+     "service/rank3": {
+      "n": 43,
+      "share": 0.163
+     },
+     "service/rank4": {
+      "n": 30,
+      "share": 0.3
+     },
+     "tertiary/rank1": {
+      "n": 36,
+      "share": 0.111
+     },
+     "tertiary/rank2": {
+      "n": 28,
+      "share": 0.214
+     },
+     "tertiary/rank3": {
+      "n": 7,
+      "share": 0.286
+     },
+     "tertiary/rank4": {
+      "n": 13,
+      "share": 0.154
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 185,
+      "share": 0.438
+     },
+     "n": 674,
+     "residential": {
+      "n": 165,
+      "share": 0.091
+     },
+     "service": {
+      "n": 130,
+      "share": 0.254
+     },
+     "share": 0.27
+    },
+    "interior_share_of_block_area": 0.258,
+    "n_blocks": 87
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 16.5,
+       "p50": 27.5,
+       "p75": 52.5
+      },
+      "built_depth_total_p50_m": 31.5,
+      "footprint_m2": {
+       "p10": 43.1,
+       "p50": 161.1,
+       "p90": 994.0,
+       "p99": 5079.8
+      },
+      "frontage_any_side_share": 0.615,
+      "frontage_per_side_share": 0.518,
+      "length_m": 2347,
+      "n_buildings_assigned": 56,
+      "rear_range_share_of_frontage_rays": 0.091
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 20.5,
+       "p75": 44.5
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 65.4,
+       "p50": 250.2,
+       "p90": 826.4,
+       "p99": 1452.6
+      },
+      "frontage_any_side_share": 0.348,
+      "frontage_per_side_share": 0.278,
+      "length_m": 2239,
+      "n_buildings_assigned": 27,
+      "rear_range_share_of_frontage_rays": 0.162
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 14.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 18.5,
+      "footprint_m2": {
+       "p10": 38.5,
+       "p50": 199.6,
+       "p90": 600.8,
+       "p99": 2158.8
+      },
+      "frontage_any_side_share": 0.203,
+      "frontage_per_side_share": 0.124,
+      "length_m": 4328,
+      "n_buildings_assigned": 32,
+      "rear_range_share_of_frontage_rays": 0.114
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 13.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 25.5,
+       "p50": 114.1,
+       "p90": 302.0,
+       "p99": 962.5
+      },
+      "frontage_any_side_share": 0.208,
+      "frontage_per_side_share": 0.123,
+      "length_m": 3674,
+      "n_buildings_assigned": 53,
+      "rear_range_share_of_frontage_rays": 0.109
+     }
+    },
+    "path": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 18.5,
+       "p75": 37.5
+      },
+      "built_depth_total_p50_m": 23.5,
+      "footprint_m2": {
+       "p10": 118.9,
+       "p50": 181.4,
+       "p90": 657.1,
+       "p99": 1029.9
+      },
+      "frontage_any_side_share": 0.44,
+      "frontage_per_side_share": 0.321,
+      "length_m": 273,
+      "n_buildings_assigned": 12,
+      "rear_range_share_of_frontage_rays": 0.114
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 13.0,
+       "p75": 17.8
+      },
+      "built_depth_total_p50_m": 19.0,
+      "footprint_m2": {
+       "p10": 52.8,
+       "p50": 152.2,
+       "p90": 489.6,
+       "p99": 550.4
+      },
+      "frontage_any_side_share": 0.243,
+      "frontage_per_side_share": 0.126,
+      "length_m": 1091,
+      "n_buildings_assigned": 14,
+      "rear_range_share_of_frontage_rays": 0.312
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 18.5,
+       "p75": 44.5
+      },
+      "built_depth_total_p50_m": 18.5,
+      "footprint_m2": {
+       "p10": 184.0,
+       "p50": 276.0,
+       "p90": 368.0,
+       "p99": 388.7
+      },
+      "frontage_any_side_share": 0.149,
+      "frontage_per_side_share": 0.074,
+      "length_m": 891,
+      "n_buildings_assigned": 2,
+      "rear_range_share_of_frontage_rays": 0.04
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 12.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 159.0,
+       "p50": 177.0,
+       "p90": 235.0,
+       "p99": 253.8
+      },
+      "frontage_any_side_share": 0.122,
+      "frontage_per_side_share": 0.07,
+      "length_m": 576,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.2
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 15.5,
+       "p50": 27.5,
+       "p75": 43.0
+      },
+      "built_depth_total_p50_m": 33.5,
+      "footprint_m2": {
+       "p10": 56.2,
+       "p50": 175.5,
+       "p90": 551.7,
+       "p99": 3097.9
+      },
+      "frontage_any_side_share": 0.916,
+      "frontage_per_side_share": 0.783,
+      "length_m": 794,
+      "n_buildings_assigned": 40,
+      "rear_range_share_of_frontage_rays": 0.196
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 10.5,
+       "p75": 14.8
+      },
+      "built_depth_total_p50_m": 15.0,
+      "footprint_m2": {
+       "p10": 53.7,
+       "p50": 115.4,
+       "p90": 336.6,
+       "p99": 1698.0
+      },
+      "frontage_any_side_share": 0.417,
+      "frontage_per_side_share": 0.288,
+      "length_m": 644,
+      "n_buildings_assigned": 15,
+      "rear_range_share_of_frontage_rays": 0.368
+     },
+     "rank3": {
+      "built_depth_front_m": null,
+      "built_depth_total_p50_m": null,
+      "footprint_m2": null,
+      "frontage_any_side_share": 0.0,
+      "frontage_per_side_share": 0.0,
+      "length_m": 698,
+      "n_buildings_assigned": 0,
+      "rear_range_share_of_frontage_rays": null
+     }
+    },
+    "primary": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 13.2,
+       "p50": 16.5,
+       "p75": 23.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 46.0,
+       "p50": 183.3,
+       "p90": 945.3,
+       "p99": 1410.8
+      },
+      "frontage_any_side_share": 0.373,
+      "frontage_per_side_share": 0.227,
+      "length_m": 1315,
+      "n_buildings_assigned": 16,
+      "rear_range_share_of_frontage_rays": 0.154
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 17.5,
+       "p75": 27.8
+      },
+      "built_depth_total_p50_m": 21.5,
+      "footprint_m2": {
+       "p10": 125.2,
+       "p50": 339.8,
+       "p90": 935.3,
+       "p99": 1122.7
+      },
+      "frontage_any_side_share": 0.562,
+      "frontage_per_side_share": 0.379,
+      "length_m": 769,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.135
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 13.0,
+       "p75": 13.5
+      },
+      "built_depth_total_p50_m": 13.5,
+      "footprint_m2": {
+       "p10": 23.1,
+       "p50": 34.9,
+       "p90": 56.5,
+       "p99": 79.7
+      },
+      "frontage_any_side_share": 0.227,
+      "frontage_per_side_share": 0.114,
+      "length_m": 158,
+      "n_buildings_assigned": 12,
+      "rear_range_share_of_frontage_rays": 0.167
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 19.5,
+       "p75": 37.5
+      },
+      "built_depth_total_p50_m": 29.5,
+      "footprint_m2": {
+       "p10": 70.3,
+       "p50": 151.6,
+       "p90": 672.1,
+       "p99": 2297.3
+      },
+      "frontage_any_side_share": 0.805,
+      "frontage_per_side_share": 0.572,
+      "length_m": 2453,
+      "n_buildings_assigned": 78,
+      "rear_range_share_of_frontage_rays": 0.233
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 17.5,
+       "p75": 30.2
+      },
+      "built_depth_total_p50_m": 20.0,
+      "footprint_m2": {
+       "p10": 40.7,
+       "p50": 106.8,
+       "p90": 844.8,
+       "p99": 2044.8
+      },
+      "frontage_any_side_share": 0.547,
+      "frontage_per_side_share": 0.344,
+      "length_m": 1212,
+      "n_buildings_assigned": 30,
+      "rear_range_share_of_frontage_rays": 0.207
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 15.5,
+       "p75": 25.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 34.1,
+       "p50": 190.3,
+       "p90": 821.5,
+       "p99": 3097.9
+      },
+      "frontage_any_side_share": 0.524,
+      "frontage_per_side_share": 0.336,
+      "length_m": 2380,
+      "n_buildings_assigned": 38,
+      "rear_range_share_of_frontage_rays": 0.144
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 12.5,
+       "p75": 15.5
+      },
+      "built_depth_total_p50_m": 13.5,
+      "footprint_m2": {
+       "p10": 31.7,
+       "p50": 121.9,
+       "p90": 486.3,
+       "p99": 1299.1
+      },
+      "frontage_any_side_share": 0.598,
+      "frontage_per_side_share": 0.408,
+      "length_m": 3441,
+      "n_buildings_assigned": 144,
+      "rear_range_share_of_frontage_rays": 0.147
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 19.5,
+       "p75": 33.2
+      },
+      "built_depth_total_p50_m": 23.5,
+      "footprint_m2": {
+       "p10": 42.5,
+       "p50": 157.4,
+       "p90": 1129.9,
+       "p99": 2300.6
+      },
+      "frontage_any_side_share": 0.531,
+      "frontage_per_side_share": 0.397,
+      "length_m": 1405,
+      "n_buildings_assigned": 62,
+      "rear_range_share_of_frontage_rays": 0.141
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 18.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 30.5,
+       "p50": 156.5,
+       "p90": 624.2,
+       "p99": 1322.1
+      },
+      "frontage_any_side_share": 0.275,
+      "frontage_per_side_share": 0.177,
+      "length_m": 1936,
+      "n_buildings_assigned": 39,
+      "rear_range_share_of_frontage_rays": 0.153
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 16.5,
+       "p75": 26.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 57.4,
+       "p50": 261.1,
+       "p90": 651.5,
+       "p99": 3968.3
+      },
+      "frontage_any_side_share": 0.417,
+      "frontage_per_side_share": 0.265,
+      "length_m": 2387,
+      "n_buildings_assigned": 31,
+      "rear_range_share_of_frontage_rays": 0.093
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 14.5,
+       "p75": 23.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 28.9,
+       "p50": 157.9,
+       "p90": 451.4,
+       "p99": 1781.0
+      },
+      "frontage_any_side_share": 0.349,
+      "frontage_per_side_share": 0.234,
+      "length_m": 2298,
+      "n_buildings_assigned": 69,
+      "rear_range_share_of_frontage_rays": 0.135
+     }
+    },
+    "tertiary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 12.8,
+       "p50": 21.5,
+       "p75": 40.5
+      },
+      "built_depth_total_p50_m": 31.5,
+      "footprint_m2": {
+       "p10": 58.4,
+       "p50": 213.3,
+       "p90": 682.5,
+       "p99": 1152.5
+      },
+      "frontage_any_side_share": 0.76,
+      "frontage_per_side_share": 0.494,
+      "length_m": 2025,
+      "n_buildings_assigned": 29,
+      "rear_range_share_of_frontage_rays": 0.251
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.0,
+       "p50": 14.5,
+       "p75": 28.5
+      },
+      "built_depth_total_p50_m": 16.5,
+      "footprint_m2": {
+       "p10": 70.2,
+       "p50": 179.0,
+       "p90": 659.4,
+       "p99": 1028.7
+      },
+      "frontage_any_side_share": 0.532,
+      "frontage_per_side_share": 0.314,
+      "length_m": 1567,
+      "n_buildings_assigned": 30,
+      "rear_range_share_of_frontage_rays": 0.221
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 15.5,
+       "p75": 17.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 259.1,
+       "p50": 295.0,
+       "p90": 847.2,
+       "p99": 971.5
+      },
+      "frontage_any_side_share": 0.386,
+      "frontage_per_side_share": 0.279,
+      "length_m": 427,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.025
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 13.5,
+       "p75": 16.5
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 55.7,
+       "p50": 126.0,
+       "p90": 530.3,
+       "p99": 1195.7
+      },
+      "frontage_any_side_share": 0.764,
+      "frontage_per_side_share": 0.537,
+      "length_m": 694,
+      "n_buildings_assigned": 20,
+      "rear_range_share_of_frontage_rays": 0.155
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 91,
+    "by_rank": {
+     "rank1": {
+      "n": 113,
+      "share": 0.416
+     },
+     "rank2": {
+      "n": 92,
+      "share": 0.13
+     },
+     "rank3": {
+      "n": 107,
+      "share": 0.121
+     },
+     "rank4": {
+      "n": 100,
+      "share": 0.19
+     }
+    },
+    "n": 412,
+    "share": 0.221
+   },
+   "rank_breaks_m": [
+    438,
+    650,
+    847
+   ],
+   "role": "held out, report-only"
+  },
+  "Stamford": {
+   "blocks": {
+    "built_cover_block_all": 0.226,
+    "built_cover_frontage_band_le15m": 0.244,
+    "built_cover_interior_gt15m": 0.189,
+    "by_rank_cover_all": {
+     "rank1": 0.405,
+     "rank2": 0.192,
+     "rank3": 0.111,
+     "rank4": 0.109
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.352,
+     "rank2": 0.133,
+     "rank3": 0.105,
+     "rank4": 0.103
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 57,
+      "share": 0.281
+     },
+     "footway/rank2": {
+      "n": 14,
+      "share": 0.429
+     },
+     "footway/rank3": {
+      "n": 12,
+      "share": 0.583
+     },
+     "footway/rank4": {
+      "n": 23,
+      "share": 0.87
+     },
+     "path/rank1": {
+      "n": 2,
+      "share": 1.0
+     },
+     "path/rank2": {
+      "n": 3,
+      "share": 0.667
+     },
+     "path/rank3": {
+      "n": 7,
+      "share": 0.857
+     },
+     "path/rank4": {
+      "n": 19,
+      "share": 0.579
+     },
+     "pedestrian/rank1": {
+      "n": 7,
+      "share": 0.0
+     },
+     "primary/rank1": {
+      "n": 11,
+      "share": 0.182
+     },
+     "primary/rank2": {
+      "n": 21,
+      "share": 0.286
+     },
+     "primary/rank3": {
+      "n": 14,
+      "share": 0.571
+     },
+     "primary/rank4": {
+      "n": 4,
+      "share": 1.0
+     },
+     "residential/rank1": {
+      "n": 50,
+      "share": 0.16
+     },
+     "residential/rank2": {
+      "n": 41,
+      "share": 0.39
+     },
+     "residential/rank3": {
+      "n": 50,
+      "share": 0.76
+     },
+     "residential/rank4": {
+      "n": 41,
+      "share": 0.902
+     },
+     "secondary/rank1": {
+      "n": 13,
+      "share": 0.0
+     },
+     "secondary/rank2": {
+      "n": 1,
+      "share": 1.0
+     },
+     "secondary/rank3": {
+      "n": 4,
+      "share": 0.5
+     },
+     "secondary/rank4": {
+      "n": 4,
+      "share": 0.75
+     },
+     "service/rank1": {
+      "n": 15,
+      "share": 0.0
+     },
+     "service/rank2": {
+      "n": 19,
+      "share": 0.421
+     },
+     "service/rank3": {
+      "n": 19,
+      "share": 0.526
+     },
+     "service/rank4": {
+      "n": 18,
+      "share": 0.722
+     },
+     "tertiary/rank1": {
+      "n": 7,
+      "share": 0.429
+     },
+     "tertiary/rank2": {
+      "n": 8,
+      "share": 0.375
+     },
+     "tertiary/rank3": {
+      "n": 3,
+      "share": 0.667
+     },
+     "tertiary/rank4": {
+      "n": 5,
+      "share": 1.0
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 106,
+      "share": 0.462
+     },
+     "n": 492,
+     "residential": {
+      "n": 182,
+      "share": 0.544
+     },
+     "service": {
+      "n": 71,
+      "share": 0.437
+     },
+     "share": 0.486
+    },
+    "interior_share_of_block_area": 0.33,
+    "n_blocks": 72
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 17.5,
+       "p75": 32.2
+      },
+      "built_depth_total_p50_m": 30.5,
+      "footprint_m2": {
+       "p10": 32.4,
+       "p50": 86.5,
+       "p90": 341.6,
+       "p99": 1730.7
+      },
+      "frontage_any_side_share": 0.53,
+      "frontage_per_side_share": 0.362,
+      "length_m": 3736,
+      "n_buildings_assigned": 132,
+      "rear_range_share_of_frontage_rays": 0.311
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 29.5,
+      "footprint_m2": {
+       "p10": 52.5,
+       "p50": 80.1,
+       "p90": 406.8,
+       "p99": 610.7
+      },
+      "frontage_any_side_share": 0.231,
+      "frontage_per_side_share": 0.16,
+      "length_m": 1257,
+      "n_buildings_assigned": 21,
+      "rear_range_share_of_frontage_rays": 0.38
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 11.5,
+       "p75": 18.5
+      },
+      "built_depth_total_p50_m": 17.0,
+      "footprint_m2": {
+       "p10": 49.3,
+       "p50": 56.8,
+       "p90": 515.9,
+       "p99": 1222.5
+      },
+      "frontage_any_side_share": 0.18,
+      "frontage_per_side_share": 0.104,
+      "length_m": 1196,
+      "n_buildings_assigned": 19,
+      "rear_range_share_of_frontage_rays": 0.273
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 16.5,
+       "p75": 19.8
+      },
+      "built_depth_total_p50_m": 17.0,
+      "footprint_m2": {
+       "p10": 154.5,
+       "p50": 154.5,
+       "p90": 154.5,
+       "p99": 154.5
+      },
+      "frontage_any_side_share": 0.053,
+      "frontage_per_side_share": 0.027,
+      "length_m": 1698,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.111
+     }
+    },
+    "path": {
+     "rank1": {
+      "built_depth_front_m": null,
+      "built_depth_total_p50_m": null,
+      "footprint_m2": {
+       "p10": 246.1,
+       "p50": 246.1,
+       "p90": 246.1,
+       "p99": 246.1
+      },
+      "frontage_any_side_share": 0.0,
+      "frontage_per_side_share": 0.0,
+      "length_m": 175,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": null
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 4.5,
+       "p50": 5.0,
+       "p75": 14.0
+      },
+      "built_depth_total_p50_m": 5.5,
+      "footprint_m2": {
+       "p10": 50.3,
+       "p50": 169.3,
+       "p90": 466.6,
+       "p99": 537.4
+      },
+      "frontage_any_side_share": 0.158,
+      "frontage_per_side_share": 0.089,
+      "length_m": 343,
+      "n_buildings_assigned": 5,
+      "rear_range_share_of_frontage_rays": 0.1
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 4.5,
+       "p50": 4.5,
+       "p75": 4.5
+      },
+      "built_depth_total_p50_m": 4.5,
+      "footprint_m2": {
+       "p10": 17.0,
+       "p50": 17.0,
+       "p90": 17.0,
+       "p99": 17.0
+      },
+      "frontage_any_side_share": 0.015,
+      "frontage_per_side_share": 0.007,
+      "length_m": 373,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.0
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 17.5,
+       "p75": 32.5
+      },
+      "built_depth_total_p50_m": 17.5,
+      "footprint_m2": {
+       "p10": 43.6,
+       "p50": 169.0,
+       "p90": 454.7,
+       "p99": 1665.6
+      },
+      "frontage_any_side_share": 0.175,
+      "frontage_per_side_share": 0.097,
+      "length_m": 2068,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.129
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 18.0,
+       "p50": 27.5,
+       "p75": 40.5
+      },
+      "built_depth_total_p50_m": 45.5,
+      "footprint_m2": {
+       "p10": 71.4,
+       "p50": 127.1,
+       "p90": 412.5,
+       "p99": 638.0
+      },
+      "frontage_any_side_share": 0.938,
+      "frontage_per_side_share": 0.842,
+      "length_m": 422,
+      "n_buildings_assigned": 49,
+      "rear_range_share_of_frontage_rays": 0.359
+     }
+    },
+    "primary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 13.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 15.5,
+      "footprint_m2": {
+       "p10": 45.3,
+       "p50": 114.5,
+       "p90": 247.2,
+       "p99": 817.8
+      },
+      "frontage_any_side_share": 0.492,
+      "frontage_per_side_share": 0.321,
+      "length_m": 766,
+      "n_buildings_assigned": 30,
+      "rear_range_share_of_frontage_rays": 0.185
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 12.5,
+       "p75": 17.2
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 79.6,
+       "p50": 155.1,
+       "p90": 545.5,
+       "p99": 844.7
+      },
+      "frontage_any_side_share": 0.493,
+      "frontage_per_side_share": 0.32,
+      "length_m": 1165,
+      "n_buildings_assigned": 26,
+      "rear_range_share_of_frontage_rays": 0.185
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 8.0,
+       "p50": 9.5,
+       "p75": 15.5
+      },
+      "built_depth_total_p50_m": 11.5,
+      "footprint_m2": {
+       "p10": 76.1,
+       "p50": 131.1,
+       "p90": 256.4,
+       "p99": 422.6
+      },
+      "frontage_any_side_share": 0.233,
+      "frontage_per_side_share": 0.153,
+      "length_m": 1071,
+      "n_buildings_assigned": 13,
+      "rear_range_share_of_frontage_rays": 0.136
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 6.5,
+       "p50": 6.5,
+       "p75": 6.5
+      },
+      "built_depth_total_p50_m": 6.5,
+      "footprint_m2": {
+       "p10": 98.0,
+       "p50": 104.8,
+       "p90": 143.8,
+       "p99": 156.5
+      },
+      "frontage_any_side_share": 0.05,
+      "frontage_per_side_share": 0.025,
+      "length_m": 324,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.0
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 13.5,
+       "p75": 23.5
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 34.8,
+       "p50": 120.3,
+       "p90": 356.4,
+       "p99": 737.7
+      },
+      "frontage_any_side_share": 0.63,
+      "frontage_per_side_share": 0.437,
+      "length_m": 3020,
+      "n_buildings_assigned": 113,
+      "rear_range_share_of_frontage_rays": 0.311
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 7.5,
+       "p50": 11.5,
+       "p75": 15.5
+      },
+      "built_depth_total_p50_m": 13.5,
+      "footprint_m2": {
+       "p10": 37.2,
+       "p50": 100.1,
+       "p90": 387.7,
+       "p99": 1030.9
+      },
+      "frontage_any_side_share": 0.378,
+      "frontage_per_side_share": 0.235,
+      "length_m": 2810,
+      "n_buildings_assigned": 81,
+      "rear_range_share_of_frontage_rays": 0.204
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 13.5,
+       "p75": 17.8
+      },
+      "built_depth_total_p50_m": 15.0,
+      "footprint_m2": {
+       "p10": 33.9,
+       "p50": 69.5,
+       "p90": 232.2,
+       "p99": 589.9
+      },
+      "frontage_any_side_share": 0.15,
+      "frontage_per_side_share": 0.088,
+      "length_m": 2953,
+      "n_buildings_assigned": 62,
+      "rear_range_share_of_frontage_rays": 0.177
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 13.5,
+       "p75": 20.5
+      },
+      "built_depth_total_p50_m": 14.5,
+      "footprint_m2": {
+       "p10": 23.8,
+       "p50": 64.4,
+       "p90": 294.6,
+       "p99": 599.8
+      },
+      "frontage_any_side_share": 0.083,
+      "frontage_per_side_share": 0.051,
+      "length_m": 3520,
+      "n_buildings_assigned": 52,
+      "rear_range_share_of_frontage_rays": 0.191
+     }
+    },
+    "secondary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 12.5,
+       "p50": 20.5,
+       "p75": 27.5
+      },
+      "built_depth_total_p50_m": 26.5,
+      "footprint_m2": {
+       "p10": 116.2,
+       "p50": 467.6,
+       "p90": 1002.7,
+       "p99": 1274.2
+      },
+      "frontage_any_side_share": 0.852,
+      "frontage_per_side_share": 0.626,
+      "length_m": 534,
+      "n_buildings_assigned": 6,
+      "rear_range_share_of_frontage_rays": 0.322
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 18.5,
+       "p50": 25.5,
+       "p75": 41.5
+      },
+      "built_depth_total_p50_m": 41.5,
+      "footprint_m2": {
+       "p10": 81.7,
+       "p50": 111.0,
+       "p90": 141.0,
+       "p99": 147.8
+      },
+      "frontage_any_side_share": 0.221,
+      "frontage_per_side_share": 0.154,
+      "length_m": 117,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.429
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.8,
+       "p50": 18.0,
+       "p75": 22.5
+      },
+      "built_depth_total_p50_m": 21.5,
+      "footprint_m2": {
+       "p10": 921.1,
+       "p50": 921.1,
+       "p90": 921.1,
+       "p99": 921.1
+      },
+      "frontage_any_side_share": 0.149,
+      "frontage_per_side_share": 0.075,
+      "length_m": 356,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.2
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 17.5,
+       "p50": 18.5,
+       "p75": 31.5
+      },
+      "built_depth_total_p50_m": 18.5,
+      "footprint_m2": {
+       "p10": 385.1,
+       "p50": 424.8,
+       "p90": 893.5,
+       "p99": 998.9
+      },
+      "frontage_any_side_share": 0.131,
+      "frontage_per_side_share": 0.123,
+      "length_m": 346,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.0
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 19.0,
+       "p75": 27.2
+      },
+      "built_depth_total_p50_m": 26.0,
+      "footprint_m2": {
+       "p10": 43.4,
+       "p50": 119.6,
+       "p90": 438.9,
+       "p99": 2580.3
+      },
+      "frontage_any_side_share": 0.485,
+      "frontage_per_side_share": 0.31,
+      "length_m": 751,
+      "n_buildings_assigned": 37,
+      "rear_range_share_of_frontage_rays": 0.293
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 14.5,
+       "p75": 22.5
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 52.0,
+       "p50": 114.5,
+       "p90": 312.6,
+       "p99": 1579.3
+      },
+      "frontage_any_side_share": 0.315,
+      "frontage_per_side_share": 0.209,
+      "length_m": 1338,
+      "n_buildings_assigned": 35,
+      "rear_range_share_of_frontage_rays": 0.208
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 13.8,
+       "p50": 23.5,
+       "p75": 31.5
+      },
+      "built_depth_total_p50_m": 28.0,
+      "footprint_m2": {
+       "p10": 37.1,
+       "p50": 85.4,
+       "p90": 674.0,
+       "p99": 1099.2
+      },
+      "frontage_any_side_share": 0.103,
+      "frontage_per_side_share": 0.059,
+      "length_m": 1100,
+      "n_buildings_assigned": 16,
+      "rear_range_share_of_frontage_rays": 0.273
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 19.5,
+       "p50": 24.5,
+       "p75": 29.5
+      },
+      "built_depth_total_p50_m": 25.5,
+      "footprint_m2": {
+       "p10": 106.4,
+       "p50": 390.4,
+       "p90": 824.2,
+       "p99": 1898.1
+      },
+      "frontage_any_side_share": 0.209,
+      "frontage_per_side_share": 0.106,
+      "length_m": 1310,
+      "n_buildings_assigned": 14,
+      "rear_range_share_of_frontage_rays": 0.122
+     }
+    },
+    "tertiary": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 15.0,
+       "p75": 28.5
+      },
+      "built_depth_total_p50_m": 19.0,
+      "footprint_m2": {
+       "p10": 35.6,
+       "p50": 93.4,
+       "p90": 949.9,
+       "p99": 1279.7
+      },
+      "frontage_any_side_share": 0.513,
+      "frontage_per_side_share": 0.352,
+      "length_m": 407,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.208
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 4.5,
+       "p50": 10.5,
+       "p75": 15.5
+      },
+      "built_depth_total_p50_m": 18.5,
+      "footprint_m2": {
+       "p10": 20.9,
+       "p50": 67.6,
+       "p90": 139.3,
+       "p99": 200.2
+      },
+      "frontage_any_side_share": 0.233,
+      "frontage_per_side_share": 0.13,
+      "length_m": 472,
+      "n_buildings_assigned": 17,
+      "rear_range_share_of_frontage_rays": 0.381
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.0,
+       "p50": 11.5,
+       "p75": 12.0
+      },
+      "built_depth_total_p50_m": 11.5,
+      "footprint_m2": {
+       "p10": 49.5,
+       "p50": 69.2,
+       "p90": 177.5,
+       "p99": 288.5
+      },
+      "frontage_any_side_share": 0.037,
+      "frontage_per_side_share": 0.019,
+      "length_m": 420,
+      "n_buildings_assigned": 8,
+      "rear_range_share_of_frontage_rays": 0.333
+     },
+     "rank4": {
+      "built_depth_front_m": null,
+      "built_depth_total_p50_m": null,
+      "footprint_m2": null,
+      "frontage_any_side_share": 0.0,
+      "frontage_per_side_share": 0.0,
+      "length_m": 396,
+      "n_buildings_assigned": 0,
+      "rear_range_share_of_frontage_rays": null
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 46,
+    "by_rank": {
+     "rank1": {
+      "n": 127,
+      "share": 0.236
+     },
+     "rank2": {
+      "n": 107,
+      "share": 0.103
+     },
+     "rank3": {
+      "n": 121,
+      "share": 0.041
+     },
+     "rank4": {
+      "n": 83,
+      "share": 0.0
+     }
+    },
+    "n": 438,
+    "share": 0.105
+   },
+   "rank_breaks_m": [
+    425,
+    571,
+    700
+   ],
+   "role": "held out, report-only"
+  },
+  "York": {
+   "blocks": {
+    "built_cover_block_all": 0.573,
+    "built_cover_frontage_band_le15m": 0.554,
+    "built_cover_interior_gt15m": 0.648,
+    "by_rank_cover_all": {
+     "rank1": 0.656,
+     "rank2": 0.53,
+     "rank3": 0.522,
+     "rank4": 0.465
+    },
+    "by_rank_cover_interior": {
+     "rank1": 0.882,
+     "rank2": 0.492,
+     "rank3": 0.636,
+     "rank4": 0.7
+    },
+    "chains_no_frontage": {
+     "footway/rank1": {
+      "n": 13,
+      "share": 0.308
+     },
+     "footway/rank2": {
+      "n": 26,
+      "share": 0.115
+     },
+     "footway/rank3": {
+      "n": 15,
+      "share": 0.267
+     },
+     "footway/rank4": {
+      "n": 20,
+      "share": 0.3
+     },
+     "path/rank1": {
+      "n": 1,
+      "share": 0.0
+     },
+     "path/rank2": {
+      "n": 1,
+      "share": 0.0
+     },
+     "path/rank3": {
+      "n": 2,
+      "share": 0.5
+     },
+     "path/rank4": {
+      "n": 7,
+      "share": 0.571
+     },
+     "pedestrian/rank1": {
+      "n": 52,
+      "share": 0.327
+     },
+     "pedestrian/rank2": {
+      "n": 16,
+      "share": 0.125
+     },
+     "pedestrian/rank3": {
+      "n": 2,
+      "share": 0.0
+     },
+     "residential/rank1": {
+      "n": 12,
+      "share": 0.417
+     },
+     "residential/rank2": {
+      "n": 20,
+      "share": 0.1
+     },
+     "residential/rank3": {
+      "n": 26,
+      "share": 0.077
+     },
+     "residential/rank4": {
+      "n": 24,
+      "share": 0.125
+     },
+     "secondary/rank2": {
+      "n": 6,
+      "share": 0.333
+     },
+     "secondary/rank3": {
+      "n": 6,
+      "share": 0.167
+     },
+     "secondary/rank4": {
+      "n": 5,
+      "share": 1.0
+     },
+     "service/rank1": {
+      "n": 2,
+      "share": 0.5
+     },
+     "service/rank2": {
+      "n": 17,
+      "share": 0.176
+     },
+     "service/rank3": {
+      "n": 22,
+      "share": 0.364
+     },
+     "service/rank4": {
+      "n": 16,
+      "share": 0.312
+     },
+     "tertiary/rank2": {
+      "n": 4,
+      "share": 0.0
+     },
+     "tertiary/rank3": {
+      "n": 10,
+      "share": 0.0
+     },
+     "tertiary/rank4": {
+      "n": 3,
+      "share": 0.0
+     }
+    },
+    "chains_no_frontage_all": {
+     "footway": {
+      "n": 74,
+      "share": 0.23
+     },
+     "n": 328,
+     "residential": {
+      "n": 82,
+      "share": 0.146
+     },
+     "service": {
+      "n": 57,
+      "share": 0.298
+     },
+     "share": 0.238
+    },
+    "interior_share_of_block_area": 0.2,
+    "n_blocks": 30
+   },
+   "by_class_rank": {
+    "footway": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 26.0,
+       "p75": 46.0
+      },
+      "built_depth_total_p50_m": 27.5,
+      "footprint_m2": {
+       "p10": 30.6,
+       "p50": 144.9,
+       "p90": 800.8,
+       "p99": 7513.0
+      },
+      "frontage_any_side_share": 0.52,
+      "frontage_per_side_share": 0.378,
+      "length_m": 852,
+      "n_buildings_assigned": 21,
+      "rear_range_share_of_frontage_rays": 0.133
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 11.2,
+       "p50": 21.5,
+       "p75": 40.5
+      },
+      "built_depth_total_p50_m": 26.5,
+      "footprint_m2": {
+       "p10": 46.3,
+       "p50": 371.6,
+       "p90": 1868.3,
+       "p99": 6293.6
+      },
+      "frontage_any_side_share": 0.671,
+      "frontage_per_side_share": 0.458,
+      "length_m": 1500,
+      "n_buildings_assigned": 23,
+      "rear_range_share_of_frontage_rays": 0.172
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 6.5,
+       "p50": 17.5,
+       "p75": 31.8
+      },
+      "built_depth_total_p50_m": 22.0,
+      "footprint_m2": {
+       "p10": 23.6,
+       "p50": 47.3,
+       "p90": 1112.5,
+       "p99": 1956.0
+      },
+      "frontage_any_side_share": 0.553,
+      "frontage_per_side_share": 0.376,
+      "length_m": 1052,
+      "n_buildings_assigned": 38,
+      "rear_range_share_of_frontage_rays": 0.183
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 18.5,
+       "p75": 30.5
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 27.7,
+       "p50": 319.6,
+       "p90": 1110.7,
+       "p99": 1954.7
+      },
+      "frontage_any_side_share": 0.398,
+      "frontage_per_side_share": 0.271,
+      "length_m": 1110,
+      "n_buildings_assigned": 18,
+      "rear_range_share_of_frontage_rays": 0.15
+     }
+    },
+    "path": {
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 18.2,
+       "p50": 31.5,
+       "p75": 41.5
+      },
+      "built_depth_total_p50_m": 31.5,
+      "footprint_m2": {
+       "p10": 678.3,
+       "p50": 1529.4,
+       "p90": 1934.4,
+       "p99": 2025.5
+      },
+      "frontage_any_side_share": 0.626,
+      "frontage_per_side_share": 0.469,
+      "length_m": 143,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.0
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 17.0,
+       "p75": 24.8
+      },
+      "built_depth_total_p50_m": 21.5,
+      "footprint_m2": {
+       "p10": 21.6,
+       "p50": 26.0,
+       "p90": 212.8,
+       "p99": 254.9
+      },
+      "frontage_any_side_share": 0.276,
+      "frontage_per_side_share": 0.184,
+      "length_m": 418,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.346
+     }
+    },
+    "pedestrian": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 16.5,
+       "p50": 29.5,
+       "p75": 50.5
+      },
+      "built_depth_total_p50_m": 36.5,
+      "footprint_m2": {
+       "p10": 41.5,
+       "p50": 165.5,
+       "p90": 815.4,
+       "p99": 2433.7
+      },
+      "frontage_any_side_share": 0.601,
+      "frontage_per_side_share": 0.414,
+      "length_m": 2615,
+      "n_buildings_assigned": 27,
+      "rear_range_share_of_frontage_rays": 0.181
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 18.5,
+       "p50": 28.5,
+       "p75": 54.5
+      },
+      "built_depth_total_p50_m": 34.5,
+      "footprint_m2": {
+       "p10": 59.5,
+       "p50": 125.2,
+       "p90": 2472.5,
+       "p99": 2969.8
+      },
+      "frontage_any_side_share": 0.698,
+      "frontage_per_side_share": 0.509,
+      "length_m": 1042,
+      "n_buildings_assigned": 13,
+      "rear_range_share_of_frontage_rays": 0.14
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 9.0,
+       "p50": 19.5,
+       "p75": 30.0
+      },
+      "built_depth_total_p50_m": 29.5,
+      "footprint_m2": {
+       "p10": 92.4,
+       "p50": 92.4,
+       "p90": 92.4,
+       "p99": 92.4
+      },
+      "frontage_any_side_share": 0.572,
+      "frontage_per_side_share": 0.39,
+      "length_m": 285,
+      "n_buildings_assigned": 1,
+      "rear_range_share_of_frontage_rays": 0.233
+     }
+    },
+    "residential": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 22.0,
+       "p75": 35.5
+      },
+      "built_depth_total_p50_m": 27.0,
+      "footprint_m2": {
+       "p10": 212.4,
+       "p50": 395.0,
+       "p90": 795.8,
+       "p99": 886.0
+      },
+      "frontage_any_side_share": 0.425,
+      "frontage_per_side_share": 0.311,
+      "length_m": 611,
+      "n_buildings_assigned": 3,
+      "rear_range_share_of_frontage_rays": 0.1
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 12.8,
+       "p50": 22.0,
+       "p75": 32.5
+      },
+      "built_depth_total_p50_m": 28.0,
+      "footprint_m2": {
+       "p10": 87.7,
+       "p50": 303.8,
+       "p90": 1078.6,
+       "p99": 2646.4
+      },
+      "frontage_any_side_share": 0.779,
+      "frontage_per_side_share": 0.542,
+      "length_m": 1094,
+      "n_buildings_assigned": 21,
+      "rear_range_share_of_frontage_rays": 0.203
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 25.5,
+       "p75": 41.0
+      },
+      "built_depth_total_p50_m": 31.5,
+      "footprint_m2": {
+       "p10": 72.0,
+       "p50": 160.2,
+       "p90": 485.1,
+       "p99": 1049.3
+      },
+      "frontage_any_side_share": 0.62,
+      "frontage_per_side_share": 0.421,
+      "length_m": 1237,
+      "n_buildings_assigned": 20,
+      "rear_range_share_of_frontage_rays": 0.158
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 16.5,
+       "p75": 24.5
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 75.5,
+       "p50": 216.5,
+       "p90": 1014.9,
+       "p99": 1523.8
+      },
+      "frontage_any_side_share": 0.586,
+      "frontage_per_side_share": 0.405,
+      "length_m": 1695,
+      "n_buildings_assigned": 27,
+      "rear_range_share_of_frontage_rays": 0.217
+     }
+    },
+    "secondary": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 11.5,
+       "p50": 19.5,
+       "p75": 35.0
+      },
+      "built_depth_total_p50_m": 19.5,
+      "footprint_m2": {
+       "p10": 47.3,
+       "p50": 88.6,
+       "p90": 129.8,
+       "p99": 139.1
+      },
+      "frontage_any_side_share": 0.519,
+      "frontage_per_side_share": 0.379,
+      "length_m": 240,
+      "n_buildings_assigned": 2,
+      "rear_range_share_of_frontage_rays": 0.0
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 14.5,
+       "p50": 26.0,
+       "p75": 42.2
+      },
+      "built_depth_total_p50_m": 30.0,
+      "footprint_m2": {
+       "p10": 221.0,
+       "p50": 391.3,
+       "p90": 561.5,
+       "p99": 599.8
+      },
+      "frontage_any_side_share": 0.538,
+      "frontage_per_side_share": 0.353,
+      "length_m": 368,
+      "n_buildings_assigned": 2,
+      "rear_range_share_of_frontage_rays": 0.261
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 13.5,
+       "p50": 16.5,
+       "p75": 40.5
+      },
+      "built_depth_total_p50_m": 64.5,
+      "footprint_m2": null,
+      "frontage_any_side_share": 0.072,
+      "frontage_per_side_share": 0.036,
+      "length_m": 224,
+      "n_buildings_assigned": 0,
+      "rear_range_share_of_frontage_rays": 0.667
+     }
+    },
+    "service": {
+     "rank1": {
+      "built_depth_front_m": {
+       "p25": 24.5,
+       "p50": 32.5,
+       "p75": 36.5
+      },
+      "built_depth_total_p50_m": 32.5,
+      "footprint_m2": {
+       "p10": 26.3,
+       "p50": 83.8,
+       "p90": 139.6,
+       "p99": 143.8
+      },
+      "frontage_any_side_share": 0.476,
+      "frontage_per_side_share": 0.328,
+      "length_m": 144,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.062
+     },
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 9.5,
+       "p50": 18.0,
+       "p75": 33.2
+      },
+      "built_depth_total_p50_m": 24.5,
+      "footprint_m2": {
+       "p10": 47.9,
+       "p50": 331.4,
+       "p90": 2288.2,
+       "p99": 2899.0
+      },
+      "frontage_any_side_share": 0.521,
+      "frontage_per_side_share": 0.355,
+      "length_m": 759,
+      "n_buildings_assigned": 21,
+      "rear_range_share_of_frontage_rays": 0.149
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 16.5,
+       "p75": 25.2
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 70.4,
+       "p50": 214.5,
+       "p90": 1096.6,
+       "p99": 1723.0
+      },
+      "frontage_any_side_share": 0.431,
+      "frontage_per_side_share": 0.329,
+      "length_m": 931,
+      "n_buildings_assigned": 22,
+      "rear_range_share_of_frontage_rays": 0.245
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 8.5,
+       "p50": 19.0,
+       "p75": 31.8
+      },
+      "built_depth_total_p50_m": 22.5,
+      "footprint_m2": {
+       "p10": 18.2,
+       "p50": 307.6,
+       "p90": 960.3,
+       "p99": 1533.5
+      },
+      "frontage_any_side_share": 0.386,
+      "frontage_per_side_share": 0.271,
+      "length_m": 952,
+      "n_buildings_assigned": 29,
+      "rear_range_share_of_frontage_rays": 0.177
+     }
+    },
+    "tertiary": {
+     "rank2": {
+      "built_depth_front_m": {
+       "p25": 16.5,
+       "p50": 20.0,
+       "p75": 26.5
+      },
+      "built_depth_total_p50_m": 23.0,
+      "footprint_m2": {
+       "p10": 126.4,
+       "p50": 270.5,
+       "p90": 451.1,
+       "p99": 599.8
+      },
+      "frontage_any_side_share": 0.7,
+      "frontage_per_side_share": 0.425,
+      "length_m": 225,
+      "n_buildings_assigned": 6,
+      "rear_range_share_of_frontage_rays": 0.219
+     },
+     "rank3": {
+      "built_depth_front_m": {
+       "p25": 10.5,
+       "p50": 16.5,
+       "p75": 27.5
+      },
+      "built_depth_total_p50_m": 21.5,
+      "footprint_m2": {
+       "p10": 216.6,
+       "p50": 849.7,
+       "p90": 2183.4,
+       "p99": 2544.4
+      },
+      "frontage_any_side_share": 0.645,
+      "frontage_per_side_share": 0.469,
+      "length_m": 546,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.247
+     },
+     "rank4": {
+      "built_depth_front_m": {
+       "p25": 10.8,
+       "p50": 18.5,
+       "p75": 32.0
+      },
+      "built_depth_total_p50_m": 20.5,
+      "footprint_m2": {
+       "p10": 147.9,
+       "p50": 405.9,
+       "p90": 1137.2,
+       "p99": 1344.9
+      },
+      "frontage_any_side_share": 0.642,
+      "frontage_per_side_share": 0.411,
+      "length_m": 459,
+      "n_buildings_assigned": 4,
+      "rear_range_share_of_frontage_rays": 0.242
+     }
+    }
+   },
+   "corners_built_both_faces": {
+    "both_faces_built": 68,
+    "by_rank": {
+     "rank1": {
+      "n": 88,
+      "share": 0.307
+     },
+     "rank2": {
+      "n": 50,
+      "share": 0.3
+     },
+     "rank3": {
+      "n": 63,
+      "share": 0.27
+     },
+     "rank4": {
+      "n": 45,
+      "share": 0.2
+     }
+    },
+    "n": 246,
+    "share": 0.276
+   },
+   "rank_breaks_m": [
+    245,
+    389,
+    548
+   ],
+   "role": "held out, report-only"
+  }
+ }
+}
