@@ -1781,3 +1781,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Next: design-doc-amender-v3 on M2-water-organic-village.md. Write O2 in full (fragments from Ludlow/Alnwick with B1 plots), write the product plot wave against O2's graph interface, set era density per R1 option 1, and fold in findings (a)–(d) above.
 - Open questions: none blocking. Is Alnwick's OSM building data fit to be a fragment source? The O2 card should check it.
 - Alexey (2026-12-16, after CP-A-M2-3): diversity matters most. Fetch all 15 candidate towns (Ludlow, Stamford, Ledbury, Thame, Bridgnorth, Hexham, Totnes, Lavenham, Beverley, Richmond N. Yorks; Rothenburg, Dinkelsbühl, Nördlingen, Telč, Český Krumlov, Monpazier). Score each one's OSM building data, keep a held-out lineup pool he has never seen, and use the rest as fragment sources. The S1 real windows are burnt for lineups because he recognised them. Licence of fragments in the product is deferred: OSM stays spike-only for now, and it becomes a question only if O2 passes.
+
+## STATUS 2026-12-16 (amendment 37 folded, C1 and 34a dispatched)
+- Milestone: M2, implementing amendment 37 (folded 86bdbab). O2 on a 20-town catalogue; burgage module (§6.5.9) built standalone.
+- In flight (background, dispatched together): C1 (spike-runner, catalogue: fetch, score, split; commit "M2: spike oracle C1") and Step 34a (step-implementer; commit "M2: StreetInput, demand rank and frontage runs" or similar).
+- Next, in order: O2a ∥ 34b → O2b ∥ 34c → O2c ∥ G-era → CP-A-M2-4 + CP-G-M2-era (one review: O2c sheet blind first, then the era sheet).
+- Stop rules: C1 stops if too few towns are usable (report scores to Alexey). Don't show pool windows anywhere.
+- Open questions: none. Deferred to after CP-A-M2-4: licence of OSM fragments and OSM-measured constants in the product (D4).
