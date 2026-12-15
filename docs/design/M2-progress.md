@@ -1752,3 +1752,4 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
   D and F read as good or "can't tell". H (gen, Salisbury-2) was ruled real by its channels: every panel sits on real OSM streets, so water does not give a panel away.
 - B2 key: real F, G, H; gen A–E. All 5 gen named "cursed" → **B2 FAIL** (it placed about 240 houses per crop against about 350 real, and left 28–38% of frontage empty).
 - Alexey's density doubt: real G and H were also called "too much unused land". The reference is modern OSM, whose backlands have been cleared (yards, car parks). Decision pending.
+- Alexey 2026-12-16: B2 **dropped**. Density: one fixed historic density is wrong, because the generator spans the middle ages to 1930 and a 13th-century request must not get 19th-century infill. Proposal put to him: density follows the era (Conzen's burgage cycle). B1 acceptance pending (he asked for a recap).
