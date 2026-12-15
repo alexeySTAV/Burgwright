@@ -1652,3 +1652,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Researcher #2 → docs/research/through-streets-and-blocks.md: foam mechanism, the new papers in docs/research/thirdparty/ (all wanted ones fetched), a ranked method, a discriminator.
 - G1c (from the diagnosis) is on hold until researcher #2 reports.
 - Open: CI 48560676390 untriaged (leave until the spike is done). OQ-6 rules engine after CP-A.
+
+## STATUS 2026-12-15 — next: G1c-split running (spike-runner, sonnet); then the orchestrator and Alexey look | waiting: G1c-split hand-back
+- Researcher #2 done (6c38382, docs/research/through-streets-and-blocks.md): foam = short capped units closing round cells, no stem continuation; recommends face division ("G1c-split").
+- Alexey 2026-12-15: run G1c-split discriminator; measure the three new ref gates (block OBB aspect, through-street length, r100 crossings) in the same card. Card committed 30aec90.
+- G1c-split is the plan-units component's 3rd card since G1: if it fails → strategy review (design-doc-amender-v3), not a 4th card.
+- On hand-back: view out/G1c-split renders next to Alnwick, report the tables + verdict to Alexey; he picks G2 / next step.
