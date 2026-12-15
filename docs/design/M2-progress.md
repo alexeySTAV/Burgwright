@@ -1663,3 +1663,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - G1c-split done (d43d6a0): face division = lattice/estate (straight parallel bands + rungs, uniform pitch, fills r300 disc, core still foam). Numbers mostly pass → new gates don't catch a lattice; look fails (orchestrator agrees).
 - Noseed reach-cap hypothesis REFUTED (4%); causes = link tube, near-junction join, 16 m blacklist, lane-parent dist.
 - Stop rule hit: 3 cards since G1 → strategy review, not card 4.
+
+## STATUS 2026-12-15 — next: G-AP0 running (spike-runner, sonnet); then G-AP1 verbatim; look with Alexey before G-AP2 | waiting: G-AP0 hand-back
+- A30 (strategy review) decided: option 2 revised by docs/research/option2-red-team.md (d75b184). A31 (707fcb5) folds it: G-AP = f3c.ts plots on a curved 4–5-route armature (invented local roads allowed), side-street marching off, fossil arc; kill test pre-registered in A31.
+- Orchestrator defaults (Alexey said "run the spike"): both density gates; look after G-AP1; no plots-on-old-graphs card; planned quarter after CP-A-M2-1.
+- G-AP0 finds a lattice gate (refs pass, F3c and G1c-split fail). If none separates → stop and report.
