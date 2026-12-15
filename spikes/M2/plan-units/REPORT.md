@@ -180,3 +180,29 @@ property of the method. Single-seed gate flips are noise-level (n=5, 10-20 T jun
 **Still reads as a comb (s0, s3) and as loose pocket loops (s1, s2, s4), at half the reference density; not as York/Alnwick.** Angle gates: junction
 spread 2/5, below the card's 4/5. Per the card, the next step is CP-A-M2-1 with the kill option, not another fix card.
 Files worth promoting only if the owner picks this method: the Barthelemy connector in `tryLink`/`tryJoin`, the potential/seed sampler, `g1_metrics.py`.
+
+## G1b-d — discriminator: is clearance the cause?
+
+`g1bd.ts` = g1b.ts with only the keep-outs at 0.4x (env `KO`, default 0.4): CLR 0.8 -> 0.32 (frontage-band clearance), tube multiplier x0.4 (tube = r*LAM0*KO), and that is
+all LAM0 is used for besides the length caps (caps left unchanged, they are not keep-outs). Run `run5bd.sh`, `g1_metrics.py out/G1b-d`; renders `out/G1b-d/*.png` (2 sheets; s0-s2, s3-s4+Alnwick).
+
+| per seed G1b > G1b-d | s0 | s1 | s2 | s3 | s4 | ref |
+|---|---|---|---|---|---|---|
+| accepted/tried | 11/356 > 34/659 | 17/465 > 52/540 | 24/507 > 45/431 | 17/409 > 58/498 | 24/606 > 47/502 | |
+| acceptance % | 3 > 5 | 4 > 10 | 5 > 10 | 4 > 12 | 4 > 9 | |
+| street m/ha r200 | 142 > 231 | 204 > 344 | 247 > 376 | 172 > 381 | 215 > 320 | 332-420 |
+| cells r300 | 10 > 25 | 19 > 46 | 25 > 43 | 18 > 51 | 19 > 36 | 50-88 |
+| junctions/ha r200 | 1.7 > 3.5 | 2.5 > 6.1 | 3.4 > 6.4 | 2.1 > 6.5 | 2.9 > 4.8 | 4.7-9.7 |
+| junc-gap std r200 (angle spread phi_iqr in brackets) | 36>30 (.24>.20) | 26>27 (.24>.22) | 26>27 (.15>.25) | 29>29 (.21>.25) | 29>28 (.13>.19) | 27-36 |
+| dom10 share r200 | .29>.27 | .34>.27 | .37>.31 | .31>.28 | .31>.28 | <=.45 |
+| entropy r200 | 3.25>3.41 | 3.30>3.45 | 3.29>3.41 | 3.23>3.39 | 3.27>3.32 | >=2.6 |
+| time ms | 2108>2640 | 2096>2582 | 2512>2606 | 2102>2617 | 2512>2435 | |
+
+Refusal reasons (summed over s0-s4, G1b > G1b-d): clear 354 > 152; hug 50 > 0 (same keep-out, gone); noseed 1183 > 1225 (unchanged); dog-spot 217 > 320 (grew: more
+attempts get that far); rng<2 162 > 281 (grew); lane-arr 93 > 103; join-none 40 > 41; arm-cross 17 > 17. Only the clearance-type refusals shrank; seed and geometry refusals did not.
+
+Verdict: **diagnosis supported.** With keep-outs at 0.4x, acceptance roughly doubles (3-5% > 5-12%), accepted units go 2-3x, street m/ha reaches 231-381 (s1-s3 inside or at the
+332-420 band's lower edge; s0 and s4 still short), cells and junctions/ha roughly double (still below the refs for cells r300 and for s0/s4 junctions), irregularity metrics stay in range or improve.
+So the block-sized keep-out is a main cap on density, not the only one: "noseed" is unchanged (~240 per seed) and time is up slightly. The picture is no longer a comb, but it still
+reads as pockets: a rounded blob of small loops (lane/link curls) around the core, ring-like fringes of green loops at the edge, wide empty land outside r300, and no continuous
+through-streets or long straight runs as in Alnwick (`G1b-d-s3-s4-ref-alnwick.png`). Density is fixable by clearance; the pocket/curl character is a separate issue (unit types, not clearance).
