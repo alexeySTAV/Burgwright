@@ -52,14 +52,13 @@ function choose_nuclei!(parcels, s, M, dem)
     manor, parcels[ci].id, log
 end
 
-# ---- through traffic: entry-to-entry flow on the current (hardened) cost surface, kept with the same per-generation decay as T ----
+# ---- S6b1b: all simulated traffic (through + local household trips + trips to manor/church/market), as Traffic.tstep! routed it; decayed like T ----
 function through!(Q, ts)
-    tmp = zeros(N, N)
-    for (a, (e, we)) in enumerate(zip(ts.ents, ts.ew))
-        _, prev = Traffic.dijk(ts.W, ts.T, e)
-        for b in a+1:length(ts.ents); Traffic.addpath!(tmp, prev, ts.ents[b], we * ts.ew[b]); end
-    end
-    Q .= Q .* Traffic.tp("decay") .+ tmp
+    for k in 1:3; ts.FQ[k] .= ts.FQ[k] .* Traffic.tp("decay") .+ ts.F[k]; end
+    Q .= ts.FQ[1] .+ ts.FQ[2] .+ ts.FQ[3]
+end
+function window(Q, R, i, j, r)
+    v = 0.0; for a in max(1,i-r):min(N,i+r), b in max(1,j-r):min(N,j+r); R[a, b] && (v += Q[a, b]); end; v
 end
 "through-traffic mass within r cells around each route cell; the market candidate is the maximum (ties: first in (i,j) order)"
 function peak(Q, ts)
@@ -80,11 +79,18 @@ function value_at(Q, ts, p)   # through-traffic mass around the current market (
     end
     bv
 end
-"returns (point, peak value, current value, moved::Bool)"
+"returns (point, peak value, current value, moved::Bool). A challenger must beat the current market x hyst for hyst_gens consecutive generations."
 function review(Q, ts, mp)
     pv_, (i, j) = peak(Q, ts); np = (Traffic.cx(i), Traffic.cx(j))
     mp === nothing && return (np, pv_, 0.0, true)
     cur = value_at(Q, ts, mp)
-    pv_ > ap("hyst") * cur ? (np, pv_, cur, true) : (mp, pv_, cur, false)
+    ts.chal = pv_ > ap("hyst") * cur ? ts.chal + 1 : 0
+    res = if ts.chal >= ap("hyst_gens"); ts.chal = 0; (np, pv_, cur, true) else (mp, pv_, cur, false) end
+    # flow share by kind around the market after this review (report only)
+    q = res[1]; i0, j0 = Traffic.cell(q); r = ap("peak_cells"); w = [window(ts.FQ[k], ts.R1, i0, j0, r) for k in 1:3]; t = max(sum(w), 1e-9)
+    open(joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S6b1b"), "shares.tsv"), "a") do io
+        println(io, join((ts.nm, ts.seed, ts.chal, round.(w ./ t, digits=3)...), "\t"), "\t", Int(res[4]))
+    end
+    res
 end
 end # module

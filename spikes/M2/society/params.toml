@@ -105,3 +105,5 @@ ch_lord_len = { v = 400.0, tag = "[I] church-lord distance scale, m" }
 peak_cells = { v = 6, tag = "[proxy] through-traffic summed over route cells within 6 cells (48 m): favours junctions over single tracks" }
 edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge (as the old market param)" }
 hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor" }
+
+hyst_gens = { v = 3, tag = "[I] S6b1b: a challenger must beat the current market x hyst for this many consecutive generations (75 y) before the market moves; damps near-tie jitter" }

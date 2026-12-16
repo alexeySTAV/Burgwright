@@ -2019,3 +2019,6 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Cause given: through traffic = entry-to-entry flow only (traffic.jl out of scope) → peak on the trunk.
 - Renders not inspected by the agent.
 - Orchestrator: fix card S6b1b (all simulated traffic + dwell damping), wave-2 fix cards now 3 of 3. Batched for CP-A-sim1 v2 (Alexey): trader crossing desire; lord route/trade term.
+
+### S6b1b - market from all simulated traffic, damped (spike)
+Done, commit `M2: spike society S6b1b`. Flow by kind in traffic.jl, all-traffic market, 3-generation hysteresis (hyst_gens=3). Market offset 1850: Ludlow 394 (S6b1 471, S6a3 360), Prachatice 424 (470, 240). Moves 16 + 16 (worst seed 3; S6b1 22 + 36, worst 13). Flow share at market 1850 through/local/nuclei: Ludlow 0.03/0.39/0.59, Prachatice 0.16/0.30/0.55. Lord/church offsets unchanged. Identical twice, connectivity 20/20, 342 s/run. Open: Prachatice lord/church ~900 m from market. Details in spikes/M2/society/FINDINGS.md.

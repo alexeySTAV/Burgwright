@@ -122,29 +122,32 @@ end
 mutable struct TState
     W; T::Matrix{Float64}; ents::Vector{Tuple{Int,Int}}; ew::Vector{Float64}; crs::Vector{Tuple{Int,Int}}
     R1::BitMatrix; known::BitMatrix; nm::String; seed::Int
+    F::Vector{Matrix{Float64}}; FQ::Vector{Matrix{Float64}}; chal::Int   # S6b1b: this generation's / decayed flow by kind (1 through, 2 local, 3 nuclei); consecutive challenger generations
 end
 function tinit(nm, seed)
     W = setup(nm, seed); s = W.s
     TState(W, zeros(N, N), [nearest_open(W, e) for (e, _) in s.entries], [c == "main" ? 1.5 : 1.0 for (_, c) in s.entries],
-           [nearest_open(W, c[1]) for c in s.crossings], falses(N, N), falses(N, N), nm, seed)
+           [nearest_open(W, c[1]) for c in s.crossings], falses(N, N), falses(N, N), nm, seed,
+           [zeros(N, N) for _ in 1:3], [zeros(N, N) for _ in 1:3], 0)
 end
 "one generation. locals = [(cell, weight)] local nuclei (market, church, manor); HH[ix,iy] = households whose parcel centroid is in the cell. Returns connected::Bool"
 function tstep!(st::TState, P, locals, HH)
     W = st.W; T = st.T; sc = sqrt(max(P, 100.0) / 100)
+    for k in 1:3; fill!(st.F[k], 0.0); end; F1, F2, F3 = st.F
     nuclei = vcat(st.crs, [c for (c, _) in locals]); nw = vcat(ones(length(st.crs)), [w for (_, w) in locals]) .* sc
     fr = max.(nw ./ sum(nw), 0.3); Tn = T .* tp("decay"); lph = tp("local_per_hh")
     for (e, we) in zip(st.ents, st.ew)
         _, prev = dijk(W, T, e)
-        for (k, nc) in enumerate(nuclei); addpath!(Tn, prev, nc, 2 * we * fr[k]); end
-        for e2 in st.ents; e2 > e && addpath!(Tn, prev, e2, 0.5 * we); end
+        for (k, nc) in enumerate(nuclei); addpath!(Tn, prev, nc, 2 * we * fr[k]); addpath!(F3, prev, nc, 2 * we * fr[k]); end
+        for e2 in st.ents; e2 > e && (addpath!(Tn, prev, e2, 0.5 * we); addpath!(F1, prev, e2, 0.5 * we)); end
     end
     ncr = length(st.crs); hcells = [(i, j) for i in 1:N, j in 1:N if HH[i, j] > 0]
     for (k, nc) in enumerate(nuclei)
         _, prev = dijk(W, T, nc)
-        for k2 in k+1:length(nuclei); addpath!(Tn, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); end
+        for k2 in k+1:length(nuclei); addpath!(Tn, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); addpath!(F3, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); end
         k > ncr || continue      # local nuclei: every household cell walks to it, weighted by households and the nucleus' share
         share = nw[k] / sum(nw[ncr+1:end])
-        for c in hcells; addpath!(Tn, prev, c, lph * HH[c...] * share); end
+        for c in hcells; addpath!(Tn, prev, c, lph * HH[c...] * share); addpath!(F2, prev, c, lph * HH[c...] * share); end
     end
     st.T = Tn; R = dilate(Tn .>= tp("thr")) .& W.open_; st.R1 = BitMatrix(thin(R, vcat(st.ents, st.crs)))
     comps_near(st.R1, vcat(st.ents, st.crs))
