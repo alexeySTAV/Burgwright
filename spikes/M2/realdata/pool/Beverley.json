@@ -1,0 +1,104 @@
+{
+ "built_extent_1930": {
+  "area_m2": 1000000,
+  "polygon": [
+   [
+    -500.0,
+    500.0
+   ],
+   [
+    500.0,
+    500.0
+   ],
+   [
+    500.0,
+    -500.0
+   ],
+   [
+    -500.0,
+    -500.0
+   ]
+  ],
+  "radius_m": 564,
+  "source": "proxy: dense present-day OSM building fabric (>= 10 % footprint cover in 50 m cells, closed, component at the centre, within 600 m), convex hull"
+ },
+ "crossings": [],
+ "entries": [
+  {
+   "bearing_deg": 214,
+   "class": "main",
+   "point": [
+    171.9,
+    581.1
+   ]
+  },
+  {
+   "bearing_deg": 243,
+   "class": "street",
+   "point": [
+    595.6,
+    -111.7
+   ]
+  },
+  {
+   "bearing_deg": 281,
+   "class": "street",
+   "point": [
+    477.0,
+    -373.8
+   ]
+  },
+  {
+   "bearing_deg": 75,
+   "class": "street",
+   "point": [
+    -164.4,
+    -583.3
+   ]
+  },
+  {
+   "bearing_deg": 16,
+   "class": "main",
+   "point": [
+    -226.2,
+    -562.2
+   ]
+  },
+  {
+   "bearing_deg": 61,
+   "class": "street",
+   "point": [
+    -570.2,
+    205.1
+   ]
+  },
+  {
+   "bearing_deg": 139,
+   "class": "street",
+   "point": [
+    -486.6,
+    361.2
+   ]
+  },
+  {
+   "bearing_deg": 151,
+   "class": "street",
+   "point": [
+    -298.4,
+    527.4
+   ]
+  }
+ ],
+ "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain",
+ "held_out": true,
+ "name": "Beverley",
+ "osm_source": "scratch/osm-ref/Beverley.osm (c) OpenStreetMap contributors (ODbL), spike use only",
+ "population": 15000,
+ "population_source": "approximate c. 1930 census figure recalled by the author, +-25 %, unverified",
+ "ring_radius_m": 606.0,
+ "ring_source": "min(1.5 x built radius, distance from the centre to the nearest edge of the OSM extract minus 10 m)",
+ "water": {
+  "polygons": [],
+  "rivers": []
+ }
+}
