@@ -1932,3 +1932,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Julia harness at spikes/M2/society (JSON3 only, DECISIONS 2026-12-17); 11 renders in out/S0/, report.tsv.
 - Per site parcels/mean field m2/B strips/route m: see FINDINGS.md. Gap and overlap 0.0 m2 on all sites; two runs identical md5; run 12 s (install 36 s once).
 - Open: some entries stay unconnected to the route tree (e.g. Ludlow); manor choice uses entries' centroid.
+
+## S-REF — historic reference maps (fetch) — done — see commit `M2: spike society S-REF`
+- done-check: 7 of 11 sites have an image (6 English + Stein); 4 Czech recorded as refused (token); no pool town fetched; git ls-files/check-ignore verified no image tracked.
+- reports: Ludlow/Shrewsbury/Stamford/York 100 % (25-inch, c.1880s-90s), Salisbury 97.8 % (1:500), Totnes 80.2 % (1:500), Stein 100 % (Siegfried 1890, 1:25000); survey years from memory.
+- deviations: none; NLS site is WAF-blocked, used its public tile bucket instead.
+- stubs added: none
+- notes for the next card: images at spikes/M2/society/ref/cache/<site>.png (gitignored; rerun `python3 ref/fetch.py && python3 ref/warp.py`, needs scipy/numpy/PIL). Totnes could fall back to 25_inch/devon.
+- open questions: 1. Czech stable cadastre is token-gated (recommendation: manual export from the Archiv viewer, internal only; blocks: S2 Czech comparison panels).
