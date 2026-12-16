@@ -61,7 +61,8 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
 - **Routes:** tracks between entries and crossings, laid **before** the cadastre (least cost; water
   only at crossings); the fields are then laid out against them, routes being parcel boundaries
   (S0b, 2026-12-17: routes along field edges zigzagged and left entries and crossings unconnected).
-  The market is placed by the sim (route confluence, lord's choice at foundation).
+  The market is placed and moved by the sim's trade (amendment 52; lord's toll/charter utility at
+  the charter date, logged).
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -249,8 +250,10 @@ portable. Routes built before the town can't converge on a market, and land valu
 built mass gives growth no direction.
 
 Rules added (amendment 50):
-- **Emergent market, defined** (Alexey): the market may move to where simulated traffic flows,
-  generation by generation. Not allowed: any formula that picks a spot from the geometry up front.
+- **Emergent market, defined** (Alexey; amendment 52): the market may move to where simulated
+  trade is greatest, generation by generation: traders' goods arriving at entries and crossings meet
+  households' spending (by wealth band), net of travel cost. Headcount footfall alone is not trade
+  (amendment 52). The market's own trips never count toward its score. Not allowed: any formula that picks a spot from the geometry up front.
   Actors (lord, church, traders) may choose sites by their own desires (defence, dry ground,
   water), each choice logged.
 - **Terrain** comes from Copernicus GLO-30 (gitignored cache, spike-only, attribution in
@@ -486,20 +489,84 @@ Done-check: both gate tables; two runs identical md5.
 Reports: dev vs pool gate tables; constants changed.
 Hand back ≤ 10 lines. Commit `M2: spike society S7`.
 
-**CP-A-sim1 v2 — automatic gate (amendment 50).** Computed by `src/gate.jl`, 10 seeds per site.
+### S7b — finish S7 under the revised gate (continuation, amendment 52)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S7 WIP (a258a72) · Amendment 52
+Goal: S7's dev and pool gate tables for the foot-traffic model, scored by the revised gate, as the
+record the trade model is compared with.
+Read: this file (CP-A-sim1 v2 gate table and pass rule); FINDINGS.md `## S6b2`; src/gate.jl;
+`git show a258a72 --stat` (S7 WIP: params retune of density max 1800–1930, G2 per amendment 51,
+`S_SITEDIR` env override for the pool; out/S7/{base,f1,pool,pool2}).
+Do:
+- In src/gate.jl: G1b report-only; G6a, G6b, G6c as the table states; pass rule as stated.
+- Re-score out/S7's frozen-params run if its outputs carry what G6 needs; else re-run dev (11 sites)
+  and pool (4) with the frozen params, in site batches, each a foreground command ≤ 10 min.
+- Second dev run for determinism (the WIP only repeated the pool); identical gate files.
+- FINDINGS.md `## S7` (S7 + S7b): constants changed by the retune, dev vs pool gate tables, set 56
+  G2 per amendment 51 beside it. No renders.
+Files: code ≤ 2 (`src/gate.jl`, a run script if needed), out/S7/, FINDINGS.md.
+Done-check: both gate tables under the revised gate; two dev runs identical.
+Reports: dev vs pool pass counts per gate; G6a–c per site.
+Hand back ≤ 10 lines. Commit `M2: spike society S7b`.
+
+### S8a — a market that follows trade (amendment 52)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S7b · Amendment 52
+Goal: the market sits where traders' goods meet households' spending, not where footfall peaks.
+Read: this file (Rules; Wave 2 rules: Emergent market); FINDINGS.md `## S6b1b`, `## S7`;
+docs/research/sim-society-calibration.md §6 (band budgets); src/actors.jl; src/traffic.jl
+(`tstep!`, read only).
+Do:
+- New `src/trade.jl`: per generation, trader supply enters at entries and crossings (weights by
+  road class and water access, scaled with population); household demand = band spending per
+  household (tagged params). Trade at a route cell = supply reaching it × demand reaching it, each
+  decayed by route travel cost (choose a gravity/Huff form; one DECISIONS line). The market's own
+  trips and the manor/church trips are not inputs.
+- At the charter date the lord may add a toll/charter utility for a site on his land (logged with
+  its utilities, as actors.jl logs choices). After that, trade decides moves, with S6b1b's
+  hysteresis and 3-generation damping.
+- Ludlow and Prachatice, 20 seeds, as S6b1b; renders seeds 1–2 at 1850, look at each once.
+- Report beside S6b1b: market offset (report only), G6a share, moves; supply and demand share at
+  the market.
+Files: code ≤ 2 (`src/trade.jl`, `src/actors.jl` wiring), params.toml `[trade]`, out/S8a/, FINDINGS.md.
+Done-check: two runs identical; connectivity 20/20; ≤ 10 min per run.
+Reports: as the last Do bullet; constants with tags.
+Hand back ≤ 10 lines. Commit `M2: spike society S8a`.
+
+### S8b — gate run on the trade market, with the pool report (amendment 52)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S8a · Amendment 52
+Goal: the CP-A-sim1 v2 result on the trade model.
+Read: this file (gate table, pass rule); FINDINGS.md `## S7`, `## S8a`.
+Do:
+- One retune within research ranges (no new mechanism), then freeze params.toml.
+- Gate (revised) on 11 development sites, 10 seeds; then the 4 pool sites with frozen params
+  (`S_SITEDIR`), same gate. Site batches, each a foreground command ≤ 10 min.
+- Render 3 sites (one per country) at 1300, 1600, 1850 for the orchestrator's own check.
+- Report beside S7's foot-traffic tables.
+Files: params.toml, out/S8b/, FINDINGS.md (no code unless a run script).
+Done-check: both gate tables; two dev runs identical.
+Reports: dev vs pool gate tables beside S7; constants changed.
+Hand back ≤ 10 lines. Commit `M2: spike society S8b`.
+
+**CP-A-sim1 v2 — automatic gate (amendments 50, 52).** Computed by `src/gate.jl`, 10 seeds per site.
 
 | Gate | Measure | Pass on a site |
 |---|---|---|
 | G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset | yes |
-| G1b location | median offset ≤ 150 m | yes |
+| G1b location (report only, amendment 52) | median offset from origin, 1850 | reported, not gated |
 | G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
 | G2 size | (gross urban area 1930 + overflow households × the site's 1930 gross m² per household) / `built_extent_1930.area_m2` | 0.5–2.0, every site evaluable; overflow share reported (amendment 51) |
 | G3 direction | century steps with centroid shift > 0.1 × town equivalent radius; share turning < 90° | ≥ 0.6 and above the 95th percentile of a shuffled-bearing null; < 2 steps = not evaluable (excluded) |
 | G4 social gradient | as amendment 49 | ≥ 2 |
 | G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
+| G6a market seat | share of seeds whose 1850 market is within 24 m of a hardened route cell that is a junction (degree ≥ 3) or on an entry-to-entry route, and inside the 1850 urban parcels | ≥ 0.8 |
+| G6b nuclei | median distance (seeds) from manor and from church to the nearest urban parcel at the first snapshot with an urban core | each ≤ 150 m |
+| G6c density falls off | median gross persons/ha (1850) of urban parcels within 200 m of the market ÷ that of urban parcels 400–800 m out | ≥ 1.5; < 5 parcels in either ring = not evaluable |
 
-- **Pass:** G1a, G2, G3 (of evaluable), G4, G5 on ≥ 8 of 11 development sites, G1b on ≥ 6 of 11,
-  G1c on ≥ 8 of 11; pool reported beside them (a large drop is a finding). → stage 2 wave expansion.
+- **Pass:** G1a, G1c, G2, G3, G4, G5, G6a, G6b, G6c (each of evaluable) on ≥ 8 of 11 development
+  sites; G1b reported per site; pool reported beside them (a large drop is a finding). → stage 2
+  wave expansion.
 - **Fail** → strategy review with Alexey (no fix cards on this wave beyond the stop rule).
 
 ## Wave outline (not dispatched)

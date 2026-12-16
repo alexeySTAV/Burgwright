@@ -2035,3 +2035,9 @@ Done, commit `M2: spike society S6b2`. society.jl `values!` (agglomeration A fro
 - S6b1 e640682 (actors, traffic market), S6b1b f79316c (all-traffic market, 3-gen damping), S6b2 6086b12 (agglomeration, terrain cost, views; gate v2 G1a 1/11 G1b 0/11 G1c 3/11 G2 8/11 G3 2/10 G4 9/11 G5 4/4).
 - S7 hit its turn limit before the report; WIP committed unreviewed.
 - Open for Alexey: finish S7 (4th continuation card) or go straight to strategy review; lord route/trade term; trader crossing desire; market counted in its own trips.
+
+## STATUS 2026-12-17 (branch society-sim) - amendment 52 folded | S7 WIP a258a72 | next: S7b → S8a → S8b → CP-A-sim1 v2
+- Alexey: G1b (market ≤ 150 m from the real one) is fidelity to one history, not "looks like a town" → report-only. G1a, G1c stay; plausibility gates G6a (market on a main route/junction in the town), G6b (manor/church ≤ 150 m from the town), G6c (core/outer density ≥ 1.5) added.
+- Market model: footfall headcount (incl. the market's own trips; all bands equal) → trade: trader supply at entries/crossings × band spending, net of travel cost; lord toll/charter utility at charter, logged. Routes still grow from footfall.
+- S7b = 4th continuation card on wave 2, allowed by Alexey's decision. After S8b, a gate fail → strategy review, no fix cards.
+- Open questions: none.
