@@ -35,8 +35,11 @@ operations) are stage 2 (wave outline below).
 - **Calibration constants** live in one `params.toml` (or `.json`), each with its source tag from
   docs/research (`[F]/[P]/[R]/[I]`, or the DECISIONS line that set it). Missing values get a
   proxy from the research note and a `[proxy]` tag; they are never put to Alexey as questions.
-- **No numeric gates.** Measures are reported beside the sheets, not tuned toward. One tuning
-  round, in S2, by eye only.
+- **No numeric gates**, except CP-A-sim1 (an automatic gate, amendment 49). Elsewhere measures are
+  reported beside the sheets, not tuned toward. One tuning round, in S2, by eye only.
+- **No placement rule on top of the simulation:** market, manor and town site emerge from its
+  mechanisms and constants (Alexey 2026-12-17). Only `src/gate.jl` reads the frame origin or
+  `built_extent_1930`.
 - **Runs are foreground** under `timeout` (AGENTS.md). Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
 - **Historic reference maps** stay out of git (`ref/cache/`, gitignored) for good (Alexey, amendment 48 Q1:
@@ -209,12 +212,46 @@ Reports: the S1 measures after tuning; best-to-worst frontage rent ratio per sit
 per century (bearing of the urban centroid shift).
 Hand back ≤ 10 lines. Commit `M2: spike society S2`.
 
-**CP-A-sim1 — Alexey, one review** of `out/S2/board.html`.
-- **Pass:** on at least 8 of 11 sites the town sits and grows plausibly beside the reference map
-  (extent, direction, along which routes), and the class map reads right (rich at the market and
-  main streets, poor in backlands and on edges, noxious at water and rim); no site grows as a
-  uniform disc or a ring. → wave expansion: stage 2 cards.
-- **Kill:** strategy review (design-doc-amender-v3 Phase 1b, blind reviewers first), not a fix card.
+### S3 — diagnosis: constants or architecture
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S2 · Amendment 49
+Goal: know whether stage 1's gate misses come from constants or from the simulation's architecture.
+Read: this file (Rules, Model, CP-A-sim1 gate); S1 and S2 FINDINGS.md; params.toml; src/landvalue.jl
+(`choose_market`), src/society.jl (`choose_market2`, manor placement).
+Do:
+- Baseline: remove `choose_market2` and the manor-at-entries-centroid bias (no placement rule on top;
+  the market comes from the existing mechanisms only). Write `src/gate.jl`: G1–G5 per site, the only
+  code that reads the frame origin or `built_extent_1930`.
+- Sensitivity: ≥ 64 constant sets sampled within each constant's research range (tagged ranges; [I]
+  and [proxy] ±50 %), 11 sites each, threads allowed; gate results per set and site to
+  out/S3/sweep.tsv.
+- If any set passes (each gate on ≥ 8/11): verdict **constants**; name the set and the constants that
+  matter (per-gate sensitivity). Run the 4 pool site JSONs once with it and report.
+- If none passes: verdict **architecture**; for each failing gate, trace from the op log why it fails
+  (e.g. the route tree is built without the town, so roads can't converge on a market; no terrain;
+  the market is fixed at foundation and never moves; whole-band conversion) and rank the missing
+  mechanisms by evidence. No mechanism is implemented here.
+Files: code ≤ 3 (`src/gate.jl`, `src/sweep.jl`, `src/society.jl`), out/S3/, FINDINGS.md.
+Done-check: baseline gate table for 11 sites; sweep.tsv with ≥ 64 sets; two baseline runs identical
+md5; sweep ≤ 20 min wall (cut sets, not sites, if slower).
+Reports: baseline gate table; best set's gate table; verdict with the evidence in ≤ 10 lines.
+Hand back ≤ 10 lines. Commit `M2: spike society S3`.
+
+**CP-A-sim1 — automatic gate (amendment 49).** Computed by `src/gate.jl`, never by eye.
+
+| Gate | Measure | Pass on a site |
+|---|---|---|
+| G1 location | sim market (at foundation and at 1850) to the frame origin | ≤ 150 m |
+| G2 size | sim urban area 1930 / `built_extent_1930.area_m2` | 0.5–2.0 (box-capped sites reported, not failed) |
+| G3 direction | share of century steps (centroid shift > 50 m) turning < 90° | ≥ 0.6 |
+| G4 social gradient | top band share within 150 m of the market, 1850, / town-wide share | ≥ 2 |
+| G5 noxious | share of noxious parcels within 50 m of water (sites with water), 1850 | ≥ 0.6 |
+
+- **Pass:** every gate on ≥ 8 of 11 development sites; then the 4 pool site JSONs run once with frozen
+  params and are reported beside them (a large drop is a finding). → stage 2 wave expansion.
+- **Fail:** S3's verdict decides: constants → one retune card S4 within research ranges;
+  architecture → strategy review (blind reviewers first) with Alexey.
+- Alexey's eye moves to stage 2 (CP-A-sim2).
 
 ## Wave outline (not dispatched)
 - **Stage 2, construction acts:** streets, plots and buildings as logged, reversible geometric
