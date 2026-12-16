@@ -1,0 +1,6 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	med_steps	share_turn	null_p95	G3	G4_ratio	G4	n_nox	nox<50m	G5
+CeskyKrumlov	273.73	201.0-304.0	289.5	pass	FAIL	215.41	FAIL	0.62	0.58-0.66	0.0	pass	3.5	1.0	1.0	pass	2.38	pass	3.0	1.0	n/e
+KutnaHora	411.09	134.0-674.0	285.86	FAIL	FAIL	424.0	FAIL	1.22	1.1-1.42	0.0	pass	3.0	1.0	1.0	pass	4.92	pass	7.0	0.71	pass
+Ludlow	411.54	149.0-569.0	323.58	FAIL	FAIL	390.69	FAIL	0.5	0.47-0.53	0.0	pass	4.0	0.58	1.0	FAIL	2.08	pass	1.5	0.33	n/e
+Prachatice	425.81	370.0-505.0	255.18	FAIL	FAIL	262.05	FAIL	0.33	0.3-0.35	0.0	FAIL	4.0	0.42	1.0	FAIL	2.0	pass	2.0	1.0	n/e
+pass/evaluable (of 4)				1/4	0/4		0/4				3/4				2/4		4/4			1/1

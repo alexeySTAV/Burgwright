@@ -27,7 +27,7 @@ function gate_table(io, rows)
     println(io, "site\toff_origin_m\tG1\turban1930/bext\tcapped\tG2\tsteps>50m\tshare_turn<90\tG3\ttop150/town_1850\tG4\tn_nox_1850\tnox_within50m\tG5")
     f(x) = x isa Bool ? (x ? "pass" : "FAIL") : x isa Real ? (isnan(x) ? "NaN" : string(round(x, digits=2))) : string(x)
     for r in rows
-        println(io, join((r.site, f(r.off), f(r.g1), f(r.ratio), r.capped ? "cap" : "-", f(r.g2), r.nstep, f(r.share3), f(r.g3), f(r.ratio4), f(r.g4), r.nnox, f(r.share5), f(r.g5)), "\t"))
+        println(io, join((r.site, f(r.off), f(r.g1), f(r.ratio), fmt(r.capped), f(r.g2), r.nstep, f(r.share3), f(r.g3), f(r.ratio4), f(r.g4), r.nnox, f(r.share5), f(r.g5)), "\t"))
     end
     println(io, "pass count (of $(length(rows)))\t\t", count(r -> r.g1, rows), "\t\t\t", count(r -> r.g2, rows), "\t\t\t", count(r -> r.g3, rows), "\t\t", count(r -> r.g4, rows), "\t\t\t", count(r -> r.g5, rows))
 end
@@ -64,7 +64,7 @@ end
 noff(p) = isnan(p[1]) ? NaN : hypot(p[1], p[2])
 
 # one run's compact record (what the worker sends back)
-compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, urban=h.urban, over=h.over) for h in r.hist], haswater=r.haswater,
+compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
               snapd=Dict(y => (c=s.c, nox=s.nox, top150=s.top150, topall=s.topall) for (y, s) in r.snapd))
 
 function g3_seed(r, nm, seed)     # (nsteps, share, p95, pass) for one run; null = same step lengths, uniformly random bearings
@@ -93,8 +93,11 @@ function gate2_site(nm, rs, nl)
     g1a = moff < nulloff; g1b = moff <= 150; mpd = gmed(prs); g1c = mpd <= 150
     gn = pv("gate", "gross_net"); bx = gate_bext(nm)
     h(r, y) = r.hist[findfirst(x -> x.year == y, r.hist)]
-    ratios = [h(r, 1930).urban * gn / bx for r in rs]; ratio = gmed(ratios); capped = count(r -> h(r, 1930).over > 0, rs) * 2 > length(rs)
-    g2 = capped || (0.5 <= ratio <= 2.0)
+    # amendment 51: overflow households (outside the box) are converted at the site's own 1930 gross m2 per household and added; no cap exemption
+    g2r(r) = (u = h(r, 1930).urban * gn; hin = h(r, 1930).hhin; ov = h(r, 1930).over; (u + (hin > 0 ? ov * u / hin : 0.0)) / bx)
+    ratios = [g2r(r) for r in rs]; ratio = gmed(ratios)
+    oshare = gmed([let hh = h(r, 1930); hh.hhin + hh.over > 0 ? hh.over / (hh.hhin + hh.over) : 0.0 end for r in rs]); capped = oshare
+    g2 = 0.5 <= ratio <= 2.0
     g3s = [g3_seed(r, nm, s) for (r, s) in zip(rs, G2SEEDS)]; ev = [x for x in g3s if x[4] !== nothing]
     g3 = length(ev) * 2 > length(rs) ? count(x -> x[4], ev) * 2 > length(ev) : nothing     # evaluable if > half the seeds are; pass if > half of those pass
     ratio4 = gmed([let sd = get(r.snapd, 1850, nothing); sd === nothing || isnan(sd.top150) || isnan(sd.topall) || sd.topall <= 0 ? NaN : sd.top150 / sd.topall end for r in rs])
@@ -108,10 +111,10 @@ end
 r_haswater(rs) = rs[1].haswater
 
 function gate2_table(io, rows)
-    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\tcapped\tG2\tmed_steps\tshare_turn\tnull_p95\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5")
+    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tmed_steps\tshare_turn\tnull_p95\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5")
     for r in rows
         println(io, join((r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
-            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), r.capped ? "cap" : "-", fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5)), "\t"))
+            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5)), "\t"))
     end
     pc(f) = (c = [f(r) for r in rows]; string(count(x -> x === true, c), "/", count(x -> x !== nothing, c)))
     println(io, "pass/evaluable (of $(length(rows)))\t\t\t\t", pc(r -> r.g1a), "\t", pc(r -> r.g1b), "\t\t", pc(r -> r.g1c), "\t\t\t\t", pc(r -> r.g2), "\t\t\t\t", pc(r -> r.g3), "\t\t", pc(r -> r.g4), "\t\t\t", pc(r -> r.g5))

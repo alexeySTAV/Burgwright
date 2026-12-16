@@ -3,7 +3,7 @@ using JSON3
 include("rng.jl"); include("cadastre.jl"); include("routes.jl")
 const SITES = ["CeskyKrumlov","KutnaHora","Ludlow","Prachatice","Salisbury","Shrewsbury","Stamford","SteinamRhein","Tabor","Totnes","York"]
 const BOHEMIAN = Set(["CeskyKrumlov","KutnaHora","Prachatice","Tabor"])
-const SITEDIR = normpath(joinpath(@__DIR__, "..", "..", "realdata", "sites"))
+const SITEDIR = get(ENV, "S_SITEDIR", normpath(joinpath(@__DIR__, "..", "..", "realdata", "sites")))   # S7: env override for the pool dir
 
 # S-DEM: height grid per site (ref/cache/dem/<site>.bin, float32 LE, row-major, row j = y0+cell*j, col i = x0+cell*i; built by ref/dem.py).
 # No model use yet. `load_dem(name)` returns nothing when the grid is absent.

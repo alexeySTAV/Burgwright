@@ -20,7 +20,7 @@ shares_boh = { v = [[4,8,16,27,45],[4,8,16,27,45],[3,7,16,28,46],[4,9,18,25,44],
 
 [density]  # persons per ha, gross over the parcel, at lv rank 1; lv rank 0 = ratio * value
 years = { v = [1100, 1300, 1500, 1700, 1800, 1850, 1930], tag = "[I]" }
-max = { v = [110, 150, 150, 170, 220, 300, 320], tag = "[I] cal-2 s2 envelope: Krumlov 1585 115-140, Bohemia 1869-1900 core 170-320; burgage 15x35 m plots x 5 persons ~95-150 /ha (cal-1 s3.3); English back-to-back 300/acre = upper bound only" }
+max = { v = [110, 150, 150, 170, 190, 190, 190], tag = "[I] S7 retune (was 220,300,320 for 1800,1850,1930; G2 small towns 0.17-0.33): 1800-1930 at the 170-190 low end of the range. cal-2 s2 envelope: Krumlov 1585 115-140, Bohemia 1869-1900 core 170-320; burgage 15x35 m plots x 5 persons ~95-150 /ha (cal-1 s3.3); English back-to-back 300/acre = upper bound only" }
 min_ratio = { v = 0.4, tag = "[proxy] edge density as share of core density" }
 garden_cap = { v = 0.3, tag = "[proxy] garden/croft stage holds 30 % of urban capacity (cottagers in crofts)" }
 occupancy = { v = 0.92, tag = "[proxy] fraction of capacity filled (vacancy)" }
