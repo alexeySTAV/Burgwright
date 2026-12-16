@@ -3,8 +3,8 @@ doc: M2-water-organic-village
 amendment: 51
 date: 2026-12-17
 kind: strategy check outcome (decided by Alexey at the S5 kill) + batched gate finding
-status: draft
-ready-to-apply: false
+status: approved (Alexey 2026-12-17), folded
+ready-to-apply: true
 components: [organic core layout (spikes/M2/society)]
 inputs: S5 (a006ffa) kill hit; S4 FINDINGS (G2 cap finding); Alexey 2026-12-17: option A + views
 ---

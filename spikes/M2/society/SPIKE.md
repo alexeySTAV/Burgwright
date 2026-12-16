@@ -256,6 +256,13 @@ Rules added (amendment 50):
 - **Terrain** comes from Copernicus GLO-30 (gitignored cache, spike-only, attribution in
   ref/SOURCES.md). Pool sites get terrain too (site data, not judging fabric).
 - **Terrain-only diagnostics** (S5) are never fed back into the simulation.
+- **Terrain's role (amendment 51, after the S5 kill):** no terrain site score or location
+  predictor enters the sim. Terrain enters only as (a) cost: route movement, building on slope,
+  flood risk; (b) actor desires with logged utilities; (c) view amenity: a land-value desire
+  term of the upper wealth bands from the onset era S-R3 gives, competing with the other
+  desires. The view never feeds the market or the nuclei. The view measure is computed at
+  ≥ 90 m scale (the DEM is a 30 m DSM with modern buildings and trees), from terrain and water
+  only, never from the frame origin.
 
 ### S4 — gate v2 and null predictors
 
@@ -310,11 +317,13 @@ Done-check: table for 11 sites × 3 weightings; two runs identical md5.
 Reports: sites with argmax ≤ 150 m and ≤ 300 m per weighting; origin inside the top-5% area.
 **Kill for terrain:** argmax ≤ 300 m on < 7/11 under every weighting → terrain doesn't carry the
 location; stop and report (wave continues without terrain only by Alexey's decision).
+**Result (a006ffa):** kill hit (best weighting 5/11 ≤ 300 m). Alexey 2026-12-17: continue
+without terrain as a locator (amendment 51).
 Hand back ≤ 10 lines. Commit `M2: spike society S5`.
 
 ### S6a — routes that grow from traffic
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S5 (passed) · Amendment 50
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S5 (done; amendment 51) · Amendment 50
 Goal: replace the pre-built route tree with a route network that grows and hardens from simulated
 traffic over generations, on terrain.
 Read: this file; docs/research/sim-architectures.md §2–4; blind reviews (co-evolution sections);
@@ -333,34 +342,58 @@ identical md5; 20 seeds × 2 sites ≤ 10 min.
 Reports: route length per era; share of route length that persists 1300→1850; junction count.
 Hand back ≤ 10 lines. Commit `M2: spike society S6a`.
 
+### S-R3 — view amenity by class and era (research)
+
+agent: researcher · model: sonnet · parallel-ok: yes (with S6a) · depends: — · Amendment 51
+Goal: tagged values for a view-amenity desire term, by wealth band, era and country.
+Read: this file (Rules, Terrain's role); docs/research/sim-society-calibration.md §6 (bands);
+docs/research/thirdparty/ full texts first, then the web.
+Do:
+- When views began to attract wealthy households (onset era per country: England, Bohemia,
+  German-speaking lands), with dated examples of villa or terrace siting by view.
+- Magnitude: price or rent premium for a view (historic where possible, hedonic studies as a
+  [proxy]), and which bands show it.
+- What "a view" meant then (over water, over open country, from a slope or crest), stated as a
+  measure computable from terrain and water at ≥ 90 m scale.
+Files: docs/research/sim-view-amenity.md.
+Done-check: onset era per country, a premium range per band, a measure definition; every
+value tagged [F]/[P]/[R]/[I]/[proxy] with sources.
+Reports: onset per country; premium range; bands affected.
+Hand back ≤ 10 lines. Commit `M2: research view amenity` (orchestrator commits if the agent can't).
+
 ### S6b — nuclei and a market that follows traffic
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a · Amendment 50
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a, S-R3 · Amendments 50, 51
 Goal: manor, church and market come from actors and traffic, and the market can move.
-Read: this file (Rules: emergent market); S6a FINDINGS.md; src/landvalue.jl, src/society.jl.
+Read: this file (Rules: emergent market, Terrain's role); S6a FINDINGS.md;
+docs/research/sim-view-amenity.md; src/landvalue.jl, src/society.jl.
 Do:
 - Lord and church choose their sites by stated desires over terrain (defensible, dry, near water or
   crossing); each choice logged with its utilities. Remove `choose_market`.
 - Market = the through-traffic maximum among route cells, re-evaluated each generation; it moves only
   if a new peak exceeds the current one by a hysteresis factor (params, tagged); moves logged.
 - Land value adds an agglomeration term from built mass (households within route distance), so growth
-  follows the town.
-- All 11 sites, 10 seeds; gate v2.
+  follows the town; terrain enters as building cost on slope and flood risk (params, tagged).
+- View amenity per Terrain's role: measure and per-band, per-era weights from S-R3 in params.toml;
+  report per site the share of top-band households on cells in the top view decile, per era.
+- All 11 sites, 10 seeds; gate v2 (with the amendment 51 G2).
 Files: code ≤ 3 (`src/actors.jl`, `src/landvalue.jl`, `src/society.jl`), out/S6b/, FINDINGS.md.
 Done-check: gate v2 table on 11 sites; two runs identical md5; ≤ 15 min.
-Reports: gate v2 per site; market moves per site; nuclei offsets from origin.
+Reports: gate v2 per site; market moves per site; nuclei offsets from origin; top-band view share per era.
 Hand back ≤ 10 lines. Commit `M2: spike society S6b`.
 
 ### S7 — gate run with the pool report
 
 agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b · Amendment 50
 Goal: the CP-A-sim1 result: dev gate, frozen params, held-out pool report.
-Read: this file; S6b FINDINGS.md.
+Read: this file; S6b FINDINGS.md; src/gate.jl (G2 only).
 Do:
+- G2 per amendment 51 in src/gate.jl (no cap exemption); re-score set 56 with it and report beside
+  the new run.
 - One retune within research ranges (no new mechanism), then freeze params.toml.
 - Gate v2 on 11 development sites, 10 seeds; then the 4 pool site JSONs with frozen params, same gate.
 - Render 3 sites (one per country) at 1300, 1600, 1850 for the orchestrator's own check.
-Files: code ≤ 1 (`params.toml` only, plus a run script if needed), out/S7/, FINDINGS.md.
+Files: code ≤ 2 (`params.toml`, `src/gate.jl` G2 only, plus a run script if needed), out/S7/, FINDINGS.md.
 Done-check: both gate tables; two runs identical md5.
 Reports: dev vs pool gate tables; constants changed.
 Hand back ≤ 10 lines. Commit `M2: spike society S7`.
@@ -372,7 +405,7 @@ Hand back ≤ 10 lines. Commit `M2: spike society S7`.
 | G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset | yes |
 | G1b location | median offset ≤ 150 m | yes |
 | G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
-| G2 size | gross urban area 1930 / `built_extent_1930.area_m2` | 0.5–2.0 (box-capped sites reported, not failed) |
+| G2 size | (gross urban area 1930 + overflow households × the site's 1930 gross m² per household) / `built_extent_1930.area_m2` | 0.5–2.0, every site evaluable; overflow share reported (amendment 51) |
 | G3 direction | century steps with centroid shift > 0.1 × town equivalent radius; share turning < 90° | ≥ 0.6 and above the 95th percentile of a shuffled-bearing null; < 2 steps = not evaluable (excluded) |
 | G4 social gradient | as amendment 49 | ≥ 2 |
 | G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
