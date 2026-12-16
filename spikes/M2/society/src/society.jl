@@ -33,36 +33,58 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     encl = d.enclosure == 0 ? (bo ? pv("conversion","commons_boh") : 9999) : d.enclosure + round(Int, (2rnd(seed, 8, skey, 0, 1) - 1) * pv("conversion","enclosure_spread"))
     revsteps = pv("conversion","revert_steps"); reach = pv("uses","water_reach_m"); nbonus = pv("landvalue","bonus_lord_planned")
     # world
-    g = build_graph(net); mkt, ev = choose_market(g, s, net, manor, seed, skey); mp = g.V[mkt]
-    S, rd = route_samples(g, s, mkt, ev); pg = parcel_geo(s, parcels, S)
+    # S6a3: everything that reads routes lives in world!(rechoose); it is rerun after each traffic step on the current net
     area = [p.area for p in parcels]; wet = [p.wet for p in parcels]
-    elig = [pg[i].elig for i in 1:n]
-    # S2 frontage band: nearest-route distance of grid points inside each parcel (15 m grid)
-    ptd = [begin
-        poly = parcels[i].poly; xs = [q[1] for q in poly]; ys = [q[2] for q in poly]; dv = Float64[]
-        for x in minimum(xs)+7.5:15:maximum(xs), y in minimum(ys)+7.5:15:maximum(ys)
-            inring(poly, x, y) && push!(dv, minimum(hypot(q[1]-x, q[2]-y) for (q, _, _) in S))
-        end
-        isempty(dv) ? [hypot(pg[i].c[1]-S[1][1][1], pg[i].c[2]-S[1][1][2])] : dv end for i in 1:n]
-    depthy = pv("conversion","depth_years"); depthm = pv("conversion","depth_m")
-    fcapv(i, y) = (dd = interp(depthy, depthm, y); count(<=(dd), ptd[i]) / length(ptd[i]))
-    special = fill(:none, n)
-    church = sort([i for i in 1:n if parcels[i].role == :church], by = i -> (hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]), i))
-    isempty(church) || (special[church[1]] = :institution)
-    d.castle && let lords = [i for i in 1:n if parcels[i].role == :lord]
-        isempty(lords) || (special[argmin([hypot(pg[i].c[1]-manor[1], pg[i].c[2]-manor[2]) for i in lords]) |> j -> lords[j]] = :castle)
-    end
-    brid = [((P[1][1]+P[end][1])/2, (P[1][2]+P[end][2])/2) for (P, br) in zip(net.polys, net.isbridge) if br]
-    node2 = bo && !isempty(church) ? pg[church[1]].c : (isempty(brid) ? mp : brid[argmin([hypot(b[1]-mp[1], b[2]-mp[2]) for b in brid])])
-    cs = [v for v in eachindex(g.V) if isfinite(rd[v]) && 250 <= rd[v] <= 700]
-    stv = isempty(cs) ? mkt : cs[argmin([abs(rd[v]-450) for v in cs])]; station = g.V[stv]
+    cen = [pcent(p.poly) for p in parcels]
+    pg = parcel_geo(s, parcels, [(cen[1], 0.0, 0.0)])   # static parts (c, dwater); route parts rebuilt by world!
+    g = build_graph(net); mkt = 1; ev = Int[]; mp = (0.0, 0.0); S = Tuple{Pt,Float64,Float64}[]; rd = Float64[]
+    elig = [pg[i].elig for i in 1:n]; ptd = Vector{Vector{Float64}}(undef, n)
+    node2 = (0.0, 0.0); station = (0.0, 0.0); stv = 1; lv0 = zeros(n); lv1 = zeros(n); lvr0 = zeros(n); lvr1 = zeros(n)
     w = [1 + spread*(2rnd(seed, 5, parcels[i].key, 0, 1) - 1) for i in 1:n]
-    lv0 = [landvalue(pg[i], node2, nothing) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) for i in 1:n]
+    special = fill(:none, n); church = Int[]
+    depthy = pv("conversion","depth_years"); depthm = pv("conversion","depth_m")
     function lvr_of(lv)
         v = sort(lv[elig]); lo = v[max(1, round(Int, 0.1*length(v)))]; hi = v[min(length(v), round(Int, 0.97*length(v)))]
         [clamp((x - lo)/max(hi - lo, 1e-9), 0.0, 1.0) for x in lv]
     end
-    lvr0 = lvr_of(lv0); lvr1 = lvr_of(lv1)
+    function world!(rechoose)
+        g = build_graph(net)
+        if rechoose; mkt, ev = choose_market(g, s, net, manor, seed, skey); mp = g.V[mkt]
+        else
+            ev = [nearestv(g, e[1]) for e in s.entries]; d1, _ = dijk(g, ev[1]); ok = [v for v in eachindex(g.V) if isfinite(d1[v])]   # the market stays on the entries' component
+            mkt = ok[argmin([hypot(g.V[v][1]-mp[1], g.V[v][2]-mp[2]) for v in ok])]
+        end
+        S, rd = route_samples(g, s, mkt, ev); pg = parcel_geo(s, parcels, S, pg)
+        hsh = Dict{Tuple{Int,Int},Vector{Pt}}(); for (q, _, _) in S; push!(get!(hsh, (floor(Int, q[1]/100), floor(Int, q[2]/100)), Pt[]), q); end
+        for i in 1:n
+            poly = parcels[i].poly; xs = [q[1] for q in poly]; ys = [q[2] for q in poly]; dv = Float64[]
+            for x in minimum(xs)+7.5:15:maximum(xs), y in minimum(ys)+7.5:15:maximum(ys)
+                inring(poly, x, y) || continue
+                cx0 = floor(Int, x/100); cy0 = floor(Int, y/100); dmin = 1e4   # distances beyond 100 m never matter (depth_m <= 100): capped, exact below
+                for a in cx0-1:cx0+1, b in cy0-1:cy0+1, q in get(hsh, (a, b), ())
+                    dmin = min(dmin, hypot(q[1]-x, q[2]-y))
+                end
+                push!(dv, dmin)
+            end
+            ptd[i] = isempty(dv) ? [hypot(pg[i].c[1]-S[1][1][1], pg[i].c[2]-S[1][1][2])] : dv
+        end
+        brid = [((P[1][1]+P[end][1])/2, (P[1][2]+P[end][2])/2) for (P, br) in zip(net.polys, net.isbridge) if br]
+        node2 = bo && !isempty(church) ? pg[church[1]].c : (isempty(brid) ? mp : brid[argmin([hypot(b[1]-mp[1], b[2]-mp[2]) for b in brid])])
+        cs = [v for v in eachindex(g.V) if isfinite(rd[v]) && 250 <= rd[v] <= 700]
+        stv = isempty(cs) ? mkt : cs[argmin([abs(rd[v]-450) for v in cs])]; station = g.V[stv]
+        lv0 = [landvalue(pg[i], node2, nothing) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) for i in 1:n]
+        lvr0 = lvr_of(lv0); lvr1 = lvr_of(lv1)
+    end
+    function specials!()
+        fill!(special, :none)
+        church = sort([i for i in 1:n if parcels[i].role == :church], by = i -> (hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]), i))
+        isempty(church) || (special[church[1]] = :institution)
+        d.castle && let lords = [i for i in 1:n if parcels[i].role == :lord]
+            isempty(lords) || (special[argmin([hypot(pg[i].c[1]-manor[1], pg[i].c[2]-manor[2]) for i in lords]) |> j -> lords[j]] = :castle)
+        end
+    end
+    fcapv(i, y) = (dd = interp(depthy, depthm, y); count(<=(dd), ptd[i]) / length(ptd[i]))
+    world!(true); specials!(); world!(false)   # provisional market on the 1100 net (re-chosen at placement); node2 needs church
     uphi = zeros(n); gphi = zeros(n); emptyc = zeros(Int, n); hh = zeros(Int, n, 5)
     use = fill(:field, n)
     baseuse(i) = special[i] != :none ? special[i] : parcels[i].role == :peasant ? :field : parcels[i].role == :lord ? :demesne : parcels[i].role == :church ? :glebe : parcels[i].role
@@ -71,16 +93,16 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     snaps = Set(pv("time","snapshots")); years = collect(pv("time","start"):pv("time","step"):1925); push!(years, pv("time","final"))
     outdir = joinpath(outroot, nm * tag); quiet || mkpath(outdir); snapd = Dict{Int,Any}()
     rent = (NaN, NaN); placed = false; nonneg = true; devmax = 0.0
-    trh = NamedTuple[]; trsnap = Dict{Int,Any}(); cutlog = Tuple{Int,Int,Int}[]; cutset = Set{Int}()
+    dirty = false; moff = Dict{Int,Float64}(); trh = NamedTuple[]; trsnap = Dict{Int,Any}(); cutlog = Tuple{Int,Int,Int}[]; cutset = Set{Int}()
     pbb = [(minimum(q[1] for q in p.poly), maximum(q[1] for q in p.poly), minimum(q[2] for q in p.poly), maximum(q[2] for q in p.poly)) for p in parcels]
     function tick!(y, hhm)    # S6a2: one traffic generation from this generation's households; cuts of parcels by new route cells are logged acts
         (ts === nothing || y > 1850) && return
         N = Traffic.N; HH = zeros(N, N); hhp = [sum(hhm[i, :]) for i in 1:n]
-        for i in 1:n; hhp[i] > 0 && (c = Traffic.cell(pg[i].c); HH[c...] += hhp[i]); end
+        for i in 1:n; hhp[i] > 0 && (c = Traffic.cell(cen[i]); HH[c...] += hhp[i]); end
         locals = Tuple{Tuple{Int,Int},Float64}[]
         if placed
             push!(locals, (Traffic.nearest_open(ts.W, mp), 1.5))
-            isempty(church) || push!(locals, (Traffic.nearest_open(ts.W, pg[church[1]].c), 1.0))
+            isempty(church) || push!(locals, (Traffic.nearest_open(ts.W, cen[church[1]]), 1.0))
             push!(locals, (Traffic.nearest_open(ts.W, manor), 1.0))
         end
         conn = Traffic.tstep!(ts, max(P_now[], 100.0), locals, HH)
@@ -97,8 +119,9 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             push!(ops, join((y, parcels[k].id, "cut", "new route crosses $(parcels[k].role) parcel: $(length(cs)) route cells $(cs[1])..$(cs[end]) (traffic T $(round(maximum(ts.T[c...] for c in cs), digits=1)))"), "\t"))
         end
         ts.known .|= ts.R1
+        net = net_from_cells(s, M, ts.R1, ts.ents); dirty = true   # S6a3: the current generation's net feeds the next generation
         mask = falses(N, N)
-        for i in 1:n; hhp[i] > 0 || continue; c = Traffic.cell(pg[i].c); for a in max(1,c[1]-12):min(N,c[1]+12), b in max(1,c[2]-12):min(N,c[2]+12); mask[a, b] = true; end; end
+        for i in 1:n; hhp[i] > 0 || continue; c = Traffic.cell(cen[i]); for a in max(1,c[1]-12):min(N,c[1]+12), b in max(1,c[2]-12):min(N,c[2]+12); mask[a, b] = true; end; end
         lint = count(ts.R1 .& mask) * Traffic.CS; ltot = count(ts.R1) * Traffic.CS
         push!(trh, (year=y, len_int=lint, len_ext=ltot - lint, junc=Traffic.junctions(ts.R1), ok=conn, cuts=count(c -> c[1] == y, cutlog), newcells=count(newc)))
         y in (1300, 1850) && (trsnap[y] = (R=copy(ts.R1), T=copy(ts.T), hh=hhp, cut=copy(cutset)))
@@ -106,7 +129,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     P_now = Ref(100.0)
     for y in years
         P = popdrv(d, y); P_now[] = P
-        railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
+        railway = y >= d.railway
         if P <= 0
             use .= [baseuse(i) for i in 1:n]; tick!(y, zeros(Int, n, 5))
             if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, 0.0, 0, 0, 0, zeros(5)); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, zeros(n), net, mp, station, 0.0, 100.0); end
@@ -115,10 +138,14 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         sh = band_shares(d, y, P); m = sum(sh .* bsz); H = max(1, round(Int, P/m))
         if !placed
             placed = true
+            world!(true); specials!(); world!(false); dirty = false
             push!(ops, join((y, "-", "market placed", "sim choice: betweenness+manor+quay score; route node ($(round(mp[1],digits=1)),$(round(mp[2],digits=1)))"), "\t"))
             push!(ops, join((y, "-", "station site", "railway node 250-700 m of route distance (used from $(d.railway))"), "\t"))
             !isempty(church) && push!(ops, join((y, church[1], "institution", "parish church / minster precinct nearest the market"), "\t"))
         end
+        dirty && (world!(false); dirty = false)
+        if y in (1300, 1500, 1850); gq = build_graph(net); mq, _ = choose_market(gq, s, net, manor, seed, skey); moff[y] = hypot(gq.V[mq][1]-ec[1], gq.V[mq][2]-ec[2]); end   # diagnostic: the choice on the current net, not adopted
+        railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
         fc = [fcapv(i, y) for i in 1:n]
         dm = dens_max(y); thr = thr_urban(y)
         dens = [dm*(minr + (1-minr)*lvr[i]) for i in 1:n]
@@ -208,7 +235,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
+    (name=nm, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
@@ -281,7 +308,7 @@ function s6a2_main(sites)
     out = joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S6a2")); mkpath(out); ns = parse(Int, get(ENV, "S6_SEEDS", "20")); t0 = time()
     open(joinpath(out, "gens.tsv"), "w") do g; open(joinpath(out, "summary.tsv"), "w") do sm; open(joinpath(out, "cuts.tsv"), "w") do cu
         println(g, "site\tseed\tyear\troute_internal_m\troute_interentry_m\tjunctions\tconnected\tcuts\tnew_cells")
-        println(sm, "site\tseed\tall_connected\tint1300\text1300\tint1850\text1850\tjunc1300\tjunc1850\tpersist_exact\tpersist_2cells\tcuts_total\tcut_parcels\tmax_field_cuts")
+        println(sm, "site\tseed\tall_connected\tint1300\text1300\tint1850\text1850\tjunc1300\tjunc1850\tpersist_exact\tpersist_2cells\tcuts_total\tcut_parcels\tmax_field_cuts\toff_ec_placed\toff_ec1300\toff_ec1500\toff_ec1850")
         println(cu, "site\tseed\tyear\tparcel\tcells")
         for nm in sites, seed in 1:ns
             r = run_site(nm, "/dev/null"; seed=seed, quiet=true); h = r.tr.hist
@@ -289,7 +316,7 @@ function s6a2_main(sites)
             for (y, k, c) in r.tr.cuts; println(cu, join((nm, seed, y, k, c), "\t")); end
             hy(y) = h[findfirst(q -> q.year == y, h)]; pe = Traffic.persist(r.tr.snaps[1300].R, r.tr.snaps[1850].R)
             println(sm, join((nm, seed, all(x -> x.ok, h), hy(1300).len_int, hy(1300).len_ext, hy(1850).len_int, hy(1850).len_ext, hy(1300).junc, hy(1850).junc,
-                round(pe[1], digits=3), round(pe[2], digits=3), length(r.tr.cuts), length(Set(c[2] for c in r.tr.cuts)), isempty(r.tr.cuts) ? 0 : maximum(values(Dict(k => count(c -> c[2] == k, r.tr.cuts) for k in Set(c[2] for c in r.tr.cuts)))) ), "\t"))
+                round(pe[1], digits=3), round(pe[2], digits=3), length(r.tr.cuts), length(Set(c[2] for c in r.tr.cuts)), isempty(r.tr.cuts) ? 0 : maximum(values(Dict(k => count(c -> c[2] == k, r.tr.cuts) for k in Set(c[2] for c in r.tr.cuts)))) , round(r.off_ec, digits=0), round(get(r.moff, 1300, NaN), digits=0), round(get(r.moff, 1500, NaN), digits=0), round(get(r.moff, 1850, NaN), digits=0)), "\t"))
             if seed <= 2; for yr in (1300, 1850); render_s6a2(joinpath(out, "$(nm)-s$(seed)-$(yr).svg"), r, yr); end; end
             flush(g); flush(sm)
         end

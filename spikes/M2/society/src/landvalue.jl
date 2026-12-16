@@ -70,6 +70,7 @@ function route_samples(g::RGraph, s::Site, mkt, ev)
     S = Tuple{Pt,Float64,Float64}[]
     for a in eachindex(g.V), (b, l) in g.adj[a]
         a < b || continue
+        (isfinite(d[a]) && isfinite(d[b])) || continue   # S6a3: vertices cut off from the market carry no samples
         n = max(1, ceil(Int, l/10)); u = get(use, (a, b), 0.0)
         for j in 0:n
             t = j/n; push!(S, ((g.V[a][1]+t*(g.V[b][1]-g.V[a][1]), g.V[a][2]+t*(g.V[b][2]-g.V[a][2])), (1-t)*d[a]+t*d[b], u))
@@ -86,10 +87,10 @@ function water_dist(s::Site, p)
 end
 
 struct PGeo; c::Pt; nd::Float64; fclass::Symbol; dwater::Float64; elig::Bool; end
-function parcel_geo(s::Site, parcels, S)
+function parcel_geo(s::Site, parcels, S, prev=nothing)
     tm = pv("landvalue","route_touch_m"); of = pv("landvalue","offroute_factor"); out = PGeo[]
-    for p in parcels
-        c = pcent(p.poly); nd = Inf; bu = 0.0; bd = Inf
+    for (pi, p) in enumerate(parcels)
+        c = prev === nothing ? pcent(p.poly) : prev[pi].c; nd = Inf; bu = 0.0; bd = Inf
         for (q, rd, u) in S
             dd = hypot(q[1]-c[1], q[2]-c[2]); nd = min(nd, rd + of*dd)
         end
@@ -97,7 +98,7 @@ function parcel_geo(s::Site, parcels, S)
             dd = hypot(q[1]-v[1], q[2]-v[2]); dd < bd && (bd = dd; bu = u)
         end
         fc = bd > tm ? :back : (bu >= 2.0 ? :main : (bu >= 1.0 ? :street : :lane))
-        push!(out, PGeo(c, nd, fc, water_dist(s, c), p.role != :water && p.wet < pv("conversion","wet_max")))
+        push!(out, PGeo(c, nd, fc, prev === nothing ? water_dist(s, c) : prev[pi].dwater, p.role != :water && p.wet < pv("conversion","wet_max")))
     end
     out
 end
