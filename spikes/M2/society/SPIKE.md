@@ -55,8 +55,10 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   Owner roles: lord (demesne), church, peasant holdings, commons. Sites that are already towns at
   1100 (per S-R1) start with an urban core of the given population at the route confluence the sim
   chooses.
-- **Routes:** tracks between entries and crossings along cadastre edges (least cost; water only
-  at crossings). The market is placed by the sim (route confluence, lord's choice at foundation).
+- **Routes:** tracks between entries and crossings, laid **before** the cadastre (least cost; water
+  only at crossings); the fields are then laid out against them, routes being parcel boundaries
+  (S0b, 2026-12-17: routes along field edges zigzagged and left entries and crossings unconnected).
+  The market is placed by the sim (route confluence, lord's choice at foundation).
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -141,9 +143,28 @@ identical md5; run ≤ 2 min.
 Reports: per site: parcels, mean field area, strip count (B sites), route length.
 Hand back ≤ 10 lines. Commit `M2: spike society S0`.
 
+### S0b — routes before fields (fix)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S-REF) · depends: S0
+Goal: every entry and every crossing is on one connected route network, and the cadastre is laid
+out against the routes instead of the routes following field edges.
+Read: this file (Rules, Model: Routes); S0 FINDINGS.md; src/cadastre.jl, src/Society.jl.
+Do:
+- Route tracks first: least-cost lines joining all entries through the crossings (water only at a
+  crossing; gentle curvature, no zigzag), as a tree or with at most one loop per crossing.
+- Cadastre second: routes become parcel boundaries; furlong and strip blocks align to the nearest
+  route (method B strips run off the route or stream axis).
+- Keep parcel ids stable by deriving them from route segment and block ids, not draw order.
+- Re-render out/S0/ (same style, routes drawn on top, unconnected entries/crossings flagged red).
+Files: code ≤ 3 (`src/routes.jl`, `src/cadastre.jl`, `src/Society.jl`), out/S0/*.png, FINDINGS.md.
+Done-check: on all 11 sites every entry and crossing connects (report per site); 0 gaps/overlaps
+> 1 m²; two runs identical md5; run ≤ 2 min.
+Reports: per site: route length, max turn per 100 m, parcels, market candidates.
+Hand back ≤ 10 lines. Commit `M2: spike society S0b`.
+
 ### S1 — society loop, class and density per era
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S0, S-R1, S-R2
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S0b, S-R1, S-R2
 Goal: the stage 1 loop on all 11 sites, 1100 → 1930, writing per-parcel snapshots.
 Read: this file (Model); docs/research/sim-architectures.md §4; docs/research/sim-society-calibration.md
 §2, §3, §6; S-R1 and S-R2 outputs; S0 FINDINGS.md.

@@ -4424,9 +4424,9 @@ re-pinned once.
 ### Wave: society simulation, stage 1 (amendment 48)
 
 The cards and the checkpoint live in spikes/M2/society/SPIKE.md: S-R1 and S-R2 (research), S-REF
-(historic reference maps), S0 (harness, cadastre, routes), S1 (society loop), S2 (era board, one
+(historic reference maps), S0 (harness, cadastre, routes), S0b (routes before fields, fix, 2026-12-17), S1 (society loop), S2 (era board, one
 tuning round) → **CP-A-sim1** (Alexey). S-R1, S-R2, S-REF and S0 may run in parallel; S1 waits for
-S0, S-R1 and S-R2; S2 waits for S1 and S-REF. Stages 2–4 are a wave outline there.
+S0b, S-R1 and S-R2; S2 waits for S1 and S-REF. Stages 2–4 are a wave outline there.
 
 ## Section 11 — Extensibility Notes
 
