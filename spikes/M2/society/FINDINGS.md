@@ -166,3 +166,18 @@ Null offsets (entries centroid / nearest crossing / bearing rays, m): Krumlov 29
 Seeds: the market is seed-stable (spread 0 m) on 7 sites; Tabor, York (baseline 213-496 m), KutnaHora (232-657) and Totnes (372-607) jump between 2 junctions; G1c fails Tabor and York in both configs, KutnaHora in set 56 (median pair distance 528 m). Set 56 moves the median market on KutnaHora 657->516 and York 461->574 vs baseline. G2 gross ratios baseline 0.18-1.79 (fails Prachatice .33, Stein .18, Totnes .29: the small towns); set 56 0.48-1.37, 10 of 11 sites capped (G2 "pass" there is the cap rule, so G2 on set 56 is weak evidence).
 Not shown: the gate was not tuned; G3 sample is 2-7 steps per seed so p95 is coarse; the 10 seeds vary routes and cadastre but not the drivers.
 Recommendation: keep v2 as the gate. G1a fails on both configs by construction (the sim cannot beat the centroid null without terrain), which is the point of wave 2.
+
+## S5 (terrain zero-model test; diagnostic only)
+
+Code `src/terrain_test.jl`, table `out/S5/table.tsv` (11 sites x 3 weightings, two runs md5 675cd784...). Score per 8 m cell = hard mask (not water, >= 2 m above mean water height within 300 m) x weighted sum of prominence (height over 250 m disc mean, /25 m), flatness (1 - slope/0.15), exp(-d_crossing/300), exp(-d_water/200). Weightings fixed up front: W1 crossing (.15/.15/.50/.20 prom/slope/cross/water), W2 defensible (.50/.20/.15/.15), W3 balanced (.25 each). Top-5% area is 129,344 m2 for every row (5% of the 1.6 km box).
+
+| weighting | argmax <= 150 m | argmax <= 300 m | origin in top 5% |
+|---|---|---|---|
+| W1 crossing | 1/11 | 3/11 | 4/11 |
+| W2 defensible | 0/11 | 3/11 | 2/11 |
+| W3 balanced | 1/11 | 5/11 | 3/11 |
+
+For comparison, S4 nulls (entries' centroid / nearest crossing / ray) within 300 m: 10/11, 7/11, 8/11; within 150 m: 4, 2, 1.
+**Kill criterion met: best weighting 5/11 < 7/11 at 300 m, so terrain alone does not carry the location.** Stop; the wave continues without terrain only by Alexey's decision.
+Reading: the crossing-only null already beats every terrain weighting. Defensible (prominence) is worst: it picks hills at the box edge (800-1000 m away). Hits are the crossing-rich flat sites (Steinam Rhein 51-87 m under W1/W3; York 240 m everywhere). Salisbury, Stamford, Totnes, Prachatice, Ludlow miss by 300-700 m.
+Not shown: the DEM is a 30 m DSM (buildings/trees in it), flood level is a crude proxy, no weight search by design, and the score has no entries/routes (those are the S4 nulls). Terrain may still help as a secondary factor or a direction for growth, which this test does not measure.
