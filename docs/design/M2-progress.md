@@ -1927,3 +1927,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Data: spikes/M2/realdata/ (0fa7417; pool/ is judging-only). Research done: sim-architectures (150bc9d), sim-morphometrics (a97ab09), sim-cadastre (6e28747, thin evidence, [K] = from memory). Decisions in DECISIONS.md.
 - sim-society-calibration.md committed (PARTIAL: tags [F]/[P]/[R]/[I]; gaps: class shares 1100–1500 and Bohemia, rebuild cycles, 1800–1930 Central Europe; verify [F] rows before contracts). Follow-up researcher: historic cadastral maps as plot reference (Czech stable cadastre 1826–43, OS 1:500 town plans), vectorised availability for our towns.
 - Then amendment 48 (design-doc-amender-v3, strategy outcome): sim spike wave in Julia, first stage = class/density maps per era on the owned-field cadastre (no detailed geometry), then construction acts; Alexey approves.
+
+### S0 — harness, cadastre and routes (spike) — done
+- Julia harness at spikes/M2/society (JSON3 only, DECISIONS 2026-12-17); 11 renders in out/S0/, report.tsv.
+- Per site parcels/mean field m2/B strips/route m: see FINDINGS.md. Gap and overlap 0.0 m2 on all sites; two runs identical md5; run 12 s (install 36 s once).
+- Open: some entries stay unconnected to the route tree (e.g. Ludlow); manor choice uses entries' centroid.

@@ -1,0 +1,12 @@
+site	method	parcels	peasant_parcels	mean_field_m2	B_strips	route_m	market_cands	gap_m2	overlap_m2	areasum_minus_box_m2
+CeskyKrumlov	B	233	204	8557.0	48	4796.0	3	0.0	0.0	0.0
+KutnaHora	B	306	291	7431.0	40	4628.0	2	0.0	0.0	-0.0
+Ludlow	A+C	370	347	5684.0	0	4505.0	2	0.0	0.0	-0.0
+Prachatice	B	280	267	8161.0	41	4449.0	3	0.0	0.0	0.0
+Salisbury	A+C	360	343	6205.0	0	5528.0	6	0.0	0.0	0.0
+Shrewsbury	A+C	337	285	5292.0	0	5113.0	4	0.0	0.0	-0.0
+Stamford	A+C	368	347	6129.0	0	6183.0	5	0.0	0.0	0.0
+SteinamRhein	A+C	268	239	6234.0	0	2695.0	1	0.0	0.0	0.0
+Tabor	B	216	178	8100.0	42	5751.0	3	0.0	0.0	-0.0
+Totnes	A+C	319	297	6193.0	0	7090.0	6	0.0	0.0	0.0
+York	A+C	340	306	6250.0	0	7050.0	5	0.0	0.0	0.0
