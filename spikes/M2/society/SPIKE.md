@@ -407,32 +407,50 @@ value tagged [F]/[P]/[R]/[I]/[proxy] with sources.
 Reports: onset per country; premium range; bands affected.
 Hand back ≤ 10 lines. Commit `M2: research view amenity` (orchestrator commits if the agent can't).
 
-### S6b — nuclei and a market that follows traffic
+### S6b1 — nuclei and a market that follows traffic (split from S6b, doc fix 2026-12-17)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a3, S-R3 · Amendments 50, 51
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a3 · Amendments 50, 51
 Goal: manor, church and market come from actors and traffic, and the market can move.
-Read: this file (Rules: emergent market, Terrain's role); S6a, S6a2 and S6a3 FINDINGS.md;
-docs/research/sim-view-amenity.md; src/landvalue.jl, src/society.jl.
+Read: this file (Rules: emergent market, Terrain's role); FINDINGS.md `## S6a3`; src/society.jl
+(`world!`, `choose_market`).
 Do:
 - Lord and church choose their sites by stated desires over terrain (defensible, dry, near water or
   crossing); each choice logged with its utilities. Remove `choose_market`.
 - Market = the through-traffic maximum among route cells, re-evaluated each generation; it moves only
   if a new peak exceeds the current one by a hysteresis factor (params, tagged); moves logged.
+- Ludlow and Prachatice, 20 seeds (as S6a3), renders at 1300 and 1850.
+Files: code ≤ 2 (`src/actors.jl`, `src/society.jl`), params.toml, out/S6b1/, FINDINGS.md.
+Done-check: every choice and move logged; two runs identical md5; connectivity 20/20 as S6a3;
+≤ 10 min per run.
+Reports: market offset from origin per era and moves per site; lord and church offsets; seed spread.
+Hand back ≤ 10 lines. Commit `M2: spike society S6b1`.
+
+### S6b2 — land value follows the town; terrain cost; views (split from S6b, doc fix 2026-12-17)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b1, S-R3 · Amendments 50, 51
+Goal: growth follows the built town and terrain, and the rich take views in later eras; first
+11-site run of the wave.
+Read: this file (Rules: Terrain's role); FINDINGS.md `## S6b1`; docs/research/sim-view-amenity.md;
+src/landvalue.jl.
+Do:
 - Land value adds an agglomeration term from built mass (households within route distance), so growth
   follows the town; terrain enters as building cost on slope and flood risk (params, tagged).
 - View amenity per Terrain's role: measure and per-band, per-era weights from S-R3 in params.toml;
   report per site the share of top-band households on cells in the top view decile, per era.
-- All 11 sites, 10 seeds; gate v2 (with the amendment 51 G2).
-Files: code ≤ 3 (`src/actors.jl`, `src/landvalue.jl`, `src/society.jl`), out/S6b/, FINDINGS.md.
-Done-check: gate v2 table on 11 sites; two runs identical md5; ≤ 15 min.
+  Sight radius is clipped to the site box (some boxes are < 5 km); built cells count 0, so views
+  change as the town grows (S-R3).
+- All 11 sites, 10 seeds; gate v2 as `src/gate.jl` stands (amendment 51's G2 arrives with S7).
+  Run in site batches, each a foreground command ≤ 10 min.
+Files: code ≤ 2 (`src/landvalue.jl`, `src/society.jl` wiring only), params.toml, out/S6b2/, FINDINGS.md.
+Done-check: gate v2 table on 11 sites; two runs identical md5.
 Reports: gate v2 per site; market moves per site; nuclei offsets from origin; top-band view share per era.
-Hand back ≤ 10 lines. Commit `M2: spike society S6b`.
+Hand back ≤ 10 lines. Commit `M2: spike society S6b2`.
 
 ### S7 — gate run with the pool report
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b · Amendment 50
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b2 · Amendment 50
 Goal: the CP-A-sim1 result: dev gate, frozen params, held-out pool report.
-Read: this file; S6b FINDINGS.md; src/gate.jl (G2 only).
+Read: this file; S6b1 and S6b2 FINDINGS.md; src/gate.jl (G2 only).
 Do:
 - G2 per amendment 51 in src/gate.jl (no cap exemption); re-score set 56 with it and report beside
   the new run.
