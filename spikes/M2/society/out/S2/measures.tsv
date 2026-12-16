@@ -1,0 +1,12 @@
+site	rent_max_min_1350	rent_p95_p5_1350	noxious_n_1850	noxious_within50m_water_1850	noxious_n_1930	noxious_within50m_water_1930	urban_within50m_water_1930
+CeskyKrumlov	3.5	3.1	3	1.0	5	1.0	0.27
+KutnaHora	5.6	2.4	7	1.0	10	1.0	0.2
+Ludlow	2.1	1.7	4	1.0	6	1.0	0.16
+Prachatice	2.7	2.5	2	1.0	2	1.0	0.32
+Salisbury	4.6	2.3	11	1.0	24	1.0	0.24
+Shrewsbury	6.8	2.9	12	1.0	19	1.0	0.21
+Stamford	2.8	1.5	1	0.0	1	0.0	0.11
+SteinamRhein	2.2	2.0	1	0.0	0	NaN	0.0
+Tabor	NaN	NaN	3	1.0	7	1.0	0.33
+Totnes	2.8	1.9	1	1.0	1	1.0	0.12
+York	4.5	2.3	17	0.76	27	0.52	0.08

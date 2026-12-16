@@ -9,7 +9,8 @@ final = { v = 1930, tag = "[I] SPIKE.md" }
 [bands]   # band order: 1 top (patrician/merchant) .. 5 poor/exempt/inmates
 size = { v = [7.0, 5.8, 4.8, 4.3, 3.6], tag = "[proxy] persons per household incl. servants; England mean 4.75 [F cal-1 s0], servants larger in top bands; Bohemia 4.5 [R cal-2 s2]" }
 target = { v = [0.95, 0.75, 0.5, 0.28, 0.06], tag = "[I] preferred land-value rank per band (rich at high LV rank, poor low)" }
-cent_len = { v = [220.0, 400.0, 900.0, 1e9, 1e9], tag = "[I] desire for market / main-street frontage: weight exp(-route distance / L) per band (cal-1 s2: rich at the square and main streets, Czech burghers on the square)" }
+cent_len = { v = [120.0, 220.0, 450.0, 1e9, 1e9], tag = "[I] desire for market / main-street frontage: weight exp(-route distance / L) per band (cal-1 s2: rich at the square and main streets, Czech burghers on the square)" }
+front_pow = { v = [3.0, 2.0, 1.0, 0.0, 0.0], tag = "[I] S2: band b weights parcels by frontage-class^q (q>0 prefers the main street)" }
 sigma = { v = 0.30, tag = "[I] width of the band/location preference" }
 shares_eng_years = { v = [1100, 1300, 1660, 1850, 1930], tag = "[I] cal-2 s1 rules + cal-1 s6 option 1" }
 shares_eng = { v = [[5,9,16,20,50],[5,9,16,20,50],[4,10,20,24,42],[5,10,18,22,45],[5,11,20,24,40]], tag = "[I] cal-2 s1: England 1100-1500 town 5-15k 5/9/16/20/50 (London 1332 x exempt); 1660s hearth pyramid proxy; 1800-1930 rule" }
@@ -43,11 +44,15 @@ bonus_lord_planned = { v = 1.25, tag = "[I] lord's demesne converts first at a f
 w_betw = { v = 1.0, tag = "[I] route betweenness (entry-pair shortest paths) weight" }
 w_deg = { v = 0.25, tag = "[I] per degree above 2" }
 w_manor = { v = 0.6, tag = "[I] lord's choice near the manor (exp(-d/300))" }
-w_cross = { v = 0.5, tag = "[P] market near the crossing/quay (Hull); exp(-d/150)" }
+w_cross = { v = 0.15, tag = "[P] market near the crossing/quay (Hull); exp(-d/150)" }
 w_noise = { v = 0.1, tag = "[I] hash tie-break" }
-edge_margin = { v = 100.0, tag = "[I] market not within this distance of the box edge, m" }
+w_cent = { v = 3.0, tag = "[I] S2: centrality term, exp(-d to entries centroid / cent_len)" }
+cent_len = { v = 400.0, tag = "[I] S2" }
+edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge, m" }
 
 [conversion]
+depth_years = { v = [1100, 1300, 1500, 1700, 1850, 1930], tag = "[I] S2: frontage band depth by era" }
+depth_m = { v = [30.0, 40.0, 50.0, 60.0, 80.0, 100.0], tag = "[I] S2: urban/garden use takes this depth off the route frontage, not the whole parcel; burgage plots 30-40 m deep (cal-1 s3.3), growing with backland infill" }
 chunk_m2 = { v = 15000.0, tag = "[I] a conversion act converts at most 1.5 ha of a parcel (phased development)" }
 wet_max = { v = 0.25, tag = "[I] parcels wetter than this never convert" }
 thr_years = { v = [1100, 1500, 1800, 1930], tag = "[proxy]" }

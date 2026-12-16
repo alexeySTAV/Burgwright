@@ -1954,3 +1954,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - deviations: none; anchors at 1500 sit 1-4 % under (plague dip). Misses are box capacity (York, Salisbury, Shrewsbury).
 - stubs added: none. notes: no vacancy chains or class mobility; parcels are whole strips/blocks.
 - open questions: none blocking; S2 tuning targets listed in FINDINGS.
+
+### S2 — era sheet, measures, one tuning round (spike) — done
+- src/sheet.jl, measures.jl new; society.jl, params.toml changed; out/S2/ (board.html, 11 sheets, seed strip, tsv); FINDINGS.md "## S2".
+- done-check: board and sheets for 11 sites, two runs identical md5 (all of out/S2), run ~20 s.
+- reports: market offset 89-428 m (median 213) from origin; rent max/min at 1350 1.9-6.8 (Hull 7.5); noxious within 50 m of water 100 % on 8 sites; growth bearings in growth.tsv (mostly unstable per century).
+- deviations: one tuning round on Ludlow, Tabor, Salisbury (market rule, front_pow, band depth); Czech 4 labelled "no historic reference" per orchestrator.
+- open: skeleton lacks lanes/junctions, markets rarely move; see FINDINGS recommendation.
