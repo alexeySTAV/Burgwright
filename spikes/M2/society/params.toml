@@ -107,3 +107,27 @@ edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box
 hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor" }
 
 hyst_gens = { v = 3, tag = "[I] S6b1b: a challenger must beat the current market x hyst for this many consecutive generations (75 y) before the market moves; damps near-tie jitter" }
+
+[agglo]   # S6b2: land value adds an agglomeration term from built mass (households within route distance)
+w_agg = { v = 0.8, tag = "[I] land value x (1 + w_agg * A), A = households within reach, normalised by the town's maximum; growth follows the built town" }
+len_m = { v = 250.0, tag = "[I] decay length of the built-mass kernel exp(-1.2 d / len), 1.2 = route-to-straight factor (as node2); Euclid x 1.2 stands in for route distance (limit)" }
+cell_m = { v = 100.0, tag = "[I] built mass pooled on this grid" }
+
+[tcost]   # S6b2: terrain as building cost (never as a location score)
+slope_max = { v = 0.15, tag = "[I] slope (rise/run) at which building is prohibitive (as the dryness term in S6b1)" }
+c_slope = { v = 0.6, tag = "[I] land value x (1 - c_slope * slope/slope_max)" }
+c_flood = { v = 0.5, tag = "[I] land value x (1 - c_flood * flood), flood = 1 - dryness (height above nearest water within 300 m / dry_m)" }
+
+[view]   # S6b2: view amenity (S-R3, sim-view-amenity.md); era gating step function, Bohemia lags England
+measure_r = { v = 5000.0, tag = "[I] S-R3 sight radius, clipped to the 1600 m site box" }
+step_m = { v = 90.0, tag = "[I] S-R3 >= 90 m scale: ray samples and view cells" }
+eye_m = { v = 10.0, tag = "[I] S-R3 eye + storey" }
+nrays = { v = 24, tag = "[proxy] azimuths per viewpoint" }
+w_water = { v = 1.0, tag = "[I] S-R3 water 1.0" }
+w_open = { v = 0.3, tag = "[I] S-R3 open land 0.3; built cells 0" }
+decay_m = { v = 2500.0, tag = "[proxy] distance decay exp(-d/decay), Benson: view falls with distance" }
+elev_ring_m = { v = 1000.0, tag = "[I] S-R3 elevation above the mean within 1 km, 0-50 m" }
+elev_floor = { v = 0.25, tag = "[proxy] V = vis * (floor + (1-floor) * elev)" }
+era_years = { v = [1700, 1800, 1880], tag = "[I] S-R3 onset: elite 1700 (England), upper+upper-middle 1800, extended 1880" }
+era_w = { v = [[3.0,0.0,0.0,0.0,0.0],[3.0,2.0,0.0,0.0,0.0],[3.0,2.0,1.0,0.0,0.0]], tag = "[proxy] per-band exp weight on the view rank (0-1) in the allocation, one row per era; zero before 1700; 1.5 gave a top-decile share ~0-0.1 (no visible effect), 4 a strong one; 3 chosen once, not tuned toward a target" }
+lag_boh = { v = 100, tag = "[I] S-R3 Bohemia lags England 80-120 y" }

@@ -43,6 +43,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     pg = parcel_geo(s, parcels, [(cen[1], 0.0, 0.0)])   # static parts (c, dwater); route parts rebuilt by world!
     g = build_graph(net); mkt = 1; ev = Int[]; S = Tuple{Pt,Float64,Float64}[]; rd = Float64[]
     elig = [pg[i].elig for i in 1:n]; ptd = Vector{Vector{Float64}}(undef, n)
+    hh = zeros(Int, n, 5); uphi = zeros(n)
     node2 = (0.0, 0.0); station = (0.0, 0.0); stv = 1; lv0 = zeros(n); lv1 = zeros(n); lvr0 = zeros(n); lvr1 = zeros(n)
     w = [1 + spread*(2rnd(seed, 5, parcels[i].key, 0, 1) - 1) for i in 1:n]
     special = fill(:none, n); church = Int[]
@@ -51,6 +52,80 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         v = sort(lv[elig]); lo = v[max(1, round(Int, 0.1*length(v)))]; hi = v[min(length(v), round(Int, 0.97*length(v)))]
         [clamp((x - lo)/max(hi - lo, 1e-9), 0.0, 1.0) for x in lv]
     end
+    # S6b2: terrain cost (static), agglomeration, view
+    dem = Society.load_dem(nm); wagg = pv("agglo","w_agg"); aggL = pv("agglo","len_m"); aggC = pv("agglo","cell_m")
+    tcost = ones(n)
+    function flood(p)   # 1 - (height above the nearest water within 300 m)/dry_m, clipped; 0 if no water near
+        h = Society.height(dem, p[1], p[2]); wl = NaN
+        for r in 30.0:30.0:300.0, k in 0:11; a = k*pi/6; q = (p[1]+r*cos(a), p[2]+r*sin(a)); Society.wetat(M, q[1], q[2]) && (wl = Society.height(dem, q[1], q[2]); break); end
+        isnan(wl) ? 0.0 : 1 - clamp((h - wl)/pv("actors","dry_m"), 0.0, 1.0)
+    end
+    if dem !== nothing
+        for i in 1:n
+            parcels[i].role == :water && continue
+            sl = clamp(Society.slope(dem, cen[i][1], cen[i][2]) / pv("tcost","slope_max"), 0.0, 1.0)
+            fl = flood(cen[i])
+            tcost[i] = max(0.05, (1 - pv("tcost","c_slope")*sl) * (1 - pv("tcost","c_flood")*fl))
+        end
+    end
+    function agglo(hhm, pgm)
+        Av = zeros(n); ag_cells = Dict{Tuple{Int,Int},Tuple{Float64,Float64,Float64}}()
+        for ii in 1:n; hs_ = sum(hhm[ii, :]); hs_ > 0 || continue; kk_ = (floor(Int, pgm[ii].c[1]/aggC), floor(Int, pgm[ii].c[2]/aggC)); oo_ = get(ag_cells, kk_, (0.0, 0.0, 0.0))
+            ag_cells[kk_] = (oo_[1] + hs_*pgm[ii].c[1], oo_[2] + hs_*pgm[ii].c[2], oo_[3] + hs_); end
+        isempty(ag_cells) && return Av
+        ag_cl = [(c_[1]/c_[3], c_[2]/c_[3], c_[3]) for (_, c_) in sort(collect(ag_cells), by = first)]
+        for ii in 1:n; Av[ii] = sum(w_*exp(-1.2*hypot(pgm[ii].c[1]-x_, pgm[ii].c[2]-y_)/aggL) for (x_, y_, w_) in ag_cl); end
+        Av ./ max(maximum(Av), 1e-9)
+    end
+    vstep = pv("view","step_m"); vnc = ceil(Int, 2HALF/vstep); vwater = falses(vnc, vnc); vown = zeros(Int, vnc, vnc)
+    vcell(x, y) = (clamp(floor(Int, (x+HALF)/vstep)+1, 1, vnc), clamp(floor(Int, (y+HALF)/vstep)+1, 1, vnc))
+    vis = Vector{Vector{Tuple{Int,Float64}}}(undef, n); velev = zeros(n); vokay = falses(n)
+    for a in 1:vnc, b in 1:vnc
+        x = -HALF + (a-0.5)*vstep; y = -HALF + (b-0.5)*vstep; vwater[a, b] = Society.wetat(M, x, y)
+    end
+    for i in 1:n
+        poly = parcels[i].poly; xs = extrema(q[1] for q in poly); ys = extrema(q[2] for q in poly)
+        for a in 1:vnc, b in 1:vnc
+            x = -HALF + (a-0.5)*vstep; y = -HALF + (b-0.5)*vstep
+            (xs[1] <= x <= xs[2] && ys[1] <= y <= ys[2] && vown[a, b] == 0 && inring(poly, x, y)) && (vown[a, b] = i)
+        end
+    end
+    nfull = pv("view","nrays") * floor(Int, pv("view","measure_r")/pv("view","step_m"))
+    if dem !== nothing
+        R = pv("view","measure_r"); nr = pv("view","nrays"); eye = pv("view","eye_m"); dec = pv("view","decay_m"); er = pv("view","elev_ring_m")
+        for i in 1:n
+            (elig[i] && parcels[i].role != :water) || (vis[i] = Tuple{Int,Float64}[]; continue)
+            x0, y0 = cen[i]; z0 = Society.height(dem, x0, y0) + eye; L = Tuple{Int,Float64}[]
+            for k in 0:nr-1
+                th = 2pi*k/nr; ux = cos(th); uy = sin(th); best = -Inf
+                for j in 1:floor(Int, R/vstep)
+                    dd_ = j*vstep; x = x0 + ux*dd_; y = y0 + uy*dd_; (abs(x) > HALF || abs(y) > HALF) && break
+                    z = Society.height(dem, x, y); ang = (z - z0)/dd_
+                    if ang > best; best = ang; push!(L, (vcell(x, y)[1] + (vcell(x, y)[2]-1)*vnc, exp(-dd_/dec))); end
+                end
+            end
+            vis[i] = L; hs = [Society.height(dem, x0+er*cos(a), y0+er*sin(a)) for a in range(0, 2pi, length=9)[1:8]]
+            velev[i] = clamp((z0 - eye - sum(hs)/8)/50, 0.0, 1.0); vokay[i] = true
+        end
+    end
+    vwf = pv("view","w_water"); vof = pv("view","w_open"); vfl = pv("view","elev_floor")
+    function viewvals(hh)   # V per parcel now: visible cells weighted water 1 / open 0.3 / built 0, decayed, times elevation term
+        built = falses(vnc, vnc)
+        for a in 1:vnc, b in 1:vnc; i = vown[a, b]; i > 0 && sum(hh[i, :]) > 0 && (built[a, b] = true); end
+        cw = [vwater[a, b] ? vwf : built[a, b] ? 0.0 : vof for b in 1:vnc for a in 1:vnc]
+        V = zeros(n); for i in 1:n; vokay[i] || continue; V[i] = sum(w*cw[c] for (c, w) in vis[i]; init=0.0) / nfull * (vfl + (1 - vfl)*velev[i]); end
+        V
+    end
+    function viewrank(V, inc)   # percentile rank among the parcels that can hold households now (0..1)
+        ids = [i for i in 1:n if vokay[i] && elig[i] && inc[i]]; r = zeros(n); isempty(ids) && return r
+        o = sortperm(V[ids]); for (k, j) in enumerate(o); r[ids[j]] = (k-1)/max(length(ids)-1, 1); end; r
+    end
+    vyrs = Float64.(pv("view","era_years")); vew = [Float64.(r) for r in pv("view","era_w")]; vlag = bo ? pv("view","lag_boh") : 0
+    viewon = get(ENV, "S_VIEW", "1") == "1"
+    function vweights(y)
+        viewon || return zeros(5); e = count(<=(y - vlag), vyrs); e == 0 ? zeros(5) : vew[e]
+    end
+    vshare = Dict{Int,NamedTuple}()
     function world!(rechoose)
         g = build_graph(net)
         begin
@@ -75,7 +150,11 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         node2 = bo && !isempty(church) ? pg[church[1]].c : (isempty(brid) ? mp : brid[argmin([hypot(b[1]-mp[1], b[2]-mp[2]) for b in brid])])
         cs = [v for v in eachindex(g.V) if isfinite(rd[v]) && 250 <= rd[v] <= 700]
         stv = isempty(cs) ? mkt : cs[argmin([abs(rd[v]-450) for v in cs])]; station = g.V[stv]
-        lv0 = [landvalue(pg[i], node2, nothing) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) for i in 1:n]
+        values!()
+    end
+    function values!()   # S6b2: base value x terrain cost x (1 + agglomeration from the built town); rerun every generation
+        A = agglo(hh, pg)
+        lv0 = [landvalue(pg[i], node2, nothing) * tcost[i] * (1 + wagg*A[i]) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) * tcost[i] * (1 + wagg*A[i]) for i in 1:n]
         lvr0 = lvr_of(lv0); lvr1 = lvr_of(lv1)
     end
     function specials!()
@@ -89,7 +168,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     fcapv(i, y) = (dd = interp(depthy, depthm, y); count(<=(dd), ptd[i]) / length(ptd[i]))
     let (_, (pi_, pj_)) = Actors.peak(Q, ts); mp = (Traffic.cx(pi_), Traffic.cx(pj_)); end
     world!(true); specials!(); world!(false)   # provisional market on the 1100 net (re-chosen at placement); node2 needs church
-    uphi = zeros(n); gphi = zeros(n); emptyc = zeros(Int, n); hh = zeros(Int, n, 5)
+    gphi = zeros(n); emptyc = zeros(Int, n)
     use = fill(:field, n)
     baseuse(i) = special[i] != :none ? special[i] : parcels[i].role == :peasant ? :field : parcels[i].role == :lord ? :demesne : parcels[i].role == :church ? :glebe : parcels[i].role
     ops = String[]; hist = NamedTuple[]
@@ -156,6 +235,8 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             !isempty(church) && push!(ops, join((y, church[1], "institution", "parish church / minster precinct nearest the market"), "\t"))
         end
         dirty && (world!(false); dirty = false)
+        placed && values!()   # S6b2: agglomeration follows the town as it stands
+        Vv = viewvals(hh); vw = vweights(y)
         placed && push!(mseq, (y, mp[1], mp[2])); y in (1300, 1500, 1850) && (moff[y] = hypot(mp[1], mp[2]))
         railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
         fc = [fcapv(i, y) for i in 1:n]
@@ -208,13 +289,19 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             sc = sort([(-((0.6*exp(-dst(i)/250) + 0.4*wprox(i))*(1 - lvr[i]) + 0.02*rnd(seed, 7, parcels[i].key, y, 2)), i) for i in urb if !(i in nox)])
             for (v, i) in sc[1:min(nind, length(sc))]; -v > 0.05 && push!(ind, i); end
         end
+        Vr = viewrank(Vv, cap .> 0)   # S6b2: view rank among the town's household-holding parcels
         # bands
         nb = apport(Hbox, sh, fill(Hbox, 5)); hh .= 0; remc = copy(k)
         lveff = [(i in nox || i in ind) ? 0.0 : lvr[i] for i in 1:n]
         for b in 1:5
             wts = [exp(-(lveff[i] - btg[b])^2/(2sig^2))*exp(-(i in nox || i in ind ? 1e4 : pg[i].nd)/cl[b])*remc[i] for i in 1:n]
             wts .*= [ffac(pg[i].fclass)^fq[b] for i in 1:n]
+            vw[b] > 0 && (wts .*= exp.(vw[b] .* Vr))
             x = apport(nb[b], wts, remc); for i in 1:n; hh[i,b] = x[i]; remc[i] -= x[i]; end
+        end
+        if y in snaps && dem !== nothing   # S6b2: share of band-1 / all households on parcels in the top view decile (rank >= 0.9 among eligible)
+            top = [Vr[i] >= 0.9 && cap[i] > 0 && vokay[i] for i in 1:n]; b1 = sum(hh[:, 1]); ta = sum(hh)
+            vshare[y] = (top1 = b1 > 0 ? sum(hh[top, 1])/b1 : NaN, topall = ta > 0 ? sum(hh[top, :])/ta : NaN, b1 = b1, w1 = vw[1])
         end
         # ageing: empty parcels revert
         for i in 1:n
@@ -247,7 +334,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
+    (name=nm, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
@@ -363,4 +450,30 @@ end
 if abspath(PROGRAM_FILE) == (@__FILE__)
     if !isempty(ARGS) && ARGS[1] == "--s6b1"; s6b1_main(length(ARGS) > 1 ? ARGS[2:end] : ["Ludlow", "Prachatice"])
     elseif !isempty(ARGS) && ARGS[1] == "--s6a2"; s6a2_main(length(ARGS) > 1 ? ARGS[2:end] : ["Ludlow", "Prachatice"]); else main(isempty(ARGS) ? SITES : ARGS); end
+end
+
+# ---- S6b2 driver: julia --project=. -e 'include("src/society.jl"); s6b2_main(["Ludlow", ...])'  (env S_OUT default out/S6b2, S_SEEDS 10; 4 workers)
+function s6b2_job(nm, seed)
+    r = run_site(nm, "", seed=seed, quiet=true)
+    (nm=nm, seed=seed, c=compact(r), vshare=r.vshare, nmoves=length(r.mlog), moff=r.moff, mkt=r.mkt, manor=r.manor, csite=r.csite, t=r.t)
+end
+function s6b2_main(sites)
+    root = normpath(joinpath(@__DIR__, "..")); out = joinpath(root, get(ENV, "S_OUT", "out/S6b2")); mkpath(out); ns = parse(Int, get(ENV, "S_SEEDS", "10")); t0 = time()
+    if nprocs() == 1
+        addprocs(4; exeflags = `--project=$root`)
+        @everywhere workers() include(joinpath($root, "src", "society.jl"))
+    end
+    res = pmap(j -> s6b2_job(j[1], j[2]), [(nm, s) for nm in sites for s in 1:ns]; retry_delays=[])
+    nulls = Dict(nm => site_nulls(nm) for nm in sites); rows = []
+    for nm in sites; push!(rows, gate2_site(nm, [x.c for x in res if x.nm == nm], nulls[nm])); end
+    open(joinpath(out, "gate_" * get(ENV, "S_TAG", "batch") * ".tsv"), "w") do io; gate2_table(io, rows); end
+    open(joinpath(out, "report_" * get(ENV, "S_TAG", "batch") * ".tsv"), "w") do io
+        println(io, "site\tseed\tmarket_off_placed\tmarket_off_1850\tmoves\tlord_off\tchurch_off\tview_top1_1650\t1750\t1850\t1930\tview_all_1750\t1850\t1930\tsec")
+        for x in res
+            vs(y, f) = haskey(x.vshare, y) ? round(getfield(x.vshare[y], f), digits=3) : "NA"
+            println(io, join((x.nm, x.seed, round(hypot(x.mkt...), digits=0), round(get(x.moff, 1850, NaN), digits=0), x.nmoves, round(hypot(x.manor...), digits=0), round(hypot(x.csite...), digits=0),
+                vs(1650,:top1), vs(1750,:top1), vs(1850,:top1), vs(1930,:top1), vs(1750,:topall), vs(1850,:topall), vs(1930,:topall), round(x.t, digits=1)), "\t"))
+        end
+    end
+    println("done ", round(time()-t0, digits=1), " s")
 end
