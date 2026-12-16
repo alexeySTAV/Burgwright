@@ -1,0 +1,58 @@
+year	parcel	op	trigger
+1100	-	market placed	sim choice: betweenness+manor+quay score; route node (316.0,196.0)
+1100	-	station site	railway node 250-700 m of route distance (used from 1847)
+1100	246	institution	parish church / minster precinct nearest the market
+1100	299	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.6
+1100	26	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.5
+1100	36	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.47
+1100	13	lord->urban	seed: urban at 1100 (S-R1 status); rel bid 1.41
+1100	13	lord->urban	seed: urban at 1100 (S-R1 status); rel bid 1.41
+1100	231	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.37
+1100	45	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.37
+1100	143	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.36
+1150	138	peasant->urban	capacity short: need 167 hh, have 154; rel bid 1.34
+1150	132	lord->urban	capacity short: need 167 hh, have 162; rel bid 1.33
+1175	138	urban->garden	abandonment: empty 2 generations (pop driver 808)
+1200	138	garden->urban	capacity short: need 230 hh, have 214; rel bid 1.34 >= 0.76
+1200	132	lord->urban	capacity short: need 230 hh, have 220; rel bid 1.33
+1225	159	peasant->urban	capacity short: need 271 hh, have 250; rel bid 1.31
+1225	35	lord->urban	capacity short: need 271 hh, have 261; rel bid 1.3
+1250	17	peasant->urban	capacity short: need 317 hh, have 288; rel bid 1.3
+1250	11	peasant->urban	capacity short: need 317 hh, have 302; rel bid 1.28
+1275	62	peasant->urban	capacity short: need 373 hh, have 333; rel bid 1.27
+1275	245	peasant->urban	capacity short: need 373 hh, have 349; rel bid 1.26
+1275	34	peasant->urban	capacity short: need 373 hh, have 363; rel bid 1.25
+1275	314	peasant->urban	capacity short: need 373 hh, have 364; rel bid 1.23
+1300	274	peasant->urban	capacity short: need 437 hh, have 389; rel bid 1.23
+1300	317	peasant->urban	capacity short: need 437 hh, have 407; rel bid 1.22
+1300	144	peasant->urban	capacity short: need 437 hh, have 412; rel bid 1.16
+1300	174	peasant->urban	capacity short: need 437 hh, have 426; rel bid 1.1
+1375	11	urban->garden	abandonment: empty 2 generations (pop driver 1546)
+1375	62	urban->garden	abandonment: empty 2 generations (pop driver 1546)
+1375	138	urban->garden	abandonment: empty 2 generations (pop driver 1546)
+1375	274	urban->garden	abandonment: empty 2 generations (pop driver 1546)
+1400	138	garden->urban	capacity short: need 415 hh, have 397; rel bid 1.34 >= 0.69
+1400	11	garden->urban	capacity short: need 415 hh, have 404; rel bid 1.28 >= 0.69
+1425	62	garden->urban	capacity short: need 428 hh, have 417; rel bid 1.27 >= 0.68
+1450	274	garden->urban	capacity short: need 432 hh, have 429; rel bid 1.23 >= 0.67
+1550	41	peasant->urban	capacity short: need 456 hh, have 453; rel bid 1.1
+1575	150	peasant->urban	capacity short: need 469 hh, have 466; rel bid 1.07
+1625	60	peasant->urban	capacity short: need 494 hh, have 490; rel bid 1.07
+1750	274	urban->garden	abandonment: empty 2 generations (pop driver 2369)
+1775	150	urban->garden	abandonment: empty 2 generations (pop driver 2435)
+1800	11	urban->garden	abandonment: empty 2 generations (pop driver 2503)
+1800	274	garden->field	abandonment: empty 2 generations
+1825	138	urban->garden	abandonment: empty 2 generations (pop driver 2802)
+1825	150	garden->field	abandonment: empty 2 generations
+1850	11	garden->field	abandonment: empty 2 generations
+1850	60	urban->garden	abandonment: empty 2 generations (pop driver 3136)
+1875	154	commons->urban	enclosure/release 1799: capacity short: need 802 hh, have 790; rel bid 1.78
+1875	138	garden->field	abandonment: empty 2 generations
+1875	144	urban->garden	abandonment: empty 2 generations (pop driver 3511)
+1875	317	urban->garden	abandonment: empty 2 generations (pop driver 3511)
+1900	154	commons->urban	enclosure/release 1799: capacity short: need 894 hh, have 853; rel bid 1.78
+1900	60	garden->field	abandonment: empty 2 generations
+1925	154	commons->urban	enclosure/release 1799: capacity short: need 996 hh, have 938; rel bid 1.78
+1925	144	garden->field	abandonment: empty 2 generations
+1925	317	garden->field	abandonment: empty 2 generations
+1930	154	commons->urban	enclosure/release 1799: capacity short: need 1018 hh, have 1015; rel bid 1.78

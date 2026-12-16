@@ -1946,3 +1946,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - done-check: entries and crossings all connected on 11/11 sites (per site in FINDINGS); gap/overlap 0.0 m2; two runs identical md5; run ~15 s.
 - reports: route m 3841-10407; max turn 44-95 deg per 100 m (right-angle bends, no zigzag); parcels 234-429; market candidates 3-6.
 - open: routes lean to grid angles; entry extensions to the box edge ignore water.
+
+### S1 — society loop, class and density per era (spike) — done
+- src/society.jl, landvalue.jl, drivers.jl, params.toml (all constants tagged; DECISIONS 2026-12-17 for proxies); out/S1/ (99 snapshots, ops.tsv per site, 1850.png checks, report/topband150/anchors.tsv); FINDINGS.md "## S1".
+- done-check: all 11 sites reach 1930, no negative/NaN counts, households (in box + outside) = driver on all snapshots, two runs identical md5, run 22 s.
+- reports: market offset from origin 38-556 m (median 213), from entries centroid 93-458 m; urban area / built_extent_1930: 1850 0.09-1.76, 1930 0.12-2.68 (box overflow on York, Shrewsbury, Salisbury); top-band share within 150 m of the market 0.03-0.24 (York 0.3-0.4).
+- deviations: none; anchors at 1500 sit 1-4 % under (plague dip). Misses are box capacity (York, Salisbury, Shrewsbury).
+- stubs added: none. notes: no vacancy chains or class mobility; parcels are whole strips/blocks.
+- open questions: none blocking; S2 tuning targets listed in FINDINGS.

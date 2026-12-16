@@ -1,0 +1,342 @@
+year	parcel	op	trigger
+1250	-	market placed	sim choice: betweenness+manor+quay score; route node (-28.0,-84.0)
+1250	-	station site	railway node 250-700 m of route distance (used from 1847)
+1250	179	institution	parish church / minster precinct nearest the market
+1250	366	lord->urban	capacity short: need 592 hh, have 0; rel bid 4.21
+1250	377	lord->urban	capacity short: need 592 hh, have 0; rel bid 3.24
+1250	377	lord->urban	capacity short: need 592 hh, have 47; rel bid 3.24
+1250	377	lord->urban	capacity short: need 592 hh, have 94; rel bid 3.24
+1250	377	lord->urban	capacity short: need 592 hh, have 141; rel bid 3.24
+1250	290	lord->urban	capacity short: need 592 hh, have 183; rel bid 2.85
+1250	145	lord->urban	capacity short: need 592 hh, have 184; rel bid 2.66
+1250	394	lord->urban	capacity short: need 592 hh, have 185; rel bid 2.63
+1250	70	lord->urban	capacity short: need 592 hh, have 185; rel bid 2.46
+1250	214	lord->urban	capacity short: need 592 hh, have 185; rel bid 2.2
+1250	28	lord->urban	capacity short: need 592 hh, have 190; rel bid 1.9
+1250	28	lord->urban	capacity short: need 592 hh, have 237; rel bid 1.9
+1250	165	lord->urban	capacity short: need 592 hh, have 271; rel bid 1.78
+1250	165	lord->urban	capacity short: need 592 hh, have 318; rel bid 1.78
+1250	171	lord->urban	capacity short: need 592 hh, have 339; rel bid 1.67
+1250	171	lord->urban	capacity short: need 592 hh, have 382; rel bid 1.67
+1250	189	lord->urban	capacity short: need 592 hh, have 404; rel bid 1.49
+1250	324	peasant->urban	capacity short: need 592 hh, have 404; rel bid 1.43
+1250	1	lord->urban	capacity short: need 592 hh, have 440; rel bid 1.38
+1250	1	lord->urban	capacity short: need 592 hh, have 486; rel bid 1.38
+1250	332	lord->urban	capacity short: need 592 hh, have 517; rel bid 1.33
+1250	54	peasant->urban	capacity short: need 592 hh, have 522; rel bid 1.31
+1250	172	peasant->urban	capacity short: need 592 hh, have 524; rel bid 1.28
+1250	306	peasant->urban	capacity short: need 592 hh, have 553; rel bid 1.25
+1250	296	peasant->urban	capacity short: need 592 hh, have 565; rel bid 1.21
+1250	288	lord->urban	capacity short: need 592 hh, have 567; rel bid 1.19
+1275	288	lord->urban	capacity short: need 961 hh, have 592; rel bid 1.19
+1275	328	peasant->urban	capacity short: need 961 hh, have 619; rel bid 1.13
+1275	193	lord->urban	capacity short: need 961 hh, have 619; rel bid 1.13
+1275	193	lord->urban	capacity short: need 961 hh, have 665; rel bid 1.13
+1275	272	peasant->urban	capacity short: need 961 hh, have 696; rel bid 1.12
+1275	262	peasant->urban	capacity short: need 961 hh, have 700; rel bid 1.12
+1275	175	peasant->urban	capacity short: need 961 hh, have 725; rel bid 1.11
+1275	255	peasant->urban	capacity short: need 961 hh, have 742; rel bid 1.09
+1275	188	peasant->urban	capacity short: need 961 hh, have 749; rel bid 1.09
+1275	22	peasant->urban	capacity short: need 961 hh, have 750; rel bid 1.08
+1275	273	peasant->urban	capacity short: need 961 hh, have 764; rel bid 1.07
+1275	281	peasant->urban	capacity short: need 961 hh, have 782; rel bid 1.06
+1275	4	peasant->urban	capacity short: need 961 hh, have 794; rel bid 1.04
+1275	350	peasant->urban	capacity short: need 961 hh, have 806; rel bid 1.03
+1275	219	peasant->urban	capacity short: need 961 hh, have 819; rel bid 1.02
+1275	384	peasant->urban	capacity short: need 961 hh, have 838; rel bid 1.02
+1275	91	peasant->urban	capacity short: need 961 hh, have 852; rel bid 1.01
+1275	354	peasant->urban	capacity short: need 961 hh, have 866; rel bid 1.01
+1275	176	peasant->urban	capacity short: need 961 hh, have 870; rel bid 1.0
+1275	39	peasant->urban	capacity short: need 961 hh, have 879; rel bid 0.99
+1275	335	peasant->urban	capacity short: need 961 hh, have 894; rel bid 0.99
+1275	107	peasant->urban	capacity short: need 961 hh, have 906; rel bid 0.98
+1275	246	peasant->urban	capacity short: need 961 hh, have 921; rel bid 0.98
+1275	162	peasant->urban	capacity short: need 961 hh, have 930; rel bid 0.98
+1275	46	peasant->urban	capacity short: need 961 hh, have 942; rel bid 0.97
+1275	184	peasant->urban	capacity short: need 961 hh, have 944; rel bid 0.97
+1275	380	peasant->urban	capacity short: need 961 hh, have 959; rel bid 0.96
+1275	70	urban->garden	abandonment: empty 2 generations (pop driver 4130)
+1275	189	urban->garden	abandonment: empty 2 generations (pop driver 4130)
+1275	366	urban->garden	abandonment: empty 2 generations (pop driver 4130)
+1275	394	urban->garden	abandonment: empty 2 generations (pop driver 4130)
+1300	366	garden->urban	capacity short: need 1628 hh, have 1013; rel bid 4.21 >= 0.73
+1300	394	garden->urban	capacity short: need 1628 hh, have 1013; rel bid 2.63 >= 0.73
+1300	70	garden->urban	capacity short: need 1628 hh, have 1013; rel bid 2.46 >= 0.73
+1300	189	garden->urban	capacity short: need 1628 hh, have 1013; rel bid 1.49 >= 0.73
+1300	215	peasant->urban	capacity short: need 1628 hh, have 1013; rel bid 0.96
+1300	325	peasant->urban	capacity short: need 1628 hh, have 1021; rel bid 0.95
+1300	258	peasant->urban	capacity short: need 1628 hh, have 1029; rel bid 0.95
+1300	132	peasant->urban	capacity short: need 1628 hh, have 1035; rel bid 0.94
+1300	98	peasant->urban	capacity short: need 1628 hh, have 1041; rel bid 0.93
+1300	90	peasant->urban	capacity short: need 1628 hh, have 1054; rel bid 0.91
+1300	314	peasant->urban	capacity short: need 1628 hh, have 1072; rel bid 0.91
+1300	173	peasant->urban	capacity short: need 1628 hh, have 1079; rel bid 0.89
+1300	369	peasant->urban	capacity short: need 1628 hh, have 1099; rel bid 0.89
+1300	231	peasant->urban	capacity short: need 1628 hh, have 1116; rel bid 0.87
+1300	119	peasant->urban	capacity short: need 1628 hh, have 1125; rel bid 0.87
+1300	267	peasant->urban	capacity short: need 1628 hh, have 1140; rel bid 0.87
+1300	201	peasant->urban	capacity short: need 1628 hh, have 1156; rel bid 0.86
+1300	113	peasant->urban	capacity short: need 1628 hh, have 1176; rel bid 0.85
+1300	302	peasant->urban	capacity short: need 1628 hh, have 1187; rel bid 0.85
+1300	312	peasant->urban	capacity short: need 1628 hh, have 1204; rel bid 0.85
+1300	313	peasant->urban	capacity short: need 1628 hh, have 1219; rel bid 0.85
+1300	196	peasant->urban	capacity short: need 1628 hh, have 1236; rel bid 0.84
+1300	37	peasant->urban	capacity short: need 1628 hh, have 1248; rel bid 0.84
+1300	340	peasant->urban	capacity short: need 1628 hh, have 1258; rel bid 0.84
+1300	178	peasant->urban	capacity short: need 1628 hh, have 1267; rel bid 0.84
+1300	323	peasant->urban	capacity short: need 1628 hh, have 1286; rel bid 0.83
+1300	152	peasant->urban	capacity short: need 1628 hh, have 1295; rel bid 0.83
+1300	276	peasant->urban	capacity short: need 1628 hh, have 1315; rel bid 0.83
+1300	338	peasant->urban	capacity short: need 1628 hh, have 1334; rel bid 0.83
+1300	207	peasant->urban	capacity short: need 1628 hh, have 1338; rel bid 0.83
+1300	257	peasant->urban	capacity short: need 1628 hh, have 1347; rel bid 0.82
+1300	301	peasant->urban	capacity short: need 1628 hh, have 1373; rel bid 0.81
+1300	310	peasant->urban	capacity short: need 1628 hh, have 1389; rel bid 0.81
+1300	349	peasant->urban	capacity short: need 1628 hh, have 1406; rel bid 0.8
+1300	379	peasant->urban	capacity short: need 1628 hh, have 1424; rel bid 0.8
+1300	200	peasant->urban	capacity short: need 1628 hh, have 1427; rel bid 0.79
+1300	383	peasant->urban	capacity short: need 1628 hh, have 1436; rel bid 0.79
+1300	223	peasant->urban	capacity short: need 1628 hh, have 1444; rel bid 0.79
+1300	245	lord->urban	capacity short: need 1628 hh, have 1449; rel bid 0.78
+1300	245	lord->urban	capacity short: need 1628 hh, have 1480; rel bid 0.78
+1300	148	peasant->urban	capacity short: need 1628 hh, have 1484; rel bid 0.77
+1300	100	peasant->urban	capacity short: need 1628 hh, have 1508; rel bid 0.77
+1300	48	peasant->urban	capacity short: need 1628 hh, have 1517; rel bid 0.77
+1300	239	peasant->urban	capacity short: need 1628 hh, have 1532; rel bid 0.76
+1300	180	peasant->urban	capacity short: need 1628 hh, have 1552; rel bid 0.75
+1300	93	peasant->urban	capacity short: need 1628 hh, have 1570; rel bid 0.75
+1300	270	peasant->urban	capacity short: need 1628 hh, have 1588; rel bid 0.75
+1300	266	peasant->urban	capacity short: need 1628 hh, have 1602; rel bid 0.75
+1300	280	peasant->urban	capacity short: need 1628 hh, have 1627; rel bid 0.75
+1300	328	urban->garden	abandonment: empty 2 generations (pop driver 7000)
+1325	48	urban->garden	abandonment: empty 2 generations (pop driver 6866)
+1325	70	urban->garden	abandonment: empty 2 generations (pop driver 6866)
+1325	189	urban->garden	abandonment: empty 2 generations (pop driver 6866)
+1325	366	urban->garden	abandonment: empty 2 generations (pop driver 6866)
+1325	394	urban->garden	abandonment: empty 2 generations (pop driver 6866)
+1350	200	urban->garden	abandonment: empty 2 generations (pop driver 4794)
+1350	231	urban->garden	abandonment: empty 2 generations (pop driver 4794)
+1350	328	garden->field	abandonment: empty 2 generations
+1350	383	urban->garden	abandonment: empty 2 generations (pop driver 4794)
+1375	48	garden->field	abandonment: empty 2 generations
+1375	70	garden->field	abandonment: empty 2 generations
+1375	152	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	180	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	189	garden->field	abandonment: empty 2 generations
+1375	196	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	207	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	239	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	270	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	276	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	288	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	301	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	302	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	310	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	313	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	314	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	338	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	366	garden->field	abandonment: empty 2 generations
+1375	369	urban->garden	abandonment: empty 2 generations (pop driver 5674)
+1375	394	garden->field	abandonment: empty 2 generations
+1400	200	garden->field	abandonment: empty 2 generations
+1400	231	garden->field	abandonment: empty 2 generations
+1400	383	garden->field	abandonment: empty 2 generations
+1425	366	lord->urban	capacity short: need 1448 hh, have 1430; rel bid 3.4
+1425	394	lord->urban	capacity short: need 1448 hh, have 1430; rel bid 2.12
+1425	70	lord->urban	capacity short: need 1448 hh, have 1430; rel bid 1.98
+1425	189	lord->urban	capacity short: need 1448 hh, have 1430; rel bid 1.2
+1425	328	peasant->urban	capacity short: need 1448 hh, have 1430; rel bid 1.14
+1425	288	garden->urban	capacity short: need 1448 hh, have 1430; rel bid 0.96 >= 0.68
+1450	70	urban->garden	abandonment: empty 2 generations (pop driver 6201)
+1450	189	urban->garden	abandonment: empty 2 generations (pop driver 6201)
+1450	328	urban->garden	abandonment: empty 2 generations (pop driver 6201)
+1450	366	urban->garden	abandonment: empty 2 generations (pop driver 6201)
+1450	394	urban->garden	abandonment: empty 2 generations (pop driver 6201)
+1475	180	garden->field	abandonment: empty 2 generations
+1475	270	garden->field	abandonment: empty 2 generations
+1475	301	garden->field	abandonment: empty 2 generations
+1475	302	garden->field	abandonment: empty 2 generations
+1500	70	garden->field	abandonment: empty 2 generations
+1500	152	garden->field	abandonment: empty 2 generations
+1500	189	garden->field	abandonment: empty 2 generations
+1500	207	garden->field	abandonment: empty 2 generations
+1500	239	garden->field	abandonment: empty 2 generations
+1500	276	garden->field	abandonment: empty 2 generations
+1500	310	garden->field	abandonment: empty 2 generations
+1500	313	garden->field	abandonment: empty 2 generations
+1500	328	garden->field	abandonment: empty 2 generations
+1500	338	garden->field	abandonment: empty 2 generations
+1500	366	garden->field	abandonment: empty 2 generations
+1500	394	garden->field	abandonment: empty 2 generations
+1675	366	lord->urban	capacity short: need 1554 hh, have 1551; rel bid 3.4
+1675	394	lord->urban	capacity short: need 1554 hh, have 1551; rel bid 2.12
+1675	70	lord->urban	capacity short: need 1554 hh, have 1551; rel bid 1.98
+1675	260	church->urban	dissolution 1540: capacity short: need 1554 hh, have 1551; rel bid 1.26
+1700	70	urban->garden	abandonment: empty 2 generations (pop driver 6900)
+1700	366	urban->garden	abandonment: empty 2 generations (pop driver 6900)
+1700	394	urban->garden	abandonment: empty 2 generations (pop driver 6900)
+1750	70	garden->field	abandonment: empty 2 generations
+1750	93	urban->garden	abandonment: empty 2 generations (pop driver 7146)
+1750	196	garden->field	abandonment: empty 2 generations
+1750	280	urban->garden	abandonment: empty 2 generations (pop driver 7146)
+1750	288	urban->garden	abandonment: empty 2 generations (pop driver 7146)
+1750	314	garden->field	abandonment: empty 2 generations
+1750	366	garden->field	abandonment: empty 2 generations
+1750	369	garden->field	abandonment: empty 2 generations
+1750	394	garden->field	abandonment: empty 2 generations
+1775	148	urban->garden	abandonment: empty 2 generations (pop driver 7272)
+1775	184	urban->garden	abandonment: empty 2 generations (pop driver 7272)
+1775	349	urban->garden	abandonment: empty 2 generations (pop driver 7272)
+1800	90	urban->garden	abandonment: empty 2 generations (pop driver 7400)
+1800	93	garden->field	abandonment: empty 2 generations
+1800	98	urban->garden	abandonment: empty 2 generations (pop driver 7400)
+1800	280	garden->field	abandonment: empty 2 generations
+1800	288	urban->garden	abandonment: empty 2 generations (pop driver 7400)
+1800	312	urban->garden	abandonment: empty 2 generations (pop driver 7400)
+1850	366	lord->urban	capacity short: need 2752 hh, have 2568; rel bid 2.96
+1850	394	lord->urban	capacity short: need 2752 hh, have 2568; rel bid 1.84
+1850	70	lord->urban	capacity short: need 2752 hh, have 2569; rel bid 1.73
+1850	359	commons->urban	enclosure/release 1792: capacity short: need 2752 hh, have 2569; rel bid 1.3
+1850	260	church->urban	dissolution 1540: capacity short: need 2752 hh, have 2577; rel bid 1.27
+1850	260	church->urban	dissolution 1540: capacity short: need 2752 hh, have 2661; rel bid 1.27
+1850	288	garden->urban	capacity short: need 2752 hh, have 2707; rel bid 1.12 >= 0.39
+1875	288	garden->urban	capacity short: need 3489 hh, have 2807; rel bid 1.12 >= 0.36
+1875	328	peasant->urban	capacity short: need 3489 hh, have 2853; rel bid 1.09
+1875	189	lord->urban	capacity short: need 3489 hh, have 2854; rel bid 1.04
+1875	241	commons->urban	enclosure/release 1792: capacity short: need 3489 hh, have 2854; rel bid 1.02
+1875	256	commons->urban	enclosure/release 1792: capacity short: need 3489 hh, have 2870; rel bid 0.99
+1875	98	garden->urban	capacity short: need 3489 hh, have 2884; rel bid 0.96 >= 0.36
+1875	231	peasant->urban	capacity short: need 3489 hh, have 2904; rel bid 0.96
+1875	184	garden->urban	capacity short: need 3489 hh, have 2925; rel bid 0.95 >= 0.36
+1875	89	commons->urban	enclosure/release 1792: capacity short: need 3489 hh, have 2948; rel bid 0.92
+1875	338	peasant->urban	capacity short: need 3489 hh, have 3007; rel bid 0.91
+1875	314	peasant->urban	capacity short: need 3489 hh, have 3016; rel bid 0.9
+1875	90	garden->urban	capacity short: need 3489 hh, have 3030; rel bid 0.89 >= 0.36
+1875	152	peasant->urban	capacity short: need 3489 hh, have 3055; rel bid 0.89
+1875	207	peasant->urban	capacity short: need 3489 hh, have 3099; rel bid 0.87
+1875	200	peasant->urban	capacity short: need 3489 hh, have 3119; rel bid 0.87
+1875	383	peasant->urban	capacity short: need 3489 hh, have 3139; rel bid 0.86
+1875	369	peasant->urban	capacity short: need 3489 hh, have 3157; rel bid 0.86
+1875	78	commons->urban	enclosure/release 1792: capacity short: need 3489 hh, have 3191; rel bid 0.85
+1875	349	garden->urban	capacity short: need 3489 hh, have 3241; rel bid 0.84 >= 0.36
+1875	313	peasant->urban	capacity short: need 3489 hh, have 3268; rel bid 0.84
+1875	276	peasant->urban	capacity short: need 3489 hh, have 3302; rel bid 0.84
+1875	148	garden->urban	capacity short: need 3489 hh, have 3341; rel bid 0.83 >= 0.36
+1875	312	garden->urban	capacity short: need 3489 hh, have 3377; rel bid 0.83 >= 0.36
+1875	301	peasant->urban	capacity short: need 3489 hh, have 3399; rel bid 0.82
+1875	196	peasant->urban	capacity short: need 3489 hh, have 3432; rel bid 0.82
+1875	310	peasant->urban	capacity short: need 3489 hh, have 3456; rel bid 0.81
+1875	70	urban->garden	abandonment: empty 2 generations (pop driver 15279)
+1875	366	urban->garden	abandonment: empty 2 generations (pop driver 15279)
+1900	366	garden->urban	capacity short: need 4424 hh, have 3546; rel bid 2.96 >= 0.33
+1900	70	garden->urban	capacity short: need 4424 hh, have 3546; rel bid 1.73 >= 0.33
+1900	302	peasant->urban	capacity short: need 4424 hh, have 3546; rel bid 0.81
+1900	48	peasant->urban	capacity short: need 4424 hh, have 3579; rel bid 0.8
+1900	280	peasant->urban	capacity short: need 4424 hh, have 3611; rel bid 0.78
+1900	84	peasant->urban	capacity short: need 4424 hh, have 3655; rel bid 0.78
+1900	253	peasant->urban	capacity short: need 4424 hh, have 3682; rel bid 0.77
+1900	239	peasant->urban	capacity short: need 4424 hh, have 3708; rel bid 0.77
+1900	31	commons->urban	enclosure/release 1792: capacity short: need 4424 hh, have 3749; rel bid 0.76
+1900	72	peasant->urban	capacity short: need 4424 hh, have 3772; rel bid 0.76
+1900	216	peasant->urban	capacity short: need 4424 hh, have 3774; rel bid 0.75
+1900	270	peasant->urban	capacity short: need 4424 hh, have 3809; rel bid 0.75
+1900	268	peasant->urban	capacity short: need 4424 hh, have 3839; rel bid 0.75
+1900	3	peasant->urban	capacity short: need 4424 hh, have 3875; rel bid 0.75
+1900	75	peasant->urban	capacity short: need 4424 hh, have 3897; rel bid 0.73
+1900	93	peasant->urban	capacity short: need 4424 hh, have 3909; rel bid 0.73
+1900	180	peasant->urban	capacity short: need 4424 hh, have 3946; rel bid 0.72
+1900	14	peasant->urban	capacity short: need 4424 hh, have 3983; rel bid 0.72
+1900	378	peasant->urban	capacity short: need 4424 hh, have 4009; rel bid 0.71
+1900	7	peasant->urban	capacity short: need 4424 hh, have 4041; rel bid 0.71
+1900	317	peasant->urban	capacity short: need 4424 hh, have 4052; rel bid 0.71
+1900	23	peasant->urban	capacity short: need 4424 hh, have 4066; rel bid 0.71
+1900	305	peasant->urban	capacity short: need 4424 hh, have 4099; rel bid 0.71
+1900	376	peasant->urban	capacity short: need 4424 hh, have 4104; rel bid 0.7
+1900	333	peasant->urban	capacity short: need 4424 hh, have 4109; rel bid 0.7
+1900	250	peasant->urban	capacity short: need 4424 hh, have 4149; rel bid 0.7
+1900	329	peasant->urban	capacity short: need 4424 hh, have 4157; rel bid 0.7
+1900	321	peasant->urban	capacity short: need 4424 hh, have 4158; rel bid 0.7
+1900	390	peasant->urban	capacity short: need 4424 hh, have 4179; rel bid 0.69
+1900	81	peasant->urban	capacity short: need 4424 hh, have 4202; rel bid 0.69
+1900	97	peasant->urban	capacity short: need 4424 hh, have 4234; rel bid 0.68
+1900	71	peasant->urban	capacity short: need 4424 hh, have 4241; rel bid 0.68
+1900	38	peasant->urban	capacity short: need 4424 hh, have 4265; rel bid 0.68
+1900	355	peasant->urban	capacity short: need 4424 hh, have 4285; rel bid 0.67
+1900	224	peasant->urban	capacity short: need 4424 hh, have 4292; rel bid 0.67
+1900	225	peasant->urban	capacity short: need 4424 hh, have 4313; rel bid 0.67
+1900	343	commons->urban	enclosure/release 1792: capacity short: need 4424 hh, have 4335; rel bid 0.67
+1900	80	peasant->urban	capacity short: need 4424 hh, have 4355; rel bid 0.67
+1900	269	peasant->urban	capacity short: need 4424 hh, have 4360; rel bid 0.67
+1900	43	peasant->urban	capacity short: need 4424 hh, have 4365; rel bid 0.66
+1900	77	peasant->urban	capacity short: need 4424 hh, have 4378; rel bid 0.66
+1900	389	peasant->urban	capacity short: need 4424 hh, have 4393; rel bid 0.66
+1900	289	peasant->urban	capacity short: need 4424 hh, have 4405; rel bid 0.66
+1900	189	urban->garden	abandonment: empty 2 generations (pop driver 19455)
+1925	189	garden->urban	capacity short: need 5610 hh, have 4489; rel bid 1.04 >= 0.31
+1925	199	peasant->urban	capacity short: need 5610 hh, have 4489; rel bid 0.66
+1925	209	peasant->urban	capacity short: need 5610 hh, have 4510; rel bid 0.65
+1925	143	peasant->urban	capacity short: need 5610 hh, have 4517; rel bid 0.65
+1925	221	peasant->urban	capacity short: need 5610 hh, have 4553; rel bid 0.65
+1925	129	peasant->urban	capacity short: need 5610 hh, have 4592; rel bid 0.65
+1925	69	peasant->urban	capacity short: need 5610 hh, have 4613; rel bid 0.65
+1925	217	peasant->urban	capacity short: need 5610 hh, have 4622; rel bid 0.65
+1925	36	peasant->urban	capacity short: need 5610 hh, have 4656; rel bid 0.65
+1925	187	peasant->urban	capacity short: need 5610 hh, have 4668; rel bid 0.64
+1925	156	peasant->urban	capacity short: need 5610 hh, have 4694; rel bid 0.64
+1925	2	peasant->urban	capacity short: need 5610 hh, have 4708; rel bid 0.64
+1925	168	peasant->urban	capacity short: need 5610 hh, have 4753; rel bid 0.63
+1925	299	peasant->urban	capacity short: need 5610 hh, have 4786; rel bid 0.63
+1925	185	peasant->urban	capacity short: need 5610 hh, have 4814; rel bid 0.63
+1925	326	peasant->urban	capacity short: need 5610 hh, have 4840; rel bid 0.63
+1925	341	peasant->urban	capacity short: need 5610 hh, have 4866; rel bid 0.63
+1925	300	peasant->urban	capacity short: need 5610 hh, have 4882; rel bid 0.63
+1925	5	peasant->urban	capacity short: need 5610 hh, have 4902; rel bid 0.63
+1925	116	peasant->urban	capacity short: need 5610 hh, have 4912; rel bid 0.62
+1925	371	peasant->urban	capacity short: need 5610 hh, have 4930; rel bid 0.62
+1925	212	peasant->urban	capacity short: need 5610 hh, have 4965; rel bid 0.62
+1925	18	peasant->urban	capacity short: need 5610 hh, have 4984; rel bid 0.62
+1925	55	peasant->urban	capacity short: need 5610 hh, have 4999; rel bid 0.62
+1925	86	peasant->urban	capacity short: need 5610 hh, have 5001; rel bid 0.62
+1925	150	peasant->urban	capacity short: need 5610 hh, have 5027; rel bid 0.62
+1925	222	peasant->urban	capacity short: need 5610 hh, have 5054; rel bid 0.62
+1925	49	peasant->urban	capacity short: need 5610 hh, have 5075; rel bid 0.62
+1925	141	peasant->urban	capacity short: need 5610 hh, have 5098; rel bid 0.61
+1925	304	peasant->urban	capacity short: need 5610 hh, have 5114; rel bid 0.61
+1925	95	peasant->urban	capacity short: need 5610 hh, have 5147; rel bid 0.61
+1925	348	peasant->urban	capacity short: need 5610 hh, have 5172; rel bid 0.6
+1925	374	peasant->urban	capacity short: need 5610 hh, have 5181; rel bid 0.6
+1925	102	peasant->urban	capacity short: need 5610 hh, have 5223; rel bid 0.6
+1925	370	peasant->urban	capacity short: need 5610 hh, have 5231; rel bid 0.6
+1925	135	peasant->urban	capacity short: need 5610 hh, have 5263; rel bid 0.6
+1925	120	peasant->urban	capacity short: need 5610 hh, have 5304; rel bid 0.6
+1925	322	peasant->urban	capacity short: need 5610 hh, have 5321; rel bid 0.6
+1925	103	peasant->urban	capacity short: need 5610 hh, have 5339; rel bid 0.6
+1925	104	peasant->urban	capacity short: need 5610 hh, have 5369; rel bid 0.6
+1925	234	peasant->urban	capacity short: need 5610 hh, have 5375; rel bid 0.6
+1925	346	peasant->urban	capacity short: need 5610 hh, have 5388; rel bid 0.59
+1925	247	peasant->urban	capacity short: need 5610 hh, have 5399; rel bid 0.59
+1925	194	peasant->urban	capacity short: need 5610 hh, have 5418; rel bid 0.59
+1925	61	peasant->urban	capacity short: need 5610 hh, have 5442; rel bid 0.59
+1925	137	peasant->urban	capacity short: need 5610 hh, have 5474; rel bid 0.59
+1925	263	peasant->urban	capacity short: need 5610 hh, have 5486; rel bid 0.59
+1925	360	peasant->urban	capacity short: need 5610 hh, have 5504; rel bid 0.59
+1925	202	peasant->urban	capacity short: need 5610 hh, have 5514; rel bid 0.59
+1925	316	peasant->urban	capacity short: need 5610 hh, have 5570; rel bid 0.58
+1925	311	peasant->urban	capacity short: need 5610 hh, have 5600; rel bid 0.58
+1925	210	peasant->urban	capacity short: need 5610 hh, have 5602; rel bid 0.58
+1925	70	urban->garden	abandonment: empty 2 generations (pop driver 24773)
+1925	366	urban->garden	abandonment: empty 2 generations (pop driver 24773)
+1930	366	garden->urban	capacity short: need 5882 hh, have 5640; rel bid 2.96 >= 0.3
+1930	70	garden->urban	capacity short: need 5882 hh, have 5640; rel bid 1.73 >= 0.3
+1930	252	peasant->urban	capacity short: need 5882 hh, have 5640; rel bid 0.58
+1930	190	peasant->urban	capacity short: need 5882 hh, have 5653; rel bid 0.57
+1930	352	peasant->urban	capacity short: need 5882 hh, have 5672; rel bid 0.57
+1930	287	peasant->urban	capacity short: need 5882 hh, have 5705; rel bid 0.57
+1930	375	peasant->urban	capacity short: need 5882 hh, have 5711; rel bid 0.57
+1930	138	peasant->urban	capacity short: need 5882 hh, have 5732; rel bid 0.57
+1930	254	peasant->urban	capacity short: need 5882 hh, have 5773; rel bid 0.57
+1930	191	peasant->urban	capacity short: need 5882 hh, have 5808; rel bid 0.57
+1930	112	commons->urban	enclosure/release 1792: capacity short: need 5882 hh, have 5811; rel bid 0.57
+1930	286	peasant->urban	capacity short: need 5882 hh, have 5840; rel bid 0.57
+1930	204	peasant->urban	capacity short: need 5882 hh, have 5864; rel bid 0.57
+1930	189	urban->garden	abandonment: empty 2 generations (pop driver 26000)
