@@ -37,17 +37,50 @@ function pcent(P::Poly)
     (sx/(3A), sy/(3A))
 end
 proj(P::Poly, n::Pt) = (lo = Inf; hi = -Inf; for p in P; v = n[1]*p[1]+n[2]*p[2]; lo = min(lo, v); hi = max(hi, v); end; (lo, hi))
-"Split convex P by n.x = c into (lo: n.x<=c, hi: n.x>=c); intersections computed once and shared."
+"Split simple polygon P by n.x = c into (lo pieces: n.x<=c, hi pieces: n.x>=c). Handles non-convex P."
 function splitline(P::Poly, n::Pt, c::Float64)
-    lo = Pt[]; hi = Pt[]; m = length(P)
+    A0 = abs(parea(P))
+    for dc in (0.0, 0.0137, -0.0231, 0.0713, -0.1117)
+        lo, hi = splitline1(P, n, c + dc)
+        abs(sum(abs(parea(q)) for q in lo; init=0.0) + sum(abs(parea(q)) for q in hi; init=0.0) - A0) < 1e-6 * max(1.0, A0) && return (lo, hi)
+    end
+    (Poly[P], Poly[])
+end
+function splitline1(P::Poly, n::Pt, c::Float64)
+    m = length(P); aug = Pt[]; isx = Bool[]; fs = Bool[]
     for i in 1:m
-        a = P[i]; b = P[i%m+1]
-        da = n[1]*a[1]+n[2]*a[2]-c; db = n[1]*b[1]+n[2]*b[2]-c
-        da <= 0 && push!(lo, a); da >= 0 && push!(hi, a)
-        if (da < 0 && db > 0) || (da > 0 && db < 0)
-            t = da/(da-db); q = (a[1]+t*(b[1]-a[1]), a[2]+t*(b[2]-a[2]))
-            push!(lo, q); push!(hi, q)
+        a = P[i]; b = P[i%m+1]; da = n[1]*a[1]+n[2]*a[2]-c; db = n[1]*b[1]+n[2]*b[2]-c
+        push!(aug, a); push!(isx, false); push!(fs, false)
+        if (da > 0) != (db > 0)
+            t = da/(da-db); push!(aug, (a[1]+t*(b[1]-a[1]), a[2]+t*(b[2]-a[2]))); push!(isx, true); push!(fs, db > 0)
         end
+    end
+    X = [i for i in eachindex(aug) if isx[i]]
+    if isempty(X)
+        anyhi = any(p -> n[1]*p[1]+n[2]*p[2]-c > 0, P)
+        return anyhi ? (Poly[], Poly[P]) : (Poly[P], Poly[])
+    end
+    if isodd(length(X))
+        cc = pcent(P); return n[1]*cc[1]+n[2]*cc[2] > c ? (Poly[], Poly[P]) : (Poly[P], Poly[])
+    end
+    ord = sortperm([(-n[2]*aug[i][1] + n[1]*aug[i][2], i) for i in X])
+    partner = Dict{Int,Int}()
+    for k in 1:2:length(ord); a = X[ord[k]]; b = X[ord[k+1]]; partner[a] = b; partner[b] = a; end
+    lo = Poly[]; hi = Poly[]; used = Set{Int}(); L = length(aug)
+    for x in X
+        x in used && continue
+        poly = Pt[]; cur = x; ok = true; guard = 0
+        while true
+            push!(used, cur); push!(poly, aug[cur]); i = cur % L + 1
+            while !isx[i]; push!(poly, aug[i]); i = i % L + 1; end
+            push!(poly, aug[i]); cur = partner[i]
+            cur == x && break
+            (cur in used || (guard += 1) > 1000) && (ok = false; break)
+        end
+        ok || continue
+        q = Pt[]; for p in poly; (isempty(q) || q[end] != p) && push!(q, p); end
+        length(q) > 1 && q[1] == q[end] && pop!(q)
+        (length(q) >= 3 && abs(parea(q)) > 1e-6) && push!(fs[x] ? hi : lo, q)
     end
     (lo, hi)
 end
@@ -96,7 +129,7 @@ function wetfrac(M, P::Poly)
     j0 = max(1, floor(Int, (minimum(ys)+HALF)/RES)+1); j1 = min(NM, floor(Int, (maximum(ys)+HALF)/RES)+1)
     n = 0; w = 0
     for ix in i0:i1, iy in j0:j1
-        inconvex(P, cellc(ix), cellc(iy)) && (n += 1; M[ix, iy] && (w += 1))
+        inring(P, cellc(ix), cellc(iy)) && (n += 1; M[ix, iy] && (w += 1))
     end
     n == 0 ? (wetat(M, pcent(P)...) ? 1.0 : 0.0) : w / n
 end
@@ -118,16 +151,19 @@ function carve!(out::Vector{Unit}, P::Poly, key, th, gf, target, seed)
     lo, hi = proj(P, n)
     c = lo + (0.38 + 0.24*rnd(seed, 2, key, 0, 2)) * (hi - lo)
     a, b = splitline(P, n, c)
-    (length(a) < 3 || length(b) < 3) && (push!(out, Unit(P, key, :block, th, gf)); return)
-    carve!(out, a, child(key, 0), th, gf, target, seed); carve!(out, b, child(key, 1), th, gf, target, seed)
+    if isempty(a) || isempty(b); push!(out, Unit(P, key, :block, th, gf)); return; end
+    for (i, q) in enumerate(a); carve!(out, q, child(key, i - 1), th, gf, target, seed); end
+    for (i, q) in enumerate(b); carve!(out, q, child(key, 100 + i - 1), th, gf, target, seed); end
 end
 
 function slice(P::Poly, n::Pt, w::Float64, key, seed; minw=0.5)
-    lo, hi = proj(P, n); res = Poly[]; rest = P; c = lo; k = 0
+    lo, hi = proj(P, n); res = Poly[]; rest = Poly[P]; c = lo; k = 0
     while true
         wk = w * (0.8 + 0.4*rnd(seed, 3, key, 0, k)); c += wk; k += 1
-        if hi - c < minw*w; push!(res, rest); break; end
-        a, b = splitline(rest, n, c); push!(res, a); rest = b
+        if hi - c < minw*w; append!(res, rest); break; end
+        nr = Poly[]
+        for R in rest; a, b = splitline(R, n, c); append!(res, a); append!(nr, b); end
+        rest = nr
     end
     res
 end
@@ -145,34 +181,33 @@ end
 
 const BOX = Poly[[(-HALF,-HALF),(HALF,-HALF),(HALF,HALF),(-HALF,HALF)]][1]
 
-function synth(s::Site, M, seed::Int, bohemian::Bool)
+"Cadastre inside the route faces: blocks align to the nearest route tangent; B strips run off the route."
+function synth(s::Site, M, seed::Int, bohemian::Bool, net)
     skey = UInt64(0xcbf29ce484222325)
     for ch in codeunits(s.name); skey = mix64(skey ⊻ UInt64(ch)); end
     units = Unit[]
-    regions = Tuple{Poly,UInt64}[]
-    if bohemian
-        mid, th = axis_of(s); d = dirv(th); nn = (-d[2], d[1]); D = 300.0
-        c0 = nn[1]*mid[1] + nn[2]*mid[2]; t0 = d[1]*mid[1] + d[2]*mid[2]
-        r1, rest = splitline(BOX, nn, c0 - D); band, r2 = splitline(rest, nn, c0 + D)
-        left, right = splitline(band, nn, c0)
-        for (hp, sk) in ((left, 0x11), (right, 0x22))
-            ps = slice(hp, d, 95.0, skey ⊻ sk, seed; minw=0.4)
-            for (i, p) in enumerate(ps); length(p) >= 3 && parea(p) > 50 && push!(units, Unit(p, child(skey ⊻ sk, i), :lan, th, 0)); end
+    n1 = dirv(6.283*rnd(seed, 1, skey, 0, 1)); l1, h1 = proj(BOX, n1); c1 = l1 + (0.3 + 0.15*rnd(seed, 1, skey, 0, 2))*(h1-l1)
+    n2 = dirv(6.283*rnd(seed, 1, skey, 0, 3)); l2, h2 = proj(BOX, n2); c2 = l2 + (0.45 + 0.2*rnd(seed, 1, skey, 0, 4))*(h2-l2)
+    gfof(p) = n1[1]*p[1]+n1[2]*p[2] <= c1 ? 1 : (n2[1]*p[1]+n2[2]*p[2] <= c2 ? 2 : 3)
+    if bohemian; mid, th0 = axis_of(s); d0 = dirv(th0); nn = (-d0[2], d0[1]); D = 300.0; cc0 = nn[1]*mid[1] + nn[2]*mid[2]; end
+    for (P, k) in net.faces
+        cen0 = pcent(P); th = route_tangent(net, cen0); rest = Poly[P]
+        if bohemian
+            band = Poly[]; rest = Poly[]
+            lo1, hi1 = splitline(P, nn, cc0 - D); append!(rest, lo1)
+            for q in hi1; b2, a2 = splitline(q, nn, cc0 + D); append!(band, b2); append!(rest, a2); end
+            for (bi, q) in enumerate(band)
+                kk = child(k, 7000 + bi)
+                for (i, p) in enumerate(slice(q, dirv(th), 95.0, kk, seed; minw=0.4))
+                    parea(p) > 1.0 && push!(units, Unit(p, child(kk, i), :lan, th, 0))
+                end
+            end
         end
-        push!(regions, (r1, child(skey, 91))); push!(regions, (r2, child(skey, 92)))
-    else
-        n1 = dirv(6.283*rnd(seed, 1, skey, 0, 1)); l1, h1 = proj(BOX, n1)
-        a, rest = splitline(BOX, n1, l1 + (0.3 + 0.15*rnd(seed, 1, skey, 0, 2))*(h1-l1))
-        n2 = dirv(6.283*rnd(seed, 1, skey, 0, 3)); l2, h2 = proj(rest, n2)
-        b, c = splitline(rest, n2, l2 + (0.4 + 0.2*rnd(seed, 1, skey, 0, 4))*(h2-l2))
-        regions = [(a, child(skey, 81)), (b, child(skey, 82)), (c, child(skey, 83))]
+        for (ri, R) in enumerate(rest)
+            kk = child(k, 5000 + ri); target = 50000 + 70000*rnd(seed, 1, kk, 0, 6)
+            carve!(units, R, kk, th, gfof(pcent(R)), target, seed)
+        end
     end
-    for (gi, (P, k)) in enumerate(regions)
-        length(P) < 3 && continue
-        th = 3.1416*rnd(seed, 1, k, 0, 5); target = 50000 + 70000*rnd(seed, 1, k, 0, 6)
-        carve!(units, P, k, th, gi, target, seed)
-    end
-    # unit measures
     cen = [pcent(u.poly) for u in units]; wet = [wetfrac(M, u.poly) for u in units]
     ecx = sum(e[1][1] for e in s.entries)/length(s.entries); ecy = sum(e[1][2] for e in s.entries)/length(s.entries)
     wsamp = [(x, y) for x in -HALF:RES*5:HALF for y in -HALF:RES*5:HALF if wetat(M, x, y)]
@@ -212,7 +247,7 @@ function synth(s::Site, M, seed::Int, bohemian::Bool)
             for (j, p) in enumerate(ps); addp(p, child(u.key, 100+j), :lord, 0, :bulk); end
         elseif r == :peasant
             u1 = dirv(u.theta); v1 = (-u1[2], u1[1]); lu = proj(u.poly, u1); lv = proj(u.poly, v1)
-            nrm = (lu[2]-lu[1]) >= (lv[2]-lv[1]) ? v1 : u1      # strips run along the long axis
+            nrm = (lu[2]-lu[1]) >= (lv[2]-lv[1]) ? v1 : u1
             w = 18 + 18*rnd(seed, 3, u.key, 0, 99)
             for (j, p) in enumerate(slice(u.poly, nrm, w, u.key, seed))
                 addp(p, child(u.key, 200+j), :peasant, u.gf*1000 + 1 + Int(hkey(seed, 4, child(u.key, 200+j), 0) % 60), :strip)
@@ -233,7 +268,7 @@ function coverage_check(parcels)
         for ix in max(1, floor(Int, (minimum(xs)+HALF)/cs)):min(n, ceil(Int, (maximum(xs)+HALF)/cs)+1),
             iy in max(1, floor(Int, (minimum(ys)+HALF)/cs)):min(n, ceil(Int, (maximum(ys)+HALF)/cs)+1)
             x = -HALF + (ix-1+0.5)*cs + 0.013; y = -HALF + (iy-1+0.5)*cs + 0.007
-            inconvex(p.poly, x, y) && (cnt[ix, iy] = min(0xfe, cnt[ix, iy] + 1))
+            inring(p.poly, x, y) && (cnt[ix, iy] = min(0xfe, cnt[ix, iy] + 1))
         end
     end
     gap = count(==(0x00), cnt) * cs*cs; ov = count(>(0x01), cnt) * cs*cs
@@ -241,142 +276,3 @@ function coverage_check(parcels)
     (gap, ov, asum - (2HALF)^2)
 end
 
-# ---------- graph and routes ----------
-struct Graph
-    vx::Vector{Pt}; adj::Vector{Vector{Tuple{Int,Float64,Bool}}}  # nbr, cost, is_bridge
-    elist::Vector{Tuple{Int,Int}}
-end
-function build_graph(parcels, M, s::Site)
-    vid = Dict{Tuple{Int,Int},Int}(); vx = Pt[]
-    key(p) = (round(Int, p[1]*100), round(Int, p[2]*100))
-    function gv(p); k = key(p); get!(vid, k) do; push!(vx, p); length(vx); end; end
-    for p in parcels, q in p.poly; gv(q); end
-    cellsz = 25.0; bucket = Dict{Tuple{Int,Int},Vector{Int}}()
-    for (i, q) in enumerate(vx); push!(get!(bucket, (floor(Int, q[1]/cellsz), floor(Int, q[2]/cellsz)), Int[]), i); end
-    E = Set{Tuple{Int,Int}}()
-    for p in parcels
-        m = length(p.poly)
-        for i in 1:m
-            a = p.poly[i]; b = p.poly[i%m+1]; ia = gv(a); ib = gv(b); ia == ib && continue
-            L = hypot(b[1]-a[1], b[2]-a[2]); mids = Tuple{Float64,Int}[]
-            for cx in floor(Int, (min(a[1],b[1])-0.05)/cellsz):floor(Int, (max(a[1],b[1])+0.05)/cellsz),
-                cy in floor(Int, (min(a[2],b[2])-0.05)/cellsz):floor(Int, (max(a[2],b[2])+0.05)/cellsz)
-                for j in get(bucket, (cx, cy), Int[])
-                    (j == ia || j == ib) && continue
-                    q = vx[j]; t = ((q[1]-a[1])*(b[1]-a[1]) + (q[2]-a[2])*(b[2]-a[2])) / (L*L)
-                    (t <= 1e-9 || t >= 1-1e-9) && continue
-                    abs((b[1]-a[1])*(q[2]-a[2]) - (b[2]-a[2])*(q[1]-a[1])) / L < 0.03 && push!(mids, (t, j))
-                end
-            end
-            sort!(mids); chain = [ia; [m[2] for m in mids]; ib]
-            for k in 1:length(chain)-1; u, v = chain[k], chain[k+1]; u != v && push!(E, u < v ? (u, v) : (v, u)); end
-        end
-    end
-    elist = sort!(collect(E))
-    cr = [c[1] for c in s.crossings]
-    adj = [Tuple{Int,Float64,Bool}[] for _ in vx]
-    keep = Tuple{Int,Int}[]
-    for (u, v) in elist
-        a = vx[u]; b = vx[v]; L = hypot(b[1]-a[1], b[2]-a[2]); wet = false
-        for k in 0:max(1, ceil(Int, L/3)); t = k/max(1, ceil(Int, L/3)); wetat(M, a[1]+t*(b[1]-a[1]), a[2]+t*(b[2]-a[2])) && (wet = true; break); end
-        if wet
-            mx = (a[1]+b[1])/2; my = (a[2]+b[2])/2
-            any(hypot(mx-c[1], my-c[2]) < 25 for c in cr) || continue
-        end
-        push!(adj[u], (v, L*1.0, wet)); push!(adj[v], (u, L*1.0, wet)); push!(keep, (u, v))
-    end
-    Graph(vx, adj, keep)
-end
-
-# minimal binary heap Dijkstra
-function dijkstra(g::Graph, src::Int)
-    n = length(g.vx); dist = fill(Inf, n); prev = zeros(Int, n); dist[src] = 0.0
-    H = Tuple{Float64,Int}[(0.0, src)]
-    while !isempty(H)
-        # pop min
-        top = H[1]; last = pop!(H)
-        if !isempty(H)
-            H[1] = last; i = 1; m = length(H)
-            while true
-                l = 2i; r = l+1; sm = i
-                l <= m && H[l] < H[sm] && (sm = l); r <= m && H[r] < H[sm] && (sm = r)
-                sm == i && break; H[i], H[sm] = H[sm], H[i]; i = sm
-            end
-        end
-        d, u = top; d > dist[u] && continue
-        for (v, c, _) in g.adj[u]
-            nd = d + c
-            if nd < dist[v] || (nd == dist[v] && u < prev[v])
-                if nd < dist[v]
-                    dist[v] = nd; prev[v] = u; push!(H, (nd, v)); i = length(H)
-                    while i > 1 && H[i] < H[i÷2]; H[i], H[i÷2] = H[i÷2], H[i]; i ÷= 2; end
-                else prev[v] = u; end
-            end
-        end
-    end
-    dist, prev
-end
-
-function nearest_v(g::Graph, p::Pt; need_edge=true)
-    best = 0; bd = Inf
-    for (i, q) in enumerate(g.vx)
-        (need_edge && isempty(g.adj[i])) && continue
-        d = (q[1]-p[1])^2 + (q[2]-p[2])^2; d < bd && (bd = d; best = i)
-    end
-    best
-end
-
-function routes(g::Graph, s::Site)
-    # virtual bridge edges for crossings with a bearing
-    terms = Int[]; kinds = Symbol[]
-    for (p, kind, br) in s.crossings
-        if !isnan(br)
-            th = (90 - br) * pi/180; d = dirv(th); h = 40.0
-            u = nearest_v(g, (p[1]+d[1]*h, p[2]+d[2]*h)); v = nearest_v(g, (p[1]-d[1]*h, p[2]-d[2]*h))
-            if u != v && hypot((g.vx[u].-g.vx[v])...) < 140 && all(x -> x[1] != v, g.adj[u])
-                L = hypot((g.vx[u].-g.vx[v])...); push!(g.adj[u], (v, L, true)); push!(g.adj[v], (u, L, true))
-            end
-            push!(terms, u, v); push!(kinds, :cross, :cross)
-        else
-            push!(terms, nearest_v(g, p)); push!(kinds, :cross)
-        end
-    end
-    ent = Int[nearest_v(g, e[1]) for e in s.entries]
-    terms = vcat(ent, terms); kinds = vcat(fill(:entry, length(ent)), kinds)
-    nt = length(terms); D = Vector{Vector{Float64}}(undef, nt); PV = Vector{Vector{Int}}(undef, nt)
-    for i in 1:nt; D[i], PV[i] = dijkstra(g, terms[i]); end
-    comp0 = [D[1][terms[j]] < Inf for j in 1:nt]
-    inT = falses(nt); inT[1] = true; used = Set{Tuple{Int,Int}}(); load = Dict{Int,Int}()
-    mstedges = Tuple{Int,Int}[]
-    best = fill(Inf, nt); from = zeros(Int, nt)
-    for j in 1:nt; best[j] = D[1][terms[j]]; from[j] = 1; end
-    for _ in 1:nt-1
-        cand = [j for j in 1:nt if !inT[j] && best[j] < Inf]; isempty(cand) && break
-        j = cand[argmin([best[c] for c in cand])]; inT[j] = true; push!(mstedges, (from[j], j))
-        for k in 1:nt; !inT[k] && D[j][terms[k]] < best[k] && (best[k] = D[j][terms[k]]; from[k] = j); end
-    end
-    # ring links: consecutive entries (by angle, as given) when path stays under 1.6x the straight chord
-    ne = length(ent)
-    for i in 1:ne
-        j = i % ne + 1; ent[i] == ent[j] && continue
-        ch = hypot((g.vx[ent[i]] .- g.vx[ent[j]])...)
-        D[i][terms[j]] < 1.35*ch && push!(mstedges, (i, j))
-    end
-    for (i, j) in mstedges
-        v = terms[j]
-        while v != terms[i] && v != 0
-            u = PV[i][v]; u == 0 && break
-            push!(used, u < v ? (u, v) : (v, u)); load[v] = get(load, v, 0) + 1; load[u] = get(load, u, 0) + 1; v = u
-        end
-    end
-    ue = sort!(collect(used)); deg = Dict{Int,Int}()
-    for (u, v) in ue; deg[u] = get(deg, u, 0) + 1; deg[v] = get(deg, v, 0) + 1; end
-    len = sum(hypot((g.vx[u].-g.vx[v])...) for (u, v) in ue; init=0.0)
-    cands = sort([(v, d) for (v, d) in deg if d >= 3], by=x -> (-(x[2] + load[x[1]]/10), x[1]))
-    chosen = Int[]
-    for (v, d) in cands
-        all(hypot((g.vx[v].-g.vx[c])...) > 80 for c in chosen) && push!(chosen, v)
-        length(chosen) >= 6 && break
-    end
-    (ue, len, chosen, ent, count(c -> c, comp0))
-end

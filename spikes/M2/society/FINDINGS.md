@@ -46,3 +46,28 @@ Historic reference images per site, c. 1880s, cached (gitignored) at `ref/cache/
 - Czech 4 (Cesky Krumlov, Kutna Hora, Prachatice, Tabor): NO image. NPU StabKat MapServer now returns "Token Required" and is no longer listed; the CUZK Archiv viewer uses a token service. Stopped per the card.
 - English dates are from memory, not read from the tiles. The NLS website is behind a WAF; only the public S3 tile bucket was used.
 - Question for Alexey: the Archiv viewer's anonymous token flow (or a manual export from the viewer, or ordering the scans) would give the Czech sheets. Recommendation: manual screenshot/export of the four windows from https://ags.cuzk.gov.cz/archiv/ for internal use, since scripting around the token is a gate-bypass.
+
+## S0b — routes before fields
+Run: `julia --project=. run_s0.jl` (+ rsvg-convert); 11 sites in ~15 s total, two runs identical md5 (svg/tsv/png).
+Method: src/routes.jl. 8 m grid, water blocked, banks cost x1.6; Prim-style tree over entries and crossing
+bridges (crossings within 20 m merged; bridge = straight segment between dry landings along bearing, or the
+shortest wet run if no bearing; far landing joins by land if < 700 m cost, else the bridge carries the tree on and
+dangling ends run to the box). Chains smoothed (20 passes), simplified (5 m), rolled back if they would cross
+another chain. Entries extend radially to the box edge. Routes + box ring form a planar graph; its faces
+(non-convex allowed, new splitline) are the cadastre regions: block carve and strip axis follow the nearest route
+tangent; B strips (95 m slabs, normal = route tangent) run off the route inside 300 m of the longest entry axis.
+Parcel keys: face key = min directed-edge hash of its route/box edges, then child keys; ids = rank of key.
+Per site (route m / max turn deg per 100 m / parcels / market cands; entries ok; crossings ok):
+CeskyKrumlov 6337/66/234/6; 5/5; 12/12 | KutnaHora 6518/73/258/6; 8/8; 4/4 | Ludlow 3841/95/363/3; 4/4; 3/3
+Prachatice 5065/60/278/6; 9/9; 2/2 | Salisbury 7642/71/394/6; 7/7; 21/21 | Shrewsbury 6341/68/267/6; 7/7; 7/7
+Stamford 7705/52/429/6; 11/11; 5/5 | SteinamRhein 3992/44/256/3; 5/5; 1/1 | Tabor 5729/77/253/6; 5/5; 6/6
+Totnes 5786/48/334/6; 6/6; 5/5 | York 10407/52/322/6; 16/16; 19/19.
+Gap/overlap 0.0 m2 on all 11 (area sum minus box < 0.002 m2); route self-crossings 0 on all (column route_xings).
+Gallery: out/S0/<site>.png; routes black, bridges red, unconnected entry/crossing would be red (none).
+Limits: "connected" = same route component by construction, crossing within 25 m of a bridge of the main component.
+Max turn is the sum of turns in any 100 m window; 44-95 deg is mostly genuine right-angle bends from the grid
+paths (no curvature or turn cost in the search), not zigzag. Routes still lean to grid axes/diagonals. The
+radial entry extensions and dangling-end extensions cross water without a bridge where the box edge lies across a
+river. Roads cut straight across furlong blocks at odd angles; no town/market placement. Face walks assume the
+network touches the box (true: every leaf runs to the edge). Entry markers can sit up to ~6 m from the node.
+Files worth promoting: src/routes.jl (grid tree, face extraction), splitline for non-convex polygons.

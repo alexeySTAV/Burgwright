@@ -1940,3 +1940,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - stubs added: none
 - notes for the next card: images at spikes/M2/society/ref/cache/<site>.png (gitignored; rerun `python3 ref/fetch.py && python3 ref/warp.py`, needs scipy/numpy/PIL). Totnes could fall back to 25_inch/devon.
 - open questions: 1. Czech stable cadastre is token-gated (recommendation: manual export from the Archiv viewer, internal only; blocks: S2 Czech comparison panels).
+
+### S0b — routes before fields (spike fix) — done
+- src/routes.jl new, cadastre.jl/Society.jl reworked (render inlined in Society.jl, render.jl unused); out/S0 re-rendered; FINDINGS.md "## S0b".
+- done-check: entries and crossings all connected on 11/11 sites (per site in FINDINGS); gap/overlap 0.0 m2; two runs identical md5; run ~15 s.
+- reports: route m 3841-10407; max turn 44-95 deg per 100 m (right-angle bends, no zigzag); parcels 234-429; market candidates 3-6.
+- open: routes lean to grid angles; entry extensions to the box edge ignore water.
