@@ -342,6 +342,31 @@ identical md5; 20 seeds × 2 sites ≤ 10 min.
 Reports: route length per era; share of route length that persists 1300→1850; junction count.
 Hand back ≤ 10 lines. Commit `M2: spike society S6a`.
 
+### S6a2 — traffic routes inside the sim (continuation of S6a)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a · Amendment 50 (doc fix 2026-12-17, no contract change)
+Goal: S6a's traffic route layer runs inside the society loop, the cadastre is coupled to it, and
+lanes grow where people live. (S6a, 0281c2e, built `src/traffic.jl` standalone; the cadastre
+bullet of its card was not done.)
+Read: this file (S6a card, Rules); FINDINGS.md `## S6a` section; src/traffic.jl, src/society.jl,
+src/cadastre.jl (`synth` only), src/routes.jl.
+Do:
+- The society loop calls the traffic layer each generation; the pre-built route tree is removed
+  from the sim path (kept only if S0's tests need it).
+- Cadastre laid against the routes present at 1100 and kept afterwards; a later hardened route
+  that crosses a parcel cuts it as a logged act (year, parcel ids, route cells).
+- Local trips: households travel to the current nuclei (market, church, manor) each generation,
+  weighted by households, so lanes harden inside the settlement.
+- Hardened routes one cell wide: thin parallel and ladder cells before vectorising (S6a renders
+  show doubled trunks); raise the faint-path threshold (params, tagged or [proxy]).
+- Ludlow and Prachatice, 20 seeds; renders at 1300 and 1850 beside S6a's.
+Files: code ≤ 4 (`src/traffic.jl`, `src/society.jl`, `src/cadastre.jl`, `src/routes.jl`), out/S6a2/, FINDINGS.md.
+Done-check: every entry and crossing connected every generation; field cuts logged; two runs
+identical md5; 20 seeds × 2 sites ≤ 10 min.
+Reports: route length per era (settlement-internal vs inter-entry); persistence 1300→1850;
+field cuts per site; junction count.
+Hand back ≤ 10 lines. Commit `M2: spike society S6a2`.
+
 ### S-R3 — view amenity by class and era (research)
 
 agent: researcher · model: sonnet · parallel-ok: yes (with S6a) · depends: — · Amendment 51
@@ -363,9 +388,9 @@ Hand back ≤ 10 lines. Commit `M2: research view amenity` (orchestrator commits
 
 ### S6b — nuclei and a market that follows traffic
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a, S-R3 · Amendments 50, 51
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a2, S-R3 · Amendments 50, 51
 Goal: manor, church and market come from actors and traffic, and the market can move.
-Read: this file (Rules: emergent market, Terrain's role); S6a FINDINGS.md;
+Read: this file (Rules: emergent market, Terrain's role); S6a and S6a2 FINDINGS.md;
 docs/research/sim-view-amenity.md; src/landvalue.jl, src/society.jl.
 Do:
 - Lord and church choose their sites by stated desires over terrain (defensible, dry, near water or

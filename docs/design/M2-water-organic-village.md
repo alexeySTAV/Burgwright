@@ -4426,7 +4426,7 @@ re-pinned once.
 The cards and the checkpoint live in spikes/M2/society/SPIKE.md: S-R1 and S-R2 (research), S-REF
 (historic reference maps), S0 (harness, cadastre, routes), S0b (routes before fields, fix, 2026-12-17), S1 (society loop), S2 (era board, one tuning round), S3 (diagnosis: constants or
 architecture, amendment 49) → **CP-A-sim1** (automatic gate, amendment 49; failed at S3). Wave 2 (amendments 50, 51): S4, S-DEM,
-S5, S6a, S-R3, S6b, S7 → **CP-A-sim1 v2**. S-R1, S-R2, S-REF and S0 may run in parallel; S1 waits for
+S5, S6a, S6a2, S-R3, S6b, S7 → **CP-A-sim1 v2**. S-R1, S-R2, S-REF and S0 may run in parallel; S1 waits for
 S0b, S-R1 and S-R2; S2 waits for S1 and S-REF. Stages 2–4 are a wave outline there.
 
 ## Section 11 — Extensibility Notes
