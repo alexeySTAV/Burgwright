@@ -1905,3 +1905,13 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 
 ## STATUS 2026-12-16 — Y2b done (87c8f4a) | running: Y3 | next: STOP at CP-A-cogrowth (Alexey)
 - If a fresh session finds no Y3 hand-back, check `git log` for "M2: spike cogrowth Y3".
+
+### Y3 — lineup on the held-out pool (spike) — done (439197f)
+- Sheet: out/Y3/lineup.png, 15 panels A–O, full-size 600 m windows, street-only render beside each. Key, sources, counts and K0 are in key.json / numbers.md (blind until Alexey's picks). era.png isn't blind; open it after the picks.
+- Determinism: lineup md5 identical over two runs. No pool window used twice. params.json untouched. Off-card: two env overrides (Y_ARM, Y_OUT) in y_grow.ts, defaults unchanged.
+- One grown panel has edge crossings at late steps. Left in, since no fix card is allowed. Details are in FINDINGS (reveal after the picks).
+
+## STATUS 2026-12-16 — STOP at CP-A-cogrowth (Alexey) | Y3 done (439197f)
+- Waiting on Alexey's blind picks (which panels are generated, and the cues per panel), then the era sheet.
+- Rule (SPIKE.md): pass → Y4 then wave expansion; kill → expand the amendment-41 fallback (3b, descope) into cards directly. Score the picks against key.json, then run one amendment.
+- Don't reveal per-kind counts or K0 before the picks ([[feedback-blind-counts]]).
