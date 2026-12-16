@@ -453,7 +453,7 @@ Hand back ≤ 10 lines. Commit `M2: spike society S6b1b`.
 agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b1b, S-R3 · Amendments 50, 51
 Goal: growth follows the built town and terrain, and the rich take views in later eras; first
 11-site run of the wave.
-Read: this file (Rules: Terrain's role); FINDINGS.md `## S6b1`; docs/research/sim-view-amenity.md;
+Read: this file (Rules: Terrain's role); FINDINGS.md `## S6b1`, `## S6b1b`; docs/research/sim-view-amenity.md;
 src/landvalue.jl.
 Do:
 - Land value adds an agglomeration term from built mass (households within route distance), so growth
