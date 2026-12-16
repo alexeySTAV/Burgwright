@@ -237,21 +237,149 @@ md5; sweep ≤ 20 min wall (cut sets, not sites, if slower).
 Reports: baseline gate table; best set's gate table; verdict with the evidence in ≤ 10 lines.
 Hand back ≤ 10 lines. Commit `M2: spike society S3`.
 
-**CP-A-sim1 — automatic gate (amendment 49).** Computed by `src/gate.jl`, never by eye.
+**CP-A-sim1 (amendment 49 gate) failed at S3: verdict architecture.** Strategy review: blind reviews
+docs/research/society-stage1-blind-{a,b}.md; Alexey chose terrain + co-evolution (amendment 50).
+
+## Wave 2 (amendment 50): terrain, co-evolving routes and market
+
+Why (S3 + blind reviews): the site inputs hold almost no location information (entries' centroid
+within 150 m of the real market on 4/11 sites, nearest crossing 3/11; the sim 1/11). Real towns sit
+where terrain and history put them. Product sites have terrain (M2 FR-13 height map), so terrain is
+portable. Routes built before the town can't converge on a market, and land value that ignores the
+built mass gives growth no direction.
+
+Rules added (amendment 50):
+- **Emergent market, defined** (Alexey): the market may move to where simulated traffic flows,
+  generation by generation. Not allowed: any formula that picks a spot from the geometry up front.
+  Actors (lord, church, traders) may choose sites by their own desires (defence, dry ground,
+  water), each choice logged.
+- **Terrain** comes from Copernicus GLO-30 (gitignored cache, spike-only, attribution in
+  ref/SOURCES.md). Pool sites get terrain too (site data, not judging fabric).
+- **Terrain-only diagnostics** (S5) are never fed back into the simulation.
+
+### S4 — gate v2 and null predictors
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S-DEM) · depends: S3 · Amendment 50
+Goal: a gate that measures emergence against what the inputs alone give, and fixes its artefacts.
+Read: this file (gate v2 below); S3 FINDINGS.md; docs/research/society-stage1-blind-{a,b}.md
+(G1/G3 sections only); src/gate.jl.
+Do:
+- Null predictors per site (entries' centroid, nearest crossing, bearing-ray intersection) written
+  to out/S4/nulls.tsv; gate v2 in `src/gate.jl` exactly as the table below.
+- Seeds: the gate runs over 10 seeds per site and reports medians and spread.
+- `gross_net` density constant (net residential → gross urban) in params.toml, from research tags
+  (cal-1 §3, cal-2 §2) or a tagged proxy.
+- Re-score the S3 baseline and set 56 with gate v2 (no other model change).
+Files: code ≤ 2 (`src/gate.jl`, `params.toml`), out/S4/, FINDINGS.md.
+Done-check: gate v2 table for baseline and set 56 on 11 sites; nulls.tsv; two runs identical md5.
+Reports: per gate, sites passing (baseline, set 56); null offsets per site.
+Hand back ≤ 10 lines. Commit `M2: spike society S4`.
+
+### S-DEM — terrain for the sites
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S4) · depends: — · Amendment 50
+Goal: a height grid per site (11 development + 4 pool) in the site frame.
+Read: this file (Rules); spikes/M2/realdata/sites/README.md; spikes/M2/society/ref/fetch.py (`site_geo`).
+Do:
+- Fetch Copernicus GLO-30 tiles (public AWS bucket or the Copernicus service; generic User-Agent)
+  covering each site's box; resample to an 8 m grid in the site frame → `ref/cache/dem/<site>.bin`
+  plus a committed `ref/dem_index.json` (site, bounds, cell, min/max height, source tile ids).
+- Site loader reads the grid when present (`height(x,y)`, `slope(x,y)`); no model use yet.
+- One hillshade PNG per site with water and entries over it (gitignored) for the agent's own check.
+Files: code ≤ 2 (`ref/dem.py`, `src/Society.jl` loader), ref/dem_index.json, ref/SOURCES.md, FINDINGS.md.
+Done-check: 15 grids; rivers lie in valleys on every site (mean height on river centrelines below
+the box median; report per site); `git ls-files` lists no grid or PNG.
+Reports: per site: relief (m), river-to-centre height difference.
+Hand back ≤ 10 lines. Commit `M2: spike society S-DEM`.
+
+### S5 — does terrain carry the location? (zero-model test)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S-DEM, S4 · Amendment 50
+Goal: decide, before building mechanisms, whether terrain plus water and crossings hold the town's
+location.
+Read: this file; S4 and S-DEM FINDINGS.md.
+Do:
+- Score every 8 m cell by terrain-and-water site factors only (dry ground above flood level, local
+  prominence, slope, distance to the nearest crossing and to water); 3 weightings stated up front,
+  no search over weights.
+- Report the argmax and the top-5% area against the frame origin, beside S4's nulls, for the
+  11 development sites (pool not used).
+- Diagnostic only: nothing here enters the simulation.
+Files: code ≤ 1 (`src/terrain_test.jl`), out/S5/, FINDINGS.md.
+Done-check: table for 11 sites × 3 weightings; two runs identical md5.
+Reports: sites with argmax ≤ 150 m and ≤ 300 m per weighting; origin inside the top-5% area.
+**Kill for terrain:** argmax ≤ 300 m on < 7/11 under every weighting → terrain doesn't carry the
+location; stop and report (wave continues without terrain only by Alexey's decision).
+Hand back ≤ 10 lines. Commit `M2: spike society S5`.
+
+### S6a — routes that grow from traffic
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S5 (passed) · Amendment 50
+Goal: replace the pre-built route tree with a route network that grows and hardens from simulated
+traffic over generations, on terrain.
+Read: this file; docs/research/sim-architectures.md §2–4; blind reviews (co-evolution sections);
+src/routes.jl, src/society.jl.
+Do:
+- Movement cost on the 8 m grid from slope and water (crossings only); trips each generation between
+  entries, crossings and the settlement's current nuclei (from S6b's actors; until S6b, the
+  crossing and the manor).
+- Use hardens a path (cost falls with accumulated traffic, decays without it; active-walker style);
+  routes are the hardened cells, vectorised each generation; the cadastre is laid against the
+  routes present at 1100 and kept afterwards (new routes cut fields as logged acts).
+- First test on Ludlow and Prachatice, 20 seeds, render one image per site at 1300 and 1850.
+Files: code ≤ 3 (`src/traffic.jl`, `src/routes.jl`, `src/society.jl`), out/S6a/, FINDINGS.md.
+Done-check: every entry and crossing connected every generation on the 2 test sites; two runs
+identical md5; 20 seeds × 2 sites ≤ 10 min.
+Reports: route length per era; share of route length that persists 1300→1850; junction count.
+Hand back ≤ 10 lines. Commit `M2: spike society S6a`.
+
+### S6b — nuclei and a market that follows traffic
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a · Amendment 50
+Goal: manor, church and market come from actors and traffic, and the market can move.
+Read: this file (Rules: emergent market); S6a FINDINGS.md; src/landvalue.jl, src/society.jl.
+Do:
+- Lord and church choose their sites by stated desires over terrain (defensible, dry, near water or
+  crossing); each choice logged with its utilities. Remove `choose_market`.
+- Market = the through-traffic maximum among route cells, re-evaluated each generation; it moves only
+  if a new peak exceeds the current one by a hysteresis factor (params, tagged); moves logged.
+- Land value adds an agglomeration term from built mass (households within route distance), so growth
+  follows the town.
+- All 11 sites, 10 seeds; gate v2.
+Files: code ≤ 3 (`src/actors.jl`, `src/landvalue.jl`, `src/society.jl`), out/S6b/, FINDINGS.md.
+Done-check: gate v2 table on 11 sites; two runs identical md5; ≤ 15 min.
+Reports: gate v2 per site; market moves per site; nuclei offsets from origin.
+Hand back ≤ 10 lines. Commit `M2: spike society S6b`.
+
+### S7 — gate run with the pool report
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b · Amendment 50
+Goal: the CP-A-sim1 result: dev gate, frozen params, held-out pool report.
+Read: this file; S6b FINDINGS.md.
+Do:
+- One retune within research ranges (no new mechanism), then freeze params.toml.
+- Gate v2 on 11 development sites, 10 seeds; then the 4 pool site JSONs with frozen params, same gate.
+- Render 3 sites (one per country) at 1300, 1600, 1850 for the orchestrator's own check.
+Files: code ≤ 1 (`params.toml` only, plus a run script if needed), out/S7/, FINDINGS.md.
+Done-check: both gate tables; two runs identical md5.
+Reports: dev vs pool gate tables; constants changed.
+Hand back ≤ 10 lines. Commit `M2: spike society S7`.
+
+**CP-A-sim1 v2 — automatic gate (amendment 50).** Computed by `src/gate.jl`, 10 seeds per site.
 
 | Gate | Measure | Pass on a site |
 |---|---|---|
-| G1 location | sim market (at foundation and at 1850) to the frame origin | ≤ 150 m |
-| G2 size | sim urban area 1930 / `built_extent_1930.area_m2` | 0.5–2.0 (box-capped sites reported, not failed) |
-| G3 direction | share of century steps (centroid shift > 50 m) turning < 90° | ≥ 0.6 |
-| G4 social gradient | top band share within 150 m of the market, 1850, / town-wide share | ≥ 2 |
-| G5 noxious | share of noxious parcels within 50 m of water (sites with water), 1850 | ≥ 0.6 |
+| G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset | yes |
+| G1b location | median offset ≤ 150 m | yes |
+| G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
+| G2 size | gross urban area 1930 / `built_extent_1930.area_m2` | 0.5–2.0 (box-capped sites reported, not failed) |
+| G3 direction | century steps with centroid shift > 0.1 × town equivalent radius; share turning < 90° | ≥ 0.6 and above the 95th percentile of a shuffled-bearing null; < 2 steps = not evaluable (excluded) |
+| G4 social gradient | as amendment 49 | ≥ 2 |
+| G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
 
-- **Pass:** every gate on ≥ 8 of 11 development sites; then the 4 pool site JSONs run once with frozen
-  params and are reported beside them (a large drop is a finding). → stage 2 wave expansion.
-- **Fail:** S3's verdict decides: constants → one retune card S4 within research ranges;
-  architecture → strategy review (blind reviewers first) with Alexey.
-- Alexey's eye moves to stage 2 (CP-A-sim2).
+- **Pass:** G1a, G2, G3 (of evaluable), G4, G5 on ≥ 8 of 11 development sites, G1b on ≥ 6 of 11,
+  G1c on ≥ 8 of 11; pool reported beside them (a large drop is a finding). → stage 2 wave expansion.
+- **Fail** → strategy review with Alexey (no fix cards on this wave beyond the stop rule).
 
 ## Wave outline (not dispatched)
 - **Stage 2, construction acts:** streets, plots and buildings as logged, reversible geometric
