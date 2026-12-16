@@ -367,6 +367,27 @@ Reports: route length per era (settlement-internal vs inter-entry); persistence 
 field cuts per site; junction count.
 Hand back ≤ 10 lines. Commit `M2: spike society S6a2`.
 
+### S6a3 — current routes feed the sim; determinism (continuation of S6a2)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a2 · Amendment 50 (doc fix 2026-12-17, no contract change)
+Goal: everything in the loop reads the current generation's routes, and S6a2's done-check holds.
+(S6a2, 0dbcbb1 WIP: traffic runs in the loop, cuts logged, lanes grow; land value, market choice
+and `route_samples` still read the 1100 net; two-run md5 not verified.)
+Read: this file (S6a2 card); FINDINGS.md `## S6a2 (WIP)`; src/society.jl, src/landvalue.jl (route
+inputs only), src/routes.jl (`net_from_cells`, `finish_net`).
+Do:
+- Land value, market candidates and `route_samples` take the current generation's net, rebuilt
+  after each traffic step; no reader of the 1100 net remains outside cadastre laying and run_s0.
+- Two full runs (20 seeds × Ludlow, Prachatice), both foreground under `timeout` (pass the Bash
+  tool's timeout up to 600000 ms; never background); identical md5 on all outputs. If not, find
+  the order dependence and fix it.
+- Parcel geometry is not split by cuts (logged only; geometric splitting is stage 2).
+Files: code ≤ 3 (`src/society.jl`, `src/landvalue.jl`, `src/routes.jl`), out/S6a2/ (regenerated), FINDINGS.md.
+Done-check: grep shows no 1100-net reader outside the allowed two; two runs identical md5;
+S6a2's connectivity check still 20/20 on both sites; ≤ 10 min per run.
+Reports: S6a2's numbers re-measured; market offset per site per era (now reads current routes).
+Hand back ≤ 10 lines. Commit `M2: spike society S6a3`.
+
 ### S-R3 — view amenity by class and era (research)
 
 agent: researcher · model: sonnet · parallel-ok: yes (with S6a) · depends: — · Amendment 51
@@ -388,9 +409,9 @@ Hand back ≤ 10 lines. Commit `M2: research view amenity` (orchestrator commits
 
 ### S6b — nuclei and a market that follows traffic
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a2, S-R3 · Amendments 50, 51
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6a3, S-R3 · Amendments 50, 51
 Goal: manor, church and market come from actors and traffic, and the market can move.
-Read: this file (Rules: emergent market, Terrain's role); S6a and S6a2 FINDINGS.md;
+Read: this file (Rules: emergent market, Terrain's role); S6a, S6a2 and S6a3 FINDINGS.md;
 docs/research/sim-view-amenity.md; src/landvalue.jl, src/society.jl.
 Do:
 - Lord and church choose their sites by stated desires over terrain (defensible, dry, near water or
