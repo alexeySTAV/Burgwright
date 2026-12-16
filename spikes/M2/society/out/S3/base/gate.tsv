@@ -1,0 +1,13 @@
+site	off_origin_m	G1	urban1930/bext	capped	G2	steps>50m	share_turn<90	G3	top150/town_1850	G4	n_nox_1850	nox_within50m	G5
+CeskyKrumlov	480.83	FAIL	0.51	-	pass	1	NaN	FAIL	2.28	pass	2	1.0	pass
+KutnaHora	231.93	FAIL	0.97	-	pass	1	NaN	FAIL	5.89	pass	8	1.0	pass
+Ludlow	428.17	FAIL	0.4	-	FAIL	2	1.0	pass	2.75	pass	2	0.0	FAIL
+Prachatice	457.09	FAIL	0.22	-	FAIL	5	0.0	FAIL	1.48	FAIL	1	1.0	pass
+Salisbury	88.54	pass	1.07	cap	pass	1	NaN	FAIL	5.9	pass	13	1.0	pass
+Shrewsbury	383.21	FAIL	1.35	cap	pass	2	1.0	pass	2.8	pass	10	1.0	pass
+Stamford	215.03	FAIL	0.68	-	pass	4	0.0	FAIL	3.07	pass	5	0.8	pass
+SteinamRhein	322.84	FAIL	0.13	-	FAIL	3	0.0	FAIL	1.64	FAIL	1	0.0	FAIL
+Tabor	299.81	FAIL	0.78	-	pass	3	0.0	FAIL	2.19	pass	2	1.0	pass
+Totnes	371.85	FAIL	0.22	-	FAIL	2	1.0	pass	2.54	pass	4	0.75	pass
+York	213.24	FAIL	1.32	cap	pass	4	1.0	pass	5.0	pass	16	0.62	pass
+pass count (of 11)		1			7			4		9			9

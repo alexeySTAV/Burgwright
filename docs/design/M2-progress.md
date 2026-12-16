@@ -1968,3 +1968,11 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Pass (SPIKE.md): ≥ 8/11 sites read plausible (extent, direction, routes; rich at market/main streets, poor at edges, noxious at water/rim); no disc/ring growth → wave expansion, stage 2. Kill → strategy review (blind reviewers first).
 - S2 notes: frontage-band conversion; top band near market 0.04–0.25; growth direction flips per century on most sites (only York, Shrewsbury hold one); S2 agent says the limit is the S0b route skeleton (3–6 junctions, no lanes), not constants.
 - Open for Alexey at CP-A: does stage 2 get a lane/route-growth step first (S2 recommendation)?
+
+## S3 — diagnosis: constants or architecture (spike-runner) — verdict ARCHITECTURE
+- files: src/gate.jl, src/sweep.jl new; src/society.jl (choose_market2 removed, quiet mode, gate hook); src/cadastre.jl (manor score: entries-centroid term deleted, within card); out/S3/ (base, sweep.tsv, sets.tsv, set_56.tsv); FINDINGS.md "## S3".
+- done-check: baseline gate table 11 sites; sweep.tsv 121 sets x 11 sites; baseline md5 identical across 3 runs; sweep 492 s wall (4 processes).
+- reports: baseline passes G1..G5 = 1/7/4/9/9 of 11; best set (56) 1/11/8/11/11; no set passes (G1 max 1/11 in all 121).
+- G1 cause: markets take 1-4 positions across all sets; skeleton has a junction near the real market on only 4/11 sites even for a perfect pick; G3: centroid pinned, no terrain/direction mechanism.
+- ranking: route layer shaped by the town / movable market; terrain (DEM, later card); growth along routes/rail; gross-vs-net density.
+- open: Alexey: strategy review (architecture) next; the DEM fetch is for a later card.

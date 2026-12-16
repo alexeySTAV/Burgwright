@@ -216,7 +216,7 @@ function synth(s::Site, M, seed::Int, bohemian::Bool, net)
         minimum(hypot(p[1]-q[1], p[2]-q[2]) for q in wsamp)
     end
     dry = [i for i in 1:length(units) if wet[i] < 0.15]
-    score(i) = hypot(cen[i][1]-ecx, cen[i][2]-ecy) + (wdist(cen[i]) > 200 ? 300 : 0) + 0.3*wdist(cen[i])
+    score(i) = (wdist(cen[i]) > 200 ? 300 : 0) + 0.3*wdist(cen[i])
     manor = dry[argmin([score(i) for i in dry])]
     order = sort(dry, by=i -> (hypot(cen[i][1]-cen[manor][1], cen[i][2]-cen[manor][2]), i))
     dryA = sum(parea(units[i].poly) for i in dry)

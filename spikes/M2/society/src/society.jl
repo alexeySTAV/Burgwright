@@ -8,36 +8,14 @@ import .Society: ffac, inring, segdist, Pt, HALF, load_site, build_mask, build_n
     dens_max, thr_urban, interp, apport, build_graph, choose_market, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64
 using JSON3
 
-# S2 market rule: choose_market (landvalue.jl) plus a centrality term (market in the middle of the entry fan, not at a junction on the rim)
-function choose_market2(g, s, net, manor, seed, skey, ec)
-    mkt0, ev = choose_market(g, s, net, manor, seed, skey)   # S1 rule, only for ev
-    ev = [nearestv(g, e[1]) for e in s.entries]; betw = zeros(length(g.V))
-    for (k, a) in enumerate(ev)
-        _, pr = dijk(g, a)
-        for b in ev[k+1:end]; v = b; while v != 0 && v != a; betw[v] += 1; v = pr[v]; end; betw[a] += 1; end
-    end
-    mb = max(maximum(betw), 1.0); brid = [((P[1][1]+P[end][1])/2, (P[1][2]+P[end][2])/2) for (P, br) in zip(net.polys, net.isbridge) if br]
-    m = pv("market","edge_margin"); best = 0; bs = -Inf
-    for v in sort(eachindex(g.V) |> collect)
-        p = g.V[v]; length(g.adj[v]) >= 2 || continue
-        (abs(p[1]) < HALF - m && abs(p[2]) < HALF - m) || continue
-        dm = hypot(p[1]-manor[1], p[2]-manor[2]); dc = isempty(brid) ? 1e4 : minimum(hypot(p[1]-b[1], p[2]-b[2]) for b in brid)
-        sc = pv("market","w_betw")*betw[v]/mb + pv("market","w_deg")*max(length(g.adj[v])-2, 0) + pv("market","w_manor")*exp(-dm/300) +
-             pv("market","w_cross")*exp(-dc/150) + pv("market","w_cent")*exp(-hypot(p[1]-ec[1], p[2]-ec[2])/pv("market","cent_len")) + pv("market","w_noise")*rnd(seed, 6, skey, 0, v)
-        sc > bs && (bs = sc; best = v)
-    end
-    best, ev
-end
 const BN = ["top", "upper-mid", "mid", "lower-mid", "poor"]
 sitekey(nm) = (k = UInt64(0xcbf29ce484222325); for ch in codeunits(nm); k = mix64(k ⊻ UInt64(ch)); end; k)
 
-function run_site(nm, outroot; seed=1, tag="")
+function run_site(nm, outroot; seed=1, tag="", quiet=false)
     t0 = time(); skey = sitekey(nm)
     s = load_site(joinpath(SITEDIR, nm * ".json")); M = build_mask(s); bo = nm in BOHEMIAN
     net = build_net(s, M, seed); parcels, ec, manor = synth(s, M, seed, bo, net)
     d = DRIVERS[nm]; n = length(parcels)
-    meta = JSON3.read(read(joinpath(SITEDIR, nm * ".json"), String))
-    bext = Float64(meta.built_extent_1930.area_m2)
     # parameters read once
     bsz = Float64.(pv("bands","size")); btg = Float64.(pv("bands","target")); sig = pv("bands","sigma")
     cl = Float64.(pv("bands","cent_len")); fq = Float64.(pv("bands","front_pow")); minr = pv("density","min_ratio"); gcap = pv("density","garden_cap"); occ = pv("density","occupancy")
@@ -46,7 +24,7 @@ function run_site(nm, outroot; seed=1, tag="")
     encl = d.enclosure == 0 ? (bo ? pv("conversion","commons_boh") : 9999) : d.enclosure + round(Int, (2rnd(seed, 8, skey, 0, 1) - 1) * pv("conversion","enclosure_spread"))
     revsteps = pv("conversion","revert_steps"); reach = pv("uses","water_reach_m"); nbonus = pv("landvalue","bonus_lord_planned")
     # world
-    g = build_graph(net); mkt, ev = choose_market2(g, s, net, manor, seed, skey, ec); mp = g.V[mkt]
+    g = build_graph(net); mkt, ev = choose_market(g, s, net, manor, seed, skey); mp = g.V[mkt]
     S, rd = route_samples(g, s, mkt, ev); pg = parcel_geo(s, parcels, S)
     area = [p.area for p in parcels]; wet = [p.wet for p in parcels]
     elig = [pg[i].elig for i in 1:n]
@@ -82,14 +60,14 @@ function run_site(nm, outroot; seed=1, tag="")
     ops = String[]; hist = NamedTuple[]
     found = d.anchors[1][1]
     snaps = Set(pv("time","snapshots")); years = collect(pv("time","start"):pv("time","step"):1925); push!(years, pv("time","final"))
-    outdir = joinpath(outroot, nm * tag); mkpath(outdir)
+    outdir = joinpath(outroot, nm * tag); quiet || mkpath(outdir); snapd = Dict{Int,Any}()
     rent = (NaN, NaN); placed = false; nonneg = true; devmax = 0.0
     for y in years
         P = popdrv(d, y)
         railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
         if P <= 0
             use .= [baseuse(i) for i in 1:n]
-            if y in snaps; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, 0.0, 0, 0, 0, zeros(5)); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, zeros(n), net, mp, station, 0.0, 100.0); end
+            if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, 0.0, 0, 0, 0, zeros(5)); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, zeros(n), net, mp, station, 0.0, 100.0); end
             push!(hist, (year=y, P=0.0, H=0, inbox=0.0, over=0, urban=0.0, garden=0.0, top150=NaN)); continue
         end
         sh = band_shares(d, y, P); m = sum(sh .* bsz); H = max(1, round(Int, P/m))
@@ -178,11 +156,16 @@ function run_site(nm, outroot; seed=1, tag="")
         urbA = sum(area[i]*uphi[i] for i in 1:n); gA = sum(area[i]*gphi[i] for i in 1:n)
         push!(hist, (year=y, P=P, H=H, inbox=persons, over=over, urban=urbA, garden=gA, top150=top150, hhsum=sum(hh)+over))
         if y == 1350; lvu = sort([lv[i] for i in 1:n if sum(hh[i,:]) > 0]); length(lvu) > 4 && (rent = (lvu[end]/lvu[1], lvu[max(1,round(Int,0.95*end))]/lvu[max(1,round(Int,0.05*end))])); end
-        if y in snaps; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, interp(depthy, depthm, y), dens_max(y)); end
+        if y in snaps
+            uw = [uphi[i]*area[i] for i in 1:n]; su = sum(uw); tt = sum(hh)
+            snapd[y] = (c = su > 0 ? (sum(uw[i]*pg[i].c[1] for i in 1:n)/su, sum(uw[i]*pg[i].c[2] for i in 1:n)/su) : (NaN, NaN),
+                        nox = [pg[i].dwater for i in 1:n if use[i] == :noxious], topall = tt > 0 ? sum(hh[:,1])/tt : NaN, top150 = top150)
+        end
+        if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, interp(depthy, depthm, y), dens_max(y)); end
     end
-    open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
+    quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, mkt=mp, off_origin=hypot(mp...), off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), bext=bext, hist=hist, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors)
+    (name=nm, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors)
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
@@ -194,21 +177,21 @@ function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bs
     open(joinpath(dir, "$(y).json"), "w") do io; JSON3.write(io, obj); end
 end
 
-include(joinpath(@__DIR__, "sheet.jl")); include(joinpath(@__DIR__, "measures.jl"))
+include(joinpath(@__DIR__, "sheet.jl")); include(joinpath(@__DIR__, "measures.jl")); include(joinpath(@__DIR__, "gate.jl"))
 
 function main(sites)
-    outroot = joinpath(@__DIR__, "..", "out", "S2"); mkpath(outroot); res = []
+    outroot = joinpath(@__DIR__, "..", "out", get(ENV, "S_OUT", "S3/base")); mkpath(outroot); res = []
     for nm in sites; r = run_site(nm, outroot); push!(res, r); println(nm, " ", round(r.t, digits=1), " s ok=", r.ok, " dev=", round(r.devmax*100, digits=2), "% mkt=", round.(r.mkt, digits=0)); flush(stdout); end
-    if isempty(ARGS) || length(ARGS) == length(SITES)
+    if length(ARGS) == 0
         for nm in STRIP, sd in (2, 3); run_site(nm, outroot; seed=sd, tag="_s$(sd)"); end
     end
     open(joinpath(outroot, "report.tsv"), "w") do io
         println(io, "site\tmkt_x\tmkt_y\toff_origin_m\toff_entries_centroid_m\tbuilt_extent_1930_m2\turban_1850_m2\turban+garden_1850_m2\turban_1930_m2\turban+garden_1930_m2\tratio_1850\tratio_1930\tinbox_persons_1930\toutside_persons_1930\tnonneg_ok\tmax_pop_dev_pct\tops")
         for r in res
             h(y) = r.hist[findfirst(x -> x.year == y, r.hist)]
-            println(io, join((r.name, round(r.mkt[1], digits=0), round(r.mkt[2], digits=0), round(r.off_origin, digits=0), round(r.off_ec, digits=0), round(r.bext, digits=0),
+            println(io, join((r.name, round(r.mkt[1], digits=0), round(r.mkt[2], digits=0), round(gate_off(r), digits=0), round(r.off_ec, digits=0), round(gate_bext(r.name), digits=0),
                 round(h(1850).urban, digits=0), round(h(1850).urban + h(1850).garden, digits=0), round(h(1930).urban, digits=0), round(h(1930).urban + h(1930).garden, digits=0),
-                round(h(1850).urban/r.bext, digits=2), round(h(1930).urban/r.bext, digits=2), round(h(1930).inbox, digits=0), round(h(1930).over * 4.2, digits=0), r.ok, round(r.devmax*100, digits=2), r.nops), "\t"))
+                round(h(1850).urban/gate_bext(r.name), digits=2), round(h(1930).urban/gate_bext(r.name), digits=2), round(h(1930).inbox, digits=0), round(h(1930).over * 4.2, digits=0), r.ok, round(r.devmax*100, digits=2), r.nops), "\t"))
         end
     end
     open(joinpath(outroot, "topband150.tsv"), "w") do io
@@ -222,6 +205,7 @@ function main(sites)
             println(io, join((r.name, ay, round(ap), round(hh_.P), round(hh_.inbox), hh_.over), "\t"))
         end
     end
+    open(joinpath(outroot, "gate.tsv"), "w") do io; gate_table(io, [gate_site(r) for r in res]); end
     measures(outroot, res); sheet_main(outroot)
 end
 const STRIP = ["Ludlow", "Shrewsbury", "Tabor", "KutnaHora"]
