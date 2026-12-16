@@ -425,9 +425,32 @@ Done-check: every choice and move logged; two runs identical md5; connectivity 2
 Reports: market offset from origin per era and moves per site; lord and church offsets; seed spread.
 Hand back ≤ 10 lines. Commit `M2: spike society S6b1`.
 
+### S6b1b — market from all simulated traffic, damped (fix of S6b1, doc fix 2026-12-17)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b1 · Amendments 50, 51
+Goal: the market follows all simulated traffic, as amendment 50 says, not entry-to-entry flow only
+(S6b1 could not edit traffic.jl); near-tie jitter stops.
+Read: this file (Rules: emergent market); FINDINGS.md `## S6a3`, `## S6b1`; src/traffic.jl;
+src/actors.jl.
+Do:
+- traffic.jl exposes per-cell flow by kind (through: entry to entry; local: household trips; nuclei:
+  trips to manor, church, market) as S6a3's loop routes them. Market score = total flow summed over
+  route cells within 48 m, as in S6b1. No crossing, origin, centroid or other geometry term (rule
+  line: a formula picking a spot is not emergent). If the loop has no local or nuclei trips, say so
+  and stop; don't add a trip model here.
+- Damping: a move needs the challenger to beat the current market by the hysteresis factor for
+  N consecutive generations (params, [I]; log the value in DECISIONS.md).
+- Ludlow and Prachatice, 20 seeds, as S6b1. Don't tune toward the origin.
+- Render seeds 1-2 at 1850 for both sites; look at each once (one small PNG) and say what you see.
+Files: code ≤ 2 (`src/traffic.jl`, `src/actors.jl`), params.toml, out/S6b1b/, FINDINGS.md.
+Done-check: two runs identical; connectivity 20/20; ≤ 10 min per run.
+Reports: market offset per era beside S6b1 and S6a3; moves per site and the worst seed; flow share by
+kind at the chosen market; lord and church offsets unchanged or explained.
+Hand back ≤ 10 lines. Commit `M2: spike society S6b1b`.
+
 ### S6b2 — land value follows the town; terrain cost; views (split from S6b, doc fix 2026-12-17)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b1, S-R3 · Amendments 50, 51
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b1b, S-R3 · Amendments 50, 51
 Goal: growth follows the built town and terrain, and the rich take views in later eras; first
 11-site run of the wave.
 Read: this file (Rules: Terrain's role); FINDINGS.md `## S6b1`; docs/research/sim-view-amenity.md;

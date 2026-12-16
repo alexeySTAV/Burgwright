@@ -2010,3 +2010,12 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Doc fixes: S6a2 (454b9d4), S6a3 (53d91b1), S6b split into S6b1/S6b2 (7c152ad, size). Fix/continuation cards on wave 2: 2 of 3 (a 4th → strategy review).
 - Known limits: Ludlow river-hugging ring trunk (S6a artefact); dead-end lanes; S6a3 market placed once (S6b1 makes it move).
 - S6b2 notes: view radius clipped to box; built cells view 0.
+
+## S6b1 (spike society, wave 2) - done - M2: spike society S6b1 (e640682)
+- Entry written by the orchestrator from the hand-back (agent left none).
+- Files: src/actors.jl new; src/society.jl, params.toml `[actors]`; out/S6b1/; FINDINGS.md "## S6b1".
+- Done-check: two runs identical (diff -r), connectivity 20/20, ~7.7 min per run.
+- Reports: market offset Ludlow 509 placed / 471 at 1850, Prachatice 451 / 470 (S6a3 formula: 250-326); moves 22 / 36 total, Prachatice s6 13 moves (jitter). Lord/church Ludlow bimodal (13 seeds near origin), Prachatice lord on NW hill ~1000 m in 16/20.
+- Cause given: through traffic = entry-to-entry flow only (traffic.jl out of scope) → peak on the trunk.
+- Renders not inspected by the agent.
+- Orchestrator: fix card S6b1b (all simulated traffic + dwell damping), wave-2 fix cards now 3 of 3. Batched for CP-A-sim1 v2 (Alexey): trader crossing desire; lord route/trade term.
