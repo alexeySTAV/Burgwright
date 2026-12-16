@@ -1989,3 +1989,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - deviations: gross_net = 1.38 [R/derived cal-2 s2]; G3 pass uses share >= p95 (not strict >); v1 gate functions kept because society.jl/sweep.jl call them.
 - notes: gate v2 entry point is s4_main() in src/gate.jl (loads workers from society.jl + sweep.jl).
 - open questions: none
+
+## STATUS 2026-12-17 (branch society-sim) — wave 2 (amendment 50) | S4 done (2b4ad45), S-DEM done | next: S5
+- Amendment 49 gate failed at S3 (1dbe6d0, verdict architecture). Blind reviews 16e6315 (A), 18afe24 (B). Alexey: terrain + co-evolution; a market that follows simulated traffic is emergent, a geometry formula picking a spot is not. Amendment 50 folded (898dd7e); cards in spikes/M2/society/SPIKE.md "Wave 2".
+- S-DEM: GLO-30 on 8 m grids for 15 sites (gitignored ref/cache/dem), loader in src/Society.jl; rivers in valleys on all 14 with a river.
+- S4 gate v2 on the S3 model (baseline/set 56): G1a 0/0, G1b 1/1, G1c 9/8, G2 8/11, G3 1/5, G4 9/11, G5 5of6/10of10. Entries-centroid null beats the sim on all 11.
+- Finding to batch at CP-A-sim1 v2: G2's "box-capped = pass" makes 10 of set 56's 11 G2 passes; should be "not evaluable". G3 uses ≥ the null's 95th percentile (discrete null). Crossing null = crossing nearest the entries' centroid.
+- Next: S5 (terrain kill test), then S6a, S6b, S7. Fix cards on wave 2: 0.
