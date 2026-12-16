@@ -282,10 +282,10 @@ function deadEnds(st: State, A: any, plotsH: Hash<Plot & { bb: readonly number[]
 }
 
 const tag = process.argv[2]!, towns = process.argv.slice(3);
-mkdirSync(`${HERE}out/Y2b`, { recursive: true });
+mkdirSync(`${process.env.Y_OUT ?? HERE + "out/Y2b"}`, { recursive: true });
 const numbers: any[] = []; let bad = 0;
 for (const town of towns) {
-  const A = JSON.parse(readFileSync(`${HERE}out/Y1/armatures/${town}.json`, "utf8"));
+  const A = JSON.parse(readFileSync(`${process.env.Y_ARM ?? HERE + "out/Y1/armatures/"}${town}.json`, "utf8"));
   A.reserved = (A.reserved as any[]).filter((r) => r.kind !== "market");
   let edges: Edge[] = (A.edges as any[]).map((e) => ({ id: e.id, cls: e.cls, path: e.path, since: e.since, bridge: e.bridge, osm: e.osm }));
   const M = makeMarket(town, edges, A.market); edges = M.edges.sort((a, b) => (a.id < b.id ? -1 : 1)); A.marketPoly = M.poly;

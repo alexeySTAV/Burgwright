@@ -202,9 +202,77 @@ def era_sheet():
     png(''.join(svg), f'{outd}/era.png', W_, H_)
 
 
+# ---- Y3 (cogrowth): held-out pool lineup. 8 grown (scratch/y3-in/<town>-<a|b>.json from y3_lineup.ts), 4 controls (real streets + B1),
+# 1 degraded (X2 step d), 2 real streets + real buildings. All panels draw the same reserved kinds (water, castle, worship, market) and landmarks.
+Y3_CTRL = ['Beverley-P3', 'Richmond-P3', 'Telc-P1', 'Freistadt-P1']; Y3_DEGR = 'Richmond-P1'; Y3_REAL = ['Beverley-P2', 'Freistadt-P3']
+Y3_GEN = [f'{t}-{s}' for t in ('Beverley', 'Richmond', 'Telc', 'Freistadt') for s in 'ab']
+KEEP = ('water', 'castle', 'worship', 'market')
+
+
+def y3():
+    from osm_to_graph import window_input, load_town
+    sys.path.insert(0, f'{HERE}/../cogrowth'); sys.path.insert(0, f'{HERE}/../skeletons')
+    import x2_ablate as X, k0_measure as K
+    global SC, P
+    SC = 0.5; P = int(CROP * SC)
+    outd = f'{HERE}/../cogrowth/out/Y3'; os.makedirs(outd, exist_ok=True)
+    cat = json.load(open(f'{HERE}/out/C1/catalogue.json'))
+    pool = {w['id']: (t['town'], w) for t in cat['towns'] if t['role'] == 'pool' for w in t['windows']}
+    towns = {}; pan = []  # (id, source, W, blds)
+    flt = lambda W: {**W, 'reserved': [r for r in W['reserved'] if r['kind'] in KEEP], 'landmarks': [l for l in W['landmarks'] if l['kind'] in ('worship', 'castle')]}
+    for wid in Y3_CTRL + [Y3_DEGR] + Y3_REAL:
+        tn, w = pool[wid]
+        if tn not in towns: towns[tn] = load_town(tn)
+        W = flt(window_input(towns[tn], *w['centre_m']))
+        if wid == Y3_DEGR:
+            W['streets'] = [s for s in W['streets'] if s['cls'] != 'path']
+            W['streets'] = X.drop_chords(W['streets'])[0]; W['streets'] = X.straighten(W['streets'])
+        if wid in Y3_REAL: pan.append((wid, 'real-with-buildings', W, W['buildings'])); continue
+        n = 'Y3-' + wid; W = dict(W); real_b = W['buildings']; W['buildings'] = []
+        json.dump(W, open(f'{INDIR}/{n}.json', 'w'))
+        pan.append((wid, 'degraded' if wid == Y3_DEGR else 'control', W, n))
+    ids = [p[3] for p in pan if isinstance(p[3], str)]
+    subprocess.run(['node', 'spikes/M2/oracle/b1.ts'] + ids, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    pan = [(a, k, W, json.load(open(f'{ROOT}/scratch/B1-in/{b}.out.json'))['buildings']) if isinstance(b, str) else (a, k, W, b) for a, k, W, b in pan]
+    for g in Y3_GEN:
+        W = json.load(open(f'{ROOT}/scratch/y3-in/{g}.json')); pan.append((g, 'grown', W, W['buildings']))
+    order = list(range(len(pan))); random.Random(77).shuffle(order)
+    svg, key, rows = [], {}, []
+    hp = lambda c: abs(c)
+    for slot, idx in enumerate(order):
+        pid, kind, W, b = pan[idx]; Lb = 'ABCDEFGHIJKLMNO'[slot]; gen = kind == 'grown'
+        x0 = GAP + (slot % 3) * (2 * P + 2 * GAP); y0 = GAP + (slot // 3) * (P + GAP)
+        svg.append(panel_svg(W, b, x0, y0, Lb, widen=gen))
+        svg.append(panel_svg({**W, 'landmarks': []}, [], x0 + P + GAP, y0, Lb + "'", widen=gen))
+        inw = [x for x in b if abs(cen(x)[0]) <= 300 and abs(cen(x)[1]) <= 300]
+        m = {'cover': round(sum(area(x) for x in inw) / 360000, 3), 'bldgs': len(inw)}
+        try: m.update({k: round(v, 2) for k, v in K.measure(K.edges_of(W['streets'], (0, 0))).items() if k in ('len_total', 'foot_share', 'faces_all_n', 'face_all_cv', 'deadends_per_km', 'junctions_per_km', 'stroke_mean_m')})
+        except Exception as e: m['err'] = str(e)
+        key[Lb] = {'panel': pid, 'source': kind, **m}
+    png(''.join(svg), f'{outd}/lineup.png', 3 * (2 * P + 2 * GAP) + GAP - GAP, 5 * P + 6 * GAP + FOOT)
+    json.dump({'seed': 77, 'panels': key}, open(f'{outd}/key.json', 'w'), indent=1, sort_keys=True)
+    cols = ['source', 'cover', 'bldgs', 'len_total', 'foot_share', 'faces_all_n', 'face_all_cv', 'deadends_per_km', 'junctions_per_km', 'stroke_mean_m']
+    L_ = ['# Y3 numbers (opens the key; read only after the picks). K0 on the 600 m panel window centred on the panel, length in m/ha.', '',
+          '| slot | panel | ' + ' | '.join(cols) + ' |', '|---|---|' + '---|' * len(cols)]
+    for Lb in sorted(key): L_.append(f"| {Lb} | {key[Lb]['panel']} | " + ' | '.join(str(key[Lb].get(c, '')) for c in cols) + ' |')
+    from collections import Counter
+    L_ += ['', 'panel counts by source: ' + ', '.join(f'{k} {v}' for k, v in sorted(Counter(v['source'] for v in key.values()).items()))]
+    info = json.load(open(f'{ROOT}/scratch/y3-in/info.json'))
+    L_ += ['', 'grown window centre shift from the market (m) and cover: ' + '; '.join(f"{k} {v['shift']} {v['coverWindow']}" for k, v in sorted(info.items())), '']
+    open(f'{outd}/numbers.md', 'w').write('\n'.join(L_))
+    # era sheet: two grown towns x 4 eras, same window per town
+    svg = []
+    for r, al in enumerate(('Beverley-a', 'Telc-b')):
+        for c, y in enumerate((1250, 1600, 1850, 1930)):
+            W = json.load(open(f'{ROOT}/scratch/y3-in/{al}-{y}.json'))
+            svg.append(panel_svg(W, W['buildings'], GAP + c * (P + GAP), GAP + r * (P + GAP), 'ab'[r] + str(c + 1), f'era {y}', widen=True))
+    png(''.join(svg), f'{outd}/era.png', 4 * P + 5 * GAP, 2 * P + 3 * GAP + FOOT)
+
+
 def main():
     if sys.argv[1] == 'G-era': return era_sheet()
     if sys.argv[1] in ('X1prep', 'X1'): return x1(sys.argv[1])
+    if sys.argv[1] == 'Y3': return y3()
     cand, seed = sys.argv[1], int(sys.argv[2])
     panels = []  # (id, window dict, buildings, kind)
     if cand == 'o1':
