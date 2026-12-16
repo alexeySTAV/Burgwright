@@ -220,6 +220,13 @@ function build_net(s::Site, M, seed)
             push!(polys, pts); push!(pbr, br)
         end
     end
+    finish_net(s, M, polys, pbr, [entnode[i] == 0 ? nothing : nodepos(entnode[i]) for i in 1:ne])
+end
+
+"S6a2: shared tail of net construction (smoothing, planar graph, faces) for any chain set; entpos[i] = entry i's route end or nothing"
+function finish_net(s::Site, M, polys, pbr, entpos)
+    ne = length(s.entries)
+    ek(u, v) = u < v ? (u, v) : (v, u)
     segx(p, q, r, s2) = (o(a, b, c) = sign((b[1]-a[1])*(c[2]-a[2]) - (b[2]-a[2])*(c[1]-a[1])); o(p, q, r) * o(p, q, s2) < 0 && o(r, s2, p) * o(r, s2, q) < 0)
     function crosses_other(P, idx)
         for (j, Q) in enumerate(polys)
@@ -266,7 +273,7 @@ function build_net(s::Site, M, seed)
     # connectivity over route edges only
     par = collect(1:length(vx)); fnd(x) = (while par[x] != x; par[x] = par[par[x]]; x = par[x]; end; x)
     for (a, b) in redl; par[fnd(a)] = fnd(b); end
-    entv = [entnode[i] == 0 ? 0 : gv(nodepos(entnode[i])) for i in 1:ne]
+    entv = [entpos[i] === nothing ? 0 : gv(entpos[i]) for i in 1:ne]
     ecomp = [e == 0 ? 0 : fnd(e) for e in entv]
     main = ne > 0 ? ecomp[1] : 0
     entry_ok = [ecomp[i] != 0 && ecomp[i] == main for i in 1:ne]
@@ -363,4 +370,49 @@ function market_cands(net::Net, s::Site)
         length(ch) >= 6 && break
     end
     ch
+end
+
+"S6a2: Net from a thinned one-cell route raster R[ix,iy] (GN x GN, same grid as the traffic layer). entcells = entry cells (ix,iy). Spurs < 3 cells are pruned; wet edges are bridges."
+function net_from_cells(s::Site, M, R0::AbstractMatrix{Bool}, entcells)
+    R = copy(R0); N = GN
+    snap(c) = (for r in 0:3, dx in -r:r, dy in -r:r
+        max(abs(dx), abs(dy)) == r || continue
+        i = c[1]+dx; j = c[2]+dy; (1 <= i <= N && 1 <= j <= N && R[i, j]) && return (i, j)
+    end; nothing)
+    ents = [snap(c) for c in entcells]; keep = Set(e for e in ents if e !== nothing)
+    nb(c) = [(c[1]+dx, c[2]+dy) for (dx, dy) in NB8 if 1 <= c[1]+dx <= N && 1 <= c[2]+dy <= N && R[c[1]+dx, c[2]+dy] &&
+             !(dx != 0 && dy != 0 && (R[c[1]+dx, c[2]] || R[c[1], c[2]+dy]))]
+    for _ in 1:3
+        for i in 1:N, j in 1:N
+            (R[i, j] && !((i, j) in keep) && length(nb((i, j))) <= 1) && (R[i, j] = false)
+        end
+    end
+    adj = Dict{Tuple{Int,Int},Vector{Tuple{Int,Int}}}()
+    for i in 1:N, j in 1:N; R[i, j] && (adj[(i, j)] = sort(nb((i, j)))); end
+    wetc(c) = wetat(M, gcen(c[1]), gcen(c[2]))
+    isbr(u, v) = wetc(u) | wetc(v)
+    isbreak(v) = length(adj[v]) != 2 || v in keep || isbr(v, adj[v][1]) != isbr(v, adj[v][2])
+    seen = Set{Tuple{Tuple{Int,Int},Tuple{Int,Int}}}(); ek2(a, b) = a < b ? (a, b) : (b, a)
+    polys = Vector{Pt}[]; pbr = Bool[]; pos(c) = (gcen(c[1]), gcen(c[2]))
+    for v in sort(collect(keys(adj)))
+        isbreak(v) || continue
+        for w in adj[v]
+            ek2(v, w) in seen && continue
+            chain = [v, w]; push!(seen, ek2(v, w)); cur = w; prevn = v; br = isbr(v, w)
+            while !isbreak(cur)
+                nx = adj[cur][1] == prevn ? adj[cur][2] : adj[cur][1]
+                isbr(cur, nx) == br || break
+                push!(seen, ek2(cur, nx)); push!(chain, nx); prevn = cur; cur = nx
+            end
+            push!(polys, Pt[pos(c) for c in chain]); push!(pbr, br)
+        end
+    end
+    entpos = Union{Nothing,Pt}[]
+    for e in ents
+        if e === nothing; push!(entpos, nothing); continue; end
+        p = pos(e); push!(entpos, p)
+        r = hypot(p[1], p[2]); d = r < 1 ? (1.0, 0.0) : (p[1]/r, p[2]/r); q = proj_box(p, d)
+        hypot(q[1]-p[1], q[2]-p[2]) > 0.5 && (push!(polys, Pt[p, q]); push!(pbr, false))
+    end
+    finish_net(s, M, polys, pbr, entpos)
 end

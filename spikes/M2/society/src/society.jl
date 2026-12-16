@@ -2,19 +2,28 @@
 using Pkg; Pkg.activate(joinpath(@__DIR__, ".."))
 isdefined(Main, :Society) || include(joinpath(@__DIR__, "Society.jl"))
 using SHA
-Main.Society.include(joinpath(@__DIR__, "drivers.jl")); Main.Society.include(joinpath(@__DIR__, "landvalue.jl"))
+isdefined(Main.Society, :DRIVERS) || Main.Society.include(joinpath(@__DIR__, "drivers.jl")); Main.Society.include(joinpath(@__DIR__, "landvalue.jl"))
+include(joinpath(@__DIR__, "traffic.jl"))   # S6a2: module Traffic (route layer inside the loop)
 using .Society
 import .Society: ffac, inring, segdist, Pt, HALF, load_site, build_mask, build_net, synth, pcent, rnd, SITES, SITEDIR, BOHEMIAN, DRIVERS, pv, popdrv, band_shares,
-    dens_max, thr_urban, interp, apport, build_graph, choose_market, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64
+    dens_max, thr_urban, interp, apport, build_graph, choose_market, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
 using JSON3
 
 const BN = ["top", "upper-mid", "mid", "lower-mid", "poor"]
 sitekey(nm) = (k = UInt64(0xcbf29ce484222325); for ch in codeunits(nm); k = mix64(k ⊻ UInt64(ch)); end; k)
 
-function run_site(nm, outroot; seed=1, tag="", quiet=false)
+function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     t0 = time(); skey = sitekey(nm)
     s = load_site(joinpath(SITEDIR, nm * ".json")); M = build_mask(s); bo = nm in BOHEMIAN
-    net = build_net(s, M, seed); parcels, ec, manor = synth(s, M, seed, bo, net)
+    ts = nothing
+    if traffic   # S6a2: the 1100 routes come from warm-up traffic (entries and crossings only); no pre-built tree on the sim path
+        ts = Traffic.tinit(nm, seed)
+        for _ in 1:Traffic.tp("warmup"); Traffic.tstep!(ts, 100.0, Tuple{Tuple{Int,Int},Float64}[], zeros(Traffic.N, Traffic.N)); end
+        net = net_from_cells(s, M, ts.R1, ts.ents); ts.known = copy(ts.R1)
+    else
+        net = build_net(s, M, seed)
+    end
+    parcels, ec, manor = synth(s, M, seed, bo, net)
     d = DRIVERS[nm]; n = length(parcels)
     # parameters read once
     bsz = Float64.(pv("bands","size")); btg = Float64.(pv("bands","target")); sig = pv("bands","sigma")
@@ -62,11 +71,44 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false)
     snaps = Set(pv("time","snapshots")); years = collect(pv("time","start"):pv("time","step"):1925); push!(years, pv("time","final"))
     outdir = joinpath(outroot, nm * tag); quiet || mkpath(outdir); snapd = Dict{Int,Any}()
     rent = (NaN, NaN); placed = false; nonneg = true; devmax = 0.0
+    trh = NamedTuple[]; trsnap = Dict{Int,Any}(); cutlog = Tuple{Int,Int,Int}[]; cutset = Set{Int}()
+    pbb = [(minimum(q[1] for q in p.poly), maximum(q[1] for q in p.poly), minimum(q[2] for q in p.poly), maximum(q[2] for q in p.poly)) for p in parcels]
+    function tick!(y, hhm)    # S6a2: one traffic generation from this generation's households; cuts of parcels by new route cells are logged acts
+        (ts === nothing || y > 1850) && return
+        N = Traffic.N; HH = zeros(N, N); hhp = [sum(hhm[i, :]) for i in 1:n]
+        for i in 1:n; hhp[i] > 0 && (c = Traffic.cell(pg[i].c); HH[c...] += hhp[i]); end
+        locals = Tuple{Tuple{Int,Int},Float64}[]
+        if placed
+            push!(locals, (Traffic.nearest_open(ts.W, mp), 1.5))
+            isempty(church) || push!(locals, (Traffic.nearest_open(ts.W, pg[church[1]].c), 1.0))
+            push!(locals, (Traffic.nearest_open(ts.W, manor), 1.0))
+        end
+        conn = Traffic.tstep!(ts, max(P_now[], 100.0), locals, HH)
+        newc = ts.R1 .& .!Traffic.dilate(Traffic.dilate(ts.known)); hit = Dict{Int,Vector{Tuple{Int,Int}}}()
+        for i in 1:N, j in 1:N
+            newc[i, j] || continue; x = Traffic.cx(i); yy = Traffic.cx(j)
+            for k in 1:n
+                parcels[k].role == :water && continue; b = pbb[k]
+                (b[1] <= x <= b[2] && b[3] <= yy <= b[4] && inring(parcels[k].poly, x, yy)) && (push!(get!(hit, k, Tuple{Int,Int}[]), (i, j)); break)
+            end
+        end
+        for k in sort(collect(keys(hit))); cs = hit[k]; length(cs) >= 2 || continue
+            push!(cutlog, (y, k, length(cs))); push!(cutset, k)
+            push!(ops, join((y, parcels[k].id, "cut", "new route crosses $(parcels[k].role) parcel: $(length(cs)) route cells $(cs[1])..$(cs[end]) (traffic T $(round(maximum(ts.T[c...] for c in cs), digits=1)))"), "\t"))
+        end
+        ts.known .|= ts.R1
+        mask = falses(N, N)
+        for i in 1:n; hhp[i] > 0 || continue; c = Traffic.cell(pg[i].c); for a in max(1,c[1]-12):min(N,c[1]+12), b in max(1,c[2]-12):min(N,c[2]+12); mask[a, b] = true; end; end
+        lint = count(ts.R1 .& mask) * Traffic.CS; ltot = count(ts.R1) * Traffic.CS
+        push!(trh, (year=y, len_int=lint, len_ext=ltot - lint, junc=Traffic.junctions(ts.R1), ok=conn, cuts=count(c -> c[1] == y, cutlog), newcells=count(newc)))
+        y in (1300, 1850) && (trsnap[y] = (R=copy(ts.R1), T=copy(ts.T), hh=hhp, cut=copy(cutset)))
+    end
+    P_now = Ref(100.0)
     for y in years
-        P = popdrv(d, y)
+        P = popdrv(d, y); P_now[] = P
         railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
         if P <= 0
-            use .= [baseuse(i) for i in 1:n]
+            use .= [baseuse(i) for i in 1:n]; tick!(y, zeros(Int, n, 5))
             if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, 0.0, 0, 0, 0, zeros(5)); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, zeros(n), net, mp, station, 0.0, 100.0); end
             push!(hist, (year=y, P=0.0, H=0, inbox=0.0, over=0, urban=0.0, garden=0.0, top150=NaN)); continue
         end
@@ -149,6 +191,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false)
         for i in 1:n
             use[i] = special[i] != :none ? special[i] : (fc[i] > 0 && uphi[i] >= 0.5*fc[i] ? (i in nox ? :noxious : i in ind ? :industrial : :urban) : (uphi[i] + gphi[i] > 0 ? :garden : baseuse(i)))
         end
+        tick!(y, hh)
         persons = sum(hh[i,b]*bsz[b] for i in 1:n, b in 1:5); allp = persons + over*m
         devmax = max(devmax, abs(allp - P)/P); (any(<(0), hh) || any(isnan, hh) || over < 0) && (nonneg = false)
         near = [i for i in 1:n if sum(hh[i,:]) > 0 && (inring(parcels[i].poly, mp[1], mp[2]) || minimum(segdist(mp, parcels[i].poly[j], parcels[i].poly[j % length(parcels[i].poly) + 1]) for j in eachindex(parcels[i].poly)) <= 150)]
@@ -165,7 +208,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false)
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors)
+    (name=nm, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
@@ -209,4 +252,50 @@ function main(sites)
     measures(outroot, res); sheet_main(outroot)
 end
 const STRIP = ["Ludlow", "Shrewsbury", "Tabor", "KutnaHora"]
-if abspath(PROGRAM_FILE) == (@__FILE__); main(isempty(ARGS) ? SITES : ARGS); end
+
+# ---- S6a2 driver: julia --project=. src/society.jl --s6a2 [Site ...]   (env S6_SEEDS=20, S6_OUT=out/S6a2)
+import .Society: sx, sy, SCALE
+function render_s6a2(path, r, yr)
+    sn = r.tr.snaps[yr]; ts = r.tr.ts; W = round(Int, 2HALF*SCALE); io = IOBuffer(); N = Traffic.N; CS = Traffic.CS
+    println(io, """<svg xmlns="http://www.w3.org/2000/svg" width="$W" height="$W" viewBox="0 0 $W $W"><rect width="$W" height="$W" fill="#fff"/>""")
+    for (i, p) in enumerate(r.tr.parcels)
+        col = p.role == :water ? "#cfe3f5" : sn.hh[i] > 0 ? "#d9a679" : p.role == :lord ? "#e6bcbb" : p.role == :church ? "#c9bddb" : p.role == :commons ? "#cfe0b0" : "#f1e7c3"
+        println(io, """<polygon points="$(join(("$(sx(q[1])),$(sy(q[2]))" for q in p.poly), " "))" fill="$col" stroke="$(i in sn.cut ? "#f60" : "#0003")" stroke-width="$(i in sn.cut ? 1.4 : 0.3)"/>""")
+    end
+    for i in 1:N, j in 1:N
+        Traffic.wetat(ts.W.M, Traffic.cx(i), Traffic.cx(j)) && println(io, """<rect x="$(sx(Traffic.cx(i)-4))" y="$(sy(Traffic.cx(j)+4))" width="4.9" height="4.9" fill="#8fb8de" fill-opacity="0.8"/>""")
+    end
+    for i in 1:N, j in 1:N
+        sn.R[i, j] || continue
+        for (dx, dy) in ((1,0),(0,1),(1,1),(1,-1))
+            a = i+dx; b = j+dy; (1 <= a <= N && 1 <= b <= N && sn.R[a, b]) || continue
+            println(io, """<line x1="$(sx(Traffic.cx(i)))" y1="$(sy(Traffic.cx(j)))" x2="$(sx(Traffic.cx(a)))" y2="$(sy(Traffic.cx(b)))" stroke="#111" stroke-width="$(round(1.0 + 1.6*min(1.0, sn.T[i, j]/12), digits=1))" stroke-linecap="round"/>""")
+        end
+    end
+    for (p, _, _) in r.tr.s.crossings; println(io, """<rect x="$(sx(p[1])-3)" y="$(sy(p[2])-3)" width="6" height="6" fill="#fff" stroke="#d00" stroke-width="1.2"/>"""); end
+    for (e, _) in r.tr.s.entries; println(io, """<polygon points="$(sx(e[1])),$(sy(e[2])-7) $(sx(e[1])-6),$(sy(e[2])+5) $(sx(e[1])+6),$(sy(e[2])+5)" fill="#000"/>"""); end
+    println(io, """<circle cx="$(sx(r.mkt[1]))" cy="$(sy(r.mkt[2]))" r="6" fill="#f90" stroke="#000"/><text x="8" y="16" font-family="sans-serif" font-size="13">$(r.name) $(yr) seed $(r.tr.ts.seed)  (tan = households, orange outline = cut by a later route)</text></svg>""")
+    write(path, take!(io))
+end
+function s6a2_main(sites)
+    out = joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S6a2")); mkpath(out); ns = parse(Int, get(ENV, "S6_SEEDS", "20")); t0 = time()
+    open(joinpath(out, "gens.tsv"), "w") do g; open(joinpath(out, "summary.tsv"), "w") do sm; open(joinpath(out, "cuts.tsv"), "w") do cu
+        println(g, "site\tseed\tyear\troute_internal_m\troute_interentry_m\tjunctions\tconnected\tcuts\tnew_cells")
+        println(sm, "site\tseed\tall_connected\tint1300\text1300\tint1850\text1850\tjunc1300\tjunc1850\tpersist_exact\tpersist_2cells\tcuts_total\tcut_parcels\tmax_field_cuts")
+        println(cu, "site\tseed\tyear\tparcel\tcells")
+        for nm in sites, seed in 1:ns
+            r = run_site(nm, "/dev/null"; seed=seed, quiet=true); h = r.tr.hist
+            for x in h; println(g, join((nm, seed, x.year, x.len_int, x.len_ext, x.junc, x.ok, x.cuts, x.newcells), "\t")); end
+            for (y, k, c) in r.tr.cuts; println(cu, join((nm, seed, y, k, c), "\t")); end
+            hy(y) = h[findfirst(q -> q.year == y, h)]; pe = Traffic.persist(r.tr.snaps[1300].R, r.tr.snaps[1850].R)
+            println(sm, join((nm, seed, all(x -> x.ok, h), hy(1300).len_int, hy(1300).len_ext, hy(1850).len_int, hy(1850).len_ext, hy(1300).junc, hy(1850).junc,
+                round(pe[1], digits=3), round(pe[2], digits=3), length(r.tr.cuts), length(Set(c[2] for c in r.tr.cuts)), isempty(r.tr.cuts) ? 0 : maximum(values(Dict(k => count(c -> c[2] == k, r.tr.cuts) for k in Set(c[2] for c in r.tr.cuts)))) ), "\t"))
+            if seed <= 2; for yr in (1300, 1850); render_s6a2(joinpath(out, "$(nm)-s$(seed)-$(yr).svg"), r, yr); end; end
+            flush(g); flush(sm)
+        end
+    end; end; end
+    println("done in ", round(time() - t0, digits=1), " s")
+end
+if abspath(PROGRAM_FILE) == (@__FILE__)
+    if !isempty(ARGS) && ARGS[1] == "--s6a2"; s6a2_main(length(ARGS) > 1 ? ARGS[2:end] : ["Ludlow", "Prachatice"]); else main(isempty(ARGS) ? SITES : ARGS); end
+end

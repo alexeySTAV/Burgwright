@@ -79,3 +79,11 @@ tyw_boh = { v = 0.12, tag = "[F] cal-1 s5 Thirty Years War 10-40 % (towns, low e
 
 [gate]
 gross_net = { v = 1.38, tag = "[R/derived] S4: net residential -> gross urban (plots + streets + yards). cal-2 s2: plots are 70-75 % net of streets, so gross/net = 1/0.725 = 1.38; cal-1 s3.3 plot sizes give the same order. Applied to urban area in G2 only." }
+
+[traffic]   # S6a2 route layer (all [proxy]: tuned by eye on route renders, not fitted to any site)
+thr = { v = 0.5, tag = "[proxy] faint-path threshold on traffic T (S6a used 0.1; raised to drop faint parallel alternatives)" }
+decay = { v = 0.85, tag = "[proxy] per-generation traffic decay (S6a)" }
+tsat = { v = 6.0, tag = "[proxy] traffic at which hardening saturates (S6a)" }
+hard = { v = 0.65, tag = "[proxy] max cost reduction from hardening (S6a)" }
+local_per_hh = { v = 0.05, tag = "[proxy] flow per household per generation toward the nuclei (local trips)" }
+warmup = { v = 5, tag = "[proxy] generations of entry/crossing traffic before 1100 so the 1100 routes exist" }
