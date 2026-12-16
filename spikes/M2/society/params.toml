@@ -87,3 +87,21 @@ tsat = { v = 6.0, tag = "[proxy] traffic at which hardening saturates (S6a)" }
 hard = { v = 0.65, tag = "[proxy] max cost reduction from hardening (S6a)" }
 local_per_hh = { v = 0.05, tag = "[proxy] flow per household per generation toward the nuclei (local trips)" }
 warmup = { v = 5, tag = "[proxy] generations of entry/crossing traffic before 1100 so the 1100 routes exist" }
+
+[actors]   # S6b1: actor desires (utilities are logged) and the market's movement rule; terrain enters only here, as desire
+prom_m = { v = 25.0, tag = "[I] defensible: height above the mean of 125/250 m rings, /25 m (>= 90 m scale, DEM is a DSM)" }
+dry_m = { v = 8.0, tag = "[I] dry: height above nearest water within 300 m, /8 m (flood margin proxy, as S5)" }
+water_len = { v = 200.0, tag = "[I] near water: exp(-d/200 m)" }
+cross_len = { v = 300.0, tag = "[I] near a crossing: exp(-d/300 m); water-or-crossing = the larger" }
+min_area = { v = 3000.0, tag = "[I] a seat needs a parcel of at least this area, m2" }
+lord_def = { v = 0.45, tag = "[I] lord: defensible weight (cal-1 s2: castle sites on rises over water or a crossing)" }
+lord_dry = { v = 0.25, tag = "[I] lord: dry-ground weight" }
+lord_wc = { v = 0.30, tag = "[I] lord: near water or crossing weight" }
+ch_dry = { v = 0.35, tag = "[I] church: dry weight" }
+ch_def = { v = 0.15, tag = "[I] church: prominence weight (weaker than the lord's)" }
+ch_wc = { v = 0.20, tag = "[I] church: near water or crossing weight" }
+ch_lord = { v = 0.30, tag = "[I] church: near the lord's seat (minster beside the manor)" }
+ch_lord_len = { v = 400.0, tag = "[I] church-lord distance scale, m" }
+peak_cells = { v = 6, tag = "[proxy] through-traffic summed over route cells within 6 cells (48 m): favours junctions over single tracks" }
+edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge (as the old market param)" }
+hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor" }
