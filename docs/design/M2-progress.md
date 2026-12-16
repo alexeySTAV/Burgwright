@@ -2003,3 +2003,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Caveats: 30 m DSM, crude flood proxy, no weight search; terrain as a cost or growth direction was not tested.
 - Per SPIKE.md, S6a/S6b/S7 continue without terrain only by Alexey's decision.
 - Still to batch at CP-A-sim1 v2: G2 box-capped counts as "not evaluable".
+
+## STATUS 2026-12-17 (branch society-sim) — wave 2 | S6a3 done (d643a23) | S6b1 running | next: S6b2, S7 → CP-A-sim1 v2
+- Amendment 51 approved and folded (ebad77f): terrain only as cost, actor desire, view amenity (rich bands, later eras; Alexey); S-R3 done (a2b23e1); G2 without cap exemption (lands in S7).
+- S6a (0281c2e) standalone traffic routes → S6a2 (WIP 0dbcbb1, turn limit: card too big, background runs) → S6a3 (d643a23): routes from traffic run in the loop, current net feeds land value/market/route_samples, cuts logged (not split), two runs identical md5, 20/20 connected.
+- Doc fixes: S6a2 (454b9d4), S6a3 (53d91b1), S6b split into S6b1/S6b2 (7c152ad, size). Fix/continuation cards on wave 2: 2 of 3 (a 4th → strategy review).
+- Known limits: Ludlow river-hugging ring trunk (S6a artefact); dead-end lanes; S6a3 market placed once (S6b1 makes it move).
+- S6b2 notes: view radius clipped to box; built cells view 0.
