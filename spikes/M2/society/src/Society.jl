@@ -5,6 +5,26 @@ const SITES = ["CeskyKrumlov","KutnaHora","Ludlow","Prachatice","Salisbury","Shr
 const BOHEMIAN = Set(["CeskyKrumlov","KutnaHora","Prachatice","Tabor"])
 const SITEDIR = normpath(joinpath(@__DIR__, "..", "..", "realdata", "sites"))
 
+# S-DEM: height grid per site (ref/cache/dem/<site>.bin, float32 LE, row-major, row j = y0+cell*j, col i = x0+cell*i; built by ref/dem.py).
+# No model use yet. `load_dem(name)` returns nothing when the grid is absent.
+const DEMDIR = normpath(joinpath(@__DIR__, "..", "ref"))
+struct DEM; x0::Float64; y0::Float64; cell::Float64; nx::Int; ny::Int; h::Matrix{Float32}; end   # h[j,i]
+function load_dem(name)
+    f = joinpath(DEMDIR, "cache", "dem", name * ".bin"); isfile(f) || return nothing
+    ix = JSON3.read(read(joinpath(DEMDIR, "dem_index.json"), String))[Symbol(name)]
+    nx, ny = Int(ix.nx), Int(ix.ny); h = Matrix{Float32}(undef, nx, ny); read!(f, h)   # file is row-major (j,i): read as (i,j) then transpose
+    DEM(Float64(ix.bounds[1]), Float64(ix.bounds[2]), Float64(ix.cell), nx, ny, permutedims(h))
+end
+function height(d::DEM, x, y)   # bilinear; clamped to the grid
+    u = clamp((x - d.x0) / d.cell, 0, d.nx - 1.000001); v = clamp((y - d.y0) / d.cell, 0, d.ny - 1.000001)
+    i = floor(Int, u); j = floor(Int, v); fu = u - i; fv = v - j
+    Float64((1-fu)*(1-fv)*d.h[j+1,i+1] + fu*(1-fv)*d.h[j+1,i+2] + (1-fu)*fv*d.h[j+2,i+1] + fu*fv*d.h[j+2,i+2])
+end
+function slope(d::DEM, x, y)    # rise over run, central difference over 2 cells
+    e = d.cell; gx = (height(d, x+e, y) - height(d, x-e, y)) / 2e; gy = (height(d, x, y+e) - height(d, x, y-e)) / 2e
+    sqrt(gx^2 + gy^2)
+end
+
 const ROLECOL = Dict(:lord => "#c0504d", :church => "#8064a2", :commons => "#9bbb59", :water => "#8fb8de", :peasant => "#e8d9a8")
 const SCALE = 0.6
 sx(x) = round((x + HALF) * SCALE, digits=1)

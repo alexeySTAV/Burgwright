@@ -1,0 +1,348 @@
+{
+ "Beverley": {
+  "site": "Beverley",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 4.8,
+  "max": 32.4,
+  "median": 11.2,
+  "river_mean": null,
+  "river_samples": 0,
+  "centre": 13.2,
+  "river_minus_median": null,
+  "river_minus_centre": null,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N53_00_W001_00_DEM"
+  ]
+ },
+ "CeskyKrumlov": {
+  "site": "CeskyKrumlov",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 472.8,
+  "max": 604.6,
+  "median": 510.5,
+  "river_mean": 486.4,
+  "river_samples": 697,
+  "centre": 494.6,
+  "river_minus_median": -24.1,
+  "river_minus_centre": -8.2,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N48_00_E014_00_DEM"
+  ]
+ },
+ "Freistadt": {
+  "site": "Freistadt",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 541.4,
+  "max": 627.8,
+  "median": 561.2,
+  "river_mean": 554.6,
+  "river_samples": 451,
+  "centre": 565.6,
+  "river_minus_median": -6.6,
+  "river_minus_centre": -11.0,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N48_00_E014_00_DEM"
+  ]
+ },
+ "KutnaHora": {
+  "site": "KutnaHora",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 218.8,
+  "max": 303.8,
+  "median": 264.3,
+  "river_mean": 235.0,
+  "river_samples": 331,
+  "centre": 255.4,
+  "river_minus_median": -29.2,
+  "river_minus_centre": -20.4,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N49_00_E015_00_DEM"
+  ]
+ },
+ "Ludlow": {
+  "site": "Ludlow",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 73.3,
+  "max": 190.0,
+  "median": 95.1,
+  "river_mean": 81.2,
+  "river_samples": 417,
+  "centre": 110.0,
+  "river_minus_median": -13.9,
+  "river_minus_centre": -28.8,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N52_00_W003_00_DEM"
+  ]
+ },
+ "Prachatice": {
+  "site": "Prachatice",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 534.0,
+  "max": 731.3,
+  "median": 582.0,
+  "river_mean": 555.7,
+  "river_samples": 278,
+  "centre": 572.6,
+  "river_minus_median": -26.3,
+  "river_minus_centre": -16.9,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N49_00_E013_00_DEM",
+   "Copernicus_DSM_COG_10_N49_00_E014_00_DEM"
+  ]
+ },
+ "Richmond": {
+  "site": "Richmond",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 86.6,
+  "max": 237.0,
+  "median": 145.8,
+  "river_mean": 99.5,
+  "river_samples": 282,
+  "centre": 133.3,
+  "river_minus_median": -46.3,
+  "river_minus_centre": -33.8,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N54_00_W002_00_DEM"
+  ]
+ },
+ "Salisbury": {
+  "site": "Salisbury",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 38.9,
+  "max": 83.7,
+  "median": 50.0,
+  "river_mean": 48.6,
+  "river_samples": 567,
+  "centre": 53.5,
+  "river_minus_median": -1.4,
+  "river_minus_centre": -4.9,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N51_00_W002_00_DEM"
+  ]
+ },
+ "Shrewsbury": {
+  "site": "Shrewsbury",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 45.5,
+  "max": 86.8,
+  "median": 55.5,
+  "river_mean": 48.8,
+  "river_samples": 629,
+  "centre": 73.0,
+  "river_minus_median": -6.7,
+  "river_minus_centre": -24.2,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N52_00_W003_00_DEM"
+  ]
+ },
+ "Stamford": {
+  "site": "Stamford",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 20.1,
+  "max": 66.0,
+  "median": 38.6,
+  "river_mean": 23.5,
+  "river_samples": 309,
+  "centre": 33.5,
+  "river_minus_median": -15.1,
+  "river_minus_centre": -10.0,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N52_00_W001_00_DEM"
+  ]
+ },
+ "SteinamRhein": {
+  "site": "SteinamRhein",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 394.0,
+  "max": 595.5,
+  "median": 411.1,
+  "river_mean": 402.0,
+  "river_samples": 261,
+  "centre": 410.8,
+  "river_minus_median": -9.1,
+  "river_minus_centre": -8.7,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N47_00_E008_00_DEM"
+  ]
+ },
+ "Tabor": {
+  "site": "Tabor",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 385.0,
+  "max": 459.6,
+  "median": 427.8,
+  "river_mean": 405.3,
+  "river_samples": 731,
+  "centre": 451.0,
+  "river_minus_median": -22.5,
+  "river_minus_centre": -45.7,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N49_00_E014_00_DEM"
+  ]
+ },
+ "Telc": {
+  "site": "Telc",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 507.5,
+  "max": 534.2,
+  "median": 520.8,
+  "river_mean": 516.2,
+  "river_samples": 804,
+  "centre": 527.7,
+  "river_minus_median": -4.5,
+  "river_minus_centre": -11.5,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N49_00_E015_00_DEM"
+  ]
+ },
+ "Totnes": {
+  "site": "Totnes",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 0.0,
+  "max": 149.9,
+  "median": 16.2,
+  "river_mean": 3.0,
+  "river_samples": 448,
+  "centre": 17.6,
+  "river_minus_median": -13.2,
+  "river_minus_centre": -14.6,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N50_00_W004_00_DEM"
+  ]
+ },
+ "York": {
+  "site": "York",
+  "bounds": [
+   -800.0,
+   -800.0,
+   800.0,
+   800.0
+  ],
+  "cell": 8.0,
+  "nx": 201,
+  "ny": 201,
+  "min": 4.0,
+  "max": 27.8,
+  "median": 14.9,
+  "river_mean": 8.3,
+  "river_samples": 419,
+  "centre": 18.2,
+  "river_minus_median": -6.6,
+  "river_minus_centre": -9.9,
+  "tiles": [
+   "Copernicus_DSM_COG_10_N53_00_W002_00_DEM"
+  ]
+ }
+}

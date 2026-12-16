@@ -1976,3 +1976,9 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - G1 cause: markets take 1-4 positions across all sets; skeleton has a junction near the real market on only 4/11 sites even for a perfect pick; G3: centroid pinned, no terrain/direction mechanism.
 - ranking: route layer shaped by the town / movable market; terrain (DEM, later card); growth along routes/rail; gross-vs-net density.
 - open: Alexey: strategy review (architecture) next; the DEM fetch is for a later card.
+
+## S-DEM (spike society, wave 2) - done
+- Card: terrain for the sites. Commit `M2: spike society S-DEM`.
+- Files: spikes/M2/society/ref/dem.py, ref/dem_index.json, ref/SOURCES.md, src/Society.jl (load_dem/height/slope), FINDINGS.md "## S-DEM".
+- Reports: 15 grids (8 m, +-800 m). Relief 30-200 m on hilly sites (Ludlow 117, Krumlov 132, Richmond 150), 23-45 m flat ones (York 24, Salisbury 45). River-minus-median negative on all 14 sites with rivers (-1.4 Salisbury .. -46 Richmond); river-minus-centre -4.9..-45.7. Beverley has no water in its JSON.
+- Open: none. Grids/PNGs gitignored (verified).

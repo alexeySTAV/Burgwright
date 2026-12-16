@@ -122,3 +122,29 @@ Evidence per gate:
 Ranking of missing mechanisms by evidence: (1) a route layer shaped by the town (roads converging on a market that is chosen first, or markets/junctions emerging where the route tree and a crossing/ford/fort meet, with a market that can move or be added: decides G1, 4/11 ceiling); (2) terrain (relief, flood plain, defensible or crossing site: it supplies both the town site and a direction for growth, G1 and G3); (3) growth along routes and edges that moves the centroid (ribbon development, rail station as an attractor placed by the sim): G3; (4) gross-vs-net density (plots, streets, yards: G2 for small towns). Copernicus GLO-30 DEM (approved, gitignored, spike-only) would serve (2); not fetched here.
 Not shown: a candidate-set with finer routes (deg >= 2 nodes everywhere) might raise the 4/11 ceiling; shocks and driver tables were not swept (F-tagged, exogenous); G3 is strict by design (fewer than 2 qualifying steps fails) and the century steps are few, so G3 would also be noisy under a better model.
 Files worth promoting: src/gate.jl (G1-G5), src/sweep.jl (process-parallel constant sweep with per-set PARAMS override).
+
+## S-DEM
+
+Copernicus GLO-30 (DSM, 30 m) resampled to 8 m, +-800 m, per site in the site frame: 15 grids (11 development + 4 pool). Code `ref/dem.py` (own TIFF decoder, numpy+PIL), loader `load_dem/height/slope` in `src/Society.jl` (no model use). Grids, tiles and hillshade PNGs are in gitignored `ref/cache/dem/`; index in `ref/dem_index.json`.
+Check: mean height on river centre lines vs box median. Sampling is every 8 m along centre lines inside the box (streams and canals included).
+
+| site | relief (m) | river - box median (m) | river - centre (m) | river below median |
+|---|---|---|---|---|
+| Beverley | 28 | None | None | n/a (no water in site JSON) |
+| CeskyKrumlov | 132 | -24.1 | -8.2 | yes |
+| Freistadt | 86 | -6.6 | -11.0 | yes |
+| KutnaHora | 85 | -29.2 | -20.4 | yes |
+| Ludlow | 117 | -13.9 | -28.8 | yes |
+| Prachatice | 197 | -26.3 | -16.9 | yes |
+| Richmond | 150 | -46.3 | -33.8 | yes |
+| Salisbury | 45 | -1.4 | -4.9 | yes |
+| Shrewsbury | 41 | -6.7 | -24.2 | yes |
+| Stamford | 46 | -15.1 | -10.0 | yes |
+| SteinamRhein | 202 | -9.1 | -8.7 | yes |
+| Tabor | 75 | -22.5 | -45.7 | yes |
+| Telc | 27 | -4.5 | -11.5 | yes |
+| Totnes | 150 | -13.2 | -14.6 | yes |
+| York | 24 | -6.6 | -9.9 | yes |
+
+All 14 sites with a river lie in valleys (river below median; weakest Salisbury -1.4 m on a flat floodplain, Prachatice/Kutna Hora/Richmond/Krumlov -24..-46). Beverley's site JSON has no water, so the check does not apply. Hillshade of Ludlow checked by eye: river sits under the castle bluff, as expected.
+Caveats: GLO-30 is a surface model (buildings, trees, bridges raised), 30 m native so cell-scale slopes are smooth; river height difference includes the town sitting on a terrace in several sites (Ludlow, Tabor, Shrewsbury: centre 24-46 m above the river). Centre values are reported only; the sim must not read the frame origin.
