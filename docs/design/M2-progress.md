@@ -1982,3 +1982,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Files: spikes/M2/society/ref/dem.py, ref/dem_index.json, ref/SOURCES.md, src/Society.jl (load_dem/height/slope), FINDINGS.md "## S-DEM".
 - Reports: 15 grids (8 m, +-800 m). Relief 30-200 m on hilly sites (Ludlow 117, Krumlov 132, Richmond 150), 23-45 m flat ones (York 24, Salisbury 45). River-minus-median negative on all 14 sites with rivers (-1.4 Salisbury .. -46 Richmond); river-minus-centre -4.9..-45.7. Beverley has no water in its JSON.
 - Open: none. Grids/PNGs gitignored (verified).
+
+## S4 — gate v2 and null predictors — done — M2: spike society S4
+- done-check: `julia --project=. -e 'include("src/society.jl"); s4_main()'` -> gate_base.tsv, gate_set56.tsv, nulls.tsv; second run identical md5; 11 sites x 10 seeds x 2 configs, ~2.5 min.
+- reports (baseline / set 56, sites passing): G1a 0/0, G1b 1/1, G1c 9/8, G2 8/11 (set 56: 10 capped), G3 1/5 of 11, G4 9/11, G5 5 of 6 evaluable / 10 of 10. Null offsets per site in FINDINGS "## S4" and out/S4/nulls.tsv; entries-centroid null beats the sim on all 11 sites.
+- deviations: gross_net = 1.38 [R/derived cal-2 s2]; G3 pass uses share >= p95 (not strict >); v1 gate functions kept because society.jl/sweep.jl call them.
+- notes: gate v2 entry point is s4_main() in src/gate.jl (loads workers from society.jl + sweep.jl).
+- open questions: none

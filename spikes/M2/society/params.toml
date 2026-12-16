@@ -76,3 +76,6 @@ plague_eng_1349 = { v = 0.30, tag = "[F] cal-1 s5 Black Death 40-60 % nationally
 plague_later_eng = { v = 0.10, tag = "[F] cal-1 s5 1361-2 ~20 %, 1471 10-15 % (towns, halved) [proxy]" }
 plague_boh_1380 = { v = 0.08, tag = "[F weak] cal-1 s5 Bohemia ~10 %" }
 tyw_boh = { v = 0.12, tag = "[F] cal-1 s5 Thirty Years War 10-40 % (towns, low end)" }
+
+[gate]
+gross_net = { v = 1.38, tag = "[R/derived] S4: net residential -> gross urban (plots + streets + yards). cal-2 s2: plots are 70-75 % net of streets, so gross/net = 1/0.725 = 1.38; cal-1 s3.3 plot sizes give the same order. Applied to urban area in G2 only." }

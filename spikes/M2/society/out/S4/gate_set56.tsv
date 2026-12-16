@@ -1,0 +1,13 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	capped	G2	med_steps	share_turn	null_p95	G3	G4_ratio	G4	n_nox	nox<50m	G5
+CeskyKrumlov	480.83	481.0-481.0	289.5	FAIL	FAIL	0.0	pass	0.79	0.68-0.84	cap	pass	4.5	1.0	1.0	pass	3.04	pass	6.0	1.0	pass
+KutnaHora	516.26	232.0-657.0	285.86	FAIL	FAIL	528.24	FAIL	0.8	0.76-0.87	cap	pass	5.5	1.0	0.9	pass	3.0	pass	9.0	1.0	pass
+Ludlow	428.17	428.0-428.0	323.58	FAIL	FAIL	0.0	pass	0.71	0.63-0.78	cap	pass	7.0	0.57	0.83	FAIL	3.02	pass	7.0	1.0	pass
+Prachatice	457.09	457.0-457.0	255.18	FAIL	FAIL	0.0	pass	0.57	0.53-0.61	cap	pass	5.0	0.55	1.0	FAIL	2.17	pass	6.0	1.0	pass
+Salisbury	88.54	89.0-89.0	86.01	FAIL	pass	0.0	pass	0.75	0.67-0.8	cap	pass	5.0	0.63	1.0	FAIL	3.72	pass	13.0	1.0	pass
+Shrewsbury	383.21	383.0-383.0	187.48	FAIL	FAIL	0.0	pass	0.8	0.65-0.9	cap	pass	6.5	0.8	0.83	pass	3.01	pass	9.0	1.0	pass
+Stamford	215.03	215.0-215.0	63.61	FAIL	FAIL	0.0	pass	1.37	1.19-1.49	cap	pass	6.0	0.46	0.83	FAIL	4.5	pass	8.5	1.0	pass
+SteinamRhein	322.84	323.0-323.0	208.11	FAIL	FAIL	0.0	pass	0.48	0.42-0.56	cap	pass	7.0	0.58	0.83	FAIL	3.39	pass	3.0	1.0	n/e
+Tabor	299.81	300.0-555.0	221.48	FAIL	FAIL	359.29	FAIL	0.75	0.65-0.79	cap	pass	4.0	1.0	1.0	pass	2.71	pass	6.0	1.0	pass
+Totnes	371.85	372.0-607.0	59.52	FAIL	FAIL	0.0	pass	0.62	0.54-0.67	cap	pass	7.0	0.73	0.83	FAIL	4.12	pass	9.0	1.0	pass
+York	574.47	213.0-574.0	140.68	FAIL	FAIL	361.77	FAIL	0.87	0.76-0.95	cap	pass	7.0	0.85	0.85	pass	3.52	pass	11.0	1.0	pass
+pass/evaluable (of 11)				0/11	1/11		8/11				11/11				5/11		11/11			10/10

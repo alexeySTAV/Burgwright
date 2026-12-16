@@ -148,3 +148,21 @@ Check: mean height on river centre lines vs box median. Sampling is every 8 m al
 
 All 14 sites with a river lie in valleys (river below median; weakest Salisbury -1.4 m on a flat floodplain, Prachatice/Kutna Hora/Richmond/Krumlov -24..-46). Beverley's site JSON has no water, so the check does not apply. Hillshade of Ludlow checked by eye: river sits under the castle bluff, as expected.
 Caveats: GLO-30 is a surface model (buildings, trees, bridges raised), 30 m native so cell-scale slopes are smooth; river height difference includes the town sitting on a terrace in several sites (Ludlow, Tabor, Shrewsbury: centre 24-46 m above the river). Centre values are reported only; the sim must not read the frame origin.
+
+## S4 — gate v2 and null predictors
+Run: `julia --project=. -e 'include("src/society.jl"); s4_main()'` (4 workers, 2 configs x 11 sites x 10 seeds = 220 runs, ~2.5 min wall). Out: out/S4/{nulls,gate_base,gate_set56}.tsv; two runs identical md5 (all three files). Code: src/gate.jl (v1 kept for society.jl/sweep.jl; v2 = gate2_*, site_nulls, s4_main), params.toml [gate] gross_net = 1.38 (cal-2 s2: plots 70-75 % net of streets, 1/0.725; applied to urban area in G2 only). No model change.
+Choices where the table was silent: crossing null = crossing nearest the entries' centroid; ray null = least-squares point of the entries' bearing lines (compass bearing); "capped" = over-box households in > half the seeds; G3 per seed (step shift > 0.1 x sqrt(urban/pi) of the later snapshot, share of consecutive steps with dot > 0, null = 1000 shuffles of bearings with the same step lengths), pass = share >= 0.6 and >= null p95 (strict ">" cannot pass when 1-3 pairs make the null discrete); site G3 evaluable if > half the seeds have >= 2 qualifying steps, passes if > half of those pass; G5 evaluated only where median noxious parcels >= 5 (else n/e, shown as n/e not pass).
+Sites passing (of 11; G3 and G5 of evaluable):
+| Gate | baseline | set 56 |
+|---|---|---|
+| G1a offset < entries-centroid null | 0 | 0 |
+| G1b <= 150 m | 1 (Salisbury) | 1 |
+| G1c seed stability <= 150 m | 9 | 8 |
+| G2 (gross_net 1.38) | 8 | 11 (10 box-capped) |
+| G3 | 1/11 | 5/11 |
+| G4 | 9 | 11 |
+| G5 | 5/6 | 10/10 |
+Null offsets (entries centroid / nearest crossing / bearing rays, m): Krumlov 290/197/280, KutnaHora 286/214/251, Ludlow 324/463/496, Prachatice 255/471/402, Salisbury 86/86/249, Shrewsbury 187/333/314, Stamford 64/240/288, Stein 208/135/291, Tabor 222/378/139, Totnes 60/294/195, York 141/254/237. The centroid null beats the sim on every site (sim 89-574 m); the sim's offset exceeds the null by 3 (Salisbury) to 440 m. Crossing and ray nulls are worse than the centroid on 7 of 11 each.
+Seeds: the market is seed-stable (spread 0 m) on 7 sites; Tabor, York (baseline 213-496 m), KutnaHora (232-657) and Totnes (372-607) jump between 2 junctions; G1c fails Tabor and York in both configs, KutnaHora in set 56 (median pair distance 528 m). Set 56 moves the median market on KutnaHora 657->516 and York 461->574 vs baseline. G2 gross ratios baseline 0.18-1.79 (fails Prachatice .33, Stein .18, Totnes .29: the small towns); set 56 0.48-1.37, 10 of 11 sites capped (G2 "pass" there is the cap rule, so G2 on set 56 is weak evidence).
+Not shown: the gate was not tuned; G3 sample is 2-7 steps per seed so p95 is coarse; the 10 seeds vary routes and cadastre but not the drivers.
+Recommendation: keep v2 as the gate. G1a fails on both configs by construction (the sim cannot beat the centroid null without terrain), which is the point of wave 2.
