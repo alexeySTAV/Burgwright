@@ -1961,3 +1961,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - reports: market offset 89-428 m (median 213) from origin; rent max/min at 1350 1.9-6.8 (Hull 7.5); noxious within 50 m of water 100 % on 8 sites; growth bearings in growth.tsv (mostly unstable per century).
 - deviations: one tuning round on Ludlow, Tabor, Salisbury (market rule, front_pow, band depth); Czech 4 labelled "no historic reference" per orchestrator.
 - open: skeleton lacks lanes/junctions, markets rarely move; see FINDINGS recommendation.
+
+## STATUS 2026-12-17 (branch society-sim) — STOP at CP-A-sim1 (Alexey) | S2 done (0e00b59)
+- Amendment 48 folded (daf88d9). Stage 1 cards done: S-R1 5b5e8a3, S-R2 e0acd6c, S0 843e075, S0b fix 6715996, S-REF 19bbbc2, S1 362a4c2, S2 0e00b59. Fix cards since amendment 48: 1 (S0b).
+- Review page: spikes/M2/society/out/S2/board.html (11 sites, eras 1250–1930, historic ref beside 1850 for 7 English/Swiss sites; Czech 4 built_extent_1930 only, Alexey skipped their scans 2026-12-17).
+- Pass (SPIKE.md): ≥ 8/11 sites read plausible (extent, direction, routes; rich at market/main streets, poor at edges, noxious at water/rim); no disc/ring growth → wave expansion, stage 2. Kill → strategy review (blind reviewers first).
+- S2 notes: frontage-band conversion; top band near market 0.04–0.25; growth direction flips per century on most sites (only York, Shrewsbury hold one); S2 agent says the limit is the S0b route skeleton (3–6 junctions, no lanes), not constants.
+- Open for Alexey at CP-A: does stage 2 get a lane/route-growth step first (S2 recommendation)?
