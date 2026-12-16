@@ -191,13 +191,18 @@ Goal: the CP-A-sim1 sheet.
 Read: this file; S1 and S-REF FINDINGS.md; docs/research/sim-morphometrics.md §4 (for the
 measure style only).
 Do:
-- One tuning round by eye on 3 sites (state which), constants changed listed with before/after;
-  then freeze `params.toml`.
+- One tuning round by eye on 3 sites (state which), changes listed with before/after; then
+  freeze `params.toml`. The round may change (orchestrator, 2026-12-17, from S1's 1850 checks):
+  the market choice rule (Tabor, Prachatice landed at the box edge); the band weighting toward
+  the market and main-route frontage (top band near the market was only 1–3× the town share);
+  conversion granularity: urban use takes a route-frontage band of a parcel (depth from params)
+  instead of the whole 0.3–10 ha parcel. Nothing else.
 - Sheet per site: era maps 1250, 1450, 1650, 1850, 1930 (dominant band and density per parcel,
-  noxious and institutional uses marked) with the reference image beside 1850, all at one scale.
+  noxious and institutional uses marked) with the reference image beside 1850, all at one scale (a site without one shows
+  `built_extent_1930` and a "reference pending" label; the sheet re-renders by one command).
   One overview page `out/S2/board.html` with all 11 sites side by side (one review page).
 - 3 seeds per site for 4 sites in a seed strip, to show the spread.
-Files: code ≤ 2 (`src/sheet.jl`, `src/measures.jl`), out/S2/, FINDINGS.md.
+Files: code ≤ 4 (`src/sheet.jl`, `src/measures.jl`, `src/society.jl`, `params.toml`), out/S2/, FINDINGS.md.
 Done-check: board and per-site sheets exist for 11 sites; two runs identical md5.
 Reports: the S1 measures after tuning; best-to-worst frontage rent ratio per site (Hull 1347:
 7.5:1, reported, not a target); share of noxious parcels within 50 m of water; growth direction
