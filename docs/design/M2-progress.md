@@ -2025,3 +2025,13 @@ Done, commit `M2: spike society S6b1b`. Flow by kind in traffic.jl, all-traffic 
 
 ### S6b2 - land value follows the town; terrain cost; views (spike)
 Done, commit `M2: spike society S6b2`. society.jl `values!` (agglomeration A from built households, terrain cost slope/flood, view rank desire by band and era), params `[agglo] [tcost] [view]`, driver `s6b2_main`. 11 sites x 10 seeds, three site batches (4-6 min each); two runs identical (gate/report). Gate v2 pass/evaluable: G1a 1/11, G1b 0/11, G1c 3/11, G2 8/11, G3 2/10, G4 9/11, G5 4/4. Market median offset 186-503 m (Salisbury 186 ... SteinamRhein 503); moves 0-8 per site over 10 seeds, max 2 in a seed. Top-band share on top-view-decile parcels 1850: 0.23 Kutna, 0.21 Prachatice, 0.26 SteinamRhein, 0.23 Shrewsbury, 0.16 Ludlow; ~0 Cesky/Salisbury/Tabor/Totnes/York. No view-off control, no renders. Details in FINDINGS.md `## S6b2`.
+
+## S7 (spike society, wave 2) - WIP, turn limit - commit "M2: spike society S7 (WIP, turn limit)"
+- Agent hit 45 turns with no report; last state: pool run repeated identical, second dev run not done. Written by the orchestrator.
+- Saved: params.toml (retune), src/gate.jl (G2), src/Society.jl (1-line change, outside card files), out/S7/{base,f1,pool,pool2}. Not reviewed. Its S6b1b/shares.tsv overwrite was reverted.
+- Wave-2 fix/continuation cards are 3 of 3: finishing S7 is a 4th, so it goes to Alexey with CP-A-sim1 v2.
+
+## STATUS 2026-12-17 (branch society-sim) - STOP before CP-A-sim1 v2 | S6b1, S6b1b, S6b2 done; S7 WIP | next: Alexey
+- S6b1 e640682 (actors, traffic market), S6b1b f79316c (all-traffic market, 3-gen damping), S6b2 6086b12 (agglomeration, terrain cost, views; gate v2 G1a 1/11 G1b 0/11 G1c 3/11 G2 8/11 G3 2/10 G4 9/11 G5 4/4).
+- S7 hit its turn limit before the report; WIP committed unreviewed.
+- Open for Alexey: finish S7 (4th continuation card) or go straight to strategy review; lord route/trade term; trader crossing desire; market counted in its own trips.
