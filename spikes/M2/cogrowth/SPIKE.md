@@ -1,6 +1,6 @@
 # Spike: lineup repair, ablation and plot/access co-growth (M2, amendment 41)
 
-Status: OPEN (CP-X passed 2026-12-16, outcome (i); amendment 42). Component: organic core layout (street layer). Replaces the plan-type skeletons
+Status: CLOSED (CP-A-cogrowth killed 2026-12-16; amendment 48). Component: organic core layout (street layer). Replaces the plan-type skeletons
 (spikes/M2/skeletons, closed by amendment 41 after CP-K-skel failed).
 
 Questions:
