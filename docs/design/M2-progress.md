@@ -1915,3 +1915,8 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - Waiting on Alexey's blind picks (which panels are generated, and the cues per panel), then the era sheet.
 - Rule (SPIKE.md): pass → Y4 then wave expansion; kill → expand the amendment-41 fallback (3b, descope) into cards directly. Score the picks against key.json, then run one amendment.
 - Don't reveal per-kind counts or K0 before the picks ([[feedback-blind-counts]]).
+
+## STATUS 2026-12-16 — CP-A-cogrowth KILLED | fallback 3b overruled by Alexey | fabric restart bake-off on branch `fabric-restart`
+- Blind picks: all 8 grown panels named, 1 of 4 controls, the degraded control caught → kill (rule: grown ≤ controls + 1). Cues: lens market; small squares scattered round streets; landmarks unserved by streets or sitting in wasteland; straight or poor line noise; compass-planned look (J). On real streets with burgage buildings, panels read too sparse and one leaves streets unused.
+- Alexey: no descope 3b. Restart the organic town fabric from scratch as a bake-off of 4 contenders (research proposal → spike implementation; 2 with docs/research, 2 without), judged by the same blind lineup. Fabric only: water, crossings, villages, size, planner and the lineup harness stay.
+- Work lives on branch `fabric-restart`, under spikes/M2/restart/SPIKE.md. main is untouched until a winner becomes the new design.
