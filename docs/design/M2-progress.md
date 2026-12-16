@@ -1996,3 +1996,10 @@ Format: docs/design/PROGRESS-TEMPLATE.md. Steps 1–11 were done by the former m
 - S4 gate v2 on the S3 model (baseline/set 56): G1a 0/0, G1b 1/1, G1c 9/8, G2 8/11, G3 1/5, G4 9/11, G5 5of6/10of10. Entries-centroid null beats the sim on all 11.
 - Finding to batch at CP-A-sim1 v2: G2's "box-capped = pass" makes 10 of set 56's 11 G2 passes; should be "not evaluable". G3 uses ≥ the null's 95th percentile (discrete null). Crossing null = crossing nearest the entries' centroid.
 - Next: S5 (terrain kill test), then S6a, S6b, S7. Fix cards on wave 2: 0.
+
+## STATUS 2026-12-17 (branch society-sim) — STOP: S5 hit the terrain kill (a006ffa) | next: Alexey decides
+- S5 (terrain-only location score, 3 fixed weightings, 11 sites): argmax ≤ 300 m on 3/11 (W1 crossing-heavy), 3/11 (W2 prominence), 5/11 (W3 balanced); kill is < 7/11 under every weighting.
+- S4 nulls ≤ 300 m: entries' centroid 10/11, nearest crossing 7/11, bearing ray 8/11. Crossings alone beat every terrain weighting.
+- Caveats: 30 m DSM, crude flood proxy, no weight search; terrain as a cost or growth direction was not tested.
+- Per SPIKE.md, S6a/S6b/S7 continue without terrain only by Alexey's decision.
+- Still to batch at CP-A-sim1 v2: G2 box-capped counts as "not evaluable".
