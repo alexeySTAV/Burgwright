@@ -473,7 +473,8 @@ Hand back ≤ 10 lines. Commit `M2: spike society S6b2`.
 
 agent: spike-runner · model: sonnet · parallel-ok: no · depends: S6b2 · Amendment 50
 Goal: the CP-A-sim1 result: dev gate, frozen params, held-out pool report.
-Read: this file; S6b1 and S6b2 FINDINGS.md; src/gate.jl (G2 only).
+Read: this file; S6b1, S6b1b and S6b2 FINDINGS.md; src/gate.jl (G2 only). Note: S6b2's report
+column `market_off_placed` holds the 1930 market, and its header repeats 1850/1930; label yours correctly.
 Do:
 - G2 per amendment 51 in src/gate.jl (no cap exemption); re-score set 56 with it and report beside
   the new run.
