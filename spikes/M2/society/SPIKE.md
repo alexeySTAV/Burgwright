@@ -43,7 +43,9 @@ operations) are stage 2 (wave outline below).
 - **No placement rule on top of the simulation:** market, manor and town site emerge from its
   mechanisms and constants (Alexey 2026-12-17). Only `src/gate.jl` reads the frame origin or
   `built_extent_1930`.
-- **Runs are foreground** under `timeout` (AGENTS.md). Stage 1 on 11 sites must finish in
+- **Runs are foreground** under `timeout` (AGENTS.md). **Every run command starts with `timeout N`** (unattended
+  autopilot permissions, 2026-12-18): `timeout 600 bash out/<card>/batch.sh`, `timeout 590 env S_OUT=… julia --project=. …`.
+  A bare `VAR=… julia …` or `bash script.sh` is denied headless and fails the card. Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
 - **Batches** (amendment 54): the harness backgrounds commands over ~180 s, so runs go through
   `chain.sh` (S9d) in site batches, each ≤ 10 min. A batch may hold a subset of one site's seeds (amendment 55: York). York at S10h/S10i runs locally, alone, 2 seeds per batch; CI only if S10h overruns its deadline (Alexey, amendment 57). A card runs at most 2 variants; mechanism cards
