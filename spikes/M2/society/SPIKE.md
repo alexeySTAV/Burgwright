@@ -46,7 +46,7 @@ operations) are stage 2 (wave outline below).
 - **Runs are foreground** under `timeout` (AGENTS.md). Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
 - **Batches** (amendment 54): the harness backgrounds commands over ~180 s, so runs go through
-  `chain.sh` (S9d) in site batches, each ≤ 10 min. A batch may hold a subset of one site's seeds (amendment 55: York). A card runs at most 2 variants; mechanism cards
+  `chain.sh` (S9d) in site batches, each ≤ 10 min. A batch may hold a subset of one site's seeds (amendment 55: York). York at S10h/S10i runs locally, alone, 2 seeds per batch; CI only if S10h overruns its deadline (Alexey, amendment 57). A card runs at most 2 variants; mechanism cards
   use the **check trio** (Ludlow, Prachatice, SteinamRhein; 3 seeds), not the gate; only S10i and
   S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice,
   outputs identical; S10i runs the whole dev set twice.
@@ -76,7 +76,8 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
 - **Amendment 54 switches** (each on from its card, after its own check): `[nuclei_lv]` castle/close/
   church terms in land value; `[nuclei_hh]` retinue, garrison and clergy households at the nuclei;
   `[hinterland]` rural demand at entries feeding trade; `[money]` rent and building cost paid from
-  band budgets (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
+  band budgets, rent per band = rate(land value) × floor area × quality, per band and era (amendment 57;
+  docs/research/sim-society-housing-by-class.md) (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
   logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100.
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
@@ -105,6 +106,8 @@ a missing mechanism and go stale when it arrives, so they are retired or calibra
 | `[founding] w_rev`, `reach_len`, `n_seats` | founder's revenue expectation | calibrated (S10h) |
 | `[trade]`, `[actors]`, `[traffic]` constants tagged [proxy] or "by eye" | various | listed by S10g; calibrated if a target constrains them, else stay tagged and counted |
 | new mechanism constants without [F]/[S]/[P]/[R]/[K] | — | calibrated (S10h) |
+| `[money] floor_b`, `q_b` (per band, era) | housing quality and size by class | [I] from the housing research; calibrated (S10h) on housing share by band (amendment 57) |
+| `[hinterland] sup_k` | rural supply weight | no target constrains it (rural turnover share dropped): stays [proxy], counted (amendment 57) |
 
 **Target set (calibration only).** General research figures, each with a range from S-R4, never a
 measurement of a dev or pool site's origin, `built_extent_*` or real market (**leakage rule**):
@@ -851,7 +854,7 @@ Do:
 - `[hinterland]` on: each entry carries rural supply and spending sized by S-R4 (market-area households ×
   market spend), split across entries by their route rank (input data, never distance to a centre).
 - Check trio: rural share of turnover vs S-R4 per site and era.
-Files: code ≤ 1 (src/trade.jl), params.toml, out/S10d2/, FINDINGS.md.
+Files: code ≤ 1 (src/trade.jl), params.toml, out/S10d2/, FINDINGS.md (+ one-line `Trade.YR[]` hook in src/society.jl, ratified by amendment 57).
 Done-check: trio twice identical; rural share logged and inside the S-R4 range (or the gap reported).
 Reports: rural share per site; trio market offset and seed spread off → on (reported).
 Hand back ≤ 8 lines. Commit `M2: spike society S10d2`.
@@ -871,20 +874,27 @@ Done-check: non-log outputs identical to off; logs per site.
 Reports: 1850 housing share per band vs S-R4; share of urban parcels where the cap binds before the budget.
 Hand back ≤ 8 lines. Commit `M2: spike society S10e1`.
 
-### S10e2 — the budget binds; the density cap retires (amendment 54)
+### S10e2 — rent per band; the budget binds; the density cap retires (amendments 54, 57)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10e1 · Amendment 54
-Goal: density set by rent and building cost; the density cap only a safety ceiling.
-Read: this file (Model switches; ## Calibration protocol, stand-in ledger); src/society.jl (allocation) only; FINDINGS.md `## S10e1`.
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10e1 · Amendments 54, 57
+Goal: density set by rent and building cost, rent per band from research; the density cap only a safety ceiling.
+Read: this file (Model switches; ## Calibration protocol, stand-in ledger); docs/research/sim-society-housing-by-class.md
+(per-band table only); src/society.jl (allocation), src/drivers.jl (rent) only; FINDINGS.md `## S10e1`.
 Do:
-- `[money] bind`: a household takes a parcel only if its band budget covers the rent; landowners subdivide or
-  add capacity when rent covers the build cost. `[density] max` → ceiling × 2, logged whenever it binds;
-  `min_ratio`, `garden_cap` tagged "to be calibrated (S10h)".
-- Check trio: persons/ha by era vs the S-R4 target range; ceiling-bind share in 1850.
-Files: code ≤ 1 (src/society.jl), params.toml, out/S10e2/, FINDINGS.md.
+- Rent per band: rent = rate(land value) × floor_b × q_b, per band and era from the research table, in params.toml
+  `[money]`, tagged [I] "to be calibrated (S10h)". No separate location multiplier (land value carries it).
+  Variant 1: `[money] instrument`, log the housing share per band.
+- Variant 2, `[money] bind`: a household takes a parcel only if its band budget covers the rent, and takes its band's
+  floor area out of the parcel's capacity; landowners subdivide or add capacity when rent covers the build cost.
+  `[density] max` → ceiling × 2, logged whenever it binds; `min_ratio`, `garden_cap` tagged "to be calibrated (S10h)".
+- src/actors.jl: write shares.tsv only when `S6_OUT` is set (no default path into out/S6b1b).
+- Check trio: housing share per band (both variants) vs S-R4 8-15 %; persons/ha by era vs the S-R4 range;
+  ceiling-bind share in 1850; households priced out per band.
+Files: code ≤ 3 (src/society.jl, src/drivers.jl, src/actors.jl one line), params.toml, out/S10e2/, FINDINGS.md.
 Done-check: trio twice identical; population still matches anchors (as before).
-Reports: persons/ha vs target; ceiling binds > 5 % at which sites (a finding); housing share per band.
-Hand back ≤ 8 lines. Commit `M2: spike society S10e2`.
+Reports: 1850 housing share per band, instrument and bind; persons/ha vs target; ceiling binds > 5 % at which sites (a finding);
+bands 4-5 priced out anywhere (a finding).
+Hand back ≤ 8 lines. Commit `M2: spike society S10e2`. By two thirds of your turns, commit what is verified and hand back.
 
 ### S10f — inherited cores and several churches (amendment 54)
 
@@ -933,7 +943,7 @@ Do:
 - Count: sourced / calibrated / still proxy constants.
 Files: code ≤ 1 (a fit driver), params.toml, out/S10h/, FINDINGS.md.
 Done-check: final targets table; one final run twice identical; no constant at its range edge without a note.
-Reports: targets in range before → after; constants moved (old → new); the count; batch minutes.
+Reports: targets in range before → after; constants moved (old → new); the count; batch minutes; nuclei land-value peak ratio to the agglomeration term after the fit (S10c: ≤ 1 at start; > 1 is a finding, not a fail; amendment 57).
 Hand back ≤ 10 lines. Commit `M2: spike society S10h`.
 
 ### S10i — the CP-A-sim1 v4 run (amendment 54)
