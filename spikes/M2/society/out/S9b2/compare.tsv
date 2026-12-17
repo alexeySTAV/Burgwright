@@ -1,0 +1,51 @@
+dev	CeskyKrumlov	med_off_m:438.21>311.71	null_ec_m:289.5>156.39	G1a:FAIL>FAIL	G1c:pass>pass	G2_ratio(gross):1.03>1.0	G2:pass>pass	G3:FAIL>FAIL	G4:pass>pass	G5:pass>pass	G6a:pass>pass	G6b:pass>FAIL	G6c:pass>pass
+dev	KutnaHora	med_off_m:360.41>168.22	null_ec_m:285.86>143.48	G1a:FAIL>FAIL	G1c:FAIL>pass	G2_ratio(gross):1.11>1.06	G2:pass>pass	G3:FAIL>FAIL	G4:pass>pass	G5:pass>pass	G6a:pass>pass	G6b:pass>pass	G6c:pass>pass
+dev	Ludlow	med_off_m:452.87>426.51	null_ec_m:323.58>233.14	G1a:FAIL>FAIL	G1c:FAIL>pass	G2_ratio(gross):0.68>0.66	G2:pass>pass	G3:FAIL>FAIL	G4:pass>FAIL	G5:FAIL>n/e	G6a:FAIL>FAIL	G6b:FAIL>FAIL	G6c:pass>FAIL
+dev	Prachatice	med_off_m:453.13>407.45	null_ec_m:255.18>238.61	G1a:FAIL>FAIL	G1c:pass>FAIL	G2_ratio(gross):0.94>0.9	G2:pass>pass	G3:n/e>n/e	G4:FAIL>pass	G5:n/e>n/e	G6a:pass>FAIL	G6b:FAIL>FAIL	G6c:FAIL>pass
+dev	Salisbury	med_off_m:227.91>146.7	null_ec_m:86.01>318.29	G1a:FAIL>pass	G1c:FAIL>FAIL	G2_ratio(gross):0.8>0.82	G2:pass>pass	G3:n/e>n/e	G4:pass>pass	G5:pass>pass	G6a:pass>pass	G6b:pass>pass	G6c:pass>pass
+dev	Shrewsbury	med_off_m:474.4>376.31	null_ec_m:187.48>422.68	G1a:FAIL>pass	G1c:pass>FAIL	G2_ratio(gross):0.77>0.8	G2:pass>pass	G3:n/e>n/e	G4:pass>pass	G5:pass>pass	G6a:pass>pass	G6b:FAIL>pass	G6c:pass>pass
+dev	Stamford	med_off_m:244.95>127.56	null_ec_m:63.61>298.53	G1a:FAIL>pass	G1c:pass>FAIL	G2_ratio(gross):0.75>0.78	G2:pass>pass	G3:FAIL>FAIL	G4:pass>pass	G5:FAIL>n/e	G6a:pass>pass	G6b:FAIL>pass	G6c:FAIL>pass
+dev	SteinamRhein	med_off_m:238.44>147.3	null_ec_m:208.11>291.18	G1a:FAIL>pass	G1c:FAIL>pass	G2_ratio(gross):0.84>0.77	G2:pass>pass	G3:n/e>n/e	G4:FAIL>FAIL	G5:n/e>n/e	G6a:FAIL>FAIL	G6b:FAIL>FAIL	G6c:n/e>n/e
+dev	Tabor	med_off_m:525.55>473.45	null_ec_m:221.48>314.56	G1a:FAIL>FAIL	G1c:FAIL>FAIL	G2_ratio(gross):1.07>1.02	G2:pass>pass	G3:n/e>n/e	G4:FAIL>pass	G5:n/e>n/e	G6a:pass>pass	G6b:pass>pass	G6c:n/e>FAIL
+dev	Totnes	med_off_m:356.62>256.38	null_ec_m:59.52>73.87	G1a:FAIL>FAIL	G1c:FAIL>pass	G2_ratio(gross):0.62>0.66	G2:pass>pass	G3:n/e>n/e	G4:FAIL>pass	G5:n/e>n/e	G6a:FAIL>pass	G6b:FAIL>FAIL	G6c:pass>pass
+dev	York	med_off_m:305.41>199.05	null_ec_m:140.68>195.21	G1a:FAIL>FAIL	G1c:FAIL>FAIL	G2_ratio(gross):0.89>0.89	G2:pass>pass	G3:n/e>n/e	G4:pass>pass	G5:pass>pass	G6a:pass>pass	G6b:pass>pass	G6c:pass>pass
+dev	count	S9a	G1a	0/11
+dev	count	S9b2	G1a	4/11
+dev	count	S9a	G1c	4/11
+dev	count	S9b2	G1c	5/11
+dev	count	S9a	G2	11/11
+dev	count	S9b2	G2	11/11
+dev	count	S9a	G3	0/4
+dev	count	S9b2	G3	0/4
+dev	count	S9a	G4	7/11
+dev	count	S9b2	G4	9/11
+dev	count	S9a	G5	5/7
+dev	count	S9b2	G5	5/5
+dev	count	S9a	G6a	8/11
+dev	count	S9b2	G6a	8/11
+dev	count	S9a	G6b	5/11
+dev	count	S9b2	G6b	6/11
+dev	count	S9a	G6c	7/9
+dev	count	S9b2	G6c	8/10
+pool	Beverley	med_off_m:313.02>596.35	null_ec_m:62.9>189.62	G1a:FAIL>FAIL	G1c:FAIL>FAIL	G2_ratio(gross):0.81>0.83	G2:pass>pass	G3:n/e>n/e	G4:pass>pass	G5:n/e>n/e	G6a:pass>pass	G6b:FAIL>pass	G6c:pass>pass
+pool	Freistadt	med_off_m:289.94>288.0	null_ec_m:250.29>488.95	G1a:FAIL>pass	G1c:FAIL>pass	G2_ratio(gross):0.85>0.88	G2:pass>pass	G3:n/e>n/e	G4:pass>pass	G5:n/e>n/e	G6a:FAIL>FAIL	G6b:FAIL>FAIL	G6c:pass>n/e
+pool	Richmond	med_off_m:162.87>355.17	null_ec_m:49.56>330.63	G1a:FAIL>FAIL	G1c:pass>pass	G2_ratio(gross):0.73>0.67	G2:pass>pass	G3:FAIL>FAIL	G4:FAIL>pass	G5:n/e>n/e	G6a:pass>pass	G6b:FAIL>FAIL	G6c:pass>pass
+pool	Telc	med_off_m:393.42>397.68	null_ec_m:27.71>158.96	G1a:FAIL>FAIL	G1c:pass>pass	G2_ratio(gross):0.95>0.89	G2:pass>pass	G3:FAIL>FAIL	G4:pass>FAIL	G5:n/e>n/e	G6a:FAIL>pass	G6b:pass>pass	G6c:pass>pass
+pool	count	S9a	G1a	0/4
+pool	count	S9b2	G1a	1/4
+pool	count	S9a	G1c	2/4
+pool	count	S9b2	G1c	3/4
+pool	count	S9a	G2	4/4
+pool	count	S9b2	G2	4/4
+pool	count	S9a	G3	0/2
+pool	count	S9b2	G3	0/2
+pool	count	S9a	G4	3/4
+pool	count	S9b2	G4	3/4
+pool	count	S9a	G5	0/0
+pool	count	S9b2	G5	0/0
+pool	count	S9a	G6a	2/4
+pool	count	S9b2	G6a	3/4
+pool	count	S9a	G6b	1/4
+pool	count	S9b2	G6b	2/4
+pool	count	S9a	G6c	4/4
+pool	count	S9b2	G6c	3/3

@@ -11,15 +11,17 @@ struct Site
     crossings::Vector{Tuple{Pt,String,Float64}}   # point, kind, bearing (NaN if none)
     rivers::Vector{Tuple{Vector{Pt},Float64}}
     wpolys::Vector{Vector{Vector{Pt}}}            # per polygon: [ring, holes...]
+    bc::Pt                                        # S9b2: box centre in the origin frame; the sim frame is origin-frame minus bc
 end
 tp(a) = (Float64(a[1]), Float64(a[2]))
 function load_site(path)
     d = JSON3.read(read(path, String))
+    bc = (Float64(d.box_center[1]), Float64(d.box_center[2])); tp(a) = (Float64(a[1]) - bc[1], Float64(a[2]) - bc[2])   # S9b2: sim frame = box-centred
     ent = [(tp(e.point), String(e.class)) for e in d.entries]
     cr = [(tp(c.point), String(c.kind), c.bearing_deg === nothing ? NaN : Float64(c.bearing_deg)) for c in d.crossings]
     riv = [([tp(p) for p in r.pl], Float64(r.width)) for r in d.water.rivers]
     wp = [vcat([[tp(p) for p in w.ring]], [[tp(p) for p in h] for h in w.holes]) for w in d.water.polygons]
-    Site(String(d.name), Int(d.population), ent, cr, riv, wp)
+    Site(String(d.name), Int(d.population), ent, cr, riv, wp, bc)
 end
 
 # ---------- geometry ----------

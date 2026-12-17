@@ -210,7 +210,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             else
                 np, pk, cur, mv = Actors.review(Q, ts, mp)
             end
-            if mv; push!(mlog, "$(y)\t$(round(mp[1],digits=0)),$(round(mp[2],digits=0))\t$(round(np[1],digits=0)),$(round(np[2],digits=0))\t$(round(cur,digits=1))\t$(round(pk,digits=1))\t$(round(hypot(mp[1]-np[1], mp[2]-np[2]),digits=0))\t$(round(hypot(np[1], np[2]),digits=0))")
+            if mv; push!(mlog, "$(y)\t$(round(mp[1],digits=0)),$(round(mp[2],digits=0))\t$(round(np[1],digits=0)),$(round(np[2],digits=0))\t$(round(cur,digits=1))\t$(round(pk,digits=1))\t$(round(hypot(mp[1]-np[1], mp[2]-np[2]),digits=0))\t$(round(hypot(np[1]+s.bc[1], np[2]+s.bc[2]),digits=0))")
                 push!(ops, join((y, "-", "market moved", "through-traffic peak $(round(pk,digits=1)) > $(pv("actors","hyst")) x current $(round(cur,digits=1)); ($(round(mp[1],digits=0)),$(round(mp[2],digits=0))) -> ($(round(np[1],digits=0)),$(round(np[2],digits=0)))"), "\t")); mp = np; end
         end
         net = net_from_cells(s, M, ts.R1, ts.ents); dirty = true   # S6a3: the current generation's net feeds the next generation
@@ -249,7 +249,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         dirty && (world!(false); dirty = false)
         placed && values!()   # S6b2: agglomeration follows the town as it stands
         Vv = viewvals(hh); vw = vweights(y)
-        placed && push!(mseq, (y, mp[1], mp[2])); y in (1300, 1500, 1850) && (moff[y] = hypot(mp[1], mp[2]))
+        placed && push!(mseq, (y, mp[1], mp[2])); y in (1300, 1500, 1850) && (moff[y] = hypot(mp[1]+s.bc[1], mp[2]+s.bc[2]))
         railway = y >= d.railway; lv = railway ? lv1 : lv0; lvr = railway ? lvr1 : lvr0
         fc = [fcapv(i, y) for i in 1:n]
         dm = dens_max(y); thr = thr_urban(y)
@@ -347,7 +347,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
+    (name=nm, bc=s.bc, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
@@ -452,7 +452,7 @@ function s6b1_main(sites)
             for c in r.choices; println(ch, nm, "\t", seed, "\t", c); end
             for m in r.mlog; println(mv, nm, "\t", seed, "\t", m); end
             hy(y) = h[findfirst(q -> q.year == y, h)]; m0 = r.mseq[1]
-            println(sm, join((nm, seed, all(x -> x.ok, h), round(hypot(m0[2], m0[3]), digits=0), round(r.moff[1300], digits=0), round(r.moff[1500], digits=0), round(r.moff[1850], digits=0), length(r.mlog),
+            println(sm, join((nm, seed, all(x -> x.ok, h), round(hypot(m0[2]+r.bc[1], m0[3]+r.bc[2]), digits=0), round(r.moff[1300], digits=0), round(r.moff[1500], digits=0), round(r.moff[1850], digits=0), length(r.mlog),
                 round(hypot(r.manor...), digits=0), round(hypot(r.csite...), digits=0), round(hypot(r.manor[1]-r.csite[1], r.manor[2]-r.csite[2]), digits=0), hy(1300).len_int, hy(1850).len_int, hy(1850).junc), "\t"))
             if seed <= 2; for yr in (1300, 1850); render_s6b1(joinpath(out, "$(nm)-s$(seed)-$(yr).svg"), r, yr); end; end
             flush(sm)
@@ -468,7 +468,7 @@ end
 # ---- S6b2 driver: julia --project=. -e 'include("src/society.jl"); s6b2_main(["Ludlow", ...])'  (env S_OUT default out/S6b2, S_SEEDS 10; 4 workers)
 function s6b2_job(nm, seed)
     r = run_site(nm, "", seed=seed, quiet=true)
-    (nm=nm, seed=seed, c=compact(r), vshare=r.vshare, nmoves=length(r.mlog), moff=r.moff, mkt=r.mkt, manor=r.manor, csite=r.csite, t=r.t)
+    (nm=nm, seed=seed, c=compact(r), vshare=r.vshare, nmoves=length(r.mlog), moff=r.moff, mkt=r.mkt, bc=r.bc, manor=r.manor, csite=r.csite, t=r.t)
 end
 function s6b2_main(sites)
     root = normpath(joinpath(@__DIR__, "..")); out = joinpath(root, get(ENV, "S_OUT", "out/S6b2")); mkpath(out); ns = parse(Int, get(ENV, "S_SEEDS", "10")); t0 = time()
@@ -484,7 +484,7 @@ function s6b2_main(sites)
         println(io, "site\tseed\tmarket_off_placed\tmarket_off_1850\tmoves\tlord_off\tchurch_off\tview_top1_1650\t1750\t1850\t1930\tview_all_1750\t1850\t1930\tsec")
         for x in res
             vs(y, f) = haskey(x.vshare, y) ? round(getfield(x.vshare[y], f), digits=3) : "NA"
-            println(io, join((x.nm, x.seed, round(hypot(x.mkt...), digits=0), round(get(x.moff, 1850, NaN), digits=0), x.nmoves, round(hypot(x.manor...), digits=0), round(hypot(x.csite...), digits=0),
+            println(io, join((x.nm, x.seed, round(hypot(x.mkt[1]+x.bc[1], x.mkt[2]+x.bc[2]), digits=0), round(get(x.moff, 1850, NaN), digits=0), x.nmoves, round(hypot(x.manor[1]+x.bc[1], x.manor[2]+x.bc[2]), digits=0), round(hypot(x.csite[1]+x.bc[1], x.csite[2]+x.bc[2]), digits=0),
                 vs(1650,:top1), vs(1750,:top1), vs(1850,:top1), vs(1930,:top1), vs(1750,:topall), vs(1850,:topall), vs(1930,:topall), round(x.t, digits=1)), "\t"))
         end
     end

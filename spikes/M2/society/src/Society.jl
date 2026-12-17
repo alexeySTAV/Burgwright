@@ -13,7 +13,8 @@ function load_dem(name)
     f = joinpath(DEMDIR, "cache", "dem", name * ".bin"); isfile(f) || return nothing
     ix = JSON3.read(read(joinpath(DEMDIR, "dem_index.json"), String))[Symbol(name)]
     nx, ny = Int(ix.nx), Int(ix.ny); h = Matrix{Float32}(undef, nx, ny); read!(f, h)   # file is row-major (j,i): read as (i,j) then transpose
-    DEM(Float64(ix.bounds[1]), Float64(ix.bounds[2]), Float64(ix.cell), nx, ny, permutedims(h))
+    bc = JSON3.read(read(joinpath(SITEDIR, name * ".json"), String)).box_center   # S9b2: dem bounds are origin-frame; shift to the box-centred sim frame
+    DEM(Float64(ix.bounds[1]) - Float64(bc[1]), Float64(ix.bounds[2]) - Float64(bc[2]), Float64(ix.cell), nx, ny, permutedims(h))
 end
 function height(d::DEM, x, y)   # bilinear; clamped to the grid
     u = clamp((x - d.x0) / d.cell, 0, d.nx - 1.000001); v = clamp((y - d.y0) / d.cell, 0, d.ny - 1.000001)

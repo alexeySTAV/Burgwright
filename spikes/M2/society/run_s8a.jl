@@ -7,7 +7,7 @@ nprocs() == 1 && addprocs(4; exeflags = `--project=$ROOT`)
     r = run_site(nm, "/dev/null"; seed=seed, quiet=true); h = r.tr.hist
     if seed <= 2; for yr in (1300, 1850); render_s6b1(joinpath(out, "$(nm)-s$(seed)-$(yr).svg"), r, yr); end; end
     g = r.snapd[1850].g6; hy(y) = h[findfirst(q -> q.year == y, h)]; m0 = r.mseq[1]
-    (nm=nm, seed=seed, ok=all(x -> x.ok, h), placed=hypot(m0[2], m0[3]), m1300=r.moff[1300], m1850=r.moff[1850], mlog=r.mlog, lord=hypot(r.manor...), church=hypot(r.csite...),
+    (nm=nm, seed=seed, ok=all(x -> x.ok, h), placed=hypot(m0[2]+r.bc[1], m0[3]+r.bc[2]), m1300=r.moff[1300], m1850=r.moff[1850], mlog=r.mlog, lord=hypot(r.manor[1]+r.bc[1], r.manor[2]+r.bc[2]), church=hypot(r.csite[1]+r.bc[1], r.csite[2]+r.bc[2]),
      seat=g.seat === true, choices=[o for o in r.ops if occursin("charter", o)], int1850=hy(1850).len_int, t=r.t)
 end
 function s8a_main(sites)

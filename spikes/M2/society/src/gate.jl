@@ -1,7 +1,7 @@
 # CP-A-sim1 automatic gate G1-G5 (amendment 49). The ONLY file that reads the frame origin or built_extent_1930.
 const BEXT = Dict{String,Float64}()
 gate_bext(nm) = get!(BEXT, nm) do; Float64(JSON3.read(read(joinpath(SITEDIR, nm * ".json"), String)).built_extent_1930.area_m2); end
-gate_off(r) = hypot(r.mkt[1], r.mkt[2])    # frame origin = (0,0): distance of the sim market to the real market point
+gate_off(r) = hypot(r.mkt[1] + r.bc[1], r.mkt[2] + r.bc[2])    # frame origin = (0,0): distance of the sim market to the real market point
 
 const GYEARS = [1150, 1250, 1350, 1450, 1550, 1650, 1750, 1850, 1930]
 function gate_site(r)
@@ -62,15 +62,15 @@ function ref_vector(nm)
     v = (sum(p[1] for p in c)/length(c), sum(p[2] for p in c)/length(c)); req = sqrt(length(c) * u.cell^2 / pi)
     (v[1], v[2], req, R)
 end
-function disc_centroid(uc, R)
-    q = [p for p in uc if hypot(p[1], p[2]) <= R]; isempty(q) && return (NaN, NaN)
+function disc_centroid(uc, R, bc)   # uc in the sim frame; disc and result in the origin frame (S9b2)
+    q = [(p[1]+bc[1], p[2]+bc[2], p[3]) for p in uc]; q = [p for p in q if hypot(p[1], p[2]) <= R]; isempty(q) && return (NaN, NaN)
     a = sum(p[3] for p in q); (sum(p[1]*p[3] for p in q)/a, sum(p[2]*p[3] for p in q)/a)
 end
 function g3v3_seed(r, nm)     # angle (deg) between the sim growth vector and the reference vector; NaN = no vector
     rv = ref_vector(nm); R = rv[4]
     ys = sort(collect(keys(r.snapd))); y0 = findfirst(y -> r.snapd[y].g6.core, ys)
     (y0 === nothing || !haskey(r.snapd, 1930)) && return NaN
-    c0 = disc_centroid(r.snapd[ys[y0]].g6.uc, R); c1 = disc_centroid(r.snapd[1930].g6.uc, R)
+    c0 = disc_centroid(r.snapd[ys[y0]].g6.uc, R, r.bc); c1 = disc_centroid(r.snapd[1930].g6.uc, R, r.bc)
     v = (c1[1]-c0[1], c1[2]-c0[2]); (isnan(v[1]+v[2]) || hypot(v...) < 1e-6) && return NaN
     acosd(clamp((v[1]*rv[1] + v[2]*rv[2]) / (hypot(v...) * hypot(rv[1], rv[2])), -1, 1))
 end
@@ -93,7 +93,7 @@ end
 noff(p) = isnan(p[1]) ? NaN : hypot(p[1], p[2])
 
 # one run's compact record (what the worker sends back)
-compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, P=h.P, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
+compact(r) = (name=r.name, bc=r.bc, mkt=(r.mkt[1] + r.bc[1], r.mkt[2] + r.bc[2]), hist=[(year=h.year, P=h.P, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
               snapd=Dict(y => (c=s.c, nox=s.nox, top150=s.top150, topall=s.topall, g6=s.g6) for (y, s) in r.snapd))
 
 function g3_seed(r, nm, seed)     # (nsteps, share, p95, pass) for one run; null = same step lengths, uniformly random bearings
