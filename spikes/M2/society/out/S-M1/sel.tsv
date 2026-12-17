@@ -1,0 +1,14 @@
+town	kind	market_ref	castle_ref	note
+Worcester	river	w23750030		Corn Market (street at the Cross); no square/marketplace tag
+Warwick	river,castle	w38695529	r553839	Market Place pedestrian way
+Durham	river	w16440163		Market Place
+Bridgnorth	river,castle	w942351042	n1590916431	Market Hall (High Town market)
+Hereford	river	w456622144		High Town street (the historic market place); castle gone
+Gloucester	river	n4828299610		The Cross (place=square)
+Chester	river	w973350847		Town Hall Square next to Chester Market; no historic market place tagged
+Pisek	river,castle	w553631923	w28540151	Velke namesti
+Domazlice	river,castle	w34872086	r5343782	namesti Miru; castle at town edge
+Alnwick	castle	w23228324	w129877528	Market Place
+Knaresborough	castle	w39115270	w75280299	Market Place
+Pontefract	castle	w97432138	w116946923	Market Place
+Conwy	castle	w52468012	w52467063	Lancaster Square

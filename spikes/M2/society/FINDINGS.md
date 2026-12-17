@@ -359,3 +359,9 @@ Question (amendment 54): per-site box `half`, m2pp by size class, G3 report-only
 - **S9d "both" re-scored under v4** (table level, out/S10a/rescore_v4.tsv; the box change is not in it, needs a rerun at S10b): sites passing 1/11 under the S9d rule, 1/11 with G3 dropped alone, 1/11 with new m2pp alone, 1/11 both (York only). G3 never was the only failing gate; no site changes status. New m2pp moves G2 ratios from 0.70-1.07 to 0.73-1.36 (Shrewsbury 0.78 -> 1.17, York 0.91 -> 1.36, Salisbury 0.82 -> 1.02), all inside 0.5-2.0.
 - **G2 at the note's band edges** (densest / sparsest end of each class range): ratio 1.04-1.95 / 0.48-0.97; fails (< 0.5) only at the sparse edge for Ludlow and Totnes (0.48); nothing exceeds 2.0 (York 1.95 at its dense edge).
 - Not shown: any sim result with the larger boxes (S10b). Promote if chosen: make_sites.py `make_half`, `set_half!` and the typed globals, `gate_m2pp`, dem.py change.
+
+## S-M1 — location targets outside the sets (amendment 55)
+Question: measurable ranges for market height above the river and castle-to-market distance from >= 6 non-dev, non-pool towns. Full method, table and drops: docs/research/sim-society-location-targets.md; data out/S-M1/{sel,results}.tsv; scripts out/S-M1/{fetch_osm,fetch_extra,measure}.py (rerun identical, md5 checked twice).
+Height above river (m), n = 8 (Worcester, Warwick, Durham, Bridgnorth, Hereford, Gloucester, Chester, Pisek): min -3.8, median 12.2, max 46.4. Distance castle-to-market (m), n = 8 (Warwick, Bridgnorth, Pisek, Domazlice, Alnwick, Knaresborough, Pontefract, Conwy): min 97, median 306, max 685. Both targets stand (>= 6). Tag [M-S-M1].
+Dropped: Bath, Arundel, Launceston (no market place in OSM), Zatec (no castle), Policka (fetch failed), Domazlice height (no river within 600 m).
+Not shown: weak market picks at Worcester, Chester, Hereford (streets or a modern hall); DSM, not terrain; planted-ness from recall.
