@@ -46,6 +46,35 @@ gquant(x, q) = (s = sort(x); s[clamp(ceil(Int, q*length(s)), 1, length(s))])
 fmt(x) = x isa Bool ? (x ? "pass" : "FAIL") : x isa Real ? (isnan(x) ? "NaN" : string(round(x, digits=2))) : string(x)
 fmtc(x) = x === nothing ? "n/e" : fmt(x)
 
+# amendment 53 (S9a): the uncapped built extent, read only here. cells_xy = centres of 50 m cells; clip_m = the extract's half-width
+const UNC = Dict{String,Any}()
+function gate_unc(nm)
+    get!(UNC, nm) do
+        d = JSON3.read(read(joinpath(SITEDIR, nm * ".json"), String)).built_extent_uncapped
+        (cells=[(Float64(c[1]), Float64(c[2])) for c in d.cells_xy], cell=Float64(d.cell_m), area=Float64(d.area_m2), clip=Float64(d.clip_m))
+    end
+end
+# G3 (v3): the largest origin-centred disc inside the box AND the extract (the reference only exists inside the extract)
+gate_disc(nm) = min(HALF, gate_unc(nm).clip)
+function ref_vector(nm)
+    u = gate_unc(nm); R = gate_disc(nm); c = [p for p in u.cells if hypot(p...) <= R]
+    isempty(c) && return (NaN, NaN, 0.0, R)
+    v = (sum(p[1] for p in c)/length(c), sum(p[2] for p in c)/length(c)); req = sqrt(length(c) * u.cell^2 / pi)
+    (v[1], v[2], req, R)
+end
+function disc_centroid(uc, R)
+    q = [p for p in uc if hypot(p[1], p[2]) <= R]; isempty(q) && return (NaN, NaN)
+    a = sum(p[3] for p in q); (sum(p[1]*p[3] for p in q)/a, sum(p[2]*p[3] for p in q)/a)
+end
+function g3v3_seed(r, nm)     # angle (deg) between the sim growth vector and the reference vector; NaN = no vector
+    rv = ref_vector(nm); R = rv[4]
+    ys = sort(collect(keys(r.snapd))); y0 = findfirst(y -> r.snapd[y].g6.core, ys)
+    (y0 === nothing || !haskey(r.snapd, 1930)) && return NaN
+    c0 = disc_centroid(r.snapd[ys[y0]].g6.uc, R); c1 = disc_centroid(r.snapd[1930].g6.uc, R)
+    v = (c1[1]-c0[1], c1[2]-c0[2]); (isnan(v[1]+v[2]) || hypot(v...) < 1e-6) && return NaN
+    acosd(clamp((v[1]*rv[1] + v[2]*rv[2]) / (hypot(v...) * hypot(rv[1], rv[2])), -1, 1))
+end
+
 # null predictors: entries' centroid, crossing nearest to that centroid, least-squares intersection of the entries' bearing lines
 function site_nulls(nm)
     d = JSON3.read(read(joinpath(SITEDIR, nm * ".json"), String))
@@ -64,7 +93,7 @@ end
 noff(p) = isnan(p[1]) ? NaN : hypot(p[1], p[2])
 
 # one run's compact record (what the worker sends back)
-compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
+compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, P=h.P, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
               snapd=Dict(y => (c=s.c, nox=s.nox, top150=s.top150, topall=s.topall, g6=s.g6) for (y, s) in r.snapd))
 
 function g3_seed(r, nm, seed)     # (nsteps, share, p95, pass) for one run; null = same step lengths, uniformly random bearings
@@ -128,7 +157,8 @@ function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite)
         end
         seat = ok
     end
-    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout)
+    uc = [(pg[i].c[1], pg[i].c[2], area[i]) for i in urb]     # S9a: urban parcel centroids and areas, for G3's disc-clipped centroids
+    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout, uc=uc)
 end
 
 function g6_site(rs)   # rs = compact runs of one site
@@ -149,32 +179,35 @@ function gate2_site(nm, rs, nl)
     prs = [hypot(rs[i].mkt[1]-rs[j].mkt[1], rs[i].mkt[2]-rs[j].mkt[2]) for i in eachindex(rs) for j in i+1:length(rs)]
     nulloff = noff(nl.ec)
     g1a = moff < nulloff; g1b = moff <= 150; mpd = gmed(prs); g1c = mpd <= 150
-    gn = pv("gate", "gross_net"); bx = gate_bext(nm)
-    h(r, y) = r.hist[findfirst(x -> x.year == y, r.hist)]
-    # amendment 51: overflow households (outside the box) are converted at the site's own 1930 gross m2 per household and added; no cap exemption
-    g2r(r) = (u = h(r, 1930).urban * gn; hin = h(r, 1930).hhin; ov = h(r, 1930).over; (u + (hin > 0 ? ov * u / hin : 0.0)) / bx)
+    gn = pv("gate", "gross_net"); h(r, y) = r.hist[findfirst(x -> x.year == y, r.hist)]
+    # G2 v3 (amendment 53): (gross urban area 1930 + overflow households x the site's own gross m2 per household) / (population 1930 x 1930 gross m2 per person, by nation)
+    m2pp = pv("gate", DRIVERS[nm].nation == :eng ? "m2pp_eng" : "m2pp_boh")
+    g2r(r) = (u = h(r, 1930).urban * gn; hin = h(r, 1930).hhin; ov = h(r, 1930).over; (u + (hin > 0 ? ov * u / hin : 0.0)) / (h(r, 1930).P * m2pp))
     ratios = [g2r(r) for r in rs]; ratio = gmed(ratios)
     oshare = gmed([let hh = h(r, 1930); hh.hhin + hh.over > 0 ? hh.over / (hh.hhin + hh.over) : 0.0 end for r in rs]); capped = oshare
     g2 = 0.5 <= ratio <= 2.0
-    g3s = [g3_seed(r, nm, s) for (r, s) in zip(rs, G2SEEDS)]; ev = [x for x in g3s if x[4] !== nothing]
-    g3 = length(ev) * 2 > length(rs) ? count(x -> x[4], ev) * 2 > length(ev) : nothing     # evaluable if > half the seeds are; pass if > half of those pass
+    bxr = gmed([h(r, 1930).urban * gn for r in rs]) / gate_unc(nm).area      # reported: sim gross urban / built_extent_uncapped
+    rv = ref_vector(nm); evl = !isnan(rv[1]) && hypot(rv[1], rv[2]) >= 0.1 * rv[3]
+    angs = evl ? [g3v3_seed(r, nm) for r in rs] : Float64[]; ang = gmed(angs)
+    g3 = !evl ? nothing : (!isnan(ang) && ang < 60)
+    ev = angs; share3 = ang; p953 = hypot(rv[1], rv[2]); nstepv = rv[3]
     ratio4 = gmed([let sd = get(r.snapd, 1850, nothing); sd === nothing || isnan(sd.top150) || isnan(sd.topall) || sd.topall <= 0 ? NaN : sd.top150 / sd.topall end for r in rs])
     g4 = !isnan(ratio4) && ratio4 >= 2
     nnox = gmed([length(r.snapd[1850].nox) for r in rs if haskey(r.snapd, 1850)])
     s5 = gmed([let nx = r.snapd[1850].nox; isempty(nx) ? NaN : count(<(50), nx)/length(nx) end for r in rs if haskey(r.snapd, 1850)])
     g5 = nnox >= 5 && r_haswater(rs) ? (!isnan(s5) && s5 >= 0.6) : nothing
     (site=nm, moff=moff, offmin=minimum(off), offmax=maximum(off), nulloff=nulloff, g1a=g1a, g1b=g1b, mpd=mpd, g1c=g1c, ratio=ratio, rmin=minimum(ratios), rmax=maximum(ratios), capped=capped, g2=g2,
-     nev3=length(ev), share3=gmed([x[2] for x in g3s]), p953=gmed([x[3] for x in g3s]), nstep=gmed([x[1] for x in g3s]), g3=g3, ratio4=ratio4, g4=g4, nnox=nnox, share5=s5, g5=g5, g6=g6_site(rs))
+     nev3=count(!isnan, ev), share3=share3, p953=p953, nstep=nstepv, g3=g3, bxr=bxr, ratio4=ratio4, g4=g4, nnox=nnox, share5=s5, g5=g5, g6=g6_site(rs))
 end
 r_haswater(rs) = rs[1].haswater
 
 # amendment 52 pass rule: every evaluable gate of G1a G1c G2 G3 G4 G5 G6a G6b G6c passes (G1b report-only; nothing = not evaluable = ignored)
 sitepass(r) = all(x -> x === nothing || x === true, (r.g1a, r.g1c, r.g2, r.g3, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
 function gate2_table(io, rows)
-    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tmed_steps\tshare_turn\tnull_p95\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tSITE_PASS")
+    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS")
     for r in rows
         println(io, join((r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
-            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(sitepass(r))), "\t"))
+            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(r.bxr), fmt(sitepass(r))), "\t"))
     end
     pc(f) = (c = [f(r) for r in rows]; string(count(x -> x === true, c), "/", count(x -> x !== nothing, c)))
     println(io, "pass/evaluable (of $(length(rows)))\t\t\t\t", pc(r -> r.g1a), "\t", pc(r -> r.g1b), "\t\t", pc(r -> r.g1c), "\t\t\t\t", pc(r -> r.g2), "\t\t\t\t", pc(r -> r.g3), "\t\t", pc(r -> r.g4), "\t\t\t", pc(r -> r.g5))

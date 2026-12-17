@@ -1,0 +1,6 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	ref_equiv_radius_m	med_angle_deg	ref_vec_len_m	G3	G4_ratio	G4	n_nox	nox<50m	G5	G6a_share	G6a	core_year	manor_m	church_m	G6b	G6c_ratio	G6c	sim_urban/uncapped	SITE_PASS
+CeskyKrumlov	438.21	340.0-459.0	289.5	FAIL	FAIL	72.44	pass	1.03	0.98-1.08	0.0	pass	398.94	75.03	71.83	FAIL	2.59	pass	5.0	1.0	pass	1.0	pass	1350.0	43.68	27.61	pass	1.82	pass	1.79	FAIL
+KutnaHora	360.41	248.0-501.0	285.86	FAIL	FAIL	297.62	FAIL	1.11	1.04-1.21	0.0	pass	540.42	133.48	101.9	FAIL	5.53	pass	12.5	0.63	pass	1.0	pass	1350.0	32.02	31.64	pass	2.11	pass	1.96	FAIL
+Ludlow	452.87	353.0-524.0	323.58	FAIL	FAIL	158.39	FAIL	0.68	0.64-0.72	0.0	pass	458.35	114.08	195.04	FAIL	2.28	pass	5.0	0.5	FAIL	0.7	FAIL	1150.0	211.56	181.48	FAIL	1.53	pass	0.85	FAIL
+Prachatice	453.13	373.0-498.0	255.18	FAIL	FAIL	67.88	pass	0.94	0.85-1.02	0.0	pass	542.62	NaN	7.62	n/e	1.89	FAIL	4.0	1.0	n/e	0.9	pass	1250.0	728.16	707.7	FAIL	1.45	FAIL	0.62	FAIL
+pass/evaluable (of 4)				0/4	0/4		2/4				4/4				0/3		3/4			2/3

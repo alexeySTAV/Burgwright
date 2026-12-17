@@ -28,8 +28,10 @@ def sh(o):
     return lambda p: [round(p[0] - o[0], 1), round(p[1] - o[1], 1)]
 
 
-def extent(T, o):
-    """dense building fabric near the centre -> polygon (convex hull of the grid cells of the component holding the centre)."""
+def extent(T, o, CLIP=CLIP, cells_out=None):
+    """dense building fabric near the centre -> polygon (convex hull of the grid cells of the component holding the centre).
+    CLIP = half-width of the grid window (600 m for built_extent_1930; the extract's half-width for built_extent_uncapped, amendment 53).
+    cells_out (a list) receives the component's cell centres."""
     n = 2 * CLIP // CELL; cov = np.zeros((n, n))
     for b in T['buildings']:
         a = O.area(b)
@@ -43,6 +45,7 @@ def extent(T, o):
     near = [(abs(i - cx) + abs(j - cx), l) for l in range(1, k + 1) for i, j in [tuple(np.argwhere(lab == l)[np.argmin(np.abs(np.argwhere(lab == l) - cx).sum(1))])]]
     l = min(near)[1]; cells = np.argwhere(lab == l)
     pts = np.array([[(i + dx) * CELL - CLIP, (j + dy) * CELL - CLIP] for i, j in cells for dx in (0, 1) for dy in (0, 1)], float)
+    if cells_out is not None: cells_out.extend([[(i + .5) * CELL - CLIP, (j + .5) * CELL - CLIP] for i, j in cells])
     h = ConvexHull(pts); poly = [[round(float(x), 1), round(float(y), 1)] for x, y in pts[h.vertices][::-1]]
     return poly, len(cells) * CELL ** 2
 
@@ -119,6 +122,19 @@ def entries(T, o, rho):
 SRC = {'York': 'York-wide'}   # the C1 York extract is only 660 m square: re-fetched 1.5 km square around the same market (Overpass, 2026-12-16)
 
 
+def add_uncapped(name, outdir):
+    """amendment 53 (S9a): patch built_extent_uncapped into an existing site JSON (same proxy, no 600 m clip, within the extract)."""
+    T = O.load_town(SRC.get(name, name)); o = T['market']; bx = T['bounds']
+    clip = int(min(o[0] - bx[0], bx[2] - o[0], o[1] - bx[1], bx[3] - o[1]) // CELL * CELL)
+    cells = []; poly, area = extent(T, o, clip, cells)
+    p = f'{outdir}/{name}.json'; site = json.load(open(p))
+    site['built_extent_uncapped'] = {'polygon': poly, 'area_m2': int(area), 'radius_m': round(math.sqrt(area / math.pi)), 'clip_m': clip,
+        'cells_xy': [[round(a, 1), round(b, 1)] for a, b in cells], 'cell_m': CELL,
+        'source': 'same proxy as built_extent_1930 without the 600 m clip: grid window = the extract (half-width clip_m), cells_xy = centres of the component cells (frame origin = real market)'}
+    json.dump(site, open(p, 'w'), indent=1, sort_keys=True)
+    print(f"{name:13s} clip {clip} capped {site['built_extent_1930']['area_m2']} uncapped {int(area)} cells {len(cells)}")
+
+
 def make(name, outdir, pool):
     T = O.load_town(SRC.get(name, name)); o = T['market']; S = sh(o)
     ex = extent(T, o)
@@ -140,5 +156,9 @@ def make(name, outdir, pool):
 
 
 if __name__ == '__main__':
+    if '--uncapped' in sys.argv:
+        for n in SOURCE: add_uncapped(n, f'{HERE}/sites')
+        for n in POOL: add_uncapped(n, f'{HERE}/pool')
+        sys.exit(0)
     for n in SOURCE: make(n, f'{HERE}/sites', False)
     for n in POOL: make(n, f'{HERE}/pool', True)

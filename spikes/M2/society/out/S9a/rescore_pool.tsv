@@ -1,0 +1,6 @@
+site	G2 old ratio	old	G2 new ratio	new	uncapped_ratio	G3 old (share_turn)	old	G3 new (angle deg)	ref_vec_m	ref_equiv_r	G3 new
+Beverley	1.81	pass	0.81	pass	1.77	0.75	FAIL	NaN	0.0	547.0	n/e
+Freistadt	0.62	pass	0.85	pass	0.62	0.71	FAIL	NaN	29.41	524.73	n/e
+Richmond	0.93	pass	0.73	pass	1.24	0.6	FAIL	90.75	52.25	392.91	FAIL
+Telc	0.57	pass	0.95	pass	0.7	0.32	FAIL	94.48	45.56	445.14	FAIL
+pass: G2 4->4/4; G3 0/4 -> 0/2
