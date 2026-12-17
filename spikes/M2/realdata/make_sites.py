@@ -155,7 +155,43 @@ def make(name, outdir, pool):
     print(f"{name:13s} box {box:4.0f} pop {POP[name]:6d} R {R:4.0f} ring {rho:4.0f} entries {len(ent)} (main {sum(e['class']=='main' for e in ent)}) crossings {len(cr)} rivers {len(water['rivers'])} polys {len(water['polygons'])}")
 
 
+def make_bc(name, outdir, pool):
+    """amendment 53 (S9b1): re-extract around box_center. Frame origin stays the real market; built_extent_* copied from the existing JSON; ring, entries, crossings, water re-derived from the 2 km extract centred on box_center."""
+    import fetch_bc as FB
+    p = f'{outdir}/{name}.json'; old = json.load(open(p))
+    op = f'{HERE}/out/S9b1/orig/{name}.json'   # pre-S9b1 site JSON (origin-centred extract), kept for old -> new reports and reruns
+    if os.path.exists(op): old = json.load(open(op))
+    else: os.makedirs(os.path.dirname(op), exist_ok=True); json.dump(old, open(op, 'w'), indent=1, sort_keys=True)
+    T0 = O.load_town(SRC.get(name, name)); la0, lo0 = T0['latlon0']; mk = T0['market']
+    T = O.load_town(name + '-bc'); lb, lob = T['latlon0']
+    kx0 = 111320 * math.cos(math.radians(la0)); ky = 110540; kxb = 111320 * math.cos(math.radians(lb))
+    o = [(lo0 + mk[0] / kx0 - lob) * kxb, (la0 + mk[1] / ky - lb) * ky]     # real market in the new extract's frame
+    (bcx, bcy), ang = FB.box_center(name); c = [o[0] + bcx, o[1] + bcy]; bx = T['bounds']
+    box = min(c[0] - bx[0], bx[2] - c[0], c[1] - bx[1], bx[3] - c[1]) - 10; R = old['built_extent_1930']['radius_m']; rho = float(round(min(1.5 * R, box), 0))
+    S = sh(o)
+    water = {'rivers': [{'pl': [S(q) for q in r['line']], 'width': r['w'], 'kind': {10.0: 'river', 6.0: 'canal', 2.5: 'stream'}[r['w']]} for r in T['reserved'] if r['kind'] == 'water' and 'line' in r],
+             'polygons': [{'ring': [S(q) for q in r['poly']], 'holes': [[S(q) for q in h] for h in r['holes']]} for r in T['reserved'] if r['kind'] == 'water' and 'poly' in r]}
+    cr = []
+    for x in own_pass(name + '-bc', T, o):
+        if math.hypot(x['point'][0] - bcx, x['point'][1] - bcy) <= rho: cr.append(x)
+    cr.sort(key=lambda x: (x['kind'], x['point']))
+    ent = entries(T, c, rho)
+    for e in ent: e['point'] = [round(e['point'][0] + bcx, 1), round(e['point'][1] + bcy, 1)]   # entries() works in the ring-centred frame; shift back to the market frame
+    site = dict(old); site.update({'box_center': [bcx, bcy], 'box_center_source': f'origin + 300 m, bearing {ang} deg clockwise from north = 360 x (first 4 bytes of sha256(site name) / 2^32); sim box = box_center +-800 m',
+        'ring_radius_m': rho, 'ring_source': 'min(1.5 x built radius, distance from box_center to the nearest edge of the OSM extract minus 10 m); ring centred on box_center',
+        'entries': ent, 'crossings': cr, 'water': water, 'extract_half_m': 1000,
+        'osm_source': f'scratch/osm-ref/{name}-bc.osm, 2 km square around box_center (c) OpenStreetMap contributors (ODbL), spike use only'})
+    site['frame'] = 'metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)'
+    json.dump(site, open(p, 'w'), indent=1, sort_keys=True)
+    print(f"{name:13s} bc ({bcx:6.1f},{bcy:6.1f}) ring {rho:4.0f} entries {len(old['entries'])} -> {len(ent)} crossings {len(old['crossings'])} -> {len(cr)} origin-to-edge {box + 10 - 300:.0f}")
+    return old, site
+
+
 if __name__ == '__main__':
+    if '--bc' in sys.argv:
+        for n in SOURCE: make_bc(n, f'{HERE}/sites', False)
+        for n in POOL: make_bc(n, f'{HERE}/pool', True)
+        sys.exit(0)
     if '--uncapped' in sys.argv:
         for n in SOURCE: add_uncapped(n, f'{HERE}/sites')
         for n in POOL: add_uncapped(n, f'{HERE}/pool')

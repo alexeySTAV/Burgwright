@@ -56,16 +56,16 @@ def geo(name):
 
 def build(name):
     sf = os.path.join(REAL, 'pool' if name in POOL else 'sites', name + '.json'); S = json.load(open(sf)); g = geo(name)
-    n = int(2 * HALF / CELL) + 1; xs = -HALF + CELL * np.arange(n); H = np.zeros((n, n), np.float32); ids = set()
+    bc = S.get('box_center', [0, 0]); n = int(2 * HALF / CELL) + 1; xs = bc[0] - HALF + CELL * np.arange(n); ys = bc[1] - HALF + CELL * np.arange(n); H = np.zeros((n, n), np.float32); ids = set()   # S9b1: grid centred on box_center (amendment 53)
     for j in range(n):
-        ll = np.array([g(x, xs[j]) for x in xs]); lon, lat = ll[:, 0], ll[:, 1]
+        ll = np.array([g(x, ys[j]) for x in xs]); lon, lat = ll[:, 0], ll[:, 1]
         tl = np.array([tid(a, b) for a, b in zip(lat, lon)])
         for t in sorted(set(tl)):
             m = tl == t; H[j, m] = sample(lon[m], lat[m], t); ids.add(t)
     H.tofile(os.path.join(CACHE, name + '.bin'))
     # river check: mean height on river centrelines (lines only, resampled each 8 m) vs median over the box
     def h(x, y):
-        i = min(n - 1, max(0, round((x + HALF) / CELL))); j = min(n - 1, max(0, round((y + HALF) / CELL))); return float(H[j, i])
+        i = min(n - 1, max(0, round((x - bc[0] + HALF) / CELL))); j = min(n - 1, max(0, round((y - bc[1] + HALF) / CELL))); return float(H[j, i])
     rv = []
     for r in S['water']['rivers']:
         if r.get('kind') == 'stream': pass
@@ -74,20 +74,20 @@ def build(name):
             L = math.dist(a, b)
             for k in range(max(1, int(L / CELL))):
                 t = k / max(1, int(L / CELL)); x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-                if abs(x) <= HALF and abs(y) <= HALF: rv.append(h(x, y))
+                if abs(x - bc[0]) <= HALF and abs(y - bc[1]) <= HALF: rv.append(h(x, y))
     med = float(np.median(H)); rm = float(np.mean(rv)) if rv else None
     c = float(np.mean(H[int(n / 2) - 3:int(n / 2) + 4, int(n / 2) - 3:int(n / 2) + 4]))
-    hillshade(name, H, S, n)
-    return {'site': name, 'bounds': [-HALF, -HALF, HALF, HALF], 'cell': CELL, 'nx': n, 'ny': n, 'min': round(float(H.min()), 1), 'max': round(float(H.max()), 1),
+    hillshade(name, H, S, n, bc)
+    return {'site': name, 'bounds': [bc[0] - HALF, bc[1] - HALF, bc[0] + HALF, bc[1] + HALF], 'box_center': bc, 'cell': CELL, 'nx': n, 'ny': n, 'min': round(float(H.min()), 1), 'max': round(float(H.max()), 1),
             'median': round(med, 1), 'river_mean': None if rm is None else round(rm, 1), 'river_samples': len(rv), 'centre': round(c, 1),
             'river_minus_median': None if rm is None else round(rm - med, 1), 'river_minus_centre': None if rm is None else round(rm - c, 1), 'tiles': sorted(ids)}
 
-def hillshade(name, H, S, n):
+def hillshade(name, H, S, n, bc=(0, 0)):
     z = H.astype(float); gy, gx = np.gradient(z, CELL)  # rows = y north
     az, al = math.radians(315), math.radians(45); sl = np.arctan(np.hypot(gx, gy)); asp = np.arctan2(gx, -gy)
     hs = np.clip(np.sin(al) * np.cos(sl) + np.cos(al) * np.sin(sl) * np.cos(az - asp), 0, 1)
     im = Image.fromarray((hs * 255).astype(np.uint8)[::-1]).convert('RGB').resize((n * 2, n * 2)); d = ImageDraw.Draw(im)
-    px = lambda p: ((p[0] + HALF) / CELL * 2, (HALF - p[1]) / CELL * 2)
+    px = lambda p: ((p[0] - bc[0] + HALF) / CELL * 2, (bc[1] + HALF - p[1]) / CELL * 2)
     for r in S['water']['rivers']: d.line([px(p) for p in r['pl']], fill=(0, 80, 255), width=2)
     for w in S['water']['polygons']: d.line([px(p) for p in w['ring']], fill=(0, 160, 255), width=1)
     for e in S['entries']: x, y = px(e['point']); d.ellipse([x - 4, y - 4, x + 4, y + 4], outline=(255, 0, 0), width=2)

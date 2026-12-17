@@ -2060,3 +2060,6 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - Amendment 53 (approved, folded): gate v3 (G2 density sanity vs cal-2 at 1930 pop; G3 angle to real direction < 60 deg; frames off-centre by 300 m hashed), switches [flood] and [founding].
 - Wave: S9a (dispatched) → S9b1 → S9b2 → S9c ∥ S9e → S9d → CP-A-sim1 v3 (automatic). v3 fail → amendment expanding outline (c) mechanisms (Alexey's order), not a strategy review.
 - Stop-rule count restarts with this owner-decided wave. No open questions for Alexey.
+
+### S9b1 — site frames off-centre (spike)
+- 15 sites re-extracted (2 km squares round box_center = origin + 300 m, sha256-hashed bearing); entries/crossings/water/ring re-derived; built_extent_* kept; DEM regenerated on box_center. Origin is 500 m inside the sim box. Entries 108 -> 107, crossings 99 -> 99; entries-centroid null median 187.5 -> 238.6 m. Details: spikes/M2/society/FINDINGS.md `## S9b1`, realdata/out/S9b1/nulls.tsv.
