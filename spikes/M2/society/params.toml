@@ -131,3 +131,18 @@ elev_floor = { v = 0.25, tag = "[proxy] V = vis * (floor + (1-floor) * elev)" }
 era_years = { v = [1700, 1800, 1880], tag = "[I] S-R3 onset: elite 1700 (England), upper+upper-middle 1800, extended 1880" }
 era_w = { v = [[3.0,0.0,0.0,0.0,0.0],[3.0,2.0,0.0,0.0,0.0],[3.0,2.0,1.0,0.0,0.0]], tag = "[proxy] per-band exp weight on the view rank (0-1) in the allocation, one row per era; zero before 1700; 1.5 gave a top-decile share ~0-0.1 (no visible effect), 4 a strong one; 3 chosen once, not tuned toward a target" }
 lag_boh = { v = 100, tag = "[I] S-R3 Bohemia lags England 80-120 y" }
+
+[trade]   # S8a (amendment 52): the market follows trade = traders' supply x households' spending, both decayed by route cost
+on = { v = true, tag = "[I] S8a: trade decides the market (false = S6b1b all-traffic peak)" }
+spend = { v = [13.0, 4.0, 2.0, 1.0, 0.43], tag = "[proxy] household spending by band, relative: King 1688 incomes 200 / 60 / 30 / 15 / 6.5 (merchants, tradesmen, ..., labourers, cottagers; cal-1 s2 tables) divided by 15" }
+sup_len = { v = 60.0, tag = "[proxy] supply decay length in route-cost units (1 unit = one 8 m cell on flat open ground; ~480 m)" }
+dem_len = { v = 40.0, tag = "[proxy] demand decay length, route-cost units (~320 m: a household's shopping reach)" }
+w_main = { v = 1.5, tag = "[I] entry weight by road class, as traffic.jl (main 1.5, other 1.0)" }
+w_cross = { v = 1.0, tag = "[proxy] a crossing's supply weight (goods arriving by ford, bridge or landing)" }
+w_water = { v = 0.5, tag = "[proxy] extra supply weight x exp(-d/water_len) for water access (barge, quay)" }
+water_len = { v = 200.0, tag = "[I] as [actors]" }
+block_m = { v = 240.0, tag = "[I] demand aggregated on blocks this size, m (cost cap of the spike)" }
+win_cells = { v = 3, tag = "[proxy] trade summed over route cells within 3 cells (24 m) to damp single-cell noise" }
+toll = { v = 0.30, tag = "[proxy] lord's charter/toll utility: added to a site's normalised trade if it lies on his land (charter = first generation with population)" }
+hyst = { v = 1.25, tag = "[I] S6b1b" }
+hyst_gens = { v = 3, tag = "[I] S6b1b" }

@@ -1,0 +1,82 @@
+# S8a: the market follows trade (amendment 52). Trade at a route cell c = S(c) x D(c) (gravity, one market):
+#   S(c) = sum over entries/crossings e of w_e exp(-d(e,c)/Ls)        traders' goods arriving
+#   D(c) = sum over household blocks h of spend_h exp(-d(h,c)/Ld)      households' spending by wealth band
+# d = least route cost on the current surface (Traffic.dijk, hardened routes are cheap). The market's own trips and the manor/church trips are not inputs.
+module Trade
+import Main.Society, Main.Traffic
+using Main.Society: pv, HALF, water_dist
+const N = Traffic.N
+tp(k) = pv("trade", k)
+
+"supply sources: (cell, weight) at entries (road class, water access) and crossings, scaled with population"
+function sources(ts, P)
+    s = ts.W.s; sc = sqrt(max(P, 100.0) / 100); out = Tuple{Tuple{Int,Int},Float64}[]
+    wa(p) = 1 + tp("w_water") * exp(-water_dist(s, p) / tp("water_len"))
+    for ((e, _), c, w) in zip(s.entries, ts.ents, ts.ew); push!(out, (c, sc * (w / 1.0) * wa(e))); end   # w = 1.5 main / 1 other (traffic.jl)
+    for (cr, c) in zip(s.crossings, ts.crs); push!(out, (c, sc * tp("w_cross") * wa(cr[1]))); end
+    out
+end
+"households' spending on blocks: dem = [(point, hh-per-band vector)]"
+function blocks(dem)
+    B = tp("block_m"); acc = Dict{Tuple{Int,Int},Vector{Float64}}(); sp = Float64.(tp("spend"))
+    for (p, h) in dem
+        k = (floor(Int, (p[1] + HALF) / B), floor(Int, (p[2] + HALF) / B)); a = get!(acc, k, zeros(2 + 1))
+        t = sum(h .* sp); a[1] += t * p[1]; a[2] += t * p[2]; a[3] += t
+    end
+    [(Traffic.nearest_open(ts_dummy[].W, (a[1]/a[3], a[2]/a[3])), a[3]) for (k, a) in sort(collect(acc), by = first) if a[3] > 0]
+end
+const ts_dummy = Ref{Any}(nothing)
+"decayed sum field over the grid from weighted source cells"
+function field(ts, srcs, L)
+    F = zeros(N, N)
+    for (c, w) in srcs
+        d, _ = Traffic.dijk(ts.W, ts.T, c)
+        for i in 1:N, j in 1:N; v = d[Traffic.id(i, j)]; isfinite(v) && (F[i, j] += w * exp(-v / L)); end
+    end
+    F
+end
+"returns (S, D) fields"
+function fields(ts, P, dem)
+    ts_dummy[] = ts
+    S = field(ts, sources(ts, P), tp("sup_len")); D = field(ts, blocks(dem), tp("dem_len")); S, D
+end
+function winsum(X, R, i, j, r)
+    v = 0.0; for a in max(1,i-r):min(N,i+r), b in max(1,j-r):min(N,j+r); R[a, b] && (v += X[a, b]); end; v
+end
+"candidate = route cell maximising the windowed trade score; `ok(i,j)` may add a site utility (lord's toll). Returns (score field value, (i,j))."
+function peak(Tr, ts, util = (i, j) -> 0.0)
+    r = tp("win_cells"); m = pv("actors", "edge_margin"); R = ts.R1; cells = Tuple{Int,Int}[]; vals = Float64[]
+    for i in 1:N, j in 1:N
+        R[i, j] || continue; (abs(Traffic.cx(i)) < HALF - m && abs(Traffic.cx(j)) < HALF - m) || continue
+        push!(cells, (i, j)); push!(vals, winsum(Tr, R, i, j, r))
+    end
+    isempty(cells) && return (0.0, (1, 1), 0.0)
+    vmax = maximum(vals); best = 0; bs = -Inf
+    for (k, c) in enumerate(cells); sc = vals[k] / max(vmax, 1e-12) + util(c...); sc > bs && (bs = sc; best = k); end
+    (vals[best], cells[best], vmax)
+end
+function value_at(Tr, ts, p)
+    r = tp("win_cells"); i0, j0 = Traffic.cell(p); R = ts.R1; bv = 0.0
+    for i in max(1,i0-3):min(N,i0+3), j in max(1,j0-3):min(N,j0+3); R[i, j] && (bv = max(bv, winsum(Tr, R, i, j, r))); end
+    bv
+end
+"""Placement at the charter date. The lord adds a toll utility for route cells on his land (onlord(i,j)); log line lists both sites and the utilities."""
+function place(ts, P, dem, onlord)
+    S, D = fields(ts, P, dem); Tr = S .* D
+    v0, c0, vmax = peak(Tr, ts); v1, c1, _ = peak(Tr, ts, (i, j) -> tp("toll") * (onlord(i, j) ? 1.0 : 0.0))
+    chosen = c1; cp = (Traffic.cx(chosen[1]), Traffic.cx(chosen[2]))
+    log = "trade peak $(round(v0,sigdigits=3)) at ($(round(Traffic.cx(c0[1]),digits=0)),$(round(Traffic.cx(c0[2]),digits=0))); lord's utility = trade/max + $(tp("toll"))*on-his-land: chose ($(round(cp[1],digits=0)),$(round(cp[2],digits=0))) trade $(round(v1/vmax,digits=2)) of max, on lord land $(onlord(chosen...))"
+    cp, log
+end
+"""Review after tstep!: challenger must beat current x hyst for hyst_gens consecutive generations. Returns (point, peak, current, moved). Appends supply/demand share at the market to out."""
+function review(ts, P, dem, mp, outf)
+    S, D = fields(ts, P, dem); Tr = S .* D
+    pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
+    ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
+    res = if ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end
+    q = res[1]; i0, j0 = Traffic.cell(q); r = tp("win_cells"); R = ts.R1
+    sh(X) = (tot = sum(X[R]); tot > 0 ? winsum(X, R, i0, j0, r) / tot : NaN)   # window's share of the route-cell total
+    mkpath(dirname(outf)); open(outf, "a") do io; println(io, join((ts.nm, ts.seed, round(sh(S), digits=4), round(sh(D), digits=4), round(sh(Tr), digits=4), Int(res[4])), "\t")); end
+    res
+end
+end # module

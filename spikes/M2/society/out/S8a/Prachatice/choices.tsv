@@ -1,0 +1,21 @@
+site	seed	year	parcel	op	utilities
+Prachatice	1	1100	-	charter: lord's toll utility	trade peak 2470.0 at (436.0,-12.0); lord's utility = trade/max + 0.3*on-his-land: chose (396.0,140.0) trade 0.78 of max, on lord land true
+Prachatice	2	1100	-	charter: lord's toll utility	trade peak 3250.0 at (444.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-60.0) trade 1.0 of max, on lord land false
+Prachatice	3	1100	-	charter: lord's toll utility	trade peak 2980.0 at (444.0,-68.0); lord's utility = trade/max + 0.3*on-his-land: chose (452.0,-68.0) trade 0.99 of max, on lord land true
+Prachatice	4	1100	-	charter: lord's toll utility	trade peak 2860.0 at (436.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-68.0) trade 0.95 of max, on lord land true
+Prachatice	5	1100	-	charter: lord's toll utility	trade peak 2990.0 at (484.0,-108.0); lord's utility = trade/max + 0.3*on-his-land: chose (484.0,-100.0) trade 0.91 of max, on lord land true
+Prachatice	6	1100	-	charter: lord's toll utility	trade peak 2530.0 at (436.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (484.0,20.0) trade 0.8 of max, on lord land true
+Prachatice	7	1100	-	charter: lord's toll utility	trade peak 2590.0 at (436.0,-68.0); lord's utility = trade/max + 0.3*on-his-land: chose (436.0,-68.0) trade 1.0 of max, on lord land false
+Prachatice	8	1100	-	charter: lord's toll utility	trade peak 2450.0 at (396.0,-284.0); lord's utility = trade/max + 0.3*on-his-land: chose (396.0,-284.0) trade 1.0 of max, on lord land false
+Prachatice	9	1100	-	charter: lord's toll utility	trade peak 2340.0 at (372.0,44.0); lord's utility = trade/max + 0.3*on-his-land: chose (20.0,-484.0) trade 0.72 of max, on lord land true
+Prachatice	10	1100	-	charter: lord's toll utility	trade peak 2560.0 at (372.0,28.0); lord's utility = trade/max + 0.3*on-his-land: chose (372.0,28.0) trade 1.0 of max, on lord land true
+Prachatice	11	1100	-	charter: lord's toll utility	trade peak 2920.0 at (276.0,-468.0); lord's utility = trade/max + 0.3*on-his-land: chose (276.0,-468.0) trade 1.0 of max, on lord land false
+Prachatice	12	1100	-	charter: lord's toll utility	trade peak 3150.0 at (444.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-60.0) trade 1.0 of max, on lord land false
+Prachatice	13	1100	-	charter: lord's toll utility	trade peak 2500.0 at (372.0,44.0); lord's utility = trade/max + 0.3*on-his-land: chose (420.0,-20.0) trade 0.71 of max, on lord land true
+Prachatice	14	1100	-	charter: lord's toll utility	trade peak 2590.0 at (436.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (436.0,-60.0) trade 1.0 of max, on lord land false
+Prachatice	15	1100	-	charter: lord's toll utility	trade peak 2980.0 at (372.0,36.0); lord's utility = trade/max + 0.3*on-his-land: chose (452.0,-68.0) trade 0.89 of max, on lord land true
+Prachatice	16	1100	-	charter: lord's toll utility	trade peak 2280.0 at (428.0,-4.0); lord's utility = trade/max + 0.3*on-his-land: chose (428.0,-4.0) trade 1.0 of max, on lord land true
+Prachatice	17	1100	-	charter: lord's toll utility	trade peak 2860.0 at (444.0,-52.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-52.0) trade 1.0 of max, on lord land false
+Prachatice	18	1100	-	charter: lord's toll utility	trade peak 2360.0 at (444.0,-68.0); lord's utility = trade/max + 0.3*on-his-land: chose (316.0,-428.0) trade 0.98 of max, on lord land true
+Prachatice	19	1100	-	charter: lord's toll utility	trade peak 2630.0 at (444.0,-68.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-68.0) trade 1.0 of max, on lord land false
+Prachatice	20	1100	-	charter: lord's toll utility	trade peak 2640.0 at (436.0,-60.0); lord's utility = trade/max + 0.3*on-his-land: chose (444.0,-68.0) trade 1.0 of max, on lord land true

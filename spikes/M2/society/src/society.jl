@@ -4,7 +4,7 @@ isdefined(Main, :Society) || include(joinpath(@__DIR__, "Society.jl"))
 using SHA
 isdefined(Main.Society, :DRIVERS) || Main.Society.include(joinpath(@__DIR__, "drivers.jl")); Main.Society.include(joinpath(@__DIR__, "landvalue.jl"))
 include(joinpath(@__DIR__, "traffic.jl"))   # S6a2: module Traffic (route layer inside the loop)
-include(joinpath(@__DIR__, "actors.jl"))    # S6b1: module Actors (lord/church desires, through-traffic market)
+include(joinpath(@__DIR__, "actors.jl")); include(joinpath(@__DIR__, "trade.jl"))    # S6b1: module Actors (lord/church desires, through-traffic market)
 using .Society
 import .Society: ffac, inring, segdist, Pt, HALF, load_site, build_mask, build_net, synth, pcent, rnd, SITES, SITEDIR, BOHEMIAN, DRIVERS, pv, popdrv, band_shares,
     dens_max, thr_urban, interp, apport, build_graph, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
@@ -204,7 +204,12 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         ts.known .|= ts.R1
         Actors.through!(Q, ts)
         if placed
-            np, pk, cur, mv = Actors.review(Q, ts, mp)
+            if pv("trade","on")
+                demv = [(cen[i], Float64.(hhm[i, :])) for i in 1:n if hhp[i] > 0]
+                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"))
+            else
+                np, pk, cur, mv = Actors.review(Q, ts, mp)
+            end
             if mv; push!(mlog, "$(y)\t$(round(mp[1],digits=0)),$(round(mp[2],digits=0))\t$(round(np[1],digits=0)),$(round(np[2],digits=0))\t$(round(cur,digits=1))\t$(round(pk,digits=1))\t$(round(hypot(mp[1]-np[1], mp[2]-np[2]),digits=0))\t$(round(hypot(np[1], np[2]),digits=0))")
                 push!(ops, join((y, "-", "market moved", "through-traffic peak $(round(pk,digits=1)) > $(pv("actors","hyst")) x current $(round(cur,digits=1)); ($(round(mp[1],digits=0)),$(round(mp[2],digits=0))) -> ($(round(np[1],digits=0)),$(round(np[2],digits=0)))"), "\t")); mp = np; end
         end
@@ -227,7 +232,14 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         sh = band_shares(d, y, P); m = sum(sh .* bsz); H = max(1, round(Int, P/m))
         if !placed
             placed = true
-            pk, (pi_, pj_) = Actors.peak(Q, ts); mp = (Traffic.cx(pi_), Traffic.cx(pj_))
+            if pv("trade","on")   # S8a: demand at the charter date = the farm households spread by area over the dry parcels (no town yet), no geometry
+                ea = sum(area[i] for i in 1:n if elig[i]); spv = Float64.(pv("trade","spend")); Hp = max(1, round(Int, P/m))
+                demv = [(cen[i], sh .* Hp .* area[i] ./ ea) for i in 1:n if elig[i]]
+                lordc(i, j) = (x = Traffic.cx(i); yy = Traffic.cx(j); any(k -> parcels[k].role == :lord && pbb[k][1] <= x <= pbb[k][2] && pbb[k][3] <= yy <= pbb[k][4] && inring(parcels[k].poly, x, yy), 1:n))
+                mp, tlog = Trade.place(ts, P, demv, lordc); pk = 0.0; push!(ops, join((y, "-", "charter: lord's toll utility", tlog), "\t"))
+            else
+                pk, (pi_, pj_) = Actors.peak(Q, ts); mp = (Traffic.cx(pi_), Traffic.cx(pj_))
+            end
             world!(true); specials!(); world!(false); dirty = false
             for c in choices; push!(ops, join((y, "-", "nucleus chosen", c), "\t")); end
             push!(ops, join((y, "-", "market placed", "through-traffic peak $(round(pk,digits=1)) (entry-pair flow summed over route cells within $(pv("actors","peak_cells")) cells); node ($(round(mp[1],digits=1)),$(round(mp[2],digits=1)))"), "\t"))
