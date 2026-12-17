@@ -123,8 +123,10 @@ function polydist(poly, x, y)
     inring(poly, x, y) && return 0.0
     minimum(segdist((x, y), poly[j], poly[j % length(poly) + 1]) for j in eachindex(poly))
 end
-function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite)
+function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite, nhh = zeros(Int, length(parcels), 5))
+    # S10d1: hh holds the town's households only; nuclei households (nhh) are never counted, so a nucleus cannot make itself an "urban core" (G6b would pass by construction)
     n = length(parcels); urb = [i for i in 1:n if use[i] in (:urban, :noxious, :industrial) && sum(hh[i, :]) > 0]
+    nucparc = count(i -> sum(hh[i, :]) == 0 && sum(nhh[i, :]) > 0, 1:n)   # parcels G6b would count if nuclei households were included
     core = length(urb) >= 10     # "urban core": at least 10 urban parcels holding households
     dm = core ? minimum(polydist(parcels[i].poly, manor[1], manor[2]) for i in urb) : NaN
     dc = core ? minimum(polydist(parcels[i].poly, csite[1], csite[2]) for i in urb) : NaN
@@ -159,7 +161,7 @@ function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite)
         seat = ok
     end
     uc = [(pg[i].c[1], pg[i].c[2], area[i]) for i in urb]     # S9a: urban parcel centroids and areas, for G3's disc-clipped centroids
-    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout, uc=uc)
+    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout, uc=uc, nucparc=nucparc)
 end
 
 function g6_site(rs)   # rs = compact runs of one site

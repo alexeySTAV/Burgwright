@@ -44,6 +44,18 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     g = build_graph(net); mkt = 1; ev = Int[]; S = Tuple{Pt,Float64,Float64}[]; rd = Float64[]
     elig = [pg[i].elig for i in 1:n]; ptd = Vector{Vector{Float64}}(undef, n)
     hh = zeros(Int, n, 5); uphi = zeros(n)
+    nhh = zeros(Int, n, 5); nrec = Dict{Int,Any}()   # S10d1: nuclei households (castle retinue/garrison, parish clergy), kept apart from hh (hh sums to the driver)
+    function nuc!(y)
+        nhh .= 0; pv("nuclei_hh","on") == true || return
+        np(k) = pv("nuclei_hh", k); post = y >= (bo ? np("post_boh") : np("post_eng"))
+        cp = post ? (bo ? np("castle_post_boh") : np("castle_post_eng")) : (nm in np("large_sites") ? np("castle_large") : np("castle_ord"))
+        nsh = Float64.(np("band_share")); hper = cp / sum(nsh .* bsz); ch = y >= dis ? np("clergy_post") : np("clergy_pre")
+        near(c) = (cand = [i for i in 1:n if elig[i] && parcels[i].role != :water]; sort(cand, by = i -> (hypot(cen[i][1]-c[1], cen[i][2]-c[2]), i))[1:min(np("n_parcels"), length(cand))])
+        ps = near(manor); pc = near(csite); a = 0
+        for b in 1:5, _ in 1:round(Int, hper*nsh[b]); a += 1; nhh[ps[(a-1) % length(ps) + 1], b] += 1; end
+        nhh[pc[1], 2] += 1
+        for _ in 1:(ch-1); a += 1; nhh[pc[(a-1) % length(pc) + 1], 3] += 1; end
+    end
     node2 = (0.0, 0.0); station = (0.0, 0.0); stv = 1; lv0 = zeros(n); lv1 = zeros(n); lvr0 = zeros(n); lvr1 = zeros(n)
     w = [1 + spread*(2rnd(seed, 5, parcels[i].key, 0, 1) - 1) for i in 1:n]
     special = fill(:none, n); church = Int[]
@@ -218,7 +230,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         Actors.through!(Q, ts)
         if placed
             if pv("trade","on")
-                demv = [(cen[i], Float64.(hhm[i, :])) for i in 1:n if hhp[i] > 0]
+                demv = [(cen[i], Float64.(hhm[i, :] .+ nhh[i, :])) for i in 1:n if hhp[i] + sum(nhh[i, :]) > 0]
                 np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"))
             else
                 np, pk, cur, mv = Actors.review(Q, ts, mp)
@@ -362,6 +374,11 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         for i in 1:n
             use[i] = special[i] != :none ? special[i] : (fc[i] > 0 && uphi[i] >= 0.5*fc[i] ? (i in nox ? :noxious : i in ind ? :industrial : :urban) : (uphi[i] + gphi[i] > 0 ? :garden : baseuse(i)))
         end
+        nuc!(y)
+        if y in (1350, 1850)
+            spv = Float64.(pv("trade","spend")); sn = sum(nhh .* spv'); st = sum(hh .* spv') + sn
+            nrec[y] = (hh = vec(sum(nhh, dims=1)), persons = sum(nhh .* bsz'), spend_share = st > 0 ? sn/st : NaN, townhh = sum(hh), nparc = count(i -> sum(nhh[i,:]) > 0, 1:n))
+        end
         tick!(y, hh)
         persons = sum(hh[i,b]*bsz[b] for i in 1:n, b in 1:5); allp = persons + over*m
         devmax = max(devmax, abs(allp - P)/P); (any(<(0), hh) || any(isnan, hh) || over < 0) && (nonneg = false)
@@ -374,14 +391,14 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             uw = [uphi[i]*area[i] for i in 1:n]; su = sum(uw); tt = sum(hh)
             snapd[y] = (c = su > 0 ? (sum(uw[i]*pg[i].c[1] for i in 1:n)/su, sum(uw[i]*pg[i].c[2] for i in 1:n)/su) : (NaN, NaN),
                         nox = [pg[i].dwater for i in 1:n if use[i] == :noxious], topall = tt > 0 ? sum(hh[:,1])/tt : NaN, top150 = top150,
-                        g6 = g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite),
+                        g6 = g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite, nhh),
                         lvd = (c = [pg[i].c for i in 1:n], lv = copy(lv), agg = wagg .* lastA, nt = copy(NT), nttop = copy(NTtop), manor = manor, csite = csite, mp = mp, role = [parcels[i].role for i in 1:n]))
         end
         if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, interp(depthy, depthm, y), dens_max(y)); end
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, bc=s.bc, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
+    (name=nm, bc=s.bc, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, nrec=nrec, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)
