@@ -2146,3 +2146,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Budget binds before cap on 88/96/98 % of urban parcels, driven by band 5.
 - BLOCKS S10e2 ([money] bind would evict bands 4-5): rent per band (band floor area + quality term) vs single rate. Recommendation: per-band floor and quality, stand-ins for S10h.
 - Batched: sup_k proxy (S10d2); society.jl one-liner (S10d2). Stop-rule count this wave: 2.
+
+## STATUS 2026-12-18 (branch society-sim) - S10e2 done, autopilot launched | last: S10e2 ac363a0 | next: S10f (cards in spikes/M2/society/SPIKE.md)
+- Amendment 57 folded (21e639f): rent per band; S10e2 changed. S10e2: 1850 housing share now roughly flat (bind 12.5-17.4 % across bands; b2 > 15 % everywhere, b5 15-17 %; S10e1 had 4-63 %). Ceiling (2 × max) binds 0 %.
+- Determinism: inst vs off 9/9 identical; bind re-run only 1/9 (Stein s1, identical). S10f's trio-twice check runs with bind on and covers it.
+- Batched findings for the next amendment (not blocking): 1850 persons/ha 74-83 vs Bohemian core 170-320 (cover × storeys has no era term); b5 priced out (Ludlow 54, Prachatice 33 hh-gen) and 8-10 % of b5 unplaced at 1850; new [proxy] cover, payback, storey_cost, yield → S10h free list; Society.jl export one-liner beyond the card.
+- Rule: every run command starts with `timeout N` (c933cf7; headless permissions). York at S10h/S10i local, alone, 2 seeds/batch.
+- Stop-rule count this wave: 2. Open questions: none.
