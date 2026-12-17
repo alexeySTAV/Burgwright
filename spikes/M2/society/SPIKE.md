@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–54 folded). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–55 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -46,7 +46,7 @@ operations) are stage 2 (wave outline below).
 - **Runs are foreground** under `timeout` (AGENTS.md). Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
 - **Batches** (amendment 54): the harness backgrounds commands over ~180 s, so runs go through
-  `chain.sh` (S9d) in site batches, each ≤ 10 min. A card runs at most 2 variants; mechanism cards
+  `chain.sh` (S9d) in site batches, each ≤ 10 min. A batch may hold a subset of one site's seeds (amendment 55: York). A card runs at most 2 variants; mechanism cards
   use the **check trio** (Ludlow, Prachatice, SteinamRhein; 3 seeds), not the gate; only S10i and
   S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice,
   outputs identical; S10i runs the whole dev set twice.
@@ -110,7 +110,8 @@ a missing mechanism and go stale when it arrives, so they are retired or calibra
 measurement of a dev or pool site's origin, `built_extent_*` or real market (**leakage rule**):
 gross persons/ha of urban fabric by era and town size; housing share of budget by band (1850); nuclei
 households per nucleus type and era; rural share of market turnover; market height above the river for
-river towns outside the dev and pool sets; castle-to-market distance at planted towns outside the sets;
+river towns outside the dev and pool sets; castle-to-market distance at planted towns outside the sets
+(both measured by S-M1, docs/research/sim-society-location-targets.md);
 the sim population against its anchors. A target without a source is dropped, not proxied. Calibrated
 values are tagged `[cal-S10h]` with the targets they fit. Fitting runs on dev sites only.
 
@@ -737,9 +738,49 @@ Done-check: every site regenerates; origin ≥ 500 m inside each box; re-score o
 Reports: `half`, entries and null per site old → new; timing; the S9d re-score under v4 (G3 and m2pp effect alone); G2 at the m2pp band edges.
 Hand back ≤ 10 lines. Commit `M2: spike society S10a`.
 
+### S10a2 — York run time, outputs unchanged (amendment 55)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S-M1) · depends: S10a · Amendment 55
+Goal: one York seed (half 2200) in ≤ 3 min with committed params, every output byte-identical.
+Read: this file (Rules); FINDINGS.md `## S10a`; the src files the profile names (only those).
+Do:
+- Profile York, 1 seed, committed params, under `timeout 590` (per-era timers or Julia `Profile`); if it
+  can't finish, profile the eras it reaches.
+- Speed up the hot spots without changing the model: no constant, cell size, domain or rule change. A
+  speed-up that changes outputs (coarser cells, a cropped domain) is reported, not taken.
+- Identity: output md5 before vs after on Ludlow and SteinamRhein seed 1, and on York (full run, or
+  the eras the old code reaches in 590 s).
+- Time York, Shrewsbury, Ludlow 1 seed after; write the dev 11 × 10 batch plan for chain.sh (York's
+  seeds split, every batch ≤ 10 min).
+Files: code ≤ 3 (src/*.jl the profile names), chain.sh or batch.sh if the plan needs it, FINDINGS.md.
+Done-check: md5 identical on all three comparisons; York minutes measured.
+Reports: minutes per site before → after; top 3 hot spots and the change to each; the batch plan. If
+York > 3 min: the measured minutes and the remaining hot spots (orchestrator moves York to CI).
+Hand back ≤ 8 lines. Commit `M2: spike society S10a2`.
+
+### S-M1 — the two location targets, measured outside the sets (amendment 55)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S10a2) · depends: S-R4 · Amendment 55
+Goal: ranges for market height above the river and castle-to-market distance from ≥ 6 towns each, none a dev or pool site.
+Read: this file (## Calibration protocol, leakage rule); docs/research/sim-society-mechanisms.md §5;
+FINDINGS.md `## S9c` (height measure); out/S9c/height.jl; ref/dem.py.
+Do:
+- Towns: §5's lists (river towns; planted castle towns). Never a dev site or Beverley, Freistadt,
+  Richmond, Telč. Add towns of the same kind if fewer than 6 locate; name every town dropped and why.
+- Locate from OSM (Overpass, cached under scratch/): the historic market place (`place=square`/
+  `amenity=marketplace`/named Market Place), castle (`historic=castle`), rivers. One line per town in
+  a TSV with the OSM ids used.
+- Height: the S9c definition (market height above nearest water, search to 600 m) on the DEM ref/dem.py
+  uses. Distance: castle centroid to market centroid, metres.
+- Per target: n, min, median, max, and the range S10h fits (min–max, tag `[M-S-M1]`).
+Files: docs/research/sim-society-location-targets.md (method, table, range), out/S-M1/ (TSV, script), FINDINGS.md.
+Done-check: ≥ 6 towns per target, or the target marked dropped with the count; script reruns identical.
+Reports: per-target n and range; dropped towns.
+Hand back ≤ 8 lines. Commit `M2: spike society S-M1` (explicit paths).
+
 ### S10b — baseline on the new boxes; flood split (amendment 54)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10a · Amendment 54
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10a2 · Amendment 54
 Goal: the pre-mechanism record on the new boxes (for comparison, not selection).
 Read: this file (Rules: Batches; gate v4); FINDINGS.md `## S9c`, `## S9d`, `## S10a`; src/trade.jl (`prep!`, `FL`).
 Do:
@@ -847,9 +888,10 @@ Hand back ≤ 8 lines. Commit `M2: spike society S10f`.
 
 ### S10g — calibration targets measured in the sim (amendment 54)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10f · Amendment 54
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10f, S-M1 · Amendment 54
 Goal: one script that measures every calibration target on a sim run, and the free-constant list.
-Read: this file (## Calibration protocol); docs/research/sim-society-mechanisms.md (targets); params.toml; src/sweep.jl.
+Read: this file (## Calibration protocol); docs/research/sim-society-mechanisms.md (targets);
+docs/research/sim-society-location-targets.md; params.toml; src/sweep.jl.
 Do:
 - `targets.jl`: per run, each target's sim value next to its research range (and inside/outside). It never
   reads origin, `built_extent_*` or gate output (leakage rule).

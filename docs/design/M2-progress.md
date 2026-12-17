@@ -2089,3 +2089,9 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - Deferred to stage 2: traffic and market review after 1850. No UK Data Service access now.
 - Process: ≤ 2 variants per card, chain.sh batches ≤ 10 min; researcher can't commit (orchestrator commits S-R4's note). Stop-rule count restarts at this wave.
 - Open questions: none.
+
+## STATUS 2026-12-17 (branch society-sim) - amendment 55 approved + folded | last: S10a bf0706e, S-R4 5f22c88 | running: S10a2 ∥ S-M1 | next: S10b
+- S10a: per-site half 800-2200; York 1 seed > 9.8 min, so dev batches can't meet ≤ 10 min.
+- S-R4: market height above river and castle-to-market distance had no source → S-M1 measures them on non-dev/pool towns.
+- Amendment 55 (Alexey: draft, fold, dispatch): S10a2 (York speed-up, byte-identical outputs, ≤ 3 min/seed), S-M1 (location targets), batches may split one site's seeds; S10b ← S10a2, S10g ← S-M1. Fallback if S10a2 misses: York dev batches on CI.
+- Stop-rule count this wave: 1 (S10a2). Open questions: none.
