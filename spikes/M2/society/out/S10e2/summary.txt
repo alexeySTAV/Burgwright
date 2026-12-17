@@ -1,0 +1,48 @@
+== inst
+Ludlow 1350 share b1-5: 0.078 0.124 0.114 0.113 0.157 | hh placed [24, 48, 171, 213, 579] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+Ludlow 1850 share b1-5: 0.150 0.200 0.163 0.136 0.175 | hh placed [153, 309, 558, 681, 1392] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+Prachatice 1350 share b1-5: 0.063 0.101 0.092 0.088 0.136 | hh placed [48, 96, 189, 321, 537] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+Prachatice 1850 share b1-5: 0.129 0.173 0.145 0.126 0.151 | hh placed [123, 276, 555, 771, 1353] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+SteinamRhein 1350 share b1-5: 0.069 0.105 0.095 0.093 0.136 | hh placed [24, 48, 99, 168, 279] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+SteinamRhein 1850 share b1-5: 0.124 0.174 0.153 0.138 0.159 | hh placed [42, 93, 183, 255, 447] unplaced [0, 0, 0, 0, 0] priced [0, 0, 0, 0, 0]
+persons/ha (urban-use parcels, gross over parcel area), bind/ceiling share of urban parcels
+Ludlow 1350 p/ha 74.6 parcels 81 {'cap': 0.963, 'none': 0.037}
+Ludlow 1500 p/ha 87.2 parcels 99 {'cap': 1.0}
+Ludlow 1850 p/ha 132.4 parcels 145 {'budget': 0.11, 'cap': 0.89}
+Prachatice 1350 p/ha 74.0 parcels 115 {'cap': 1.0}
+Prachatice 1500 p/ha 76.3 parcels 142 {'cap': 0.986, 'budget': 0.007, 'none': 0.007}
+Prachatice 1850 p/ha 118.8 parcels 149 {'cap': 0.966, 'none': 0.007, 'budget': 0.027}
+SteinamRhein 1350 p/ha 84.9 parcels 66 {'cap': 0.97, 'none': 0.03}
+SteinamRhein 1500 p/ha 84.2 parcels 82 {'cap': 0.976, 'none': 0.024}
+SteinamRhein 1850 p/ha 148.8 parcels 55 {'cap': 0.982, 'none': 0.018}
+== bind
+Ludlow 1350 share b1-5: 0.067 0.109 0.107 0.109 0.140 | hh placed [24, 48, 171, 213, 559] unplaced [0, 0, 0, 0, 20] priced [0, 0, 0, 0, 0]
+Ludlow 1850 share b1-5: 0.134 0.174 0.152 0.133 0.164 | hh placed [153, 309, 558, 681, 1252] unplaced [0, 0, 0, 0, 140] priced [0, 0, 0, 0, 54]
+Prachatice 1350 share b1-5: 0.061 0.096 0.091 0.094 0.133 | hh placed [48, 96, 189, 321, 494] unplaced [0, 0, 0, 0, 43] priced [0, 0, 0, 0, 0]
+Prachatice 1850 share b1-5: 0.125 0.165 0.143 0.129 0.158 | hh placed [123, 276, 555, 771, 1206] unplaced [0, 0, 0, 0, 147] priced [0, 0, 0, 0, 33]
+SteinamRhein 1350 share b1-5: 0.062 0.096 0.090 0.096 0.135 | hh placed [24, 48, 99, 168, 263] unplaced [0, 0, 0, 0, 16] priced [0, 0, 0, 0, 0]
+SteinamRhein 1850 share b1-5: 0.126 0.165 0.143 0.130 0.162 | hh placed [42, 93, 183, 255, 375] unplaced [0, 0, 0, 0, 72] priced [0, 0, 0, 0, 0]
+persons/ha (urban-use parcels, gross over parcel area), bind/ceiling share of urban parcels
+Ludlow 1350 p/ha 116.4 parcels 52 {'floor': 0.962, 'none': 0.038}
+Ludlow 1500 p/ha 106.3 parcels 78 {'floor': 0.987, 'none': 0.013}
+Ludlow 1850 p/ha 81.4 parcels 191 {'floor': 1.0}
+Prachatice 1350 p/ha 98.4 parcels 77 {'floor': 0.987, 'none': 0.013}
+Prachatice 1500 p/ha 79.0 parcels 122 {'floor': 0.984, 'none': 0.016}
+Prachatice 1850 p/ha 74.0 parcels 192 {'floor': 1.0}
+SteinamRhein 1350 p/ha 103.7 parcels 53 {'floor': 0.981, 'none': 0.019}
+SteinamRhein 1500 p/ha 87.7 parcels 76 {'floor': 1.0}
+SteinamRhein 1850 p/ha 83.3 parcels 85 {'floor': 1.0}
+cmp off vs inst (core outputs)
+Ludlow 1 identical
+Ludlow 2 identical
+Ludlow 3 identical
+Prachatice 1 identical
+Prachatice 2 identical
+Prachatice 3 identical
+SteinamRhein 1 identical
+SteinamRhein 2 identical
+SteinamRhein 3 identical
+devmax per run (bind)
+Ludlow ['devmax 0.02421849192447221 ok true', 'devmax 0.07643310586571461 ok true', 'devmax 0.04216726546677425 ok true']
+Prachatice ['devmax 0.021750857394386255 ok true', 'devmax 0.02521536864150226 ok true', 'devmax 0.025215368641502117 ok true']
+SteinamRhein ['devmax 0.014720898570458291 ok true', 'devmax 0.02212000000000047 ok true', 'devmax 0.011759700476516116 ok true']

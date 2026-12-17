@@ -7,7 +7,7 @@ include(joinpath(@__DIR__, "traffic.jl"))   # S6a2: module Traffic (route layer 
 include(joinpath(@__DIR__, "actors.jl")); include(joinpath(@__DIR__, "trade.jl"))    # S6b1: module Actors (lord/church desires, through-traffic market)
 using .Society
 import .Society: ffac, inring, segdist, Pt, HALF, load_site, build_mask, build_net, synth, pcent, rnd, SITES, SITEDIR, BOHEMIAN, DRIVERS, pv, popdrv, band_shares,
-    dens_max, thr_urban, MLOG, empty_mlog!, income_b, build_m2, interp, apport, build_graph, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
+    dens_max, thr_urban, MLOG, empty_mlog!, income_b, build_m2, floor_q, interp, apport, build_graph, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
 using JSON3
 
 const BN = ["top", "upper-mid", "mid", "lower-mid", "poor"]
@@ -299,7 +299,20 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         fc = [fcapv(i, y) for i in 1:n]
         dm = dens_max(y); thr = thr_urban(y)
         dens = [dm*(minr + (1-minr)*lvr[i]) for i in 1:n]
-        capf(i) = area[i]/1e4*(1-wet[i])*dens[i]*(uphi[i] + gcap*gphi[i])/m
+        # S10e2 (amendment 57): rent per band = rate(lv) x floor_b x q_b; bind: built floor from rent vs build cost, band floors taken out of it
+        bind = pv("money","bind") == true; mon = bind || pv("money","instrument") == true
+        local fb, qb, lvm, mfl, relf, sstor, Fbuilt, Fceil
+        if mon
+            fb, qb = floor_q(y); mfl = sum(sh .* fb)
+            pool = [i for i in 1:n if elig[i] && uphi[i] + gphi[i] > 0]; isempty(pool) && (pool = [i for i in 1:n if elig[i]])
+            lvm = sort([lv[i] for i in pool])[cld(length(pool), 2)]; el_ = pv("money","lv_exp"); yl_ = pv("money","yield"); bm2_ = build_m2(y)
+            relf = i -> (max(lv[i], 1e-12)/max(lvm, 1e-12))^el_
+            pb_ = Float64(pv("money","payback")); sc_ = Float64(pv("money","storey_cost")); cov_ = Float64(pv("money","cover")); fpp_ = Float64(pv("money","floor_pp"))
+            sstor = i -> 1 + max(0.0, yl_*relf(i)*pb_ - 1)/sc_
+            Fbuilt = i -> area[i]*(1-wet[i])*(uphi[i] + gcap*gphi[i])*cov_*sstor(i)
+            Fceil = i -> area[i]/1e4*(1-wet[i])*(uphi[i] + gcap*gphi[i])*2*dm*fpp_
+        end
+        capf(i) = bind ? min(Fbuilt(i), Fceil(i))/mfl : area[i]/1e4*(1-wet[i])*dens[i]*(uphi[i] + gcap*gphi[i])/m
         roleok(i) = elig[i] && special[i] == :none && (parcels[i].role == :peasant || parcels[i].role == :lord ||
             (parcels[i].role == :church && y >= dis) || (parcels[i].role == :commons && y >= encl))
         rb(i) = parcels[i].role == :lord && found > 1100 && y < found + 100 ? nbonus : 1.0
@@ -350,35 +363,47 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         # bands
         nb = apport(Hbox, sh, fill(Hbox, 5)); hh .= 0; remc = copy(k)
         lveff = [(i in nox || i in ind) ? 0.0 : lvr[i] for i in 1:n]
+        unp = zeros(Int, 5); pricedv = zeros(Int, 5); Frem = k .* (mon ? mfl : 1.0)
+        incq = mon ? income_b(y) : zeros(5); rate_i = mon ? [yl_*bm2_*relf(i) for i in 1:n] : zeros(n)
+        ceilv = Float64(pv("money","ceiling"))
         for b in 1:5
-            wts = [exp(-(lveff[i] - btg[b])^2/(2sig^2))*exp(-(i in nox || i in ind ? 1e4 : pg[i].nd)/cl[b])*remc[i] for i in 1:n]
+            capb = remc
+            if bind
+                aff = [rate_i[i]*fb[b]*qb[b] <= ceilv*incq[b] for i in 1:n]
+                fl_ = [k[i] > 0 ? max(0, floor(Int, Frem[i]/fb[b] + 1e-9)) : 0 for i in 1:n]
+                capb = [aff[i] ? fl_[i] : 0 for i in 1:n]
+            end
+            wts = [exp(-(lveff[i] - btg[b])^2/(2sig^2))*exp(-(i in nox || i in ind ? 1e4 : pg[i].nd)/cl[b])*capb[i] for i in 1:n]
             wts .*= [ffac(pg[i].fclass)^fq[b] for i in 1:n]
             vw[b] > 0 && (wts .*= exp.(vw[b] .* Vr))
-            x = apport(nb[b], wts, remc); for i in 1:n; hh[i,b] = x[i]; remc[i] -= x[i]; end
+            x = apport(nb[b], wts, capb); for i in 1:n; hh[i,b] = x[i]; remc[i] -= x[i]; bind && (Frem[i] -= x[i]*fb[b]); end
+            if bind; unp[b] = nb[b] - sum(x); pricedv[b] = max(0, min(unp[b], sum(fl_) - sum(x))); end
         end
+        if bind; Hbox = sum(hh); over = H - Hbox; end
         if y in snaps && dem !== nothing   # S6b2: share of band-1 / all households on parcels in the top view decile (rank >= 0.9 among eligible)
             top = [Vr[i] >= 0.9 && cap[i] > 0 && vokay[i] for i in 1:n]; b1 = sum(hh[:, 1]); ta = sum(hh)
             vshare[y] = (top1 = b1 > 0 ? sum(hh[top, 1])/b1 : NaN, topall = ta > 0 ? sum(hh[top, :])/ta : NaN, b1 = b1, w1 = vw[1])
         end
-        if pv("money","instrument")   # S10e1: rent and build cost from band budgets, logged only
-            inc = income_b(y); bm2 = build_m2(y); fl = pv("money","floor_pp"); yl = pv("money","yield"); el = pv("money","lv_exp"); ceil_ = pv("money","ceiling")
+        if mon   # S10e1/S10e2: rent per band = rate(lv) x floor_b x q_b and build cost, logged (bind: also the limit)
+            inc = income_b(y); ceil_ = pv("money","ceiling")
             act = [i for i in 1:n if k[i] > 0]
             if !isempty(act)
-                lvm = sort([lv[i] for i in act])[cld(length(act), 2)]; rpm = yl * bm2
                 rentb = zeros(5); incb = zeros(5)
                 for i in act
-                    rel = (max(lv[i], 1e-12)/max(lvm, 1e-12))^el; hn = sum(hh[i,:]); rs = 0.0; ri = 0.0; badhh = 0
+                    hn = sum(hh[i,:]); rs = 0.0; ri = 0.0; badhh = 0; hn == 0 && continue
                     for b in 1:5
                         hh[i,b] > 0 || continue
-                        r = rpm * rel * fl * bsz[b]; rentb[b] += r*hh[i,b]; incb[b] += inc[b]*hh[i,b]; rs += r*hh[i,b]; ri += inc[b]*hh[i,b]
+                        r = rate_i[i] * fb[b] * qb[b]; rentb[b] += r*hh[i,b]; incb[b] += inc[b]*hh[i,b]; rs += r*hh[i,b]; ri += inc[b]*hh[i,b]
                         r/inc[b] > ceil_ && (badhh += hh[i,b])
                     end
-                    full = k[i] >= cap[i]; bind = badhh > 0 ? "budget" : (full ? "cap" : "none")
+                    full = k[i] >= cap[i]
+                    bindw = bind ? (Fbuilt(i) > Fceil(i) ? "ceiling" : (full ? "floor" : "none")) : (badhh > 0 ? "budget" : (full ? "cap" : "none"))
                     dnew = max(0, k[i] - kprev[i]); kind = kprev[i] == 0 ? "conversion" : "subdivision"
-                    fa = sum(hh[i,b]*bsz[b] for b in 1:5)/max(hn,1)*fl      # floor of a new household: mean persons x floor per person
-                    push!(MLOG.par, join((nm, seed, y, parcels[i].id, string(use[i]), hn, round(rs/hn, digits=3), round(rs/ri, digits=4), bind, dnew > 0 ? kind : "-", dnew, round(dnew*fa*bm2, digits=2)), "\t"))
+                    fa = sum(hh[i,b]*fb[b] for b in 1:5)/hn      # floor of a new household: mean floor of the parcel's households
+                    pers = sum(hh[i,b]*bsz[b] for b in 1:5)
+                    push!(MLOG.par, join((nm, seed, y, parcels[i].id, string(use[i]), hn, round(rs/hn, digits=3), round(rs/ri, digits=4), bindw, dnew > 0 ? kind : "-", dnew, round(dnew*fa*bm2_, digits=2), round(pers, digits=1), round(area[i]/1e4, digits=3)), "\t"))
                 end
-                for b in 1:5; push!(MLOG.band, join((nm, seed, y, b, sum(hh[:,b]), round(rentb[b], digits=2), round(incb[b], digits=2), incb[b] > 0 ? round(rentb[b]/incb[b], digits=4) : "NA"), "\t")); end
+                for b in 1:5; push!(MLOG.band, join((nm, seed, y, b, sum(hh[:,b]), round(rentb[b], digits=2), round(incb[b], digits=2), incb[b] > 0 ? round(rentb[b]/incb[b], digits=4) : "NA", unp[b], pricedv[b]), "\t")); end
             end
             kprev .= k
         end

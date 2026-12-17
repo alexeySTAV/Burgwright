@@ -113,3 +113,9 @@ const MLOG = (par = String[], band = String[])
 empty_mlog!() = (empty!(MLOG.par); empty!(MLOG.band))
 income_b(y) = Float64.(pv("money","income")) .* interp(pv("money","real_years"), pv("money","real_idx"), y)    # GBP per household per year, 1688 pounds
 build_m2(y) = pv("money","build_frac") * income_b(y)[3]                                                        # GBP per m2 of floor
+
+# S10e2 (amendment 57): floor area per household (m2) and quality multiplier per band (sim order b1 top .. b5 poor), per era; research table (rows B5..B1), interpolated between era knots
+function floor_q(y)
+    ys = pv("money","fq_years"); F = pv("money","floor_b"); Q = pv("money","q_b")
+    interpv(ys, F, y), interpv(ys, Q, y)
+end

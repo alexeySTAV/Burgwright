@@ -113,7 +113,7 @@ function review(Q, ts, mp)
     res = if ts.chal >= ap("hyst_gens"); ts.chal = 0; (np, pv_, cur, true) else (mp, pv_, cur, false) end
     # flow share by kind around the market after this review (report only)
     q = res[1]; i0, j0 = Traffic.cell(q); r = ap("peak_cells"); w = [window(ts.FQ[k], ts.R1, i0, j0, r) for k in 1:3]; t = max(sum(w), 1e-9)
-    open(joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S6b1b"), "shares.tsv"), "a") do io
+    haskey(ENV, "S6_OUT") && open(joinpath(@__DIR__, "..", ENV["S6_OUT"], "shares.tsv"), "a") do io
         println(io, join((ts.nm, ts.seed, ts.chal, round.(w ./ t, digits=3)...), "\t"), "\t", Int(res[4]))
     end
     res
