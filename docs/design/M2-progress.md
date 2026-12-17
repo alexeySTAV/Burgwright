@@ -2080,3 +2080,12 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - Fold into the amendment: outline (c) mechanisms (Alexey's order on v3 fail, no strategy review); G3 report-only or redefined; m2pp by size class (docs/research/sim-society-m2pp-1930.md); sim box too small at Ludlow (larger HALF, never move box_center toward the town); keep founding, flood only with a market rule that doesn't push the market off.
 - Process: S9d needed 2 turn-limit continuations (45 turns each, 167k tokens); harness backgrounds commands >180 s, so batches ran via chain script. Size outline (c) cards smaller (≤ 2 variants per card).
 - Open for Alexey: approve the amendment; optional UK Data Service access (Satchell & MacKenzie built-up areas) for [F] m2pp.
+
+## STATUS 2026-12-17 (branch society-sim) - amendment 54 approved + folded | last: S9d d1225dd (CP-A-sim1 v3 FAIL) | next: dispatch S-R4 (researcher) ∥ S10a (spike-runner)
+- Amendment 54 (docs/design/M2-water-organic-village-amendment-54.md, folded into spikes/M2/society/SPIKE.md): outline (c) mechanisms as switches, built and checked one card each on the check trio (Ludlow, Prachatice, SteinamRhein × 3 seeds), no gate per card.
+- Alexey 2026-12-17: no per-mechanism on/off keep rule. New model → stand-in constants (density cap, w_agg, flood, founding, by-eye proxies) retired or calibrated once, for the whole model, on research targets disjoint from the gate (leakage rule: never dev/pool origin, built extent or real market); the gate validates (SPIKE.md ## Calibration protocol).
+- Order: S-R4 ∥ S10a → S10b → S10c → S10d1 → S10d2 → S10e1 → S10e2 → S10f → S10g (targets.jl, free.tsv) → S10h (calibration) → S10i (runner, gate v4 run) → CP-A-sim1 v4. Fail → S10j1–S10j4 (ablation, diagnostic) → strategy review.
+- Gate v4: G3 report-only; G2 m2pp by nation × size class [I]; per-site box `half` from 1930 population only; G6b counts non-nuclei households (S10d1).
+- Deferred to stage 2: traffic and market review after 1850. No UK Data Service access now.
+- Process: ≤ 2 variants per card, chain.sh batches ≤ 10 min; researcher can't commit (orchestrator commits S-R4's note). Stop-rule count restarts at this wave.
+- Open questions: none.

@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–53 folded). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–54 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -31,17 +31,25 @@ operations) are stage 2 (wave outline below).
 - **The centre is not given.** The sim never reads the frame origin (the real market point) as a
   location. Distance from the sim's market to the origin is a reported measure only. The sim
   box and the entries' ring are centred on each site's `box_center`, 300 m from the origin in a
-  direction hashed from the site name (amendment 53), so neither carries the answer.
+  direction hashed from the site name (amendment 53), so neither carries the answer. The box
+  half-size `half` is per site, from the 1930 population only (amendment 54); it never moves `box_center`.
 - **Calibration constants** live in one `params.toml` (or `.json`), each with its source tag from
   docs/research (`[F]/[P]/[R]/[I]`, or the DECISIONS line that set it). Missing values get a
   proxy from the research note and a `[proxy]` tag; they are never put to Alexey as questions.
 - **No numeric gates**, except CP-A-sim1 (an automatic gate, amendment 49). Elsewhere measures are
-  reported beside the sheets, not tuned toward. One tuning round, in S2, by eye only.
+  reported beside the sheets, not tuned toward. One tuning round, in S2, by eye only. From amendment 54 the
+  model is calibrated once, as a whole, on research targets disjoint from the gate (## Calibration
+  protocol); the gate validates and is never a fitting target.
 - **No placement rule on top of the simulation:** market, manor and town site emerge from its
   mechanisms and constants (Alexey 2026-12-17). Only `src/gate.jl` reads the frame origin or
   `built_extent_1930`.
 - **Runs are foreground** under `timeout` (AGENTS.md). Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
+- **Batches** (amendment 54): the harness backgrounds commands over ~180 s, so runs go through
+  `chain.sh` (S9d) in site batches, each ≤ 10 min. A card runs at most 2 variants; mechanism cards
+  use the **check trio** (Ludlow, Prachatice, SteinamRhein; 3 seeds), not the gate; only S10i and
+  S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice,
+  outputs identical; S10i runs the whole dev set twice.
 - **Historic reference maps** stay out of git (`ref/cache/`, gitignored) for good (Alexey, amendment 48 Q1:
   internal comparison only, never pushed). Only the fetch script and a source list are committed.
 - No Watabou material anywhere (code, comparison or reference).
@@ -65,6 +73,11 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   the charter date, logged). With `[founding]` on (amendment 53), at planted sites the founder chooses
   seat and market together by his desires and expected revenue; at organic sites the church follows
   the households. With `[flood]` on, flood risk is a cost to trade and to route movement.
+- **Amendment 54 switches** (each on from its card, after its own check): `[nuclei_lv]` castle/close/
+  church terms in land value; `[nuclei_hh]` retinue, garrison and clergy households at the nuclei;
+  `[hinterland]` rural demand at entries feeding trade; `[money]` rent and building cost paid from
+  band budgets (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
+  logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100.
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -77,6 +90,32 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
 - **Output per snapshot:** per parcel: owner role, use, households per band, persons per ha;
   plus the market point, routes and a population check. Logged with seed and params so later
   stages can mine them.
+
+## Calibration protocol (amendment 54)
+
+Adding the outline (c) mechanisms makes a new model. **World constants** (band shares, household
+sizes, populations, m² per person, dates) describe real towns and stay. **Stand-in constants** absorbed
+a missing mechanism and go stale when it arrives, so they are retired or calibrated, never kept as tuned:
+
+| Stand-in | Stands in for | Fate |
+|---|---|---|
+| `[density] max`, `min_ratio`, `garden_cap` (S7 retune toward G2) | rent and building cost | S10e2: `max` becomes a logged safety ceiling (× 2); the rest calibrated |
+| `[agglo] w_agg` | nuclei and hinterland pull | calibrated (S10h) |
+| `[flood] c_trade`, `c_route` | flood cost to trade and movement | calibrated (S10h) |
+| `[founding] w_rev`, `reach_len`, `n_seats` | founder's revenue expectation | calibrated (S10h) |
+| `[trade]`, `[actors]`, `[traffic]` constants tagged [proxy] or "by eye" | various | listed by S10g; calibrated if a target constrains them, else stay tagged and counted |
+| new mechanism constants without [F]/[S]/[P]/[R]/[K] | — | calibrated (S10h) |
+
+**Target set (calibration only).** General research figures, each with a range from S-R4, never a
+measurement of a dev or pool site's origin, `built_extent_*` or real market (**leakage rule**):
+gross persons/ha of urban fabric by era and town size; housing share of budget by band (1850); nuclei
+households per nucleus type and era; rural share of market turnover; market height above the river for
+river towns outside the dev and pool sets; castle-to-market distance at planted towns outside the sets;
+the sim population against its anchors. A target without a source is dropped, not proxied. Calibrated
+values are tagged `[cal-S10h]` with the targets they fit. Fitting runs on dev sites only.
+
+**Counted.** S10h reports the share of constants that are sourced, calibrated, or still proxy. A v4
+fail goes to the strategy review with that count.
 
 ## Cards
 
@@ -657,36 +696,242 @@ Do:
 Files: code ≤ 3 (`src/drivers.jl`, `src/cadastre.jl` or `src/actors.jl`, `src/trade.jl` wiring), params.toml, out/S9d/, FINDINGS.md.
 Done-check: gate tables for S9b2, flood, founding, both, and pool; two dev runs identical.
 Reports: the four dev tables and the pool; G6b manor/church distances per site; constants with tags.
-Hand back ≤ 10 lines. Commit `M2: spike society S9d`. Then **CP-A-sim1 v3** (automatic: pass → stage 2
-wave expansion; fail → amendment expanding outline (c)).
+Hand back ≤ 10 lines. Commit `M2: spike society S9d`. Then CP-A-sim1 v3 (failed, dev 1/11, pool 0/4;
+amendment 54).
 
-**CP-A-sim1 v3 — automatic gate (amendments 50, 52, 53).** Computed by `src/gate.jl`, 10 seeds per site.
+### S-R4 — mechanism calibration and target set (research, amendment 54)
+
+agent: researcher · model: sonnet · parallel-ok: yes (with S10a) · depends: —
+Goal: tagged values for the outline (c) mechanisms and ranges for the calibration targets.
+Read: this file (## Calibration protocol); docs/research/sim-society-calibration.md, sim-society-calibration-2.md,
+sim-site-histories.md (headings, then what answers); docs/research/thirdparty/ first, then the web.
+Do:
+- Nuclei households by era (1100–1850), England and Bohemia: castle retinue and garrison; close or
+  college clergy and servants; abbey; parish clergy. Per nucleus type, with ranges.
+- Hinterland: market-area radius, rural households per km², the rural share of market turnover, by era.
+- Housing: rent as a share of budget by wealth band (5) and era; building cost per m² of floor vs annual
+  income; landlord share of the urban stock. Churches per town at 1100 for the dev sites that were towns then.
+- Target ranges (## Calibration protocol): persons/ha by era and town size; market height above the
+  river and castle-to-market distance, both **only from towns outside the dev and pool sets** (≥ 6
+  towns each, named). Never measure a dev or pool site.
+- Tag every value [F]/[S]/[K]/[I]. A mechanism value with no source gets a proxy and its rule; a target with no source is marked "dropped".
+Files: docs/research/sim-society-mechanisms.md.
+Hand back ≤ 15 lines.
+
+### S10a — per-site box, m2pp by size class, G3 report-only (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S-R4) · depends: S9d · Amendment 54
+Goal: site frames that hold the whole 1930 town, and the v4 gate. No model change.
+Read: this file (Rules; gate table v4); docs/research/sim-society-m2pp-1930.md (table);
+spikes/M2/realdata/make_sites.py; the readers of `HALF` (`grep -n "HALF" src/*.jl`) only; src/gate.jl (G2, G3, pass rule).
+Do:
+- make_sites.py: `half` per site = max(800, 300 + r_1930 + 200 m rounded up to 100 m), with
+  r_1930 = √(pop1930 × m2pp(size class)/π). Where `half` > 800, re-extract around the unchanged
+  `box_center` (ring rule unchanged); extend the DEM window if needed. Dev and pool; nulls to out/S10a/nulls.tsv.
+- The sim reads `half` from the site JSON; every reader of `HALF` follows (one accessor if > 3 files read it).
+- params.toml `[gate]`: m2pp by nation × size class, [I] with the note's path. gate.jl: G3 report-only,
+  pass rule v4, G3 disc clip `min(half, clip_m)`.
+- Timing: the largest-`half` site, 1 seed, committed params; report minutes.
+Files: code ≤ 3 (make_sites.py, gate.jl, the `HALF` reader or accessor), ref/dem.py if needed, params.toml, site JSONs, out/S10a/, FINDINGS.md.
+Done-check: every site regenerates; origin ≥ 500 m inside each box; re-score of out/S9d dev "both" under the v4 rule runs.
+Reports: `half`, entries and null per site old → new; timing; the S9d re-score under v4 (G3 and m2pp effect alone); G2 at the m2pp band edges.
+Hand back ≤ 10 lines. Commit `M2: spike society S10a`.
+
+### S10b — baseline on the new boxes; flood split (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10a · Amendment 54
+Goal: the pre-mechanism record on the new boxes (for comparison, not selection).
+Read: this file (Rules: Batches; gate v4); FINDINGS.md `## S9c`, `## S9d`, `## S10a`; src/trade.jl (`prep!`, `FL`).
+Do:
+- `[flood]`: `c_trade` and `c_route` as separate constants, both tagged "to be calibrated (S10h)"; values unchanged.
+- Dev 11 × 10 with the committed params (founding + flood), gate v4, through chain.sh; batch A twice, identical.
+- Report market height above the water (as S9c) per site.
+Files: code ≤ 1 (src/trade.jl), params.toml, out/S10b/, FINDINGS.md.
+Done-check: gate table; batch A identical twice; per-batch minutes ≤ 10.
+Reports: per-gate pass counts vs S9d "both"; market offset and height per site; batch minutes.
+Hand back ≤ 8 lines. Commit `M2: spike society S10b`.
+
+### S10c — nuclei in land value (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10b, S-R4 · Amendment 54
+Goal: castle, close and church raise land value around them, as S-R4 describes.
+Read: this file (Rules: Batches; Model: Amendment 54 switches; ## Calibration protocol);
+docs/research/sim-society-mechanisms.md (nuclei); src/society.jl `values!` only; FINDINGS.md `## S10b`.
+Do:
+- `[nuclei_lv]` on: land value × (1 + Σ_k w_k,band · exp(−d_route(parcel, nucleus k)/L_k)). Upper bands
+  value the seat; all bands value the church. Values from S-R4, otherwise "to be calibrated (S10h)" with
+  a starting value whose peak ≤ the agglomeration term's peak.
+- Check trio, on vs off: land-value profile around each nucleus at 1350 and 1850 (one small plot per site).
+Files: code ≤ 1 (src/society.jl), params.toml, out/S10c/, FINDINGS.md.
+Done-check: trio on twice identical; profiles show the term decaying with route distance.
+Reports: peak ratio to the agglomeration term; G6b-style nucleus-to-town distance on the trio, off → on (reported, not gated).
+Hand back ≤ 8 lines. Commit `M2: spike society S10c`.
+
+### S10d1 — nuclei households (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10c · Amendment 54
+Goal: retinue, garrison and clergy live at the nuclei and spend at the market.
+Read: this file (Rules: Batches; Model switches); docs/research/sim-society-mechanisms.md (nuclei households);
+src/society.jl (household placement), src/trade.jl (`sources`, `blocks`), src/gate.jl (G6b) only; FINDINGS.md `## S10c`.
+Do:
+- `[nuclei_hh]` on: from a nucleus's date, it houses S-R4's households for the era on parcels around it,
+  in their own band shares; they spend through the existing spending blocks.
+- gate.jl G6b: count only urban parcels holding non-nuclei households (otherwise G6b passes by construction).
+- Check trio: nuclei households per site at 1350 and 1850 vs S-R4; their share of market spending.
+Files: code ≤ 3 (src/society.jl, src/trade.jl if needed, src/gate.jl), params.toml, out/S10d1/, FINDINGS.md.
+Done-check: trio twice identical; counts within S-R4 ranges.
+Reports: counts vs S-R4; spending share; trio market offset off → on (reported).
+Hand back ≤ 8 lines. Commit `M2: spike society S10d1`.
+
+### S10d2 — hinterland demand at entries (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10d1 · Amendment 54
+Goal: rural sellers and buyers arrive at the entries and trade at the market.
+Read: this file (Rules: Batches; Model switches); docs/research/sim-society-mechanisms.md (hinterland);
+src/trade.jl only; FINDINGS.md `## S10d1`.
+Do:
+- `[hinterland]` on: each entry carries rural supply and spending sized by S-R4 (market-area households ×
+  market spend), split across entries by their route rank (input data, never distance to a centre).
+- Check trio: rural share of turnover vs S-R4 per site and era.
+Files: code ≤ 1 (src/trade.jl), params.toml, out/S10d2/, FINDINGS.md.
+Done-check: trio twice identical; rural share logged and inside the S-R4 range (or the gap reported).
+Reports: rural share per site; trio market offset and seed spread off → on (reported).
+Hand back ≤ 8 lines. Commit `M2: spike society S10d2`.
+
+### S10e1 — money flows, logged only (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10d2 · Amendment 54
+Goal: rent and building cost computed from band budgets and logged, with no change in behaviour.
+Read: this file (Model: Classes, Loop, switches); docs/research/sim-society-mechanisms.md (housing);
+src/society.jl (allocation, conversion), src/drivers.jl (`dens_max`) only; FINDINGS.md `## S10d2`.
+Do:
+- `[money] instrument`: per parcel and generation, rent = f(land value, band) and build cost on conversion
+  and subdivision (S-R4). Per band: housing share of budget. Per parcel: cap or budget binds first.
+- Check trio: outputs byte-identical to `[money]` off except the new logs (cmp).
+Files: code ≤ 2 (src/society.jl, src/drivers.jl), params.toml, out/S10e1/, FINDINGS.md.
+Done-check: non-log outputs identical to off; logs per site.
+Reports: 1850 housing share per band vs S-R4; share of urban parcels where the cap binds before the budget.
+Hand back ≤ 8 lines. Commit `M2: spike society S10e1`.
+
+### S10e2 — the budget binds; the density cap retires (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10e1 · Amendment 54
+Goal: density set by rent and building cost; the density cap only a safety ceiling.
+Read: this file (Model switches; ## Calibration protocol, stand-in ledger); src/society.jl (allocation) only; FINDINGS.md `## S10e1`.
+Do:
+- `[money] bind`: a household takes a parcel only if its band budget covers the rent; landowners subdivide or
+  add capacity when rent covers the build cost. `[density] max` → ceiling × 2, logged whenever it binds;
+  `min_ratio`, `garden_cap` tagged "to be calibrated (S10h)".
+- Check trio: persons/ha by era vs the S-R4 target range; ceiling-bind share in 1850.
+Files: code ≤ 1 (src/society.jl), params.toml, out/S10e2/, FINDINGS.md.
+Done-check: trio twice identical; population still matches anchors (as before).
+Reports: persons/ha vs target; ceiling binds > 5 % at which sites (a finding); housing share per band.
+Hand back ≤ 8 lines. Commit `M2: spike society S10e2`.
+
+### S10f — inherited cores and several churches (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10e2 · Amendment 54
+Goal: towns of 1100 start from an inherited core with their parish churches.
+Read: this file (Model: Cadastre, already-urban cores; switches); docs/research/sim-society-mechanisms.md
+(churches at 1100); docs/research/sim-site-histories.md (c. 1100 rows); src/cadastre.jl (urban core at 1100),
+src/actors.jl (`choose_nuclei!`) only; FINDINGS.md `## S10e2`.
+Do:
+- `[old_core]` on: at sites that are towns at 1100, the core is a set of urban parcels holding the 1100
+  population, around the route confluence the sim chooses (as now); add n churches (S-R4), each sited by
+  the existing organic church rule (household proximity), one at a time.
+- Check on the dev towns of 1100 (3 seeds); the other sites must be byte-identical with the switch on.
+Files: code ≤ 2 (src/cadastre.jl, src/actors.jl), params.toml, out/S10f/, FINDINGS.md.
+Done-check: non-1100 sites identical; one site twice identical.
+Reports: churches per site; core size vs 1100 population; market seed spread off → on (reported).
+Hand back ≤ 8 lines. Commit `M2: spike society S10f`.
+
+### S10g — calibration targets measured in the sim (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10f · Amendment 54
+Goal: one script that measures every calibration target on a sim run, and the free-constant list.
+Read: this file (## Calibration protocol); docs/research/sim-society-mechanisms.md (targets); params.toml; src/sweep.jl.
+Do:
+- `targets.jl`: per run, each target's sim value next to its research range (and inside/outside). It never
+  reads origin, `built_extent_*` or gate output (leakage rule).
+- `free.tsv`: every constant to calibrate (stand-in ledger + "to be calibrated" tags + [proxy]/by-eye ones
+  some target constrains), with its plausible range and the targets it moves (one-at-a-time ±50 % on the trio, 1 seed).
+- Run targets.jl on dev 11 × 3 with all switches on.
+Files: code ≤ 2 (targets.jl, src/sweep.jl if needed), out/S10g/ (targets, free.tsv), FINDINGS.md.
+Done-check: targets.jl twice identical; every target either measured or marked dropped.
+Reports: targets in range before calibration; free constants (count) and which target constrains each; constants no target constrains.
+Hand back ≤ 10 lines. Commit `M2: spike society S10g`.
+
+### S10h — one calibration of the whole model (amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g · Amendment 54
+Goal: the free constants fitted to the research targets, all at once, on dev sites only.
+Read: this file (## Calibration protocol); FINDINGS.md `## S10g`; out/S10g/free.tsv; src/sweep.jl; targets.jl.
+Do:
+- Fit the free constants to minimise the summed normalised distance of targets outside their ranges (0 inside),
+  on dev 11 × 3. Coordinate search over free.tsv's ranges, constants grouped by the targets they move, ≤ 3 passes.
+  No gate measure in the loss and no gate run.
+- Tag the results `[cal-S10h]` with their targets; commit params.toml. Do not change world constants.
+- Count: sourced / calibrated / still proxy constants.
+Files: code ≤ 1 (a fit driver), params.toml, out/S10h/, FINDINGS.md.
+Done-check: final targets table; one final run twice identical; no constant at its range edge without a note.
+Reports: targets in range before → after; constants moved (old → new); the count; batch minutes.
+Hand back ≤ 10 lines. Commit `M2: spike society S10h`.
+
+### S10i — the CP-A-sim1 v4 run (amendment 54)
+
+agent: runner · model: haiku · parallel-ok: no · depends: S10h · Amendment 54
+Goal: the validation gate on the calibrated model.
+Read: this file (gate table v4, pass and fail rules).
+Do:
+- No code or params change. Dev 11 × 10 twice through chain.sh (gate files identical); pool once.
+- Render 3 sites (one per country) at 1850 with render_s9e.jl into out/S10i/, for the record (not judged).
+Files: out/S10i/, FINDINGS.md `## S10i`.
+Done-check: dev twice identical; pool table.
+Reports: dev and pool gate tables (v4; G1b and G3 reported); whole-site pass counts.
+Hand back ≤ 10 lines. Commit `M2: spike society S10i`. Then **CP-A-sim1 v4** (automatic: pass → stage 2
+wave expansion; fail → S10j, then strategy review with Alexey).
+
+### S10j — ablation, only if v4 fails (diagnostic, amendment 54)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10i (fail) · Amendment 54
+Goal: what each mechanism contributes to the gate measures, as input to the strategy review. It selects nothing.
+Read: this file (gate v4); FINDINGS.md `## S10h`, `## S10i`.
+Do:
+- Dev 11 × 3, the calibrated model with one switch off at a time (`[nuclei_lv]`, `[nuclei_hh]`, `[hinterland]`,
+  `[money]` back to the cap, `[old_core]`, `[founding]`, `[flood]`), no recalibration. Dispatched as
+  S10j1–S10j4, ≤ 2 ablations each (Rules: Batches); the last one writes the table.
+- Table: per gate, pass count with each switch off vs all on.
+Files: out/S10j/, FINDINGS.md.
+Done-check: this card's ablations tabulated (all 7 after S10j4).
+Reports: the ablation table; mechanisms whose removal changes nothing.
+Hand back ≤ 10 lines. Commit `M2: spike society S10j`.
+
+
+**CP-A-sim1 v4 — automatic gate (amendments 50, 52, 53, 54).** Computed by `src/gate.jl`, 10 seeds per site.
 
 | Gate | Measure | Pass on a site |
 |---|---|---|
 | G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset, entries on the ring around `box_center` (amendment 53); bearing-ray and crossing nulls reported beside | yes |
 | G1b location (report only, amendment 52) | median offset from origin, 1850 | reported, not gated |
 | G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
-| G2 size (density sanity, amendment 53) | (gross urban area 1930 in the box + overflow households × research 1930 gross m² per household) / (population 1930 × research 1930 gross m² per person, cal-2, by nation) | 0.5–2.0, every site evaluable; overflow share and the ratio to `built_extent_uncapped` reported |
-| G3 direction (amendment 53) | angle between the sim's growth vector (centroid of urban parcels 1930 − centroid at the first snapshot with an urban core) and the reference vector (centroid of `built_extent_uncapped` − origin), both clipped to the largest origin-centred disc inside the box; median over seeds | < 60°; not evaluable if the reference vector < 0.1 × the clipped reference's equivalent radius |
+| G2 size (density sanity, amendment 53) | (gross urban area 1930 in the box + overflow households × research 1930 gross m² per household) / (population 1930 × research 1930 gross m² per person by nation and 1930 size class, sim-society-m2pp-1930.md, amendment 54) | 0.5–2.0, every site evaluable; overflow share and the ratio to `built_extent_uncapped` reported |
+| G3 direction (amendment 53) | angle between the sim's growth vector (centroid of urban parcels 1930 − centroid at the first snapshot with an urban core) and the reference vector (centroid of `built_extent_uncapped` − origin), both clipped to the largest origin-centred disc inside the box; median over seeds | reported, not gated (amendment 54: reference vector < 0.1 r_eq at 7 of 11 dev sites); < 60° and evaluability reported |
 | G4 social gradient | as amendment 49 | ≥ 2 |
 | G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
 | G6a market seat | share of seeds whose 1850 market is within 24 m of a hardened route cell that is a junction (degree ≥ 3) or on an entry-to-entry route, and inside the 1850 urban parcels | ≥ 0.8 |
 | G6b nuclei | median distance (seeds) from manor and from church to the nearest urban parcel at the first snapshot with an urban core | each ≤ 150 m |
 | G6c density falls off | median gross persons/ha (1850) of urban parcels within 200 m of the market ÷ that of urban parcels 400–800 m out | ≥ 1.5; < 5 parcels in either ring = not evaluable |
 
-- **Pass:** G1a, G1c, G2, G3, G4, G5, G6a, G6b, G6c (each of evaluable) on ≥ 8 of 11 development
-  sites; G1b reported per site; pool reported beside them (a large drop is a finding). → stage 2
+- **Pass:** G1a, G1c, G2, G4, G5, G6a, G6b, G6c (each of evaluable; G6b as redefined in S10d1) on ≥ 8 of 11 development
+  sites; G1b and G3 reported per site; pool reported beside them (a large drop is a finding). → stage 2
   wave expansion.
-- **Fail** → an amendment expands outline (c) "Mechanisms" below (Alexey 2026-12-17, amendment 53);
-  a fail after (c) → strategy review with Alexey. No fix cards on this wave beyond the stop rule.
+- **Fail** (v3, S9d) → outline (c) expanded by amendment 54. **A v4 fail → S10j (ablation, diagnostic
+  only) → strategy review with Alexey**, starting from S10h's sourced/calibrated/proxy count. No fix
+  cards beyond the stop rule.
 
 ## Wave outline (not dispatched)
-- **(c) Mechanisms, only if CP-A-sim1 v3 fails** (amendment 53, from the red teams): castle/close and
-  church terms in land value; nuclei households (retinue, clergy, garrison) and hinterland demand at
-  entries; rent and building cost paid from band budgets, replacing the density cap as the binding
-  limit; traffic and market review after 1850 (station as a goods entry, not a distance rule);
-  inherited cores and more than one church at sites that are towns at 1100.
+- **Traffic and market review after 1850** (from outline (c), deferred by amendment 54): station as a
+  goods entry, not a distance rule; goes with stage 2, when 1850–1930 streets are built.
 - **Stage 2, construction acts:** streets, plots and buildings as logged, reversible geometric
   operations on the stage 1 state (extend street, subdivide block, split/merge plot, build, add
   storey, infill rear, demolish, rebuild), triggered by class demand and landowner proformas, with
