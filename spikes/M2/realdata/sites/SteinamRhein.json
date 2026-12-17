@@ -950,6 +950,8 @@
  ],
  "extract_half_m": 1000,
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
+ "half_m": 800,
+ "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",
  "name": "SteinamRhein",
  "osm_source": "scratch/osm-ref/SteinamRhein-bc.osm, 2 km square around box_center (c) OpenStreetMap contributors (ODbL), spike use only",
  "population": 2100,

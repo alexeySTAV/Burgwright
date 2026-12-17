@@ -1,6 +1,5 @@
 # S0b: route tracks first. Grid least-cost tree over entries and crossings, smoothed, simplified, then
 # the planar graph (routes + box) is cut into faces; the cadastre is laid out inside those faces.
-const GN = 200; const GC = 2HALF / GN
 gcen(i) = -HALF + (i - 0.5) * GC
 cid(ix, iy) = (ix - 1) * GN + iy
 cix(c) = (c - 1) ÷ GN + 1

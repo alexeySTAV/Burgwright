@@ -3,7 +3,9 @@
 module Actors
 import Main.Society, Main.Traffic
 using Main.Society: pv, pcent, wetat, HALF, load_dem, height, slope, water_dist
-const N = Traffic.N; const CS = Traffic.CS
+N::Int = Traffic.N; CS::Float64 = Traffic.CS   # S10a
+function set_half_a!(h); global N = Traffic.N; global CS = Traffic.CS; end
+push!(Society.HALF_HOOKS, set_half_a!)
 ap(k) = pv("actors", k)
 
 # ---- terrain features at a point, from DEM + water mask (>= 90 m scale: 125/250 m rings) ----

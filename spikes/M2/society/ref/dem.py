@@ -56,6 +56,7 @@ def geo(name):
 
 def build(name):
     sf = os.path.join(REAL, 'pool' if name in POOL else 'sites', name + '.json'); S = json.load(open(sf)); g = geo(name)
+    global HALF; HALF = float(S.get('half_m', 800.0))   # S10a: per-site box half-size
     bc = S.get('box_center', [0, 0]); n = int(2 * HALF / CELL) + 1; xs = bc[0] - HALF + CELL * np.arange(n); ys = bc[1] - HALF + CELL * np.arange(n); H = np.zeros((n, n), np.float32); ids = set()   # S9b1: grid centred on box_center (amendment 53)
     for j in range(n):
         ll = np.array([g(x, ys[j]) for x in xs]); lon, lat = ll[:, 0], ll[:, 1]

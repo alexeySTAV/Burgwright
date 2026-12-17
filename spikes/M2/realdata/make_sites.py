@@ -187,7 +187,66 @@ def make_bc(name, outdir, pool):
     return old, site
 
 
+# ---- amendment 54 (S10a): per-site box half-size ----
+ENG = {'Ludlow', 'Salisbury', 'York', 'Shrewsbury', 'Stamford', 'Totnes', 'Beverley', 'Richmond'}
+def m2pp(name):
+    """1930 gross m2/person by nation x size class (docs/research/sim-society-m2pp-1930.md); mirrors params.toml [gate] m2pp_*."""
+    p = POP[name]
+    if name in ENG: return 140 if p < 10000 else 120 if p < 30000 else 100
+    return 120 if p < 8000 else 100
+def half_for(name):
+    r = math.sqrt(POP[name] * m2pp(name) / math.pi)
+    return max(800, int(math.ceil((300 + r + 200) / 100.0)) * 100)
+
+
+def make_half(name, outdir, pool):
+    """S10a: set half_m; where half > 800 re-extract (half + 100 m square, scratch/osm-ref/<name>-bh.osm) around the unchanged box_center and
+    re-derive ring (same rule), entries, crossings, water. built_extent_* and box_center are kept."""
+    import fetch_bc as FB, xml.etree.ElementTree as ET
+    p = f'{outdir}/{name}.json'; old = json.load(open(p)); op = f'{HERE}/out/S10a/orig/{name}.json'
+    if os.path.exists(op): old = json.load(open(op))
+    else: os.makedirs(os.path.dirname(op), exist_ok=True); json.dump(old, open(op, 'w'), indent=1, sort_keys=True)
+    hf = half_for(name); site = dict(old); site['half_m'] = hf
+    site['half_source'] = 'max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54'
+    if hf > 800:
+        out = f'{ROOT}/scratch/osm-ref/{name}-bh.osm'
+        T0 = O.load_town(SRC.get(name, name)); la0, lo0 = T0['latlon0']; mk = T0['market']
+        kx0 = 111320 * math.cos(math.radians(la0)); ky = 110540; (bcx, bcy), ang = FB.box_center(name)
+        lat = la0 + (mk[1] + bcy) / ky; lon = lo0 + (mk[0] + bcx) / kx0; hb = hf + 100.0; dl, dn = hb / ky, hb / kx0
+        if not (os.path.exists(out) and os.path.getsize(out) > 10000):
+            trees = FB.get((lon - dn, lat - dl, lon + dn, lat + dl)); root = ET.Element('osm', version='0.6')
+            ET.SubElement(root, 'bounds', minlat='%.7f' % (lat - dl), minlon='%.7f' % (lon - dn), maxlat='%.7f' % (lat + dl), maxlon='%.7f' % (lon + dn))
+            seen = set()
+            for kind in ('node', 'way', 'relation'):
+                for t in trees:
+                    for e in t.findall(kind):
+                        k = (kind, e.get('id'))
+                        if k not in seen: seen.add(k); root.append(e)
+            ET.ElementTree(root).write(out, encoding='utf-8', xml_declaration=True)
+        T = O.load_town(name + '-bh'); lb, lob = T['latlon0']; kxb = 111320 * math.cos(math.radians(lb))
+        o = [(lo0 + mk[0] / kx0 - lob) * kxb, (la0 + mk[1] / ky - lb) * ky]; c = [o[0] + bcx, o[1] + bcy]; bx = T['bounds']
+        edge = min(c[0] - bx[0], bx[2] - c[0], c[1] - bx[1], bx[3] - c[1]) - 10; R = old['built_extent_1930']['radius_m']; rho = float(round(min(1.5 * R, edge), 0))
+        S = sh(o)
+        water = {'rivers': [{'pl': [S(q) for q in r['line']], 'width': r['w'], 'kind': {10.0: 'river', 6.0: 'canal', 2.5: 'stream'}[r['w']]} for r in T['reserved'] if r['kind'] == 'water' and 'line' in r],
+                 'polygons': [{'ring': [S(q) for q in r['poly']], 'holes': [[S(q) for q in h] for h in r['holes']]} for r in T['reserved'] if r['kind'] == 'water' and 'poly' in r]}
+        cr = [x for x in own_pass(name + '-bh', T, o) if math.hypot(x['point'][0] - bcx, x['point'][1] - bcy) <= rho]
+        cr.sort(key=lambda x: (x['kind'], x['point']))
+        ent = entries(T, c, rho)
+        for e in ent: e['point'] = [round(e['point'][0] + bcx, 1), round(e['point'][1] + bcy, 1)]
+        site.update({'ring_radius_m': rho, 'entries': ent, 'crossings': cr, 'water': water, 'extract_half_m': hb,
+            'osm_source': f'scratch/osm-ref/{name}-bh.osm, square of half-width {hb:.0f} m around box_center (c) OpenStreetMap contributors (ODbL), spike use only'})
+    json.dump(site, open(p, 'w'), indent=1, sort_keys=True)
+    print(f"{name:13s} half {hf} ring {old['ring_radius_m']:.0f} -> {site['ring_radius_m']:.0f} entries {len(old['entries'])} -> {len(site['entries'])} crossings {len(old['crossings'])} -> {len(site['crossings'])}", flush=True)
+
+
 if __name__ == '__main__':
+    if '--half' in sys.argv:
+        names = [a for a in sys.argv[1:] if not a.startswith('--')]
+        for n in SOURCE:
+            if not names or n in names: make_half(n, f'{HERE}/sites', False)
+        for n in POOL:
+            if not names or n in names: make_half(n, f'{HERE}/pool', True)
+        sys.exit(0)
     if '--bc' in sys.argv:
         for n in SOURCE: make_bc(n, f'{HERE}/sites', False)
         for n in POOL: make_bc(n, f'{HERE}/pool', True)

@@ -1,0 +1,13 @@
+site	m2pp_old	m2pp_new	class	G2_old	G2_new	G2_at_hi_density(m2pp_lo)	G2_at_lo_density(m2pp_hi)	G2_new_pass	G2_edge_pass	pass_S9d_rule	pass_v4_G3_only	pass_v4_m2pp_only	pass_v4_both
+CeskyKrumlov	110.0	100	bl	0.96	1.06	1.51	0.75	True	True	False	False	False	False
+KutnaHora	110.0	100	bl	1.07	1.18	1.68	0.84	True	True	False	False	False	False
+Ludlow	150.0	140	es	0.7	0.75	1.05	0.48	True	False	False	False	False	False
+Prachatice	110.0	120	bs	0.94	0.86	1.22	0.61	True	True	False	False	False	False
+Salisbury	150.0	120	em	0.82	1.02	1.45	0.68	True	True	False	False	False	False
+Shrewsbury	150.0	100	el	0.78	1.17	1.67	0.84	True	True	False	False	False	False
+Stamford	150.0	140	es	0.79	0.85	1.19	0.54	True	True	False	False	False	False
+SteinamRhein	110.0	120	bs	0.8	0.73	1.04	0.52	True	True	False	False	False	False
+Tabor	110.0	100	bl	1.04	1.14	1.63	0.82	True	True	False	False	False	False
+Totnes	150.0	140	es	0.7	0.75	1.05	0.48	True	False	False	False	False	False
+York	150.0	100	el	0.91	1.36	1.95	0.97	True	True	True	True	True	True
+sites passing (of 11)										1	1	1	1

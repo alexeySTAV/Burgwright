@@ -2,26 +2,26 @@
  "Beverley": {
   "site": "Beverley",
   "bounds": [
-   -713.4,
-   -1087.2,
-   886.6,
-   512.8
+   -1213.4,
+   -1587.2,
+   1386.6,
+   1012.8
   ],
   "box_center": [
    86.6,
    -287.2
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 5.0,
-  "max": 29.8,
-  "median": 10.9,
-  "river_mean": null,
-  "river_samples": 0,
-  "centre": 10.8,
-  "river_minus_median": null,
-  "river_minus_centre": null,
+  "nx": 326,
+  "ny": 326,
+  "min": 2.1,
+  "max": 49.0,
+  "median": 10.1,
+  "river_mean": 5.1,
+  "river_samples": 36,
+  "centre": 11.0,
+  "river_minus_median": -5.1,
+  "river_minus_centre": -5.9,
   "tiles": [
    "Copernicus_DSM_COG_10_N53_00_W001_00_DEM"
   ]
@@ -29,26 +29,26 @@
  "CeskyKrumlov": {
   "site": "CeskyKrumlov",
   "bounds": [
-   -566.9,
-   -988.8,
-   1033.1,
-   611.2
+   -866.9,
+   -1288.8,
+   1333.1,
+   911.2
   ],
   "box_center": [
    233.1,
    -188.8
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 475.5,
-  "max": 639.4,
-  "median": 516.8,
-  "river_mean": 491.4,
-  "river_samples": 675,
+  "nx": 276,
+  "ny": 276,
+  "min": 473.1,
+  "max": 691.9,
+  "median": 526.8,
+  "river_mean": 492.2,
+  "river_samples": 1069,
   "centre": 491.2,
-  "river_minus_median": -25.4,
-  "river_minus_centre": 0.3,
+  "river_minus_median": -34.6,
+  "river_minus_centre": 1.0,
   "tiles": [
    "Copernicus_DSM_COG_10_N48_00_E014_00_DEM"
   ]
@@ -56,26 +56,26 @@
  "Freistadt": {
   "site": "Freistadt",
   "bounds": [
-   -529.7,
-   -669.9,
-   1070.3,
-   930.1
+   -729.7,
+   -869.9,
+   1270.3,
+   1130.1
   ],
   "box_center": [
    270.3,
    130.1
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 542.6,
-  "max": 694.1,
-  "median": 569.4,
-  "river_mean": 556.0,
-  "river_samples": 389,
+  "nx": 251,
+  "ny": 251,
+  "min": 541.4,
+  "max": 700.2,
+  "median": 573.7,
+  "river_mean": 563.4,
+  "river_samples": 707,
   "centre": 554.3,
-  "river_minus_median": -13.4,
-  "river_minus_centre": 1.7,
+  "river_minus_median": -10.3,
+  "river_minus_centre": 9.1,
   "tiles": [
    "Copernicus_DSM_COG_10_N48_00_E014_00_DEM"
   ]
@@ -83,26 +83,26 @@
  "KutnaHora": {
   "site": "KutnaHora",
   "bounds": [
-   -1060.2,
-   -949.4,
-   539.8,
-   650.6
+   -1560.2,
+   -1449.4,
+   1039.8,
+   1150.6
   ],
   "box_center": [
    -260.2,
    -149.4
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 224.0,
-  "max": 312.4,
-  "median": 273.0,
-  "river_mean": 244.7,
-  "river_samples": 417,
-  "centre": 268.7,
-  "river_minus_median": -28.3,
-  "river_minus_centre": -24.0,
+  "nx": 326,
+  "ny": 326,
+  "min": 217.7,
+  "max": 340.9,
+  "median": 271.2,
+  "river_mean": 248.2,
+  "river_samples": 789,
+  "centre": 268.3,
+  "river_minus_median": -23.0,
+  "river_minus_centre": -20.2,
   "tiles": [
    "Copernicus_DSM_COG_10_N49_00_E015_00_DEM"
   ]
@@ -110,26 +110,26 @@
  "Ludlow": {
   "site": "Ludlow",
   "bounds": [
-   -1092.7,
-   -865.8,
-   507.3,
-   734.2
+   -1392.7,
+   -1165.8,
+   807.3,
+   1034.2
   ],
   "box_center": [
    -292.7,
    -65.8
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 74.6,
-  "max": 217.3,
-  "median": 101.1,
-  "river_mean": 81.9,
-  "river_samples": 408,
-  "centre": 84.4,
-  "river_minus_median": -19.2,
-  "river_minus_centre": -2.4,
+  "nx": 276,
+  "ny": 276,
+  "min": 73.6,
+  "max": 257.4,
+  "median": 103.7,
+  "river_mean": 82.0,
+  "river_samples": 541,
+  "centre": 85.5,
+  "river_minus_median": -21.7,
+  "river_minus_centre": -3.4,
   "tiles": [
    "Copernicus_DSM_COG_10_N52_00_W003_00_DEM"
   ]
@@ -137,26 +137,26 @@
  "Prachatice": {
   "site": "Prachatice",
   "bounds": [
-   -927.0,
-   -1071.8,
-   673.0,
-   528.2
+   -1127.0,
+   -1271.8,
+   873.0,
+   728.2
   ],
   "box_center": [
    -127.0,
    -271.8
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 539.2,
-  "max": 752.0,
-  "median": 584.6,
-  "river_mean": 563.4,
-  "river_samples": 292,
+  "nx": 251,
+  "ny": 251,
+  "min": 533.4,
+  "max": 816.7,
+  "median": 592.8,
+  "river_mean": 565.0,
+  "river_samples": 410,
   "centre": 578.6,
-  "river_minus_median": -21.1,
-  "river_minus_centre": -15.2,
+  "river_minus_median": -27.8,
+  "river_minus_centre": -13.6,
   "tiles": [
    "Copernicus_DSM_COG_10_N49_00_E013_00_DEM",
    "Copernicus_DSM_COG_10_N49_00_E014_00_DEM"
@@ -165,26 +165,26 @@
  "Richmond": {
   "site": "Richmond",
   "bounds": [
-   -668.1,
-   -530.5,
-   931.9,
-   1069.5
+   -868.1,
+   -730.5,
+   1131.9,
+   1269.5
   ],
   "box_center": [
    131.9,
    269.5
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
+  "nx": 251,
+  "ny": 251,
   "min": 85.9,
-  "max": 247.8,
-  "median": 161.3,
-  "river_mean": 96.5,
-  "river_samples": 232,
+  "max": 251.4,
+  "median": 160.6,
+  "river_mean": 98.6,
+  "river_samples": 347,
   "centre": 164.8,
-  "river_minus_median": -64.8,
-  "river_minus_centre": -68.4,
+  "river_minus_median": -62.0,
+  "river_minus_centre": -66.2,
   "tiles": [
    "Copernicus_DSM_COG_10_N54_00_W002_00_DEM"
   ]
@@ -192,26 +192,26 @@
  "Salisbury": {
   "site": "Salisbury",
   "bounds": [
-   -506.4,
-   -861.5,
-   1093.6,
-   738.5
+   -1206.4,
+   -1561.5,
+   1793.6,
+   1438.5
   ],
   "box_center": [
    293.6,
    -61.5
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 40.0,
-  "max": 77.7,
-  "median": 50.1,
-  "river_mean": 48.1,
-  "river_samples": 696,
-  "centre": 48.4,
-  "river_minus_median": -2.0,
-  "river_minus_centre": -0.3,
+  "nx": 376,
+  "ny": 376,
+  "min": 39.6,
+  "max": 119.0,
+  "median": 50.6,
+  "river_mean": 47.6,
+  "river_samples": 2020,
+  "centre": 48.8,
+  "river_minus_median": -3.0,
+  "river_minus_centre": -1.2,
   "tiles": [
    "Copernicus_DSM_COG_10_N51_00_W002_00_DEM"
   ]
@@ -219,26 +219,26 @@
  "Shrewsbury": {
   "site": "Shrewsbury",
   "bounds": [
-   -1017.1,
-   -593.0,
-   582.9,
-   1007.0
+   -1817.1,
+   -1393.0,
+   1382.9,
+   1807.0
   ],
   "box_center": [
    -217.1,
    207.0
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 45.5,
+  "nx": 401,
+  "ny": 401,
+  "min": 45.0,
   "max": 86.9,
-  "median": 55.1,
-  "river_mean": 48.0,
-  "river_samples": 640,
+  "median": 59.8,
+  "river_mean": 51.9,
+  "river_samples": 1621,
   "centre": 54.9,
-  "river_minus_median": -7.1,
-  "river_minus_centre": -6.9,
+  "river_minus_median": -7.8,
+  "river_minus_centre": -3.0,
   "tiles": [
    "Copernicus_DSM_COG_10_N52_00_W003_00_DEM"
   ]
@@ -246,26 +246,26 @@
  "Stamford": {
   "site": "Stamford",
   "bounds": [
-   -886.9,
-   -512.9,
-   713.1,
-   1087.1
+   -1286.9,
+   -912.9,
+   1113.1,
+   1487.1
   ],
   "box_center": [
    -86.9,
    287.1
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 20.2,
-  "max": 65.8,
-  "median": 45.8,
-  "river_mean": 23.5,
-  "river_samples": 220,
+  "nx": 301,
+  "ny": 301,
+  "min": 19.9,
+  "max": 72.9,
+  "median": 44.2,
+  "river_mean": 23.4,
+  "river_samples": 397,
   "centre": 44.4,
-  "river_minus_median": -22.3,
-  "river_minus_centre": -20.9,
+  "river_minus_median": -20.8,
+  "river_minus_centre": -21.0,
   "tiles": [
    "Copernicus_DSM_COG_10_N52_00_W001_00_DEM"
   ]
@@ -300,26 +300,26 @@
  "Tabor": {
   "site": "Tabor",
   "bounds": [
-   -877.1,
-   -510.1,
-   722.9,
-   1089.9
+   -1377.1,
+   -1010.1,
+   1222.9,
+   1589.9
   ],
   "box_center": [
    -77.1,
    289.9
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 384.5,
-  "max": 459.7,
-  "median": 437.8,
-  "river_mean": 409.6,
-  "river_samples": 729,
-  "centre": 409.2,
-  "river_minus_median": -28.2,
-  "river_minus_centre": 0.4,
+  "nx": 326,
+  "ny": 326,
+  "min": 384.0,
+  "max": 514.8,
+  "median": 441.1,
+  "river_mean": 413.4,
+  "river_samples": 1383,
+  "centre": 409.6,
+  "river_minus_median": -27.7,
+  "river_minus_centre": 3.8,
   "tiles": [
    "Copernicus_DSM_COG_10_N49_00_E014_00_DEM"
   ]
@@ -327,26 +327,26 @@
  "Telc": {
   "site": "Telc",
   "bounds": [
-   -1085.4,
-   -707.6,
-   514.6,
-   892.4
+   -1285.4,
+   -907.6,
+   714.6,
+   1092.4
   ],
   "box_center": [
    -285.4,
    92.4
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
+  "nx": 251,
+  "ny": 251,
   "min": 507.5,
   "max": 549.9,
-  "median": 522.5,
-  "river_mean": 518.4,
-  "river_samples": 900,
+  "median": 523.7,
+  "river_mean": 519.0,
+  "river_samples": 1144,
   "centre": 521.5,
-  "river_minus_median": -4.1,
-  "river_minus_centre": -3.1,
+  "river_minus_median": -4.7,
+  "river_minus_centre": -2.5,
   "tiles": [
    "Copernicus_DSM_COG_10_N49_00_E015_00_DEM"
   ]
@@ -354,26 +354,26 @@
  "Totnes": {
   "site": "Totnes",
   "bounds": [
-   -585.9,
-   -1010.2,
-   1014.1,
-   589.8
+   -785.9,
+   -1210.2,
+   1214.1,
+   789.8
   ],
   "box_center": [
    214.1,
    -210.2
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
+  "nx": 251,
+  "ny": 251,
   "min": 0.0,
-  "max": 137.9,
-  "median": 21.0,
-  "river_mean": 3.4,
-  "river_samples": 350,
+  "max": 154.2,
+  "median": 26.0,
+  "river_mean": 5.0,
+  "river_samples": 639,
   "centre": 4.1,
-  "river_minus_median": -17.6,
-  "river_minus_centre": -0.7,
+  "river_minus_median": -21.0,
+  "river_minus_centre": 0.9,
   "tiles": [
    "Copernicus_DSM_COG_10_N50_00_W004_00_DEM"
   ]
@@ -381,26 +381,26 @@
  "York": {
   "site": "York",
   "bounds": [
-   -737.8,
-   -1093.5,
-   862.2,
-   506.5
+   -2137.8,
+   -2493.5,
+   2262.2,
+   1906.5
   ],
   "box_center": [
    62.2,
    -293.5
   ],
   "cell": 8.0,
-  "nx": 201,
-  "ny": 201,
-  "min": 4.0,
-  "max": 28.3,
-  "median": 14.8,
-  "river_mean": 7.6,
-  "river_samples": 432,
+  "nx": 551,
+  "ny": 551,
+  "min": -0.5,
+  "max": 46.2,
+  "median": 13.9,
+  "river_mean": 9.5,
+  "river_samples": 1933,
   "centre": 16.5,
-  "river_minus_median": -7.1,
-  "river_minus_centre": -8.8,
+  "river_minus_median": -4.4,
+  "river_minus_centre": -7.0,
   "tiles": [
    "Copernicus_DSM_COG_10_N53_00_W002_00_DEM"
   ]

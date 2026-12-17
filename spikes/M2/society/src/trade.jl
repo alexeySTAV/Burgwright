@@ -5,7 +5,9 @@
 module Trade
 import Main.Society, Main.Traffic
 using Main.Society: pv, HALF, water_dist
-const N = Traffic.N
+N::Int = Traffic.N   # S10a
+function set_half_tr!(h); global N = Traffic.N; end
+push!(Society.HALF_HOOKS, set_half_tr!)
 tp(k) = pv("trade", k)
 # S9c (amendment 53): [flood] switch. FL[nm] = flood measure per route-grid cell (1 - height above nearest water within 300 m / dry_m, as society.jl flood).
 const FL = Dict{String,Matrix{Float64}}()

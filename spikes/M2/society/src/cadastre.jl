@@ -1,9 +1,13 @@
 # Pre-urban cadastre (methods A+C, B for Czech sites), water mask, parcel graph, routes.
 const Pt = NTuple{2,Float64}
 const Poly = Vector{Pt}
-const HALF = 800.0           # simulation box half-size (m), same for all sites
+# S10a (amendment 54): the box half-size is per site (site JSON `half_m`, default 800). load_site -> set_half! sets the per-process globals below
+# (one site at a time per process; workers are processes). Grid cell sizes stay fixed (RES 4 m, route grid 8 m), so the grids grow with the box.
+HALF::Float64 = 800.0
 const RES = 4.0              # water mask resolution (m)
-const NM = Int(2HALF / RES)
+NM::Int = Int(2HALF / RES)
+GN::Int = 200; GC::Float64 = 2HALF / GN   # S10a: route grid (8 m cells), set by set_half!
+BOX::Poly = Poly[[(-HALF,-HALF),(HALF,-HALF),(HALF,HALF),(-HALF,HALF)]][1]
 
 struct Site
     name::String; pop::Int
@@ -14,8 +18,16 @@ struct Site
     bc::Pt                                        # S9b2: box centre in the origin frame; the sim frame is origin-frame minus bc
 end
 tp(a) = (Float64(a[1]), Float64(a[2]))
+const HALF_HOOKS = Function[]     # other modules (Traffic, Actors, Trade) register their grid-size setters here
+function set_half!(h)
+    global HALF = Float64(h); global NM = Int(2HALF / RES); global BOX = Poly[[(-HALF,-HALF),(HALF,-HALF),(HALF,HALF),(-HALF,HALF)]][1]
+    global GN = round(Int, 2HALF / 8.0); global GC = 2HALF / GN
+    for f in HALF_HOOKS; f(HALF); end
+    HALF
+end
+site_half(d) = haskey(d, :half_m) ? Float64(d.half_m) : 800.0
 function load_site(path)
-    d = JSON3.read(read(path, String))
+    d = JSON3.read(read(path, String)); set_half!(site_half(d))
     bc = (Float64(d.box_center[1]), Float64(d.box_center[2])); tp(a) = (Float64(a[1]) - bc[1], Float64(a[2]) - bc[2])   # S9b2: sim frame = box-centred
     ent = [(tp(e.point), String(e.class)) for e in d.entries]
     cr = [(tp(c.point), String(c.kind), c.bearing_deg === nothing ? NaN : Float64(c.bearing_deg)) for c in d.crossings]
@@ -181,7 +193,7 @@ function axis_of(s::Site)
     (mid, th)
 end
 
-const BOX = Poly[[(-HALF,-HALF),(HALF,-HALF),(HALF,HALF),(-HALF,HALF)]][1]
+
 
 "Cadastre inside the route faces: blocks align to the nearest route tangent; B strips run off the route."
 function synth(s::Site, M, seed::Int, bohemian::Bool, net)

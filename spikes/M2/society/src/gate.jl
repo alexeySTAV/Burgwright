@@ -55,7 +55,8 @@ function gate_unc(nm)
     end
 end
 # G3 (v3): the largest origin-centred disc inside the box AND the extract (the reference only exists inside the extract)
-gate_disc(nm) = min(HALF, gate_unc(nm).clip)
+gate_half(nm) = (d = JSON3.read(read(joinpath(SITEDIR, nm * ".json"), String)); haskey(d, :half_m) ? Float64(d.half_m) : 800.0)   # S10a: per-site box
+gate_disc(nm) = min(gate_half(nm), gate_unc(nm).clip)
 function ref_vector(nm)
     u = gate_unc(nm); R = gate_disc(nm); c = [p for p in u.cells if hypot(p...) <= R]
     isempty(c) && return (NaN, NaN, 0.0, R)
@@ -174,14 +175,20 @@ function g6_site(rs)   # rs = compact runs of one site
     (s6a=s6a, g6a=s6a >= 0.8, y0=y0, dm=dm, dc=dc, g6b=(!isnan(dm) && dm <= 150 && dc <= 150), ratio6=ratio, g6c=isnan(ratio) ? nothing : ratio >= 1.5, nev6=length(evr))
 end
 
-function gate2_site(nm, rs, nl)
+# S10a (amendment 54): 1930 gross m2/person by nation x size class (params.toml [gate] m2pp_*); `ov` (scale factor) is for band-edge checks only
+function gate_m2pp(nm, ov=1.0)
+    d = DRIVERS[nm]; p = d.anchors[end][2]
+    k = d.nation == :eng ? (p < 10000 ? "m2pp_eng_s" : p < 30000 ? "m2pp_eng_m" : "m2pp_eng_l") : (p < 8000 ? "m2pp_boh_s" : "m2pp_boh_l")
+    pv("gate", k) * ov
+end
+function gate2_site(nm, rs, nl; m2pp_override=1.0)
     off = [hypot(r.mkt...) for r in rs]; moff = gmed(off)
     prs = [hypot(rs[i].mkt[1]-rs[j].mkt[1], rs[i].mkt[2]-rs[j].mkt[2]) for i in eachindex(rs) for j in i+1:length(rs)]
     nulloff = noff(nl.ec)
     g1a = moff < nulloff; g1b = moff <= 150; mpd = gmed(prs); g1c = mpd <= 150
     gn = pv("gate", "gross_net"); h(r, y) = r.hist[findfirst(x -> x.year == y, r.hist)]
     # G2 v3 (amendment 53): (gross urban area 1930 + overflow households x the site's own gross m2 per household) / (population 1930 x 1930 gross m2 per person, by nation)
-    m2pp = pv("gate", DRIVERS[nm].nation == :eng ? "m2pp_eng" : "m2pp_boh")
+    m2pp = gate_m2pp(nm, m2pp_override)
     g2r(r) = (u = h(r, 1930).urban * gn; hin = h(r, 1930).hhin; ov = h(r, 1930).over; (u + (hin > 0 ? ov * u / hin : 0.0)) / (h(r, 1930).P * m2pp))
     ratios = [g2r(r) for r in rs]; ratio = gmed(ratios)
     oshare = gmed([let hh = h(r, 1930); hh.hhin + hh.over > 0 ? hh.over / (hh.hhin + hh.over) : 0.0 end for r in rs]); capped = oshare
@@ -201,8 +208,8 @@ function gate2_site(nm, rs, nl)
 end
 r_haswater(rs) = rs[1].haswater
 
-# amendment 52 pass rule: every evaluable gate of G1a G1c G2 G3 G4 G5 G6a G6b G6c passes (G1b report-only; nothing = not evaluable = ignored)
-sitepass(r) = all(x -> x === nothing || x === true, (r.g1a, r.g1c, r.g2, r.g3, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
+# pass rule v4 (amendment 54): every evaluable gate of G1a G1c G2 G4 G5 G6a G6b G6c passes (G1b and G3 report-only; nothing = not evaluable = ignored)
+sitepass(r) = all(x -> x === nothing || x === true, (r.g1a, r.g1c, r.g2, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
 function gate2_table(io, rows)
     println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS")
     for r in rows

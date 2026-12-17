@@ -9,7 +9,9 @@ using SHA
 module Traffic
 import ..Society
 using ..Society: load_site, build_mask, wetat, load_dem, height, SITES, SITEDIR, DRIVERS, popdrv, rnd, mix64, HALF, heap_push!, heap_pop!
-const N = 200; const CS = 8.0
+N::Int = 200; CS::Float64 = 8.0   # S10a: N follows the box (set_half!)
+function set_half_t!(h); global N = round(Int, 2h / CS); end
+push!(Society.HALF_HOOKS, set_half_t!)
 cx(i) = -HALF + (i - 0.5) * CS
 cell(p) = (clamp(floor(Int, (p[1] + HALF) / CS) + 1, 1, N), clamp(floor(Int, (p[2] + HALF) / CS) + 1, 1, N))
 const NB = [(dx, dy) for dx in -1:1 for dy in -1:1 if (dx, dy) != (0, 0)]
