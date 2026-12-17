@@ -1,0 +1,10 @@
+site	seed	dm_off	dc_off	dm_on	dc_on	core_year_off	core_year_on
+Ludlow	1	1177.0	1155.0	1177.0	1155.0	1150	1150
+Ludlow	2	1012.0	999.0	1012.0	999.0	1150	1150
+Ludlow	3	1200.0	1429.0	1200.0	1429.0	1150	1150
+Prachatice	1	0.0	9.0	0.0	9.0	1250	1250
+Prachatice	2	257.0	277.0	30.0	10.0	1250	1250
+Prachatice	3	0.0	83.0	0.0	10.0	1250	1250
+SteinamRhein	1	110.0	87.0	110.0	54.0	1150	1150
+SteinamRhein	2	961.0	69.0	961.0	69.0	1150	1150
+SteinamRhein	3	247.0	13.0	247.0	13.0	1150	1150

@@ -118,6 +118,13 @@ w_agg = { v = 0.8, tag = "[I] land value x (1 + w_agg * A), A = households withi
 len_m = { v = 250.0, tag = "[I] decay length of the built-mass kernel exp(-1.2 d / len), 1.2 = route-to-straight factor (as node2); Euclid x 1.2 stands in for route distance (limit)" }
 cell_m = { v = 100.0, tag = "[I] built mass pooled on this grid" }
 
+[nuclei_lv]   # S10c (amendment 54): castle/church terms in land value. S-R4 gives no land-value premium figure: all four constants to be calibrated (S10h)
+on = { v = false, tag = "switch (set per run by out/S10c/job.jl)" }
+w_seat = { v = [0.4, 0.35, 0.2, 0.0, 0.0], tag = "to be calibrated (S10h): seat (manor/castle) premium per band, upper bands only; start peak 0.4; seat+church peaks together 0.7 <= agglomeration peak w_agg = 0.8" }
+L_seat = { v = 200.0, tag = "to be calibrated (S10h): decay length (route m) of the seat term" }
+w_church = { v = [0.3, 0.25, 0.2, 0.2, 0.2], tag = "to be calibrated (S10h): church premium per band, all bands; start peak 0.3" }
+L_church = { v = 150.0, tag = "to be calibrated (S10h): decay length (route m) of the church term" }
+
 [tcost]   # S6b2: terrain as building cost (never as a location score)
 slope_max = { v = 0.15, tag = "[I] slope (rise/run) at which building is prohibitive (as the dryness term in S6b1)" }
 c_slope = { v = 0.6, tag = "[I] land value x (1 - c_slope * slope/slope_max)" }

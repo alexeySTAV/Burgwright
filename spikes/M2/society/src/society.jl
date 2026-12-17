@@ -152,9 +152,22 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         stv = isempty(cs) ? mkt : cs[argmin([abs(rd[v]-450) for v in cs])]; station = g.V[stv]
         values!()
     end
+    nlv_on = pv("nuclei_lv","on"); NT = zeros(n); NTtop = zeros(n)
+    function nucterm()   # S10c: sum_k w_k,band * exp(-d_route/L_k); d_route = 1.2 x Euclid (as node2, agglo: limit). Land value is one scalar per parcel, so the band weights are mixed by the current household share per band (limit).
+        fill!(NT, 0.0); fill!(NTtop, 0.0); nlv_on || return
+        ws = pv("nuclei_lv","w_seat"); wc = pv("nuclei_lv","w_church"); Ls = pv("nuclei_lv","L_seat"); Lc = pv("nuclei_lv","L_church")
+        tot = vec(sum(hh, dims=1)); sh = sum(tot) > 0 ? tot ./ sum(tot) : [0.04, 0.08, 0.16, 0.27, 0.45]
+        mws = sum(ws .* sh); mwc = sum(wc .* sh)
+        for i in 1:n
+            ds = 1.2*hypot(pg[i].c[1]-manor[1], pg[i].c[2]-manor[2]); dc = 1.2*hypot(pg[i].c[1]-csite[1], pg[i].c[2]-csite[2])
+            NT[i] = mws*exp(-ds/Ls) + mwc*exp(-dc/Lc)
+            NTtop[i] = ws[1]*exp(-ds/Ls) + wc[1]*exp(-dc/Lc)
+        end
+    end
+    lastA = zeros(n)
     function values!()   # S6b2: base value x terrain cost x (1 + agglomeration from the built town); rerun every generation
-        A = agglo(hh, pg)
-        lv0 = [landvalue(pg[i], node2, nothing) * tcost[i] * (1 + wagg*A[i]) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) * tcost[i] * (1 + wagg*A[i]) for i in 1:n]
+        A = agglo(hh, pg); lastA = A; nucterm()
+        lv0 = [landvalue(pg[i], node2, nothing) * tcost[i] * (1 + wagg*A[i] + NT[i]) for i in 1:n]; lv1 = [landvalue(pg[i], node2, station) * tcost[i] * (1 + wagg*A[i] + NT[i]) for i in 1:n]
         lvr0 = lvr_of(lv0); lvr1 = lvr_of(lv1)
     end
     function specials!()
@@ -361,7 +374,8 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             uw = [uphi[i]*area[i] for i in 1:n]; su = sum(uw); tt = sum(hh)
             snapd[y] = (c = su > 0 ? (sum(uw[i]*pg[i].c[1] for i in 1:n)/su, sum(uw[i]*pg[i].c[2] for i in 1:n)/su) : (NaN, NaN),
                         nox = [pg[i].dwater for i in 1:n if use[i] == :noxious], topall = tt > 0 ? sum(hh[:,1])/tt : NaN, top150 = top150,
-                        g6 = g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite))
+                        g6 = g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite),
+                        lvd = (c = [pg[i].c for i in 1:n], lv = copy(lv), agg = wagg .* lastA, nt = copy(NT), nttop = copy(NTtop), manor = manor, csite = csite, mp = mp, role = [parcels[i].role for i in 1:n]))
         end
         if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, interp(depthy, depthm, y), dens_max(y)); end
     end

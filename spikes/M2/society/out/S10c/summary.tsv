@@ -1,0 +1,7 @@
+site	seed	year	nucleus	peak_term_over_agg_peak_band1	peak_mixed_over_agg_peak	term_at_0	term_at_200	term_at_400	G6b_manor_off	G6b_manor_on	G6b_church_off	G6b_church_on
+Ludlow	1	1350	both	0.753	0.31	0.2039	0.0867	0.0237				
+Ludlow	1	1850	both	0.753	0.347	0.2356	0.1011	0.0286				
+Prachatice	1	1350	both	0.817	0.345	0.2446	0.0772	0.0252				
+Prachatice	1	1850	both	0.817	0.351	0.2494	0.0791	0.0259				
+SteinamRhein	1	1350	both	0.583	0.291	0.115	0.0791	0.0254				
+SteinamRhein	1	1850	both	0.583	0.293	0.119	0.0808	0.026				
