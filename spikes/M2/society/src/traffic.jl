@@ -82,34 +82,58 @@ function padcost(W, C)
     @inbounds for j in 1:n, i in 1:n; op[i, j] && (Cp[i+1, j+1] = C[i, j]); end
     Cp
 end
-@inline function relax!(hk, hv, dist, Cp, d, u, off, st)
-    v = u + off; nd = d + st * Cp[v]
-    if nd < dist[v]
-        dist[v] = nd; push!(hk, nd); push!(hv, v); i = length(hk)
-        while i > 1 && hk[i] < hk[i>>1]; hk[i], hk[i>>1] = hk[i>>1], hk[i]; hv[i], hv[i>>1] = hv[i>>1], hv[i]; i >>= 1; end
-    end
-    nothing
+# S10a3: Dial bucket queue. Bucket width w <= every edge cost (Cp finite min * 0.99), so every node in the lowest non-empty bucket is final (any in-bucket order);
+# dist values are the same min-over-relaxations as the heap version (order independent), so the same dist at every popped cell.
+struct DialWS; w::Float64; K::Int; bn::Vector{Vector{Int}}; bk::Vector{Vector{Float64}}; end
+function dialws(Cp)
+    mn = Inf; mx = 0.0
+    @inbounds for v in Cp; (isfinite(v) && v < mn) && (mn = v); (isfinite(v) && v > mx) && (mx = v); end
+    w = mn * 0.99; K = ceil(Int, 1.4143 * mx / w) + 3
+    DialWS(w, K, [Int[] for _ in 1:K], [Float64[] for _ in 1:K])
 end
-function dijk_d(Cp, src, need)
-    s = size(Cp, 1); dist = fill(Inf, s * s)
+function dijk_d(Cp, src, need, ws::DialWS = dialws(Cp))
+    s = size(Cp, 1); dist = fill(Inf, s * s); w = ws.w; K = ws.K; bn = ws.bn; bk = ws.bk
     isneed = falses(need === nothing ? 0 : s * s); need === nothing || foreach(l -> isneed[l] = true, need); left = need === nothing ? -1 : length(need)
-    hk = Float64[]; hv = Int[]; sizehint!(hk, 1 << 18); sizehint!(hv, 1 << 18); d0 = (src[1] + 1) + src[2] * s; dist[d0] = 0.0; push!(hk, 0.0); push!(hv, d0)
-    @inbounds while !isempty(hk)
-        d = hk[1]; u = hv[1]; lk = pop!(hk); lv = pop!(hv); m = length(hk)
-        if m > 0
-            hk[1] = lk; hv[1] = lv; i = 1
-            while true
-                l = 2i; r = l + 1; sm = i
-                l <= m && hk[l] < hk[sm] && (sm = l); r <= m && hk[r] < hk[sm] && (sm = r)
-                sm == i && break; hk[i], hk[sm] = hk[sm], hk[i]; hv[i], hv[sm] = hv[sm], hv[i]; i = sm
+    d0 = (src[1] + 1) + src[2] * s; dist[d0] = 0.0; push!(bn[1], d0); push!(bk[1], 0.0); live = 1; cur = 0; fin = false
+    offs = (-1, 1, -s, s, -s-1, -s+1, s-1, s+1); stp = (1.0, 1.0, 1.0, 1.0, 1.4142, 1.4142, 1.4142, 1.4142)
+    @inbounds while live > 0 && !fin
+        slot = cur % K + 1; nb = bn[slot]; kb = bk[slot]; i = 1
+        while i <= length(nb)
+            u = nb[i]; d = kb[i]; i += 1; live -= 1
+            d > dist[u] && continue
+            if left >= 0 && isneed[u]; isneed[u] = false; left -= 1; left == 0 && (fin = true; break); end
+            for q in 1:8
+                v = u + offs[q]; nd = d + stp[q] * Cp[v]
+                if nd < dist[v]
+                    dist[v] = nd; sl = floor(Int, nd / w) % K + 1; push!(bn[sl], v); push!(bk[sl], nd); live += 1
+                end
             end
         end
-        d > dist[u] && continue
-        if left >= 0 && isneed[u]; isneed[u] = false; left -= 1; left == 0 && break; end
-        relax!(hk, hv, dist, Cp, d, u, -1, 1.0); relax!(hk, hv, dist, Cp, d, u, 1, 1.0); relax!(hk, hv, dist, Cp, d, u, -s, 1.0); relax!(hk, hv, dist, Cp, d, u, s, 1.0)
-        relax!(hk, hv, dist, Cp, d, u, -s-1, 1.4142); relax!(hk, hv, dist, Cp, d, u, -s+1, 1.4142); relax!(hk, hv, dist, Cp, d, u, s-1, 1.4142); relax!(hk, hv, dist, Cp, d, u, s+1, 1.4142)
+        fin && break
+        empty!(nb); empty!(kb); cur += 1
     end
+    for sl in 1:K; isempty(bn[sl]) || (empty!(bn[sl]); empty!(bk[sl])); end
     dist
+end
+# S10a3: tstep! paths from a Dial dist field (full search, no prev array). prev of v in `dijk` = the first-popped neighbour u with dist[u] + step*C[v] == dist[v]
+# (strict improvements only; pop order = (dist, id)), so it is recovered here as the neighbour minimising (dist[u], id(u)) among exact-equal relaxations.
+const DOFF = [(dx, dy, (dx == 0 || dy == 0) ? 1.0 : 1.4142) for dx in -1:1 for dy in -1:1 if (dx, dy) != (0, 0)]
+function addpath_d!(Tn, dist, Cp, src, dst, f)
+    s = N + 2; i = dst[1]; j = dst[2]; n = 0; si, sj = src
+    while n < 4N
+        Tn[i, j] += f; n += 1
+        (i == si && j == sj) && break
+        dv = dist[(i + 1) + j * s]; isfinite(dv) || break
+        bu = Inf; bid = typemax(Int); bi = 0; bj = 0; cv = Cp[(i + 1) + j * s]
+        for (dx, dy, st) in DOFF
+            a = i + dx; b = j + dy; (1 <= a <= N && 1 <= b <= N) || continue
+            du = dist[(a + 1) + b * s]; du + st * cv == dv || continue
+            uid = (a - 1) * N + b
+            (du < bu || (du == bu && uid < bid)) && (bu = du; bid = uid; bi = a; bj = b)
+        end
+        bi == 0 && break
+        i = bi; j = bj
+    end
 end
 function addpath!(Tn, prev, dst, f)
     u = id(dst...); n = 0
@@ -190,19 +214,19 @@ function tstep!(st::TState, P, locals, HH)
     for k in 1:3; fill!(st.F[k], 0.0); end; F1, F2, F3 = st.F
     nuclei = vcat(st.crs, [c for (c, _) in locals]); nw = vcat(ones(length(st.crs)), [w for (_, w) in locals]) .* sc
     fr = max.(nw ./ sum(nw), 0.3); Tn = T .* tp("decay"); lph = tp("local_per_hh")
-    C = costmat(W, T)
+    C = costmat(W, T); Cp = padcost(W, C); ws = dialws(Cp); sd(c) = dijk_d(Cp, c, nothing, ws)
     for (e, we) in zip(st.ents, st.ew)
-        _, prev = dijk(W, T, e; C = C)
-        for (k, nc) in enumerate(nuclei); addpath!(Tn, prev, nc, 2 * we * fr[k]); addpath!(F3, prev, nc, 2 * we * fr[k]); end
-        for e2 in st.ents; e2 > e && (addpath!(Tn, prev, e2, 0.5 * we); addpath!(F1, prev, e2, 0.5 * we)); end
+        dist = sd(e)
+        for (k, nc) in enumerate(nuclei); addpath_d!(Tn, dist, Cp, e, nc, 2 * we * fr[k]); addpath_d!(F3, dist, Cp, e, nc, 2 * we * fr[k]); end
+        for e2 in st.ents; e2 > e && (addpath_d!(Tn, dist, Cp, e, e2, 0.5 * we); addpath_d!(F1, dist, Cp, e, e2, 0.5 * we)); end
     end
     ncr = length(st.crs); hcells = [(i, j) for i in 1:N, j in 1:N if HH[i, j] > 0]
     for (k, nc) in enumerate(nuclei)
-        _, prev = dijk(W, T, nc; C = C)
-        for k2 in k+1:length(nuclei); addpath!(Tn, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); addpath!(F3, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); end
+        dist = sd(nc)
+        for k2 in k+1:length(nuclei); addpath_d!(Tn, dist, Cp, nc, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); addpath_d!(F3, dist, Cp, nc, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); end
         k > ncr || continue      # local nuclei: every household cell walks to it, weighted by households and the nucleus' share
         share = nw[k] / sum(nw[ncr+1:end])
-        for c in hcells; addpath!(Tn, prev, c, lph * HH[c...] * share); addpath!(F2, prev, c, lph * HH[c...] * share); end
+        for c in hcells; addpath_d!(Tn, dist, Cp, nc, c, lph * HH[c...] * share); addpath_d!(F2, dist, Cp, nc, c, lph * HH[c...] * share); end
     end
     st.T = Tn; R = dilate(Tn .>= tp("thr")) .& W.open_; st.R1 = BitMatrix(thin(R, vcat(st.ents, st.crs)))
     comps_near(st.R1, vcat(st.ents, st.crs))

@@ -52,9 +52,9 @@ const ts_dummy = Ref{Any}(nothing)
 function field(ts, srcs, L; need = nothing)   # need = BitMatrix of cells whose value is used (route cells); others stay 0 (S10a2)
     F = zeros(N, N); C = Traffic.costmat(ts.W, ts.T); Cp = Traffic.padcost(ts.W, C); s = N + 2
     cells = need === nothing ? [(i, j) for i in 1:N, j in 1:N] : [(i, j) for i in 1:N, j in 1:N if need[i, j]]
-    lin = [(i + 1) + j * s for (i, j) in cells]; cache = Dict{Tuple{Int,Int},Vector{Float64}}()   # one Dijkstra per distinct source cell
+    lin = [(i + 1) + j * s for (i, j) in cells]; cache = Dict{Tuple{Int,Int},Vector{Float64}}(); ws = Traffic.dialws(Cp)   # one Dijkstra per distinct source cell
     for (c, w) in srcs
-        d = get!(() -> Traffic.dijk_d(Cp, c, need === nothing ? nothing : lin), cache, c)
+        d = get!(() -> Traffic.dijk_d(Cp, c, need === nothing ? nothing : lin, ws), cache, c)
         @inbounds for (k, (i, j)) in enumerate(cells); v = d[lin[k]]; isfinite(v) && (F[i, j] += w * exp(-v / L)); end
     end
     F

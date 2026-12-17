@@ -1,0 +1,3 @@
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+SteinamRhein base min 1.25 md5 9c9108d1762579a757cfa653f1343dfa
