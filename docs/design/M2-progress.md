@@ -2063,3 +2063,13 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 
 ### S9b1 — site frames off-centre (spike)
 - 15 sites re-extracted (2 km squares round box_center = origin + 300 m, sha256-hashed bearing); entries/crossings/water/ring re-derived; built_extent_* kept; DEM regenerated on box_center. Origin is 500 m inside the sim box. Entries 108 -> 107, crossings 99 -> 99; entries-centroid null median 187.5 -> 238.6 m. Details: spikes/M2/society/FINDINGS.md `## S9b1`, realdata/out/S9b1/nulls.tsv.
+
+## STATUS 2026-12-17 (branch society-sim) - S9a-S9c, S9e done | running: S9d (ends in CP-A-sim1 v3) | next: on hand-back, v3 pass → stage 2 wave expansion; fail → amendment expanding outline (c)
+- S9a 2590968: gate v3 re-score of S8b. G2 11/11 rests on m2pp constants; G3 evaluable 4/11, 0 pass (real fabrics directionless at 7 sites).
+- Research eab31ba (docs/research/sim-society-m2pp-1930.md): m2pp by size class, all [I]: Eng 140/120/100 (3-10k/10-30k/30-90k), Boh 120/100. Optional [F] upgrade via Satchell & MacKenzie 1891-1912 (UK Data Service account: Alexey's call).
+- S9b1 8af8be2: frames off-centre 300 m (hashed); median entries null 187→239 m.
+- S9b2 8ba76ec: baseline 0/11 dev, 0/4 pool; G1a 4/11, G3 0/4, G6b 6/11; market offset does not track the null.
+- S9c 787649f (+ DECISIONS 8585d71): [flood] lifts market off valley floor 9/11, gate still 0/11 (G1a 4→2, G6a 8→11). params.toml committed flood on.
+- S9e d0aa2c1: renders draw full ±800 m box; Ludlow 1850 town clipped by the SIM box.
+- Batched for the next amendment: G3 report-only or redefined; m2pp by size class; sim box too small/off for Ludlow (enlarge HALF, never move box_center toward the town).
+- No open questions for Alexey.
