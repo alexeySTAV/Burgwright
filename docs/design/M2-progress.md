@@ -2163,3 +2163,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Cause of the tick-1 block: headless acceptEdits denies compound commands whose parts it can't resolve (e.g. `ls ../../../` after a `cd`), and `VAR=… cmd`. Fix: autopilot now runs with `--permission-mode auto` (the same classifier as interactive runs); tested headless, including a spike-runner subagent: 0 denials.
 - Answers to tick 1's questions (orchestrator, 2026-12-18): (1) re-dispatch S10f verbatim to a fresh spike-runner, which starts from the uncommitted tree (params.toml, src/actors.jl, src/society.jl, out/S10f/ hold the earlier agent's unrun edits: review, finish, run, commit); (2) src/society.jl is allowed as a third code file for S10f.
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-18 05:07 (branch society-sim) - autopilot abandoned, HOLD | last: S10e2 ac363a0 | next: S10f (resume from tree, interactive only)
+- Autopilot run 2 (auto permission mode) stopped: 0 permission denials, but the tick dispatched S10f as a background subagent and ended its turn to wait for it; `claude -p` exited and killed the agent (~05:06) before any state file was written. Alexey: no further autopilot attempts; nothing dispatched.
+- Tree (uncommitted, S10f work in progress, unreviewed): M params.toml, src/actors.jl, src/society.jl; out/S10f/ (run.sh, job.jl, run1.log, res-*-off/on for Ludlow, Stamford, SteinamRhein, Totnes, partial). Next S10f agent starts from this tree; src/society.jl allowed as a third code file.
+- Autopilot lessons (for a later fix of the skill, not this repo): ticks need `--permission-mode auto`; the tick prompt must make dispatches foreground (wait for the hand-back in the same turn).
+- Batched for next amendment: S10e2 findings (1850 persons/ha 74-83 vs 170-320; b5 priced out/unplaced; new proxies cover, payback, storey_cost, yield).
+- Stop-rule count this wave: 2. Open questions: none.
