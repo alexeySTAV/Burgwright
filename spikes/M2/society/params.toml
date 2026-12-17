@@ -195,3 +195,14 @@ r0 = { v = 10.0, tag = "[I] S-R4: radius km = 10 x (pop/2000)^0.25, clipped 5-25
 commercial = { v = [0.10, 0.20, 0.20, 0.25, 0.35, 0.40, 0.50, 0.50], tag = "[proxy] S-R4: town-bound spend as fraction of budget 10/20/25/35/50 % at 1100/1300/1500/1700/1850" }
 band_w = { v = 1.0, tag = "[proxy] rural household spends like a band-4 household (weight 1.0 in [trade] spend at the commercial fraction applied above)" }
 sup_k = { v = 0.05, tag = "[proxy] supply weight per rural spend unit at an entry (rural goods sold in)" }
+
+[money]   # S10e1 (amendment 54): rent and building cost from band budgets; instrument = logs only, no feedback
+instrument = { v = false, tag = "switch (set per run by out/S10e1/job.jl)" }
+income = { v = [200.0, 60.0, 30.0, 15.0, 6.5], tag = "[proxy] household income GBP/yr by band, King 1688 (as [trade] spend x 15); real terms" }
+real_years = { v = [1100, 1700, 1850, 1930], tag = "year knots of the real-income index" }
+real_idx = { v = [1.0, 1.0, 1.0, 1.0], tag = "[proxy] real income held flat (no source per era); rent and cost scale with it" }
+build_frac = { v = 0.04, tag = "[proxy] S-R4: building cost per m2 of floor = 2-6 % of annual middle-band (band 3) income, mid 4 %" }
+floor_pp = { v = 10.0, tag = "[proxy] S-R4: 40-50 m2 floor for a craftsman household of ~4.5 persons = ~10 m2/person" }
+yield = { v = 0.08, tag = "[proxy] annual rent as share of build cost per m2 at the median land value; no source" }
+lv_exp = { v = 0.5, tag = "[proxy] rent per m2 ~ (lv / median lv)^exp; no source (lv is relative, Hull exponent 0.43 is for distance)" }
+ceiling = { v = 0.25, tag = "[proxy] S-R4: upper rent share of budget (poorest medieval 15-25 %); a parcel where a household exceeds it is budget-bound" }

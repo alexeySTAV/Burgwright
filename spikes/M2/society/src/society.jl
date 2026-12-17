@@ -7,7 +7,7 @@ include(joinpath(@__DIR__, "traffic.jl"))   # S6a2: module Traffic (route layer 
 include(joinpath(@__DIR__, "actors.jl")); include(joinpath(@__DIR__, "trade.jl"))    # S6b1: module Actors (lord/church desires, through-traffic market)
 using .Society
 import .Society: ffac, inring, segdist, Pt, HALF, load_site, build_mask, build_net, synth, pcent, rnd, SITES, SITEDIR, BOHEMIAN, DRIVERS, pv, popdrv, band_shares,
-    dens_max, thr_urban, interp, apport, build_graph, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
+    dens_max, thr_urban, MLOG, empty_mlog!, income_b, build_m2, interp, apport, build_graph, route_samples, parcel_geo, landvalue, dijk, nearestv, trend, shockf, mix64, net_from_cells
 using JSON3
 
 const BN = ["top", "upper-mid", "mid", "lower-mid", "poor"]
@@ -245,7 +245,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         push!(trh, (year=y, len_int=lint, len_ext=ltot - lint, junc=Traffic.junctions(ts.R1), ok=conn, cuts=count(c -> c[1] == y, cutlog), newcells=count(newc)))
         y in (1300, 1850) && (trsnap[y] = (R=copy(ts.R1), T=copy(ts.T), hh=hhp, cut=copy(cutset), mp=mp, manor=manor, csite=csite))
     end
-    P_now = Ref(100.0)
+    P_now = Ref(100.0); kprev = zeros(Int, n)
     for y in years
         P = popdrv(d, y); P_now[] = P; Trade.YR[] = y
         railway = y >= d.railway
@@ -359,6 +359,28 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         if y in snaps && dem !== nothing   # S6b2: share of band-1 / all households on parcels in the top view decile (rank >= 0.9 among eligible)
             top = [Vr[i] >= 0.9 && cap[i] > 0 && vokay[i] for i in 1:n]; b1 = sum(hh[:, 1]); ta = sum(hh)
             vshare[y] = (top1 = b1 > 0 ? sum(hh[top, 1])/b1 : NaN, topall = ta > 0 ? sum(hh[top, :])/ta : NaN, b1 = b1, w1 = vw[1])
+        end
+        if pv("money","instrument")   # S10e1: rent and build cost from band budgets, logged only
+            inc = income_b(y); bm2 = build_m2(y); fl = pv("money","floor_pp"); yl = pv("money","yield"); el = pv("money","lv_exp"); ceil_ = pv("money","ceiling")
+            act = [i for i in 1:n if k[i] > 0]
+            if !isempty(act)
+                lvm = sort([lv[i] for i in act])[cld(length(act), 2)]; rpm = yl * bm2
+                rentb = zeros(5); incb = zeros(5)
+                for i in act
+                    rel = (max(lv[i], 1e-12)/max(lvm, 1e-12))^el; hn = sum(hh[i,:]); rs = 0.0; ri = 0.0; badhh = 0
+                    for b in 1:5
+                        hh[i,b] > 0 || continue
+                        r = rpm * rel * fl * bsz[b]; rentb[b] += r*hh[i,b]; incb[b] += inc[b]*hh[i,b]; rs += r*hh[i,b]; ri += inc[b]*hh[i,b]
+                        r/inc[b] > ceil_ && (badhh += hh[i,b])
+                    end
+                    full = k[i] >= cap[i]; bind = badhh > 0 ? "budget" : (full ? "cap" : "none")
+                    dnew = max(0, k[i] - kprev[i]); kind = kprev[i] == 0 ? "conversion" : "subdivision"
+                    fa = sum(hh[i,b]*bsz[b] for b in 1:5)/max(hn,1)*fl      # floor of a new household: mean persons x floor per person
+                    push!(MLOG.par, join((nm, seed, y, parcels[i].id, string(use[i]), hn, round(rs/hn, digits=3), round(rs/ri, digits=4), bind, dnew > 0 ? kind : "-", dnew, round(dnew*fa*bm2, digits=2)), "\t"))
+                end
+                for b in 1:5; push!(MLOG.band, join((nm, seed, y, b, sum(hh[:,b]), round(rentb[b], digits=2), round(incb[b], digits=2), incb[b] > 0 ? round(rentb[b]/incb[b], digits=4) : "NA"), "\t")); end
+            end
+            kprev .= k
         end
         # ageing: empty parcels revert
         for i in 1:n

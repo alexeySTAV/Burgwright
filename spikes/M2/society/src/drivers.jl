@@ -107,3 +107,9 @@ function apport(n::Int, w::Vector{Float64}, cap::Vector{Int})
     end
     x
 end
+
+# S10e1 (amendment 54): [money] instrument. Logs only; nothing here feeds back into the loop.
+const MLOG = (par = String[], band = String[])
+empty_mlog!() = (empty!(MLOG.par); empty!(MLOG.band))
+income_b(y) = Float64.(pv("money","income")) .* interp(pv("money","real_years"), pv("money","real_idx"), y)    # GBP per household per year, 1688 pounds
+build_m2(y) = pv("money","build_frac") * income_b(y)[3]                                                        # GBP per m2 of floor

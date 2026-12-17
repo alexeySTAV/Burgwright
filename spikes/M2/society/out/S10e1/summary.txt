@@ -1,0 +1,24 @@
+site	band	share1850	 | shares per year b1..b5 at 1350 / 1850
+Ludlow 1350 0.041	0.105	0.160	0.271	0.568
+Ludlow 1850 0.047	0.116	0.168	0.260	0.634
+Prachatice 1350 0.040	0.101	0.153	0.249	0.580
+Prachatice 1850 0.041	0.103	0.153	0.246	0.556
+SteinamRhein 1350 0.044	0.106	0.160	0.266	0.589
+SteinamRhein 1850 0.039	0.101	0.158	0.265	0.578
+bind share of urban parcels (use=urban), 1850 / 1350
+Ludlow 1350 81 {'budget': 0.889, 'none': 0.025, 'cap': 0.086}
+Ludlow 1850 145 {'budget': 0.876, 'cap': 0.124}
+Prachatice 1350 115 {'budget': 0.852, 'cap': 0.148}
+Prachatice 1850 149 {'cap': 0.04, 'budget': 0.96}
+SteinamRhein 1350 66 {'cap': 0.212, 'none': 0.03, 'budget': 0.758}
+SteinamRhein 1850 55 {'budget': 0.982, 'none': 0.018}
+cmp on/off
+Ludlow 1 identical
+Ludlow 2 identical
+Ludlow 3 identical
+Prachatice 1 identical
+Prachatice 2 identical
+Prachatice 3 identical
+SteinamRhein 1 identical
+SteinamRhein 2 identical
+SteinamRhein 3 identical
