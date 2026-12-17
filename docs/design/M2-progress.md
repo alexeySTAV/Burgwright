@@ -2105,3 +2105,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Amendment 56 c93414e (Alexey: one more optimisation card): S10a3 after S10b, identity vs S10b outputs; last perf card — York > 3 min → York dev batches to CI.
 - Stop-rule count this wave: 2 (S10a2, S10a3). Open questions: none.
 - After /clear: if no S10b commit yet, it is still running (check `git log`); don't re-dispatch it.
+
+## STATUS 2026-12-17 (branch society-sim) - S10b done | last: S10b 2ffa92c | running: S10a3 | next: S10c
+- S10b: baseline on per-site boxes + gate v4, whole site 0/11 (S9d 1/11 York). Pass/evaluable: G1a 1/11, G1c 5/11, G2 11/11, G4 7/11, G5 2/5, G6a 10/11, G6b 4/11, G6c 8/10; G3 2/4 report-only. G5 and G6b fell vs S9d; box vs v4 cause not separated.
+- Market offset 129-909 m (nulls 74-423); sim market lower above water than real at 7/11. c_trade/c_route retagged "to be calibrated (S10h)".
+- Deterministic (batch A field-identical twice; bytes differ by wall-time field + NaN).
+- York alone 7-7.5 min/seed (not 5.6); York with small sites hits 590 s → York alone per batch.
+- Stop-rule count this wave: 2 (S10a2, S10a3). Open questions: none.
