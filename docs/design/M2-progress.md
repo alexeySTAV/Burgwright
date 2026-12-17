@@ -2125,3 +2125,11 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - G6b-style off → on: only church distance moves (Prachatice 83 → 10, Stein 69 → 54); Ludlow core ~1 km from both nuclei, unmoved.
 - Check at S10h: reported top-band peak ratio 0.82 at Prachatice vs card cap "peak ≤ agglomeration peak" (S10c says sum ≤ 0.7 vs 0.8; ratio definition unclear).
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-17 (branch society-sim) - S10d1 done, HOLD (Alexey: machine off) | last: S10d1 2b39406 | next: S10d2 (dispatch only when Alexey says)
+- S10d1: [nuclei_hh] on; trio 9/9 byte-identical. Counts within S-R4 (Ludlow large castle 1350 30 hh; Prachatice/Stein 1350 32 persons, a little over the 10-30 ordinary-castle range from staff + clergy). large_sites=[Ludlow] [proxy]; castle band shares [proxy].
+- Spending share of market demand 1350: Ludlow 10.9%, Prachatice 1.9%, Stein 3.6%; 1850 ≤ 1.3%. Trio market offset off → on unchanged (final market only).
+- G6b now counts only town-household parcels (nuclei hh in separate `nhh`); G6b dm unchanged.
+- Limits: nuclei persons on top of the population driver, no parcel capacity; close/abbey not housed (no nucleus).
+- Batched for next amendment: York CI vs York-alone 2 seeds/batch; S10c peak-ratio check at S10h.
+- Stop-rule count this wave: 2. Open questions: none.
