@@ -2139,3 +2139,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Market offset off → on: Ludlow 374→405, Prachatice 711→711, Stein 468→507 m; the market moved in 3 of 9 runs.
 - Batched for next amendment: supply weight `sup_k` is a [proxy] (goes to S10h calibration); card deviation: a one-line `Trade.YR[]` hook in src/society.jl (allowed code was trade.jl only).
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-18 (branch society-sim) - S10e1 done, STOP (blocking question) | last: S10e1 fb21a54 | next: S10e2 after Alexey answers
+- S10e1: [money] instrument; trio 9/9 core outputs identical on vs off.
+- 1850 housing share bands 1-5 (S-R4 8-15 %): Ludlow 4.7/11.6/16.8/26.0/63.4, Prachatice 4.1/10.3/15.3/24.6/55.6, Stein 3.9/10.1/15.8/26.5/57.8. Floor ×2 poor→top vs income ×31, so one per-m² rate can't give a flat share.
+- Budget binds before cap on 88/96/98 % of urban parcels, driven by band 5.
+- BLOCKS S10e2 ([money] bind would evict bands 4-5): rent per band (band floor area + quality term) vs single rate. Recommendation: per-band floor and quality, stand-ins for S10h.
+- Batched: sup_k proxy (S10d2); society.jl one-liner (S10d2). Stop-rule count this wave: 2.
