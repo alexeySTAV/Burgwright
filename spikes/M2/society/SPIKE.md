@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–53 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -29,9 +29,9 @@ operations) are stage 2 (wave outline below).
 - **Sites:** the 11 development sites in `spikes/M2/realdata/sites/` only. `pool/` (Beverley,
   Freistadt, Richmond, Telč) is never read: it is judging material for stage 2.
 - **The centre is not given.** The sim never reads the frame origin (the real market point) as a
-  location. Distance from the sim's market to the origin is a reported measure only. Caveat: the
-  entries sit on a ring centred on the origin, so a central result is partly built in; report the
-  sim market's offset relative to the ring centroid of the entries as well.
+  location. Distance from the sim's market to the origin is a reported measure only. The sim
+  box and the entries' ring are centred on each site's `box_center`, 300 m from the origin in a
+  direction hashed from the site name (amendment 53), so neither carries the answer.
 - **Calibration constants** live in one `params.toml` (or `.json`), each with its source tag from
   docs/research (`[F]/[P]/[R]/[I]`, or the DECISIONS line that set it). Missing values get a
   proxy from the research note and a `[proxy]` tag; they are never put to Alexey as questions.
@@ -62,7 +62,9 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   only at crossings); the fields are then laid out against them, routes being parcel boundaries
   (S0b, 2026-12-17: routes along field edges zigzagged and left entries and crossings unconnected).
   The market is placed and moved by the sim's trade (amendment 52; lord's toll/charter utility at
-  the charter date, logged).
+  the charter date, logged). With `[founding]` on (amendment 53), at planted sites the founder chooses
+  seat and market together by his desires and expected revenue; at organic sites the church follows
+  the households. With `[flood]` on, flood risk is a cost to trade and to route movement.
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -549,15 +551,124 @@ Done-check: both gate tables; two dev runs identical.
 Reports: dev vs pool gate tables beside S7; constants changed.
 Hand back ≤ 10 lines. Commit `M2: spike society S8b`.
 
-**CP-A-sim1 v2 — automatic gate (amendments 50, 52).** Computed by `src/gate.jl`, 10 seeds per site.
+### S9a — gate fixes G2, G3; S8b re-scored as is (amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S8b · Amendment 53
+Goal: S8b's outputs scored by a gate that measures the sim, not the reference's clip.
+Read: this file (Rules; CP-A-sim1 v3 gate table); FINDINGS.md `## S8b`; src/gate.jl;
+spikes/M2/realdata/make_sites.py (built extent part); docs/research/sim-society-calibration-2.md §2.
+Do:
+- make_sites.py: add `built_extent_uncapped` (the same proxy without the 600 m clip, within the
+  extract) to dev and pool site JSONs from cached extracts (re-fetch only if missing);
+  `built_extent_1930` stays.
+- Research 1930 gross m² per person by nation in params.toml `[gate]`, tagged; one DECISIONS line.
+- src/gate.jl: G2 and G3 as the v3 table (G1a unchanged in this card); only gate.jl reads the new field.
+- Re-score out/S8b dev and pool without re-running the sim; if outputs lack the 1930 parcels per
+  seed, re-run S8b's frozen params in site batches (each ≤ 10 min, foreground).
+Files: code ≤ 2 (`src/gate.jl`, `make_sites.py`), params.toml, site JSONs, out/S9a/, FINDINGS.md.
+Done-check: two re-scores identical; every dev site G2-evaluable.
+Reports: per site G2 and G3 old → new, reference vector length; dev and pool pass counts per gate.
+Hand back ≤ 10 lines. Commit `M2: spike society S9a`.
+
+### S9b1 — site frames off-centre (amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S9a · Amendment 53
+Goal: site data whose box and entries' ring no longer sit on the real market.
+Read: this file (Rules: The centre is not given; invariant ledger); spikes/M2/realdata/make_sites.py;
+ref/dem.py (window only).
+Do:
+- `box_center` = origin + 300 m in a direction from a stable hash of the site name (documented).
+  Extract a square around `box_center` that covers the ±800 m sim box plus the ring; re-derive
+  entries (ring centred on `box_center`, existing radius rule), crossings and water. The frame
+  origin stays the real market; `built_extent_*` unchanged.
+- Dev and pool. Extend the DEM window if the box leaves the cache's coverage.
+- Nulls (entries' centroid, crossing, bearing ray) to out/S9b1/nulls.tsv, beside out/S4/nulls.tsv.
+Files: make_sites.py, ref/dem.py if needed, site JSONs (dev + pool), out/S9b1/.
+Done-check: every site regenerates; origin ≥ 500 m inside the box; old vs new entry counts listed.
+Reports: per site null offsets old → new, entries and crossings old → new.
+Hand back ≤ 10 lines. Commit `M2: spike society S9b1`.
+
+### S9b2 — the sim on off-centre boxes; new baseline (amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S9b1 · Amendment 53
+Goal: the S8b model on the new frames, gated by v3: the baseline S9c and S9d are measured against.
+Read: this file (CP-A-sim1 v3 gate table); FINDINGS.md `## S8b`, `## S9a`; the readers of `HALF`
+and `BOX` (`grep -n "HALF\|BOX" src/*.jl`) only.
+Do:
+- The sim box becomes `box_center ± HALF` (read from the site JSON); every reader of HALF/BOX
+  follows. No other model change, S8b params frozen. Check that no src file but gate.jl reads the origin.
+- Gate v3: dev 11 × 10 seeds, pool 4; site batches, each ≤ 10 min foreground; second dev run identical.
+Files: the src files that read HALF/BOX (≤ 4), out/S9b2/, FINDINGS.md.
+Done-check: both gate tables; two dev runs identical; connectivity as S8a.
+Reports: dev and pool tables beside S9a's re-score; per-site market offset vs the new null.
+Hand back ≤ 10 lines. Commit `M2: spike society S9b2`.
+
+### S9c — flood risk as a cost (diagnostic switch, amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S9e) · depends: S9b2 · Amendment 53
+Goal: does pricing flood risk lift the market and routes off the valley floor, and does the gate move?
+Read: this file (Rules; Wave 2 "Terrain's role"); FINDINGS.md `## S9b2`; src/trade.jl;
+src/routes.jl (movement cost); src/society.jl `flood` (~line 58).
+Do:
+- `[flood] on|off` in params.toml. On: the existing flood measure lowers the trade utility of a
+  market cell for traders and households (wet stalls, goods, seasonal access) and raises route
+  movement cost. Constants tagged from research or `[proxy]`, one DECISIONS line. No mask and no
+  height threshold on the market's location.
+- Dev 11 × 10 seeds with flood on; S9b2 is the off run. Gate v3.
+- Report each site's market height above the nearest water (sim, median seeds) beside the origin's,
+  off and on.
+Files: code ≤ 2 (`src/trade.jl`, `src/routes.jl`), params.toml, out/S9c/, FINDINGS.md.
+Done-check: two runs identical; ≤ 10 min per batch.
+Reports: gate per site off → on; market height off/on vs real; pass counts.
+Hand back ≤ 10 lines. Commit `M2: spike society S9c`.
+
+### S9e — render frame follows the town (amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S9c) · depends: S9b2 · Amendment 53
+Goal: renders that show the whole simulated town (Prachatice 1850 ran off the frame in S8b).
+Read: FINDINGS.md `## S8b`; src/render.jl; render_s8b.jl.
+Do:
+- Frame = the sim box around `box_center`, or the urban parcels' bounds plus a margin if smaller,
+  the same frame for every era of a site.
+- Re-render S9b2's 3 sites (one per country) at 1300, 1600, 1850; look at each once.
+Files: src/render.jl, render_s8b.jl (or a renamed render script), out/S9e/.
+Done-check: no urban parcel outside the frame on any render.
+Reports: render paths; frames per site.
+Hand back ≤ 8 lines. Commit `M2: spike society S9e`.
+
+### S9d — founding order (diagnostic switch) and the CP-A-sim1 v3 run (amendment 53)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S9c · Amendment 53
+Goal: does a founder choosing seat and market together close the manor/church and market gaps;
+then the CP-A-sim1 v3 result.
+Read: this file (Rules: No placement rule; Wave 2 "Emergent market"); docs/research/sim-site-histories.md
+(founder per site); src/cadastre.jl (~lines 210–230, lord/church choice); src/actors.jl; src/trade.jl;
+FINDINGS.md `## S9b2`, `## S9c`.
+Do:
+- src/drivers.jl: `founding` per site (`:planted_lord`, `:planted_bishop`, `:organic`) from S-R1, tagged; dev and pool.
+- `[founding] on|off`. On, planted sites: at the foundation date the founder chooses his seat and the
+  market site together; utility = his existing desires (defence, dry ground, water) + expected revenue
+  (tolls and rents from the trade score at a market site within reach of his gate), utilities logged;
+  trade moves the market later with the existing hysteresis. Where the seat predates the town (castle
+  date before foundation), the seat stays and the founder chooses the market by revenue and reach
+  of the seat. Organic sites: the church is sited by proximity to households when it is built.
+- Dev 11 × 10 seeds: founding on; founding + flood. Pick the better by dev pass count (no retune),
+  run the pool with it. Gate v3, two dev runs identical.
+Files: code ≤ 3 (`src/drivers.jl`, `src/cadastre.jl` or `src/actors.jl`, `src/trade.jl` wiring), params.toml, out/S9d/, FINDINGS.md.
+Done-check: gate tables for S9b2, flood, founding, both, and pool; two dev runs identical.
+Reports: the four dev tables and the pool; G6b manor/church distances per site; constants with tags.
+Hand back ≤ 10 lines. Commit `M2: spike society S9d`. Then **CP-A-sim1 v3** (automatic: pass → stage 2
+wave expansion; fail → amendment expanding outline (c)).
+
+**CP-A-sim1 v3 — automatic gate (amendments 50, 52, 53).** Computed by `src/gate.jl`, 10 seeds per site.
 
 | Gate | Measure | Pass on a site |
 |---|---|---|
-| G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset | yes |
+| G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset, entries on the ring around `box_center` (amendment 53); bearing-ray and crossing nulls reported beside | yes |
 | G1b location (report only, amendment 52) | median offset from origin, 1850 | reported, not gated |
 | G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
-| G2 size | (gross urban area 1930 + overflow households × the site's 1930 gross m² per household) / `built_extent_1930.area_m2` | 0.5–2.0, every site evaluable; overflow share reported (amendment 51) |
-| G3 direction | century steps with centroid shift > 0.1 × town equivalent radius; share turning < 90° | ≥ 0.6 and above the 95th percentile of a shuffled-bearing null; < 2 steps = not evaluable (excluded) |
+| G2 size (density sanity, amendment 53) | (gross urban area 1930 in the box + overflow households × research 1930 gross m² per household) / (population 1930 × research 1930 gross m² per person, cal-2, by nation) | 0.5–2.0, every site evaluable; overflow share and the ratio to `built_extent_uncapped` reported |
+| G3 direction (amendment 53) | angle between the sim's growth vector (centroid of urban parcels 1930 − centroid at the first snapshot with an urban core) and the reference vector (centroid of `built_extent_uncapped` − origin), both clipped to the largest origin-centred disc inside the box; median over seeds | < 60°; not evaluable if the reference vector < 0.1 × the clipped reference's equivalent radius |
 | G4 social gradient | as amendment 49 | ≥ 2 |
 | G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
 | G6a market seat | share of seeds whose 1850 market is within 24 m of a hardened route cell that is a junction (degree ≥ 3) or on an entry-to-entry route, and inside the 1850 urban parcels | ≥ 0.8 |
@@ -567,9 +678,15 @@ Hand back ≤ 10 lines. Commit `M2: spike society S8b`.
 - **Pass:** G1a, G1c, G2, G3, G4, G5, G6a, G6b, G6c (each of evaluable) on ≥ 8 of 11 development
   sites; G1b reported per site; pool reported beside them (a large drop is a finding). → stage 2
   wave expansion.
-- **Fail** → strategy review with Alexey (no fix cards on this wave beyond the stop rule).
+- **Fail** → an amendment expands outline (c) "Mechanisms" below (Alexey 2026-12-17, amendment 53);
+  a fail after (c) → strategy review with Alexey. No fix cards on this wave beyond the stop rule.
 
 ## Wave outline (not dispatched)
+- **(c) Mechanisms, only if CP-A-sim1 v3 fails** (amendment 53, from the red teams): castle/close and
+  church terms in land value; nuclei households (retinue, clergy, garrison) and hinterland demand at
+  entries; rent and building cost paid from band budgets, replacing the density cap as the binding
+  limit; traffic and market review after 1850 (station as a goods entry, not a distance rule);
+  inherited cores and more than one church at sites that are towns at 1100.
 - **Stage 2, construction acts:** streets, plots and buildings as logged, reversible geometric
   operations on the stage 1 state (extend street, subdivide block, split/merge plot, build, add
   storey, infill rear, demolish, rebuild), triggered by class demand and landowner proformas, with
