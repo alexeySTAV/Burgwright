@@ -2112,3 +2112,9 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Deterministic (batch A field-identical twice; bytes differ by wall-time field + NaN).
 - York alone 7-7.5 min/seed (not 5.6); York with small sites hits 590 s → York alone per batch.
 - Stop-rule count this wave: 2 (S10a2, S10a3). Open questions: none.
+
+## STATUS 2026-12-17 (branch society-sim) - S10a3 done | last: S10a3 6cc2200 | running: S10c | next: S10d1
+- S10a3: York 6.48 → 4.21 min/seed (misses ≤ 3); Shrewsbury 2.55 → 1.92, Ludlow 1.51 → 1.30, Stein 1.25 → 1.14; outputs identical (field md5 without wall time, out/S10a3/ident.jl). Dial bucket queue in dijk_d/tstep!.
+- Per amendment 56: York dev batches go to CI. Not needed until S10h/S10i (S10c–S10f run on the check trio). Batch for the next amendment: a CI workflow for York sim batches (none exists yet), or York alone ≤ 2 seeds per local batch (~8.5 min, within the 10-min cap) as the cheaper alternative.
+- Unused exact speed-up: parcel_geo dense grid in landvalue.jl (~15–25%), not dispatched (perf cards closed).
+- Stop-rule count this wave: 2. Open questions: none.
