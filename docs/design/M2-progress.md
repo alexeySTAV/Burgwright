@@ -2118,3 +2118,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Per amendment 56: York dev batches go to CI. Not needed until S10h/S10i (S10c–S10f run on the check trio). Batch for the next amendment: a CI workflow for York sim batches (none exists yet), or York alone ≤ 2 seeds per local batch (~8.5 min, within the 10-min cap) as the cheaper alternative.
 - Unused exact speed-up: parcel_geo dense grid in landvalue.jl (~15–25%), not dispatched (perf cards closed).
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-17 (branch society-sim) - S10c done | last: S10c 9acb368 | running: S10d1 | next: S10d2
+- S10c: [nuclei_lv] in values!; S-R4 gives no premium → seat w [0.4,0.35,0.2,0,0] L 200 m, church w [0.3,0.25,0.2,0.2,0.2] L 150 m, all "to be calibrated (S10h)". d_route = 1.2 × Euclid; band weights mixed by household share; close folded into church (no close actor).
+- Trio deterministic (9 outputs byte-identical). Term decays monotonically; share-mixed 0.12-0.25 of base at nucleus.
+- G6b-style off → on: only church distance moves (Prachatice 83 → 10, Stein 69 → 54); Ludlow core ~1 km from both nuclei, unmoved.
+- Check at S10h: reported top-band peak ratio 0.82 at Prachatice vs card cap "peak ≤ agglomeration peak" (S10c says sum ≤ 0.7 vs 0.8; ratio definition unclear).
+- Stop-rule count this wave: 2. Open questions: none.
