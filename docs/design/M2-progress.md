@@ -2044,3 +2044,12 @@ Done, commit `M2: spike society S6b2`. society.jl `values!` (agglomeration A fro
 
 ### S7b - finish S7 under the revised gate (spike-runner)
 Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl (g6cap hooked in society.jl); dev 11 sites and pool 4 re-run with the frozen params (density max 1800-1930 -> 190); dev run twice, gate files byte-identical; set 56 G2 per amendment 51 rerun. Numbers (pass/evaluable): dev G1a 1/11, G1c 3/11, G2 6/11, G3 0/10, G4 9/11, G5 6/6, G6a 7/11, G6b 5/11, G6c 7/9, sites passing 0/11; pool G1a 1/4, G1c 1/4, G2 4/4, G3 1/4, G4 3/4, G6a 1/4, G6b 2/4, G6c 2/4, 0/4. Set 56: G2 3/11, 0/11 sites. Details FINDINGS.md `## S7`. Open: G3 drop vs S4 undiagnosed.
+
+## STATUS 2026-12-17 (branch society-sim) - STOP at CP-A-sim1 v2: FAIL | S7b 2abf9cf, S8a d5b19a0, S8b d65b939 | next: Alexey (strategy review)
+- S7b (foot traffic, revised gate): 0/11 dev, 0/4 pool. S8a: trade market, deterministic, 5 moves vs 16, offset ~460 m unchanged.
+- S8b (trade, no retune - no constant maps to the failing gates): 0/11 dev, 0/4 pool.
+  Dev pass/evaluable: G1a 0/11, G1c 4/11, G2 6/11, G3 2/9, G4 7/11, G5 5/7, G6a 8/11, G6b 5/11, G6c 7/9. Pool shows no large drop.
+- Persistent gaps across S6b2-S8b: G1a (market 160-530 m off), G2 overflow (York 11.3, Shrewsbury 4.96), G6b (manor/church ~1000 m out, lord desires), G3.
+- Orchestrator look: Prachatice 1850 render is cropped (town runs off the frame edge); render box needs fixing before Alexey judges a gallery.
+- Card-4 rule reached (S7b was the owner-allowed 4th). Per SPIKE.md fail rule: strategy review with Alexey; recommended first step = 2 blind strategy-reviewer agents.
+- Open: Alexey to choose: dispatch blind reviewers / other.
