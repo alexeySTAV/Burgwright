@@ -18,7 +18,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     s = load_site(joinpath(SITEDIR, nm * ".json")); M = build_mask(s); bo = nm in BOHEMIAN
     ts = nothing; Q = zeros(Traffic.N, Traffic.N); mp = (0.0, 0.0); mplaced = nothing; mlog = String[]; mseq = Tuple{Int,Float64,Float64}[]; choices = String[]
     if traffic   # S6a2: the 1100 routes come from warm-up traffic (entries and crossings only); no pre-built tree on the sim path
-        ts = Traffic.tinit(nm, seed)
+        ts = Traffic.tinit(nm, seed); Trade.prep!(ts)   # S9c: [flood] switch
         for _ in 1:Traffic.tp("warmup"); Traffic.tstep!(ts, 100.0, Tuple{Tuple{Int,Int},Float64}[], zeros(Traffic.N, Traffic.N)); end
         net = net_from_cells(s, M, ts.R1, ts.ents); ts.known = copy(ts.R1)
         for _ in 1:Traffic.tp("warmup"); Actors.through!(Q, ts); end   # (one pass on the final warm-up state; through traffic then lives on in tick!)
@@ -487,6 +487,9 @@ function s6b2_main(sites)
             println(io, join((x.nm, x.seed, round(hypot(x.mkt[1]+x.bc[1], x.mkt[2]+x.bc[2]), digits=0), round(get(x.moff, 1850, NaN), digits=0), x.nmoves, round(hypot(x.manor[1]+x.bc[1], x.manor[2]+x.bc[2]), digits=0), round(hypot(x.csite[1]+x.bc[1], x.csite[2]+x.bc[2]), digits=0),
                 vs(1650,:top1), vs(1750,:top1), vs(1850,:top1), vs(1930,:top1), vs(1750,:topall), vs(1850,:topall), vs(1930,:topall), round(x.t, digits=1)), "\t"))
         end
+    end
+    open(joinpath(out, "mkt_" * get(ENV, "S_TAG", "batch") * ".tsv"), "w") do io   # S9c: sim-frame market position per seed
+        println(io, "site\tseed\tx\ty\tbcx\tbcy"); for x in res; println(io, join((x.nm, x.seed, round(x.mkt[1], digits=1), round(x.mkt[2], digits=1), x.bc[1], x.bc[2]), "\t")); end
     end
     println("done ", round(time()-t0, digits=1), " s")
 end

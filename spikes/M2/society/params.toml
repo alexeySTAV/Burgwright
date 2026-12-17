@@ -148,3 +148,8 @@ win_cells = { v = 3, tag = "[proxy] trade summed over route cells within 3 cells
 toll = { v = 0.30, tag = "[proxy] lord's charter/toll utility: added to a site's normalised trade if it lies on his land (charter = first generation with population)" }
 hyst = { v = 1.25, tag = "[I] S6b1b" }
 hyst_gens = { v = 3, tag = "[I] S6b1b" }
+
+[flood]   # S9c (amendment 53): flood risk priced as a cost (diagnostic switch); no mask, no height threshold on the market
+on = { v = true, tag = "[I] S9c switch: true = S9c run; false = S9b2 baseline" }
+c_trade = { v = 0.5, tag = "[proxy] trade utility of a cell (traders' goods at entries/crossings, households' spending, market cell) x (1 - c_trade * flood): wet stalls, spoiled goods, seasonal access; flood = society.jl measure (height above nearest water within 300 m / dry_m 8 m); no research number" }
+c_route = { v = 1.0, tag = "[proxy] route movement cost x (1 + c_route * flood): flooded ground is slow/seasonally closed; no research number" }

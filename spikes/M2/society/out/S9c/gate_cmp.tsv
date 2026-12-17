@@ -1,0 +1,22 @@
+site	med_off_m	null	G1a	G1c	G2	G3	G4	G5	G6a	G6b	G6c	SITE_PASS
+CeskyKrumlov	311.71>255.27	156.39	FAIL>FAIL	pass>pass	pass>pass	FAIL>FAIL	pass>pass	pass>pass	pass>pass	FAIL>FAIL	pass>pass	FAIL>FAIL
+KutnaHora	168.22>197.99	143.48	FAIL>FAIL	pass>FAIL	pass>pass	FAIL>FAIL	pass>pass	pass>pass	pass>pass	pass>pass	pass>pass	FAIL>FAIL
+Ludlow	426.51>424.35	233.14	FAIL>FAIL	pass>FAIL	pass>pass	FAIL>FAIL	FAIL>FAIL	n/e>n/e	FAIL>pass	FAIL>FAIL	FAIL>pass	FAIL>FAIL
+Prachatice	407.45>685.82	238.61	FAIL>FAIL	FAIL>pass	pass>pass	n/e>n/e	pass>pass	n/e>n/e	FAIL>pass	FAIL>FAIL	pass>pass	FAIL>FAIL
+Salisbury	146.7>351.12	318.29	pass>FAIL	FAIL>FAIL	pass>pass	n/e>n/e	pass>pass	pass>pass	pass>pass	pass>pass	pass>pass	FAIL>FAIL
+Shrewsbury	376.31>474.46	422.68	pass>FAIL	FAIL>FAIL	pass>pass	n/e>n/e	pass>pass	pass>pass	pass>pass	pass>pass	pass>pass	FAIL>FAIL
+Stamford	127.56>173.0	298.53	pass>pass	FAIL>FAIL	pass>pass	FAIL>FAIL	pass>pass	n/e>n/e	pass>pass	pass>pass	pass>pass	FAIL>FAIL
+SteinamRhein	147.3>524.51	291.18	pass>FAIL	pass>FAIL	pass>pass	n/e>n/e	FAIL>FAIL	n/e>n/e	FAIL>pass	FAIL>FAIL	n/e>n/e	FAIL>FAIL
+Tabor	473.45>583.1	314.56	FAIL>FAIL	FAIL>FAIL	pass>pass	n/e>n/e	pass>pass	n/e>pass	pass>pass	pass>pass	FAIL>pass	FAIL>FAIL
+Totnes	256.38>539.63	73.87	FAIL>FAIL	pass>pass	pass>pass	n/e>n/e	pass>FAIL	n/e>n/e	pass>pass	FAIL>FAIL	pass>FAIL	FAIL>FAIL
+York	199.05>116.62	195.21	FAIL>pass	FAIL>FAIL	pass>pass	n/e>n/e	pass>pass	pass>pass	pass>pass	pass>pass	pass>pass	FAIL>FAIL
+G1a pass off 4 on 2 fail off 7 on 9
+G1c pass off 5 on 3 fail off 6 on 8
+G2 pass off 11 on 11 fail off 0 on 0
+G3 pass off 0 on 0 fail off 4 on 4
+G4 pass off 9 on 8 fail off 2 on 3
+G5 pass off 5 on 6 fail off 0 on 0
+G6a pass off 8 on 11 fail off 3 on 0
+G6b pass off 6 on 6 fail off 5 on 5
+G6c pass off 8 on 9 fail off 2 on 1
+SITE_PASS pass off 0 on 0 fail off 11 on 11

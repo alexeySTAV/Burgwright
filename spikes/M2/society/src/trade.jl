@@ -7,13 +7,33 @@ import Main.Society, Main.Traffic
 using Main.Society: pv, HALF, water_dist
 const N = Traffic.N
 tp(k) = pv("trade", k)
+# S9c (amendment 53): [flood] switch. FL[nm] = flood measure per route-grid cell (1 - height above nearest water within 300 m / dry_m, as society.jl flood).
+const FL = Dict{String,Matrix{Float64}}()
+fon() = pv("flood", "on") == true
+dry(ts, c) = fon() ? 1 - pv("flood", "c_trade") * FL[ts.nm][c...] : 1.0
+function prep!(ts)   # call once after tinit: builds FL, raises route movement cost base *= 1 + c_route*flood
+    fon() || return
+    W = ts.W; dem = Society.load_dem(ts.nm)
+    if !haskey(FL, ts.nm)
+        F = zeros(N, N)
+        if dem !== nothing
+            for i in 1:N, j in 1:N
+                x = Traffic.cx(i); y = Traffic.cx(j); h = Society.height(dem, x, y); wl = NaN
+                for r in 30.0:30.0:300.0, k in 0:11; a = k*pi/6; q = (x+r*cos(a), y+r*sin(a)); Society.wetat(W.M, q[1], q[2]) && (wl = Society.height(dem, q[1], q[2]); break); end
+                F[i, j] = isnan(wl) ? 0.0 : 1 - clamp((h - wl)/pv("actors","dry_m"), 0.0, 1.0)
+            end
+        end
+        FL[ts.nm] = F
+    end
+    W.base .*= 1 .+ pv("flood", "c_route") .* FL[ts.nm]
+end
 
 "supply sources: (cell, weight) at entries (road class, water access) and crossings, scaled with population"
 function sources(ts, P)
     s = ts.W.s; sc = sqrt(max(P, 100.0) / 100); out = Tuple{Tuple{Int,Int},Float64}[]
     wa(p) = 1 + tp("w_water") * exp(-water_dist(s, p) / tp("water_len"))
-    for ((e, _), c, w) in zip(s.entries, ts.ents, ts.ew); push!(out, (c, sc * (w / 1.0) * wa(e))); end   # w = 1.5 main / 1 other (traffic.jl)
-    for (cr, c) in zip(s.crossings, ts.crs); push!(out, (c, sc * tp("w_cross") * wa(cr[1]))); end
+    for ((e, _), c, w) in zip(s.entries, ts.ents, ts.ew); push!(out, (c, dry(ts, c) * sc * (w / 1.0) * wa(e))); end   # w = 1.5 main / 1 other (traffic.jl)
+    for (cr, c) in zip(s.crossings, ts.crs); push!(out, (c, dry(ts, c) * sc * tp("w_cross") * wa(cr[1]))); end
     out
 end
 "households' spending on blocks: dem = [(point, hh-per-band vector)]"
@@ -23,7 +43,7 @@ function blocks(dem)
         k = (floor(Int, (p[1] + HALF) / B), floor(Int, (p[2] + HALF) / B)); a = get!(acc, k, zeros(2 + 1))
         t = sum(h .* sp); a[1] += t * p[1]; a[2] += t * p[2]; a[3] += t
     end
-    [(Traffic.nearest_open(ts_dummy[].W, (a[1]/a[3], a[2]/a[3])), a[3]) for (k, a) in sort(collect(acc), by = first) if a[3] > 0]
+    [(Traffic.nearest_open(ts_dummy[].W, (a[1]/a[3], a[2]/a[3])), a[3] * dry(ts_dummy[], Traffic.nearest_open(ts_dummy[].W, (a[1]/a[3], a[2]/a[3])))) for (k, a) in sort(collect(acc), by = first) if a[3] > 0]
 end
 const ts_dummy = Ref{Any}(nothing)
 "decayed sum field over the grid from weighted source cells"
@@ -48,7 +68,7 @@ function peak(Tr, ts, util = (i, j) -> 0.0)
     r = tp("win_cells"); m = pv("actors", "edge_margin"); R = ts.R1; cells = Tuple{Int,Int}[]; vals = Float64[]
     for i in 1:N, j in 1:N
         R[i, j] || continue; (abs(Traffic.cx(i)) < HALF - m && abs(Traffic.cx(j)) < HALF - m) || continue
-        push!(cells, (i, j)); push!(vals, winsum(Tr, R, i, j, r))
+        push!(cells, (i, j)); push!(vals, winsum(Tr, R, i, j, r) * dry(ts, (i, j)))
     end
     isempty(cells) && return (0.0, (1, 1), 0.0)
     vmax = maximum(vals); best = 0; bs = -Inf
@@ -57,7 +77,7 @@ function peak(Tr, ts, util = (i, j) -> 0.0)
 end
 function value_at(Tr, ts, p)
     r = tp("win_cells"); i0, j0 = Traffic.cell(p); R = ts.R1; bv = 0.0
-    for i in max(1,i0-3):min(N,i0+3), j in max(1,j0-3):min(N,j0+3); R[i, j] && (bv = max(bv, winsum(Tr, R, i, j, r))); end
+    for i in max(1,i0-3):min(N,i0+3), j in max(1,j0-3):min(N,j0+3); R[i, j] && (bv = max(bv, winsum(Tr, R, i, j, r) * dry(ts, (i, j)))); end
     bv
 end
 """Placement at the charter date. The lord adds a toll utility for route cells on his land (onlord(i,j)); log line lists both sites and the utilities."""
