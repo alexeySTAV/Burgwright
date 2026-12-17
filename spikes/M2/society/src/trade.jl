@@ -49,18 +49,20 @@ function blocks(dem)
 end
 const ts_dummy = Ref{Any}(nothing)
 "decayed sum field over the grid from weighted source cells"
-function field(ts, srcs, L)
-    F = zeros(N, N)
+function field(ts, srcs, L; need = nothing)   # need = BitMatrix of cells whose value is used (route cells); others stay 0 (S10a2)
+    F = zeros(N, N); C = Traffic.costmat(ts.W, ts.T); Cp = Traffic.padcost(ts.W, C); s = N + 2
+    cells = need === nothing ? [(i, j) for i in 1:N, j in 1:N] : [(i, j) for i in 1:N, j in 1:N if need[i, j]]
+    lin = [(i + 1) + j * s for (i, j) in cells]; cache = Dict{Tuple{Int,Int},Vector{Float64}}()   # one Dijkstra per distinct source cell
     for (c, w) in srcs
-        d, _ = Traffic.dijk(ts.W, ts.T, c)
-        for i in 1:N, j in 1:N; v = d[Traffic.id(i, j)]; isfinite(v) && (F[i, j] += w * exp(-v / L)); end
+        d = get!(() -> Traffic.dijk_d(Cp, c, need === nothing ? nothing : lin), cache, c)
+        @inbounds for (k, (i, j)) in enumerate(cells); v = d[lin[k]]; isfinite(v) && (F[i, j] += w * exp(-v / L)); end
     end
     F
 end
 "returns (S, D) fields"
-function fields(ts, P, dem)
+function fields(ts, P, dem; need = nothing)
     ts_dummy[] = ts
-    S = field(ts, sources(ts, P), tp("sup_len")); D = field(ts, blocks(dem), tp("dem_len")); S, D
+    S = field(ts, sources(ts, P), tp("sup_len"); need = need); D = field(ts, blocks(dem), tp("dem_len"); need = need); S, D
 end
 function winsum(X, R, i, j, r)
     v = 0.0; for a in max(1,i-r):min(N,i+r), b in max(1,j-r):min(N,j+r); R[a, b] && (v += X[a, b]); end; v
@@ -101,7 +103,7 @@ function place(ts, P, dem, onlord; F = nothing)
 end
 """Review after tstep!: challenger must beat current x hyst for hyst_gens consecutive generations. Returns (point, peak, current, moved). Appends supply/demand share at the market to out."""
 function review(ts, P, dem, mp, outf)
-    S, D = fields(ts, P, dem); Tr = S .* D
+    S, D = fields(ts, P, dem; need = ts.R1); Tr = S .* D
     pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
     ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
     res = if ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end

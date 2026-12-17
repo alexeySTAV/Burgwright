@@ -87,15 +87,35 @@ function water_dist(s::Site, p)
 end
 
 struct PGeo; c::Pt; nd::Float64; fclass::Symbol; dwater::Float64; elig::Bool; end
+# S10a2: same values as the brute-force version (min over all samples of rd + of*dist; first nearest sample's use), found through a 30 m hash of the samples:
+# nd by rings with a lower bound (rd >= 0 so rd + of*dd >= of*(k-1)*cell for ring k); bd / bu only matter when bd <= tm (< cell), so cells +-1 suffice; ties keep the lowest sample index.
 function parcel_geo(s::Site, parcels, S, prev=nothing)
     tm = pv("landvalue","route_touch_m"); of = pv("landvalue","offroute_factor"); out = PGeo[]
+    CELL = 30.0; grid = Dict{Tuple{Int,Int},Vector{Int}}(); xlo = Inf; xhi = -Inf; ylo = Inf; yhi = -Inf
+    for (k, (q, _, _)) in enumerate(S)
+        push!(get!(grid, (floor(Int, q[1]/CELL), floor(Int, q[2]/CELL)), Int[]), k)
+        xlo = min(xlo, q[1]); xhi = max(xhi, q[1]); ylo = min(ylo, q[2]); yhi = max(yhi, q[2])
+    end
     for (pi, p) in enumerate(parcels)
         c = prev === nothing ? pcent(p.poly) : prev[pi].c; nd = Inf; bu = 0.0; bd = Inf
-        for (q, rd, u) in S
-            dd = hypot(q[1]-c[1], q[2]-c[2]); nd = min(nd, rd + of*dd)
+        cx0 = floor(Int, c[1]/CELL); cy0 = floor(Int, c[2]/CELL)
+        kmax = ceil(Int, max(abs(c[1]-xlo), abs(c[1]-xhi), abs(c[2]-ylo), abs(c[2]-yhi))/CELL) + 2
+        for k in 0:kmax
+            isfinite(nd) && of*(k-1)*CELL*(1 - 1e-9) >= nd && break
+            for a in cx0-k:cx0+k, b in cy0-k:cy0+k
+                (k == 0 || max(abs(a-cx0), abs(b-cy0)) == k) || continue
+                for j in get(grid, (a, b), ())
+                    q, rd, _ = S[j]; dd = hypot(q[1]-c[1], q[2]-c[2]); nd = min(nd, rd + of*dd)
+                end
+            end
         end
-        for v in p.poly, (q, rd, u) in S
-            dd = hypot(q[1]-v[1], q[2]-v[2]); dd < bd && (bd = dd; bu = u)
+        for v in p.poly
+            vx = floor(Int, v[1]/CELL); vy = floor(Int, v[2]/CELL); bdv = Inf; bj = 0
+            for a in vx-1:vx+1, b in vy-1:vy+1, j in get(grid, (a, b), ())
+                q = S[j][1]; dd = hypot(q[1]-v[1], q[2]-v[2])
+                (dd < bdv || (dd == bdv && j < bj)) && (bdv = dd; bj = j)
+            end
+            bdv < bd && (bd = bdv; bu = S[bj][3])
         end
         fc = bd > tm ? :back : (bu >= 2.0 ? :main : (bu >= 1.0 ? :street : :lane))
         push!(out, PGeo(c, nd, fc, prev === nothing ? water_dist(s, c) : prev[pi].dwater, p.role != :water && p.wet < pv("conversion","wet_max")))

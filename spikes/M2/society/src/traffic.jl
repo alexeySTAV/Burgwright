@@ -43,21 +43,73 @@ function nearest_open(W, p)
     (i0, j0)
 end
 id(i, j) = (i - 1) * N + j
-function dijk(W, T, src)
-    dist = fill(Inf, N*N); prev = zeros(Int, N*N); H = Tuple{Float64,Int}[]
-    d0 = id(src...); dist[d0] = 0.0; heap_push!(H, (0.0, d0))
-    while !isempty(H)
-        d, u = heap_pop!(H); d > dist[u] && continue
-        ui = (u - 1) ÷ N + 1; uj = (u - 1) % N + 1
+# S10a2: same Dijkstra, same float expressions and the same (dist, id) order; cost matrix built once per T, heap on parallel arrays, no bounds checks.
+costmat(W, T) = W.base .* (1 .- HARD .* min.(1.0, T ./ TSAT))
+function dijk(W, T, src; C = costmat(W, T))
+    n = N; dist = fill(Inf, n*n); prev = zeros(Int, n*n); op = W.open_
+    hk = Float64[]; hv = Int[]; d0 = id(src...); dist[d0] = 0.0
+    @inline less(k1, v1, k2, v2) = k1 < k2 || (k1 == k2 && v1 < v2)
+    push!(hk, 0.0); push!(hv, d0)
+    @inbounds while !isempty(hk)
+        d = hk[1]; u = hv[1]; lk = pop!(hk); lv = pop!(hv); m = length(hk)
+        if m > 0
+            hk[1] = lk; hv[1] = lv; i = 1
+            while true
+                l = 2i; r = l + 1; sm = i
+                l <= m && less(hk[l], hv[l], hk[sm], hv[sm]) && (sm = l); r <= m && less(hk[r], hv[r], hk[sm], hv[sm]) && (sm = r)
+                sm == i && break; hk[i], hk[sm] = hk[sm], hk[i]; hv[i], hv[sm] = hv[sm], hv[i]; i = sm
+            end
+        end
+        d > dist[u] && continue
+        ui = (u - 1) ÷ n + 1; uj = (u - 1) % n + 1
         for (dx, dy) in NB
             vi = ui + dx; vj = uj + dy
-            (1 <= vi <= N && 1 <= vj <= N && W.open_[vi, vj]) || continue
-            c = W.base[vi, vj] * (1 - HARD * min(1.0, T[vi, vj] / TSAT))
-            nd = d + (dx == 0 || dy == 0 ? 1.0 : 1.4142) * c
-            v = id(vi, vj); nd < dist[v] && (dist[v] = nd; prev[v] = u; heap_push!(H, (nd, v)))
+            (1 <= vi <= n && 1 <= vj <= n && op[vi, vj]) || continue
+            nd = d + (dx == 0 || dy == 0 ? 1.0 : 1.4142) * C[vi, vj]
+            v = (vi - 1) * n + vj
+            if nd < dist[v]
+                dist[v] = nd; prev[v] = u; push!(hk, nd); push!(hv, v); i = length(hk)
+                while i > 1 && less(hk[i], hv[i], hk[i÷2], hv[i÷2]); hk[i], hk[i÷2] = hk[i÷2], hk[i]; hv[i], hv[i÷2] = hv[i÷2], hv[i]; i ÷= 2; end
+            end
         end
     end
     dist, prev
+end
+# S10a2: distance field only (no prev) on a padded cost matrix (closed / border cells cost Inf: nd = d + Inf never improves, so relaxations are the same as dijk's).
+# `need` = list of padded linear indices that must be final; the search stops when all are popped (their dist is then exact). Same dist values as dijk at those cells.
+function padcost(W, C)
+    n = N; Cp = fill(Inf, n + 2, n + 2); op = W.open_
+    @inbounds for j in 1:n, i in 1:n; op[i, j] && (Cp[i+1, j+1] = C[i, j]); end
+    Cp
+end
+@inline function relax!(hk, hv, dist, Cp, d, u, off, st)
+    v = u + off; nd = d + st * Cp[v]
+    if nd < dist[v]
+        dist[v] = nd; push!(hk, nd); push!(hv, v); i = length(hk)
+        while i > 1 && hk[i] < hk[i>>1]; hk[i], hk[i>>1] = hk[i>>1], hk[i]; hv[i], hv[i>>1] = hv[i>>1], hv[i]; i >>= 1; end
+    end
+    nothing
+end
+function dijk_d(Cp, src, need)
+    s = size(Cp, 1); dist = fill(Inf, s * s)
+    isneed = falses(need === nothing ? 0 : s * s); need === nothing || foreach(l -> isneed[l] = true, need); left = need === nothing ? -1 : length(need)
+    hk = Float64[]; hv = Int[]; sizehint!(hk, 1 << 18); sizehint!(hv, 1 << 18); d0 = (src[1] + 1) + src[2] * s; dist[d0] = 0.0; push!(hk, 0.0); push!(hv, d0)
+    @inbounds while !isempty(hk)
+        d = hk[1]; u = hv[1]; lk = pop!(hk); lv = pop!(hv); m = length(hk)
+        if m > 0
+            hk[1] = lk; hv[1] = lv; i = 1
+            while true
+                l = 2i; r = l + 1; sm = i
+                l <= m && hk[l] < hk[sm] && (sm = l); r <= m && hk[r] < hk[sm] && (sm = r)
+                sm == i && break; hk[i], hk[sm] = hk[sm], hk[i]; hv[i], hv[sm] = hv[sm], hv[i]; i = sm
+            end
+        end
+        d > dist[u] && continue
+        if left >= 0 && isneed[u]; isneed[u] = false; left -= 1; left == 0 && break; end
+        relax!(hk, hv, dist, Cp, d, u, -1, 1.0); relax!(hk, hv, dist, Cp, d, u, 1, 1.0); relax!(hk, hv, dist, Cp, d, u, -s, 1.0); relax!(hk, hv, dist, Cp, d, u, s, 1.0)
+        relax!(hk, hv, dist, Cp, d, u, -s-1, 1.4142); relax!(hk, hv, dist, Cp, d, u, -s+1, 1.4142); relax!(hk, hv, dist, Cp, d, u, s-1, 1.4142); relax!(hk, hv, dist, Cp, d, u, s+1, 1.4142)
+    end
+    dist
 end
 function addpath!(Tn, prev, dst, f)
     u = id(dst...); n = 0
@@ -138,14 +190,15 @@ function tstep!(st::TState, P, locals, HH)
     for k in 1:3; fill!(st.F[k], 0.0); end; F1, F2, F3 = st.F
     nuclei = vcat(st.crs, [c for (c, _) in locals]); nw = vcat(ones(length(st.crs)), [w for (_, w) in locals]) .* sc
     fr = max.(nw ./ sum(nw), 0.3); Tn = T .* tp("decay"); lph = tp("local_per_hh")
+    C = costmat(W, T)
     for (e, we) in zip(st.ents, st.ew)
-        _, prev = dijk(W, T, e)
+        _, prev = dijk(W, T, e; C = C)
         for (k, nc) in enumerate(nuclei); addpath!(Tn, prev, nc, 2 * we * fr[k]); addpath!(F3, prev, nc, 2 * we * fr[k]); end
         for e2 in st.ents; e2 > e && (addpath!(Tn, prev, e2, 0.5 * we); addpath!(F1, prev, e2, 0.5 * we)); end
     end
     ncr = length(st.crs); hcells = [(i, j) for i in 1:N, j in 1:N if HH[i, j] > 0]
     for (k, nc) in enumerate(nuclei)
-        _, prev = dijk(W, T, nc)
+        _, prev = dijk(W, T, nc; C = C)
         for k2 in k+1:length(nuclei); addpath!(Tn, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); addpath!(F3, prev, nuclei[k2], 0.6 * sqrt(nw[k] * nw[k2])); end
         k > ncr || continue      # local nuclei: every household cell walks to it, weighted by households and the nucleus' share
         share = nw[k] / sum(nw[ncr+1:end])

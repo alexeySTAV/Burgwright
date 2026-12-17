@@ -2095,3 +2095,6 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - S-R4: market height above river and castle-to-market distance had no source → S-M1 measures them on non-dev/pool towns.
 - Amendment 55 (Alexey: draft, fold, dispatch): S10a2 (York speed-up, byte-identical outputs, ≤ 3 min/seed), S-M1 (location targets), batches may split one site's seeds; S10b ← S10a2, S10g ← S-M1. Fallback if S10a2 misses: York dev batches on CI.
 - Stop-rule count this wave: 1 (S10a2). Open questions: none.
+
+## S10a2 (WIP): York run time
+York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identical on Ludlow/SteinamRhein seed 1 and York ticks 1..25. Files: src/traffic.jl, src/trade.jl, src/landvalue.jl, out/S10a2/. See spikes/M2/society/FINDINGS.md `## S10a2`.
