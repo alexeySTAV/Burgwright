@@ -1,0 +1,6 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	med_steps	share_turn	null_p95	G3	G4_ratio	G4	n_nox	nox<50m	G5	G6a_share	G6a	core_year	manor_m	church_m	G6b	G6c_ratio	G6c	SITE_PASS
+Salisbury	227.91	56.0-386.0	86.01	FAIL	FAIL	315.16	FAIL	3.52	3.33-3.57	0.48	FAIL	1.0	0.5	1.0	n/e	5.66	pass	16.5	1.0	pass	0.9	pass	1250.0	49.58	38.11	pass	1.78	pass	FAIL
+Shrewsbury	474.4	465.0-546.0	187.48	FAIL	FAIL	40.0	pass	4.96	4.59-5.38	0.57	FAIL	3.0	0.5	1.0	FAIL	3.91	pass	10.5	0.81	pass	0.9	pass	1150.0	526.35	525.38	FAIL	1.86	pass	FAIL
+Stamford	244.95	238.0-342.0	63.61	FAIL	FAIL	16.0	pass	1.84	1.71-1.98	0.0	pass	5.5	0.58	0.92	FAIL	2.7	pass	6.0	0.43	FAIL	0.8	pass	1150.0	346.76	306.93	FAIL	1.41	FAIL	FAIL
+SteinamRhein	238.44	181.0-359.0	208.11	FAIL	FAIL	205.68	FAIL	0.31	0.27-0.35	0.0	FAIL	6.0	0.5	0.83	FAIL	1.33	FAIL	0.5	0.5	n/e	0.6	FAIL	1150.0	324.07	296.45	FAIL	NaN	n/e	FAIL
+pass/evaluable (of 4)				0/4	0/4		2/4				1/4				0/3		3/4			2/3

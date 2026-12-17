@@ -1,0 +1,148 @@
+# S1 constants. Each value: v = value, tag = source. Tags: [F]/[P]/[R]/[I] as in sim-society-calibration(.md,-2.md);
+# [K]/[S] as in sim-site-histories.md; [proxy] = no value found, stand-in named; DECISIONS 2026-12-17 [M2] for the proxies.
+[time]
+step = { v = 25, tag = "[I] generation 25 y (SPIKE.md Model)" }
+start = { v = 1100, tag = "[I] SPIKE.md" }
+snapshots = { v = [1150,1250,1350,1450,1550,1650,1750,1850,1930], tag = "[I] SPIKE.md S1 card (every 100 y from 1150, plus 1930); steps are 25 y" }
+final = { v = 1930, tag = "[I] SPIKE.md" }
+
+[bands]   # band order: 1 top (patrician/merchant) .. 5 poor/exempt/inmates
+size = { v = [7.0, 5.8, 4.8, 4.3, 3.6], tag = "[proxy] persons per household incl. servants; England mean 4.75 [F cal-1 s0], servants larger in top bands; Bohemia 4.5 [R cal-2 s2]" }
+target = { v = [0.95, 0.75, 0.5, 0.28, 0.06], tag = "[I] preferred land-value rank per band (rich at high LV rank, poor low)" }
+cent_len = { v = [120.0, 220.0, 450.0, 1e9, 1e9], tag = "[I] desire for market / main-street frontage: weight exp(-route distance / L) per band (cal-1 s2: rich at the square and main streets, Czech burghers on the square)" }
+front_pow = { v = [3.0, 2.0, 1.0, 0.0, 0.0], tag = "[I] S2: band b weights parcels by frontage-class^q (q>0 prefers the main street)" }
+sigma = { v = 0.30, tag = "[I] width of the band/location preference" }
+shares_eng_years = { v = [1100, 1300, 1660, 1850, 1930], tag = "[I] cal-2 s1 rules + cal-1 s6 option 1" }
+shares_eng = { v = [[5,9,16,20,50],[5,9,16,20,50],[4,10,20,24,42],[5,10,18,22,45],[5,11,20,24,40]], tag = "[I] cal-2 s1: England 1100-1500 town 5-15k 5/9/16/20/50 (London 1332 x exempt); 1660s hearth pyramid proxy; 1800-1930 rule" }
+smalltown_pop = { v = 3000, tag = "[I] cal-2 s1: England town < 3k halves the two top bands, difference to poor" }
+shares_boh_years = { v = [1100, 1500, 1650, 1850, 1930], tag = "[I] cal-2 s1" }
+shares_boh = { v = [[4,8,16,27,45],[4,8,16,27,45],[3,7,16,28,46],[4,9,18,25,44],[5,11,20,24,40]], tag = "[F-derived] Budweis 1416 propertied 40-45 / inmates 40-45 %; 1523-1650 top bands reduced; 1850+ [I] weak" }
+
+[density]  # persons per ha, gross over the parcel, at lv rank 1; lv rank 0 = ratio * value
+years = { v = [1100, 1300, 1500, 1700, 1800, 1850, 1930], tag = "[I]" }
+max = { v = [110, 150, 150, 170, 190, 190, 190], tag = "[I] S7 retune (was 220,300,320 for 1800,1850,1930; G2 small towns 0.17-0.33): 1800-1930 at the 170-190 low end of the range. cal-2 s2 envelope: Krumlov 1585 115-140, Bohemia 1869-1900 core 170-320; burgage 15x35 m plots x 5 persons ~95-150 /ha (cal-1 s3.3); English back-to-back 300/acre = upper bound only" }
+min_ratio = { v = 0.4, tag = "[proxy] edge density as share of core density" }
+garden_cap = { v = 0.3, tag = "[proxy] garden/croft stage holds 30 % of urban capacity (cottagers in crofts)" }
+occupancy = { v = 0.92, tag = "[proxy] fraction of capacity filled (vacancy)" }
+
+[landvalue]
+exponent = { v = 0.43, tag = "[P] Hull 1347 rent ~ d^-0.43, cal-1 s2" }
+d0 = { v = 300.0, tag = "[I] reference distance m (normalisation only)" }
+dmin = { v = 60.0, tag = "[I] floor on distance, m" }
+offroute_factor = { v = 1.5, tag = "[I] off-route walking cost multiplier" }
+w_node2 = { v = 0.45, tag = "[P] market-quay junction beats the market place (Hull, Newcastle Sandhill); node 2 = nearest bridge (England) / church (Bohemia, square + church) [I]" }
+w_station = { v = 0.4, tag = "[P/I] station creates a commercial node, cal-1 s2, no measured source" }
+front_main = { v = 1.0, tag = "[I] best frontage = 1; main street = route used by >= 2 entry-to-market paths" }
+front_street = { v = 0.8, tag = "[I] route used by one entry path" }
+front_lane = { v = 0.62, tag = "[P] London 1693 court/alley 0.4-0.85, typical 0.6" }
+front_back = { v = 0.5, tag = "[P] no route frontage: back land, 0.4-0.6" }
+route_touch_m = { v = 9.0, tag = "[I] parcel counts as fronting a route if a vertex lies this near a route sample" }
+willing_spread = { v = 0.35, tag = "[I] landowner willingness w = 1 +- spread (hash noise)" }
+bonus_lord_planned = { v = 1.25, tag = "[I] lord's demesne converts first at a foundation (planned town), first 100 y" }
+
+[market]
+w_betw = { v = 1.0, tag = "[I] route betweenness (entry-pair shortest paths) weight" }
+w_deg = { v = 0.25, tag = "[I] per degree above 2" }
+w_manor = { v = 0.6, tag = "[I] lord's choice near the manor (exp(-d/300))" }
+w_cross = { v = 0.15, tag = "[P] market near the crossing/quay (Hull); exp(-d/150)" }
+w_noise = { v = 0.1, tag = "[I] hash tie-break" }
+w_cent = { v = 3.0, tag = "[I] S2: centrality term, exp(-d to entries centroid / cent_len)" }
+cent_len = { v = 400.0, tag = "[I] S2" }
+edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge, m" }
+
+[conversion]
+depth_years = { v = [1100, 1300, 1500, 1700, 1850, 1930], tag = "[I] S2: frontage band depth by era" }
+depth_m = { v = [30.0, 40.0, 50.0, 60.0, 80.0, 100.0], tag = "[I] S2: urban/garden use takes this depth off the route frontage, not the whole parcel; burgage plots 30-40 m deep (cal-1 s3.3), growing with backland infill" }
+chunk_m2 = { v = 15000.0, tag = "[I] a conversion act converts at most 1.5 ha of a parcel (phased development)" }
+wet_max = { v = 0.25, tag = "[I] parcels wetter than this never convert" }
+thr_years = { v = [1100, 1500, 1800, 1930], tag = "[proxy]" }
+thr_urban = { v = [0.80, 0.65, 0.45, 0.30], tag = "[proxy] relative bid above which land goes field->urban directly; below it field->garden first (landowner proforma, urban rent vs agrarian rent falls with era)" }
+dissolution_eng = { v = 1540, tag = "[R] cal-1 s1.2: Reformation removes houses 1536-40 in England" }
+dissolution_boh = { v = 1785, tag = "[F weak] cal-1 s1.2: Joseph II suppressions 1780s" }
+commons_boh = { v = 1850, tag = "[proxy] commons release in Bohemia (no source)" }
+enclosure_spread = { v = 30, tag = "[proxy] S-R1: enclosure date not found, 1800 +- 30 y per site" }
+enclosure_eng = { v = 1800, tag = "[proxy] S-R1" }
+revert_steps = { v = 2, tag = "[proxy] a parcel empty for this many generations reverts one stage" }
+
+[uses]
+nox_years = { v = [1100, 1200, 1300, 1700, 1850, 1930], tag = "[proxy]" }
+nox_share = { v = [0.0, 0.03, 0.05, 0.05, 0.07, 0.10], tag = "[proxy] share of urban parcels in noxious trades (tanning, slaughter): at water and the rim (cal-1 s2: Gloucester, Coventry, Fleet)" }
+water_reach_m = { v = 90.0, tag = "[I] noxious trades want water within this distance" }
+ind_share_1850 = { v = 0.06, tag = "[proxy] industrial parcels 1850 (near station and water)" }
+ind_share_1930 = { v = 0.12, tag = "[proxy] industrial parcels 1930" }
+
+[shocks]
+plague_eng_1349 = { v = 0.30, tag = "[F] cal-1 s5 Black Death 40-60 % nationally; towns shown as 30 % dip with recovery (anchors already include the net change) [proxy]" }
+plague_later_eng = { v = 0.10, tag = "[F] cal-1 s5 1361-2 ~20 %, 1471 10-15 % (towns, halved) [proxy]" }
+plague_boh_1380 = { v = 0.08, tag = "[F weak] cal-1 s5 Bohemia ~10 %" }
+tyw_boh = { v = 0.12, tag = "[F] cal-1 s5 Thirty Years War 10-40 % (towns, low end)" }
+
+[gate]
+gross_net = { v = 1.38, tag = "[R/derived] S4: net residential -> gross urban (plots + streets + yards). cal-2 s2: plots are 70-75 % net of streets, so gross/net = 1/0.725 = 1.38; cal-1 s3.3 plot sizes give the same order. Applied to urban area in G2 only." }
+
+[traffic]   # S6a2 route layer (all [proxy]: tuned by eye on route renders, not fitted to any site)
+thr = { v = 0.5, tag = "[proxy] faint-path threshold on traffic T (S6a used 0.1; raised to drop faint parallel alternatives)" }
+decay = { v = 0.85, tag = "[proxy] per-generation traffic decay (S6a)" }
+tsat = { v = 6.0, tag = "[proxy] traffic at which hardening saturates (S6a)" }
+hard = { v = 0.65, tag = "[proxy] max cost reduction from hardening (S6a)" }
+local_per_hh = { v = 0.05, tag = "[proxy] flow per household per generation toward the nuclei (local trips)" }
+warmup = { v = 5, tag = "[proxy] generations of entry/crossing traffic before 1100 so the 1100 routes exist" }
+
+[actors]   # S6b1: actor desires (utilities are logged) and the market's movement rule; terrain enters only here, as desire
+prom_m = { v = 25.0, tag = "[I] defensible: height above the mean of 125/250 m rings, /25 m (>= 90 m scale, DEM is a DSM)" }
+dry_m = { v = 8.0, tag = "[I] dry: height above nearest water within 300 m, /8 m (flood margin proxy, as S5)" }
+water_len = { v = 200.0, tag = "[I] near water: exp(-d/200 m)" }
+cross_len = { v = 300.0, tag = "[I] near a crossing: exp(-d/300 m); water-or-crossing = the larger" }
+min_area = { v = 3000.0, tag = "[I] a seat needs a parcel of at least this area, m2" }
+lord_def = { v = 0.45, tag = "[I] lord: defensible weight (cal-1 s2: castle sites on rises over water or a crossing)" }
+lord_dry = { v = 0.25, tag = "[I] lord: dry-ground weight" }
+lord_wc = { v = 0.30, tag = "[I] lord: near water or crossing weight" }
+ch_dry = { v = 0.35, tag = "[I] church: dry weight" }
+ch_def = { v = 0.15, tag = "[I] church: prominence weight (weaker than the lord's)" }
+ch_wc = { v = 0.20, tag = "[I] church: near water or crossing weight" }
+ch_lord = { v = 0.30, tag = "[I] church: near the lord's seat (minster beside the manor)" }
+ch_lord_len = { v = 400.0, tag = "[I] church-lord distance scale, m" }
+peak_cells = { v = 6, tag = "[proxy] through-traffic summed over route cells within 6 cells (48 m): favours junctions over single tracks" }
+edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge (as the old market param)" }
+hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor" }
+
+hyst_gens = { v = 3, tag = "[I] S6b1b: a challenger must beat the current market x hyst for this many consecutive generations (75 y) before the market moves; damps near-tie jitter" }
+
+[agglo]   # S6b2: land value adds an agglomeration term from built mass (households within route distance)
+w_agg = { v = 0.8, tag = "[I] land value x (1 + w_agg * A), A = households within reach, normalised by the town's maximum; growth follows the built town" }
+len_m = { v = 250.0, tag = "[I] decay length of the built-mass kernel exp(-1.2 d / len), 1.2 = route-to-straight factor (as node2); Euclid x 1.2 stands in for route distance (limit)" }
+cell_m = { v = 100.0, tag = "[I] built mass pooled on this grid" }
+
+[tcost]   # S6b2: terrain as building cost (never as a location score)
+slope_max = { v = 0.15, tag = "[I] slope (rise/run) at which building is prohibitive (as the dryness term in S6b1)" }
+c_slope = { v = 0.6, tag = "[I] land value x (1 - c_slope * slope/slope_max)" }
+c_flood = { v = 0.5, tag = "[I] land value x (1 - c_flood * flood), flood = 1 - dryness (height above nearest water within 300 m / dry_m)" }
+
+[view]   # S6b2: view amenity (S-R3, sim-view-amenity.md); era gating step function, Bohemia lags England
+measure_r = { v = 5000.0, tag = "[I] S-R3 sight radius, clipped to the 1600 m site box" }
+step_m = { v = 90.0, tag = "[I] S-R3 >= 90 m scale: ray samples and view cells" }
+eye_m = { v = 10.0, tag = "[I] S-R3 eye + storey" }
+nrays = { v = 24, tag = "[proxy] azimuths per viewpoint" }
+w_water = { v = 1.0, tag = "[I] S-R3 water 1.0" }
+w_open = { v = 0.3, tag = "[I] S-R3 open land 0.3; built cells 0" }
+decay_m = { v = 2500.0, tag = "[proxy] distance decay exp(-d/decay), Benson: view falls with distance" }
+elev_ring_m = { v = 1000.0, tag = "[I] S-R3 elevation above the mean within 1 km, 0-50 m" }
+elev_floor = { v = 0.25, tag = "[proxy] V = vis * (floor + (1-floor) * elev)" }
+era_years = { v = [1700, 1800, 1880], tag = "[I] S-R3 onset: elite 1700 (England), upper+upper-middle 1800, extended 1880" }
+era_w = { v = [[3.0,0.0,0.0,0.0,0.0],[3.0,2.0,0.0,0.0,0.0],[3.0,2.0,1.0,0.0,0.0]], tag = "[proxy] per-band exp weight on the view rank (0-1) in the allocation, one row per era; zero before 1700; 1.5 gave a top-decile share ~0-0.1 (no visible effect), 4 a strong one; 3 chosen once, not tuned toward a target" }
+lag_boh = { v = 100, tag = "[I] S-R3 Bohemia lags England 80-120 y" }
+
+[trade]   # S8a (amendment 52): the market follows trade = traders' supply x households' spending, both decayed by route cost
+on = { v = true, tag = "[I] S8a: trade decides the market (false = S6b1b all-traffic peak)" }
+spend = { v = [13.0, 4.0, 2.0, 1.0, 0.43], tag = "[proxy] household spending by band, relative: King 1688 incomes 200 / 60 / 30 / 15 / 6.5 (merchants, tradesmen, ..., labourers, cottagers; cal-1 s2 tables) divided by 15" }
+sup_len = { v = 60.0, tag = "[proxy] supply decay length in route-cost units (1 unit = one 8 m cell on flat open ground; ~480 m)" }
+dem_len = { v = 40.0, tag = "[proxy] demand decay length, route-cost units (~320 m: a household's shopping reach)" }
+w_main = { v = 1.5, tag = "[I] entry weight by road class, as traffic.jl (main 1.5, other 1.0)" }
+w_cross = { v = 1.0, tag = "[proxy] a crossing's supply weight (goods arriving by ford, bridge or landing)" }
+w_water = { v = 0.5, tag = "[proxy] extra supply weight x exp(-d/water_len) for water access (barge, quay)" }
+water_len = { v = 200.0, tag = "[I] as [actors]" }
+block_m = { v = 240.0, tag = "[I] demand aggregated on blocks this size, m (cost cap of the spike)" }
+win_cells = { v = 3, tag = "[proxy] trade summed over route cells within 3 cells (24 m) to damp single-cell noise" }
+toll = { v = 0.30, tag = "[proxy] lord's charter/toll utility: added to a site's normalised trade if it lies on his land (charter = first generation with population)" }
+hyst = { v = 1.25, tag = "[I] S6b1b" }
+hyst_gens = { v = 3, tag = "[I] S6b1b" }
