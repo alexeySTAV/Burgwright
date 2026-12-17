@@ -1,0 +1,13 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	med_steps	share_turn	null_p95	G3	G4_ratio	G4	n_nox	nox<50m	G5	G6a_share	G6a	core_year	manor_m	church_m	G6b	G6c_ratio	G6c	SITE_PASS
+CeskyKrumlov	248.94	147.0-304.0	289.5	pass	FAIL	264.85	FAIL	2.89	2.71-3.12	0.64	FAIL	3.5	0.67	1.0	FAIL	3.44	pass	7.0	1.0	pass	0.8	pass	1350.0	36.95	51.31	pass	2.81	pass	FAIL
+KutnaHora	258.85	118.0-554.0	285.86	pass	FAIL	329.85	FAIL	5.56	4.86-6.03	0.76	FAIL	4.0	1.0	1.0	pass	4.06	pass	7.5	1.0	pass	0.7	FAIL	1350.0	80.83	147.33	pass	2.47	pass	FAIL
+Ludlow	456.74	328.0-569.0	323.58	FAIL	FAIL	408.0	FAIL	2.41	2.27-2.62	0.57	FAIL	6.0	0.78	0.85	FAIL	2.9	pass	5.5	1.0	pass	0.8	pass	1150.0	112.13	33.11	pass	2.69	pass	FAIL
+Prachatice	426.34	370.0-494.0	255.18	FAIL	FAIL	120.27	pass	1.67	1.47-1.88	0.53	pass	4.0	0.5	1.0	FAIL	2.63	pass	8.0	1.0	pass	1.0	pass	1150.0	672.06	662.84	FAIL	2.94	pass	FAIL
+Salisbury	157.81	57.0-398.0	86.01	FAIL	FAIL	243.31	FAIL	7.64	6.96-8.47	0.89	FAIL	3.5	0.5	1.0	FAIL	3.22	pass	13.0	1.0	pass	1.0	pass	1250.0	61.54	83.81	pass	2.48	pass	FAIL
+Shrewsbury	455.82	274.0-530.0	187.48	FAIL	FAIL	706.36	FAIL	11.12	9.71-12.08	0.92	FAIL	6.0	0.71	0.82	FAIL	3.7	pass	7.0	1.0	pass	0.5	FAIL	1150.0	631.29	571.72	FAIL	2.28	pass	FAIL
+pass/evaluable (of 6)				2/6	0/6		1/6				1/6				1/6		6/6			6/6
+Stamford	194.4	166.0-212.0	63.61	FAIL	FAIL	11.31	pass	4.66	4.27-5.22	0.61	FAIL	3.5	0.6	1.0	FAIL	3.81	pass	6.5	1.0	pass	0.9	pass	1150.0	250.88	188.5	FAIL	2.67	pass	FAIL
+SteinamRhein	290.93	184.0-339.0	208.11	FAIL	FAIL	40.0	pass	0.84	0.73-0.97	0.57	pass	6.5	0.5	0.83	FAIL	NaN	FAIL	1.0	1.0	n/e	0.0	FAIL	1150.0	258.99	231.13	FAIL	NaN	n/e	FAIL
+Tabor	413.64	102.0-609.0	221.48	FAIL	FAIL	198.72	FAIL	4.08	3.45-4.98	0.82	FAIL	3.0	1.0	1.0	pass	1.43	FAIL	3.0	1.0	n/e	1.0	pass	1450.0	0.0	30.68	pass	NaN	n/e	FAIL
+Totnes	399.24	276.0-467.0	59.52	FAIL	FAIL	67.88	pass	1.38	1.2-1.5	0.47	pass	4.0	0.5	1.0	FAIL	2.46	pass	6.5	1.0	pass	1.0	pass	1150.0	604.76	595.66	FAIL	2.1	pass	FAIL
+York	420.48	279.0-449.0	140.68	FAIL	FAIL	79.2	pass	25.06	22.81-27.74	0.95	FAIL	2.0	0.6	1.0	FAIL	3.4	pass	11.0	0.95	pass	1.0	pass	1150.0	137.2	117.91	pass	2.37	pass	FAIL

@@ -328,7 +328,8 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         if y in snaps
             uw = [uphi[i]*area[i] for i in 1:n]; su = sum(uw); tt = sum(hh)
             snapd[y] = (c = su > 0 ? (sum(uw[i]*pg[i].c[1] for i in 1:n)/su, sum(uw[i]*pg[i].c[2] for i in 1:n)/su) : (NaN, NaN),
-                        nox = [pg[i].dwater for i in 1:n if use[i] == :noxious], topall = tt > 0 ? sum(hh[:,1])/tt : NaN, top150 = top150)
+                        nox = [pg[i].dwater for i in 1:n if use[i] == :noxious], topall = tt > 0 ? sum(hh[:,1])/tt : NaN, top150 = top150,
+                        g6 = g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite))
         end
         if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, interp(depthy, depthm, y), dens_max(y)); end
     end

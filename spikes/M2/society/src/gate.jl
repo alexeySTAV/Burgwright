@@ -65,7 +65,7 @@ noff(p) = isnan(p[1]) ? NaN : hypot(p[1], p[2])
 
 # one run's compact record (what the worker sends back)
 compact(r) = (name=r.name, mkt=r.mkt, hist=[(year=h.year, urban=h.urban, over=h.over, hhin=hasproperty(h, :hhsum) ? h.hhsum - h.over : 0) for h in r.hist], haswater=r.haswater,
-              snapd=Dict(y => (c=s.c, nox=s.nox, top150=s.top150, topall=s.topall) for (y, s) in r.snapd))
+              snapd=Dict(y => (c=s.c, nox=s.nox, top150=s.top150, topall=s.topall, g6=s.g6) for (y, s) in r.snapd))
 
 function g3_seed(r, nm, seed)     # (nsteps, share, p95, pass) for one run; null = same step lengths, uniformly random bearings
     cs = [haskey(r.snapd, y) ? r.snapd[y].c : (NaN, NaN) for y in GYEARS]
@@ -84,6 +84,64 @@ function g3_seed(r, nm, seed)     # (nsteps, share, p95, pass) for one run; null
     end
     p95 = gquant(sh, 0.95)
     (n, share, p95, share >= 0.6 && share >= p95)       # ">= p95": with 1-3 pairs the null is discrete, a strict ">" could never pass
+end
+
+
+# ---- S7b: G6 inputs, captured in the run at each snapshot (g6cap, called from society.jl) -------------------------------------------
+# urban parcel = use in (:urban, :noxious, :industrial) with households. Returns the per-snapshot record G6 scores.
+function polydist(poly, x, y)
+    inring(poly, x, y) && return 0.0
+    minimum(segdist((x, y), poly[j], poly[j % length(poly) + 1]) for j in eachindex(poly))
+end
+function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite)
+    n = length(parcels); urb = [i for i in 1:n if use[i] in (:urban, :noxious, :industrial) && sum(hh[i, :]) > 0]
+    core = length(urb) >= 10     # "urban core": at least 10 urban parcels holding households
+    dm = core ? minimum(polydist(parcels[i].poly, manor[1], manor[2]) for i in urb) : NaN
+    dc = core ? minimum(polydist(parcels[i].poly, csite[1], csite[2]) for i in urb) : NaN
+    seat = nothing; ratio = NaN; nin = 0; nout = 0
+    if y == 1850
+        pph(i) = sum(hh[i, b] * bsz[b] for b in 1:5) / (area[i] / 1e4)
+        din = [pph(i) for i in urb if hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]) <= 200]
+        dout = [pph(i) for i in urb if 400 <= hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]) <= 800]
+        nin = length(din); nout = length(dout)
+        ratio = (nin >= 5 && nout >= 5) ? gmed(din) / gmed(dout) : NaN
+        inurb = any(i -> inring(parcels[i].poly, mp[1], mp[2]), urb)
+        ok = false
+        if ts !== nothing && inurb
+            R = ts.R1; Tr = Traffic; N = Tr.N; ring = [(-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0)]
+            onpath = falses(N, N)     # cells on an 8-connected shortest route path between two entries
+            sn = [Tr.snapcell(R, e) for e in ts.ents]; sn = [c for c in sn if c !== nothing]
+            for a in eachindex(sn)
+                prev = Dict{Tuple{Int,Int},Tuple{Int,Int}}(sn[a] => sn[a]); q = [sn[a]]; h = 1
+                while h <= length(q)
+                    c = q[h]; h += 1
+                    for (dx, dy) in Tr.NB; d = (c[1]+dx, c[2]+dy); (1 <= d[1] <= N && 1 <= d[2] <= N && R[d...] && !haskey(prev, d)) && (prev[d] = c; push!(q, d)); end
+                end
+                for b in a+1:length(sn); c = sn[b]; haskey(prev, c) || continue; while true; onpath[c...] = true; prev[c] == c && break; c = prev[c]; end; end
+            end
+            c0 = Tr.cell(mp)
+            for i in max(2, c0[1]-3):min(N-1, c0[1]+3), j in max(2, c0[2]-3):min(N-1, c0[2]+3)
+                R[i, j] || continue; hypot(Tr.cx(i)-mp[1], Tr.cx(j)-mp[2]) <= 24 || continue
+                v = [R[i+dx, j+dy] for (dx, dy) in ring]; jn = count(k -> v[k] && !v[k % 8 + 1], 1:8) >= 3
+                (jn || onpath[i, j]) && (ok = true)
+            end
+        end
+        seat = ok
+    end
+    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout)
+end
+
+function g6_site(rs)   # rs = compact runs of one site
+    seat = [r.snapd[1850].g6.seat === true for r in rs if haskey(r.snapd, 1850)]
+    s6a = isempty(seat) ? NaN : count(seat) / length(seat)
+    function first_core(r, f)
+        for y in sort(collect(keys(r.snapd))); g = r.snapd[y].g6; g.core && return (y, f(g)); end; (0, NaN)
+    end
+    fc = [first_core(r, g -> (g.dm, g.dc)) for r in rs]
+    dm = gmed([x[2][1] for x in fc if x[1] > 0]); dc = gmed([x[2][2] for x in fc if x[1] > 0]); y0 = gmed([x[1] for x in fc if x[1] > 0])
+    rat = [r.snapd[1850].g6.ratio for r in rs if haskey(r.snapd, 1850)]; evr = filter(!isnan, rat)
+    ratio = length(evr) * 2 > length(rs) ? gmed(evr) : NaN
+    (s6a=s6a, g6a=s6a >= 0.8, y0=y0, dm=dm, dc=dc, g6b=(!isnan(dm) && dm <= 150 && dc <= 150), ratio6=ratio, g6c=isnan(ratio) ? nothing : ratio >= 1.5, nev6=length(evr))
 end
 
 function gate2_site(nm, rs, nl)
@@ -106,15 +164,17 @@ function gate2_site(nm, rs, nl)
     s5 = gmed([let nx = r.snapd[1850].nox; isempty(nx) ? NaN : count(<(50), nx)/length(nx) end for r in rs if haskey(r.snapd, 1850)])
     g5 = nnox >= 5 && r_haswater(rs) ? (!isnan(s5) && s5 >= 0.6) : nothing
     (site=nm, moff=moff, offmin=minimum(off), offmax=maximum(off), nulloff=nulloff, g1a=g1a, g1b=g1b, mpd=mpd, g1c=g1c, ratio=ratio, rmin=minimum(ratios), rmax=maximum(ratios), capped=capped, g2=g2,
-     nev3=length(ev), share3=gmed([x[2] for x in g3s]), p953=gmed([x[3] for x in g3s]), nstep=gmed([x[1] for x in g3s]), g3=g3, ratio4=ratio4, g4=g4, nnox=nnox, share5=s5, g5=g5)
+     nev3=length(ev), share3=gmed([x[2] for x in g3s]), p953=gmed([x[3] for x in g3s]), nstep=gmed([x[1] for x in g3s]), g3=g3, ratio4=ratio4, g4=g4, nnox=nnox, share5=s5, g5=g5, g6=g6_site(rs))
 end
 r_haswater(rs) = rs[1].haswater
 
+# amendment 52 pass rule: every evaluable gate of G1a G1c G2 G3 G4 G5 G6a G6b G6c passes (G1b report-only; nothing = not evaluable = ignored)
+sitepass(r) = all(x -> x === nothing || x === true, (r.g1a, r.g1c, r.g2, r.g3, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
 function gate2_table(io, rows)
-    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tmed_steps\tshare_turn\tnull_p95\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5")
+    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tmed_steps\tshare_turn\tnull_p95\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tSITE_PASS")
     for r in rows
         println(io, join((r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
-            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5)), "\t"))
+            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(sitepass(r))), "\t"))
     end
     pc(f) = (c = [f(r) for r in rows]; string(count(x -> x === true, c), "/", count(x -> x !== nothing, c)))
     println(io, "pass/evaluable (of $(length(rows)))\t\t\t\t", pc(r -> r.g1a), "\t", pc(r -> r.g1b), "\t\t", pc(r -> r.g1c), "\t\t\t\t", pc(r -> r.g2), "\t\t\t\t", pc(r -> r.g3), "\t\t", pc(r -> r.g4), "\t\t\t", pc(r -> r.g5))
@@ -127,22 +187,22 @@ function s4_job(cfg, nm, seed, BASE)
 end
 
 function s4_main(cfgs=[0, 56])
-    root = normpath(joinpath(@__DIR__, "..")); out = joinpath(root, "out", "S4"); mkpath(out)
+    root = normpath(joinpath(@__DIR__, "..")); out = joinpath(root, get(ENV, "S_OUT", "out/S4")); mkpath(out)
     if nprocs() == 1
         addprocs(4; exeflags = `--project=$root`)
         @everywhere workers() include(joinpath($root, "src", "society.jl"))
         @everywhere workers() include(joinpath($root, "src", "sweep.jl"))
         @everywhere workers() const BASE = deepcopy(Main.Society.PARAMS)
     end
-    nulls = [site_nulls(nm) for nm in SITES]
+    SS = String.(split(get(ENV, "S_SITES", join(SITES, ",")), ",")); nulls = [site_nulls(nm) for nm in SS]
     open(joinpath(out, "nulls.tsv"), "w") do io
         println(io, "site\tn_entries\tn_crossings\tring_radius_m\tentries_centroid_x\tentries_centroid_y\tnull_ec_offset_m\tnull_crossing_offset_m\tnull_ray_offset_m")
         for n in nulls; println(io, join((n.site, n.ne, n.nc, round(n.ring, digits=0), round(n.ec[1], digits=1), round(n.ec[2], digits=1), round(noff(n.ec), digits=1), round(noff(n.cx), digits=1), round(noff(n.ray), digits=1)), "\t")); end
     end
-    jobs = [(c, nm, s) for c in cfgs for nm in SITES for s in G2SEEDS]
+    jobs = [(c, nm, s) for c in cfgs for nm in SS for s in G2SEEDS]
     res = pmap(j -> s4_job(j[1], j[2], j[3], BASE), jobs; retry_delays=[])
     for c in cfgs
-        rows = [gate2_site(nm, [x.r for x in res if x.cfg == c && x.nm == nm], nulls[findfirst(n -> n.site == nm, nulls)]) for nm in SITES]
+        rows = [gate2_site(nm, [x.r for x in res if x.cfg == c && x.nm == nm], nulls[findfirst(n -> n.site == nm, nulls)]) for nm in SS]
         open(joinpath(out, c == 0 ? "gate_base.tsv" : "gate_set$(c).tsv"), "w") do io; gate2_table(io, rows); end
     end
 end

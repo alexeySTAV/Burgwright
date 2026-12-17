@@ -2041,3 +2041,6 @@ Done, commit `M2: spike society S6b2`. society.jl `values!` (agglomeration A fro
 - Market model: footfall headcount (incl. the market's own trips; all bands equal) → trade: trader supply at entries/crossings × band spending, net of travel cost; lord toll/charter utility at charter, logged. Routes still grow from footfall.
 - S7b = 4th continuation card on wave 2, allowed by Alexey's decision. After S8b, a gate fail → strategy review, no fix cards.
 - Open questions: none.
+
+### S7b - finish S7 under the revised gate (spike-runner)
+Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl (g6cap hooked in society.jl); dev 11 sites and pool 4 re-run with the frozen params (density max 1800-1930 -> 190); dev run twice, gate files byte-identical; set 56 G2 per amendment 51 rerun. Numbers (pass/evaluable): dev G1a 1/11, G1c 3/11, G2 6/11, G3 0/10, G4 9/11, G5 6/6, G6a 7/11, G6b 5/11, G6c 7/9, sites passing 0/11; pool G1a 1/4, G1c 1/4, G2 4/4, G3 1/4, G4 3/4, G6a 1/4, G6b 2/4, G6c 2/4, 0/4. Set 56: G2 3/11, 0/11 sites. Details FINDINGS.md `## S7`. Open: G3 drop vs S4 undiagnosed.
