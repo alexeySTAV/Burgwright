@@ -2073,3 +2073,10 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - S9e d0aa2c1: renders draw full ±800 m box; Ludlow 1850 town clipped by the SIM box.
 - Batched for the next amendment: G3 report-only or redefined; m2pp by size class; sim box too small/off for Ludlow (enlarge HALF, never move box_center toward the town).
 - No open questions for Alexey.
+
+## STATUS 2026-12-17 (branch society-sim) - STOP at CP-A-sim1 v3: FAIL | S9d d1225dd | next: amendment expanding outline (c) (design-doc-amender-v3, needs Alexey's approval)
+- S9d: dev whole-site 1/11 (York, founding+flood), pool 0/4; need 8/11. founding alone G6b 6→8 (planted manor/church fixed at Krumlov, Prachatice, Ludlow); flood costs G1a/G1c; G3 0/4 in every variant; market offset to the real market never closed.
+- Constants [proxy]: flood c_trade 0.5, c_route 1.0; founding w_rev 1.0, reach_len 400 m, n_seats 12. params.toml committed founding on + flood on.
+- Fold into the amendment: outline (c) mechanisms (Alexey's order on v3 fail, no strategy review); G3 report-only or redefined; m2pp by size class (docs/research/sim-society-m2pp-1930.md); sim box too small at Ludlow (larger HALF, never move box_center toward the town); keep founding, flood only with a market rule that doesn't push the market off.
+- Process: S9d needed 2 turn-limit continuations (45 turns each, 167k tokens); harness backgrounds commands >180 s, so batches ran via chain script. Size outline (c) cards smaller (≤ 2 variants per card).
+- Open for Alexey: approve the amendment; optional UK Data Service access (Satchell & MacKenzie built-up areas) for [F] m2pp.
