@@ -1,0 +1,19 @@
+Y1 done 7.54 min
+Y2 done 8.91 min
+Y3 
+Y4 done 9.01 min
+Y5 done 8.26 min
+Y6 
+Y7 
+Y8 done 9.07 min
+Y9 done 9.1 min
+Y10 
+alldone
+YY3 done 7.25 min
+YY6 done 7.5 min
+YY7 done 6.93 min
+YY10 done 6.89 min
+R3 done 6.07 min
+R7 done 6.23 min
+A2 done 8.37 min
+alldone

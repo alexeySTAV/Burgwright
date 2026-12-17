@@ -154,8 +154,8 @@ hyst_gens = { v = 3, tag = "[I] S6b1b" }
 
 [flood]   # S9c (amendment 53): flood risk priced as a cost (diagnostic switch); no mask, no height threshold on the market
 on = { v = true, tag = "[I] S9c switch: true = S9c run; false = S9b2 baseline" }
-c_trade = { v = 0.5, tag = "[proxy] trade utility of a cell (traders' goods at entries/crossings, households' spending, market cell) x (1 - c_trade * flood): wet stalls, spoiled goods, seasonal access; flood = society.jl measure (height above nearest water within 300 m / dry_m 8 m); no research number" }
-c_route = { v = 1.0, tag = "[proxy] route movement cost x (1 + c_route * flood): flooded ground is slow/seasonally closed; no research number" }
+c_trade = { v = 0.5, tag = "[proxy] to be calibrated (S10h); trade utility of a cell (traders' goods at entries/crossings, households' spending, market cell) x (1 - c_trade * flood): wet stalls, spoiled goods, seasonal access; flood = society.jl measure (height above nearest water within 300 m / dry_m 8 m); no research number" }
+c_route = { v = 1.0, tag = "[proxy] to be calibrated (S10h); route movement cost x (1 + c_route * flood): flooded ground is slow/seasonally closed; no research number" }
 
 [founding]   # S9d (amendment 53): a planted founder chooses seat and market together; organic sites site the church by proximity to households
 on = { v = true, tag = "[I] S9d switch: true = founding on (the S9d chosen variant runs with [flood] on too); runs set S_FLOOD/S_FOUND explicitly" }

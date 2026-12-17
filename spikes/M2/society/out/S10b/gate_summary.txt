@@ -1,0 +1,14 @@
+11 sites
+G1a	G1b	G1c	G2	G3	G4	G5	G6a	G6b	G6c	SITE_PASS
+1/11	1/11	5/11	11/11	2/4	7/11	2/5	10/11	4/11	8/10	0/11
+CeskyKrumlov 428.9 156.39 93.18 55.18 FAIL FAIL FAIL pass pass pass pass pass pass pass FAIL
+KutnaHora 222.98 143.48 83.24 24.29 FAIL FAIL FAIL pass FAIL pass FAIL pass pass pass FAIL
+Ludlow 419.3 233.14 981.42 1026.29 FAIL FAIL pass pass FAIL FAIL n/e pass FAIL pass FAIL
+Prachatice 679.46 238.61 266.85 158.79 FAIL FAIL pass pass n/e FAIL n/e pass FAIL pass FAIL
+Salisbury 449.31 318.29 25.8 15.84 FAIL FAIL pass pass n/e pass FAIL pass pass pass FAIL
+Shrewsbury 488.22 422.68 259.83 79.5 FAIL FAIL pass pass n/e pass pass pass FAIL pass FAIL
+Stamford 322.78 298.53 491.26 68.12 FAIL FAIL FAIL pass pass pass n/e pass FAIL FAIL FAIL
+SteinamRhein 508.45 291.18 752.36 133.07 FAIL FAIL FAIL pass n/e FAIL n/e pass FAIL n/e FAIL
+Tabor 908.72 314.56 49.62 36.36 FAIL FAIL FAIL pass n/e pass n/e pass pass pass FAIL
+Totnes 166.07 73.89 745.13 169.59 FAIL FAIL FAIL pass n/e FAIL n/e FAIL FAIL FAIL FAIL
+York 129.28 195.21 198.16 39.47 pass pass pass pass n/e pass FAIL pass FAIL pass FAIL
