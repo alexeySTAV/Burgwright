@@ -247,7 +247,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     end
     P_now = Ref(100.0)
     for y in years
-        P = popdrv(d, y); P_now[] = P
+        P = popdrv(d, y); P_now[] = P; Trade.YR[] = y
         railway = y >= d.railway
         if P <= 0
             use .= [baseuse(i) for i in 1:n]; tick!(y, zeros(Int, n, 5))

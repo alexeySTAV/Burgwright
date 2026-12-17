@@ -183,3 +183,15 @@ band_share = { v = [0.04, 0.08, 0.2, 0.4, 0.28], tag = "[proxy] household shares
 clergy_pre = { v = 3, tag = "[I] S-R4: parish priest + 0-2 chaplains until the dissolution date: 1 priest hh (band 2) + 2 chaplain/clerk hh (band 3)" }
 clergy_post = { v = 2, tag = "[I] S-R4: after dissolution: priest + 1 curate" }
 n_parcels = { v = 6, tag = "[proxy] nuclei households sit on the 6 nearest dry parcels to the seat / church site" }
+
+[hinterland]   # S10d2 (amendment 54): rural households of the market area buy and sell at the entries, split by entry weight (route class)
+on = { v = false, tag = "switch (set per run by out/S10d2/job.jl)" }
+years = { v = [1100, 1300, 1450, 1600, 1700, 1801, 1850, 1930], tag = "year knots" }
+dens_eng = { v = [13.0, 38.0, 19.0, 30.0, 40.0, 67.0, 110.0, 280.0], tag = "[S]/[I] S-R4 sec 2: persons per km2 England 1086 11-15, 1300 31-46, 1450 ~19, 1801 ~67; 1600/1700 from 4-4.2 M and 5.2 M on 130,000 km2; 1850/1930 [proxy]" }
+boh_scale = { v = 0.76, tag = "[I] S-R4: Bohemia c.1300 29 per km2 vs England 38" }
+rural_share = { v = [0.90, 0.87, 0.87, 0.85, 0.80, 0.70, 0.50, 0.20], tag = "[I] S-R4: urban share 10-15 % c.1300, rural share c.70 % in 1801; others [proxy]" }
+hh_size = { v = 4.75, tag = "[I] S-R4" }
+r0 = { v = 10.0, tag = "[I] S-R4: radius km = 10 x (pop/2000)^0.25, clipped 5-25 km" }
+commercial = { v = [0.10, 0.20, 0.20, 0.25, 0.35, 0.40, 0.50, 0.50], tag = "[proxy] S-R4: town-bound spend as fraction of budget 10/20/25/35/50 % at 1100/1300/1500/1700/1850" }
+band_w = { v = 1.0, tag = "[proxy] rural household spends like a band-4 household (weight 1.0 in [trade] spend at the commercial fraction applied above)" }
+sup_k = { v = 0.05, tag = "[proxy] supply weight per rural spend unit at an entry (rural goods sold in)" }

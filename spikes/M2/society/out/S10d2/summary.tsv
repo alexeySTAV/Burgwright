@@ -1,0 +1,13 @@
+site	seed	rural_share_1100	1300	1500	1700	1850	mkt_off_m	mkt_on_m	mkt_moved_m
+Ludlow	1	NaN	0.395	0.293	0.423	0.592	333.0	427.0	104.0
+Ludlow	2	NaN	0.395	0.293	0.423	0.592	361.0	361.0	0.0
+Ludlow	3	NaN	0.395	0.293	0.423	0.592	428.0	428.0	0.0
+Prachatice	1	0.198	0.332	0.201	0.388	0.543	661.0	661.0	0.0
+Prachatice	2	0.198	0.332	0.201	0.388	0.543	697.0	697.0	0.0
+Prachatice	3	0.198	0.332	0.201	0.388	0.543	774.0	774.0	0.0
+SteinamRhein	1	0.209	0.472	0.319	0.57	0.727	503.0	655.0	159.0
+SteinamRhein	2	0.209	0.472	0.319	0.57	0.727	542.0	542.0	0.0
+SteinamRhein	3	0.209	0.472	0.319	0.57	0.727	359.0	324.0	341.0
+# Ludlow offset mean off 374.0 on 405.0; seed sd off 49.0 on 39.0
+# Prachatice offset mean off 711.0 on 711.0; seed sd off 58.0 on 58.0
+# SteinamRhein offset mean off 468.0 on 507.0; seed sd off 97.0 on 168.0

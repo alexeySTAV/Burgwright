@@ -59,11 +59,37 @@ function field(ts, srcs, L; need = nothing)   # need = BitMatrix of cells whose 
     end
     F
 end
+# S10d2 (amendment 54): [hinterland] rural supply and spending at the entries. YR[] is set by society.jl each generation.
+const YR = Ref(0)
+const RLOG = Vector{Any}()   # (year, rural spend, urban spend) per review call
+hp(k) = pv("hinterland", k)
+function lin(xs, ys, x); x <= xs[1] && return Float64(ys[1]); x >= xs[end] && return Float64(ys[end])
+    i = findlast(<=(x), xs); ys[i] + (ys[i+1] - ys[i]) * (x - xs[i]) / (xs[i+1] - xs[i]); end
+"rural spend units (households x commercial fraction x spend weight) of the market area at year y, total over all entries"
+function rural_total(nm, P, y)
+    bo = nm in Society.BOHEMIAN; yrs = Float64.(hp("years"))
+    dens = lin(yrs, hp("dens_eng"), y) * (bo ? hp("boh_scale") : 1.0)      # persons / km2
+    rural = lin(yrs, hp("rural_share"), y); R = clamp(hp("r0") * (max(P, 100.0) / 2000)^0.25 * 1000, 5000.0, 25000.0)  # m
+    hh = dens * rural / hp("hh_size") * pi * (R / 1000)^2
+    hh * lin(yrs, hp("commercial"), y) * hp("band_w")
+end
+"rural demand blocks at the entries: (point, hh vector in spend units), split by entry weight (route class, input data)"
+function rural_dem(ts, P)
+    (hp("on") == true && YR[] > 0) || return Tuple{Tuple{Float64,Float64},Vector{Float64}}[]
+    s = ts.W.s; tot = rural_total(ts.nm, P, YR[]); sw = sum(ts.ew)
+    [(Tuple{Float64,Float64}(e), [0.0, 0, 0, 0, 0] .+ [0.0, 0, 0, 0, tot * w / sw / Float64(tp("spend")[5])]) for ((e, _), w) in zip(s.entries, ts.ew)]
+end
 "returns (S, D) fields"
 function fields(ts, P, dem; need = nothing)
     ts_dummy[] = ts
-    S = field(ts, sources(ts, P), tp("sup_len"); need = need); D = field(ts, blocks(dem), tp("dem_len"); need = need); S, D
+    rd = rural_dem(ts, P); src = sources(ts, P)
+    if !isempty(rd)   # rural supply at the entry cells: sup_k x rural spend
+        for ((e, _), c, w) in zip(ts.W.s.entries, ts.ents, ts.ew); push!(src, (c, dry(ts, c) * hp("sup_k") * rural_total(ts.nm, P, YR[]) * w / sum(ts.ew))); end
+    end
+    sp = Float64.(tp("spend")); LAST[] = (YR[], sum(sum(h) * sp[5] for (_, h) in rd; init = 0.0), sum(sum(h .* sp) for (_, h) in dem; init = 0.0))
+    S = field(ts, src, tp("sup_len"); need = need); D = field(ts, blocks(vcat(dem, rd)), tp("dem_len"); need = need); S, D
 end
+const LAST = Ref((0, 0.0, 0.0))
 function winsum(X, R, i, j, r)
     v = 0.0; for a in max(1,i-r):min(N,i+r), b in max(1,j-r):min(N,j+r); R[a, b] && (v += X[a, b]); end; v
 end
@@ -103,7 +129,7 @@ function place(ts, P, dem, onlord; F = nothing)
 end
 """Review after tstep!: challenger must beat current x hyst for hyst_gens consecutive generations. Returns (point, peak, current, moved). Appends supply/demand share at the market to out."""
 function review(ts, P, dem, mp, outf)
-    S, D = fields(ts, P, dem; need = ts.R1); Tr = S .* D
+    S, D = fields(ts, P, dem; need = ts.R1); Tr = S .* D; push!(RLOG, LAST[])
     pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
     ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
     res = if ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end
