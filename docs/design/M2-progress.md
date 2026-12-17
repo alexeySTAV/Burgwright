@@ -2153,3 +2153,8 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Batched findings for the next amendment (not blocking): 1850 persons/ha 74-83 vs Bohemian core 170-320 (cover × storeys has no era term); b5 priced out (Ludlow 54, Prachatice 33 hh-gen) and 8-10 % of b5 unplaced at 1850; new [proxy] cover, payback, storey_cost, yield → S10h free list; Society.jl export one-liner beyond the card.
 - Rule: every run command starts with `timeout N` (c933cf7; headless permissions). York at S10h/S10i local, alone, 2 seeds/batch.
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-18 (branch society-sim) - S10f BLOCKED (Bash denied in headless) | last: S10e2 ac363a0 | next: S10f (continue from tree)
+- S10f agent wrote code, unrun and uncommitted: extra_churches! in src/actors.jl, 3 edits in src/society.jl (card allowed 2 code files), [old_core] in params.toml (off), out/S10f/job.jl + run.sh. No measurements, no FINDINGS.md section.
+- Cause: Bash denied (python heredoc, mkdir, then no julia/git run). Needs permission for timeout julia and git add/commit (explicit paths) for spike-runner headless runs.
+- Open: allow those and re-dispatch S10f as a continuation from the tree; or run `timeout 600 bash out/S10f/run.sh off|on` by hand. society.jl as third code file: accept as deviation (recommend yes).
