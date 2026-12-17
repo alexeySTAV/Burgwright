@@ -2053,3 +2053,10 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 - Orchestrator look: Prachatice 1850 render is cropped (town runs off the frame edge); render box needs fixing before Alexey judges a gallery.
 - Card-4 rule reached (S7b was the owner-allowed 4th). Per SPIKE.md fail rule: strategy review with Alexey; recommended first step = 2 blind strategy-reviewer agents.
 - Open: Alexey to choose: dispatch blind reviewers / other.
+
+## STATUS 2026-12-17 (branch society-sim) - amendment 53 folded (5e982f9) | running: S9a | next: S9b1
+- CP-A-sim1 v2 failed (S8b). Alexey chose red teams over option reviewers: docs/research/society-red-team-a.md (history-first), -b.md (code-first), 701183e; new agent .claude/agents/red-team.md.
+- Confirmed gate artefacts: G2 reference clipped to 600 m (York 100 ha); OSM extract, entries ring and sim box all centred on the real market (G1a null leaked); G3 unmeasurable.
+- Amendment 53 (approved, folded): gate v3 (G2 density sanity vs cal-2 at 1930 pop; G3 angle to real direction < 60 deg; frames off-centre by 300 m hashed), switches [flood] and [founding].
+- Wave: S9a (dispatched) → S9b1 → S9b2 → S9c ∥ S9e → S9d → CP-A-sim1 v3 (automatic). v3 fail → amendment expanding outline (c) mechanisms (Alexey's order), not a strategy review.
+- Stop-rule count restarts with this owner-decided wave. No open questions for Alexey.
