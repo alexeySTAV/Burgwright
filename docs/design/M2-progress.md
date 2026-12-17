@@ -2133,3 +2133,9 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Limits: nuclei persons on top of the population driver, no parcel capacity; close/abbey not housed (no nucleus).
 - Batched for next amendment: York CI vs York-alone 2 seeds/batch; S10c peak-ratio check at S10h.
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-18 (branch society-sim) - S10d2 done | last: S10d2 56443f6 | running: S10e1 | next: S10e2
+- S10d2: [hinterland] on; trio 9/9 byte-identical. Rural share of market spending rises over the eras (1850: Ludlow 0.59, Prachatice 0.54, Stein 0.73). No S-R4 range exists (target dropped), so this is reported only.
+- Market offset off → on: Ludlow 374→405, Prachatice 711→711, Stein 468→507 m; the market moved in 3 of 9 runs.
+- Batched for next amendment: supply weight `sup_k` is a [proxy] (goes to S10h calibration); card deviation: a one-line `Trade.YR[]` hook in src/society.jl (allowed code was trade.jl only).
+- Stop-rule count this wave: 2. Open questions: none.
