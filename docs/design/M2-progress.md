@@ -2098,3 +2098,10 @@ Done: G6a-c, G1b report-only and the pass rule in spikes/M2/society/src/gate.jl 
 
 ## S10a2 (WIP): York run time
 York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identical on Ludlow/SteinamRhein seed 1 and York ticks 1..25. Files: src/traffic.jl, src/trade.jl, src/landvalue.jl, out/S10a2/. See spikes/M2/society/FINDINGS.md `## S10a2`.
+
+## STATUS 2026-12-17 (branch society-sim) - S-M1, S10a2 (WIP) done; amendment 56 folded | running: S10b (background, York 1 seed per batch) | next: S10a3, then S10c
+- S-M1 4e41c11: height above river n=8 −3.8..46.4 m; castle-to-market n=8 97..685 m [M-S-M1].
+- S10a2 260f53e (WIP, turn limit): York >9.8 → 5.6 min/seed (missed ≤ 3); md5 identical Ludlow/Stein; York 25 ticks traced.
+- Amendment 56 c93414e (Alexey: one more optimisation card): S10a3 after S10b, identity vs S10b outputs; last perf card — York > 3 min → York dev batches to CI.
+- Stop-rule count this wave: 2 (S10a2, S10a3). Open questions: none.
+- After /clear: if no S10b commit yet, it is still running (check `git log`); don't re-dispatch it.
