@@ -2158,3 +2158,8 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - S10f agent wrote code, unrun and uncommitted: extra_churches! in src/actors.jl, 3 edits in src/society.jl (card allowed 2 code files), [old_core] in params.toml (off), out/S10f/job.jl + run.sh. No measurements, no FINDINGS.md section.
 - Cause: Bash denied (python heredoc, mkdir, then no julia/git run). Needs permission for timeout julia and git add/commit (explicit paths) for spike-runner headless runs.
 - Open: allow those and re-dispatch S10f as a continuation from the tree; or run `timeout 600 bash out/S10f/run.sh off|on` by hand. society.jl as third code file: accept as deviation (recommend yes).
+
+## STATUS 2026-12-18 (branch society-sim) - S10f block resolved, autopilot relaunched | last: S10e2 ac363a0 | next: S10f (resume from tree)
+- Cause of the tick-1 block: headless acceptEdits denies compound commands whose parts it can't resolve (e.g. `ls ../../../` after a `cd`), and `VAR=… cmd`. Fix: autopilot now runs with `--permission-mode auto` (the same classifier as interactive runs); tested headless, including a spike-runner subagent: 0 denials.
+- Answers to tick 1's questions (orchestrator, 2026-12-18): (1) re-dispatch S10f verbatim to a fresh spike-runner, which starts from the uncommitted tree (params.toml, src/actors.jl, src/society.jl, out/S10f/ hold the earlier agent's unrun edits: review, finish, run, commit); (2) src/society.jl is allowed as a third code file for S10f.
+- Stop-rule count this wave: 2. Open questions: none.
