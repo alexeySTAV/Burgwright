@@ -1,0 +1,4 @@
+site	x0	x1	y0	y1	side_m	min_margin_m	inside
+Ludlow	-800.0	800.0	-800.0	800.0	1600.0	0.0	true
+Prachatice	-800.0	800.0	-800.0	800.0	1600.0	0.0	true
+SteinamRhein	-800.0	800.0	-800.0	800.0	1600.0	0.0	true

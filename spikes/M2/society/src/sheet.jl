@@ -17,10 +17,11 @@ end
 const HLF = 500.0
 "era map: colour = mean band of the households (purple top .. grey poor), opacity = persons per built ha / era max density; urban use is the route-frontage band (width 2 x depth x share of the band filled)"
 function render_era(path, nm, y, s, parcels, use, hh, uphi, gphi, fc, net, mp, station, depth, dmax)
-    sc = 0.5; W = round(Int, 2HLF*sc); sx(x) = round((x+HLF)*sc, digits=1); sy(y) = round((HLF-y)*sc, digits=1); io = IOBuffer()
+    sc = 0.5; HL = Society.HALF; W = round(Int, 2HL*sc); sx(x) = round((x+HL)*sc, digits=1); sy(y) = round((HL-y)*sc, digits=1); io = IOBuffer()   # S9e: whole sim box (was +-HLF = 500 m)
     println(io, """<svg xmlns="http://www.w3.org/2000/svg" width="$W" height="$W"><defs>""")
     for (i, p) in enumerate(parcels); println(io, """<clipPath id="c$i"><polygon points="$(join(("$(sx(q[1])),$(sy(q[2]))" for q in p.poly), " "))"/></clipPath>"""); end
     println(io, """</defs><rect width="$W" height="$W" fill="#fff"/>""")
+    isdefined(Main, :FRAME_LOG) && (Main.FRAME_LOG[path] = urban_bounds(parcels, use, hh))   # S9e: bounds of built parcels, for the per-site frame
     routes = join((string("M", join(("$(sx(q[1])),$(sy(q[2]))" for q in P), "L")) for P in net.polys), " ")
     for (i, p) in enumerate(parcels)
         u = use[i]; pts = join(("$(sx(q[1])),$(sy(q[2]))" for q in p.poly), " ")
