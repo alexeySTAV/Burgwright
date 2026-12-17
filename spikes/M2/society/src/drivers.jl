@@ -1,6 +1,8 @@
 # Exogenous drivers per site (S-R1 tables) and era tables. Tags: [F]/[S]/[K] from sim-site-histories.md, proxy = stand-in.
 using TOML
 const PARAMS = TOML.parsefile(joinpath(@__DIR__, "..", "params.toml"))
+haskey(ENV, "S_FLOOD") && (PARAMS["flood"]["on"]["v"] = ENV["S_FLOOD"] == "1")      # run switches (explicit per run)
+haskey(ENV, "S_FOUND") && (PARAMS["founding"]["on"]["v"] = ENV["S_FOUND"] == "1")
 pv(sec, key) = PARAMS[sec][key]["v"]
 
 struct Shock; year::Int; frac::Float64; tau::Float64; label::String; end
@@ -38,6 +40,18 @@ const DRIVERS = Dict{String,Drv}(
  "York" => Drv("York", :eng, [(1100,8500.0),(1300,15000.0),(1500,9000.0),(1800,16846.0),(1930,84000.0)],
     vcat(eng_shocks(), [Shock(1644, 0.05, 10, "siege 1644 [F]")]), 1839, 1800, true, "8-9k after 1069 [K]; 1300/1500 [K]; 1930 84,000 site [S]"),
 )
+
+# S9d (amendment 53): who founded the town, and the castle date where the seat predates it. Source: docs/research/sim-site-histories.md (founder per site); pool sites [K] recalled.
+# kind: :planted_lord (castle/lordly town), :planted_bishop (cathedral city), :organic (no founder choosing a site). castle_year 0 = none before the town.
+const FOUNDING = Dict{String,Tuple{Symbol,Int}}(
+ "CeskyKrumlov" => (:planted_lord, 1250),   # [F] castle c.1250 by a Vitkovci branch, town deed 1253 (anchor 1253): seat predates
+ "Prachatice" => (:planted_lord, 0),        # [F] new settlement end 13th c., town 1312 (lordly/royal foundation, no earlier castle)
+ "Ludlow" => (:planted_lord, 1075),         # [F] castle c.1075 Roger de Lacy, planned town 12th c.
+ "Salisbury" => (:planted_bishop, 0),       # [F] 1220 Bp Poore moves the cathedral, charter 1227
+ "KutnaHora" => (:organic, 0), "Tabor" => (:organic, 0), "Shrewsbury" => (:organic, 0), "Stamford" => (:organic, 0),
+ "SteinamRhein" => (:organic, 0), "Totnes" => (:organic, 0), "York" => (:organic, 0),
+ "Beverley" => (:organic, 0), "Freistadt" => (:planted_lord, 0), "Richmond" => (:planted_lord, 1071), "Telc" => (:planted_lord, 0))   # pool [K]: Freistadt c.1220s ducal foundation, Richmond castle 1071 Alan Rufus, Telc lords of Telc c.1300
+founding_of(nm) = get(FOUNDING, nm, (:organic, 0))
 
 # piecewise-linear interpolation, flat outside
 function interp(xs, ys, x)

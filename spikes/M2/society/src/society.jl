@@ -236,7 +236,27 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                 ea = sum(area[i] for i in 1:n if elig[i]); spv = Float64.(pv("trade","spend")); Hp = max(1, round(Int, P/m))
                 demv = [(cen[i], sh .* Hp .* area[i] ./ ea) for i in 1:n if elig[i]]
                 lordc(i, j) = (x = Traffic.cx(i); yy = Traffic.cx(j); any(k -> parcels[k].role == :lord && pbb[k][1] <= x <= pbb[k][2] && pbb[k][3] <= yy <= pbb[k][4] && inring(parcels[k].poly, x, yy), 1:n))
-                mp, tlog = Trade.place(ts, P, demv, lordc); pk = 0.0; push!(ops, join((y, "-", "charter: lord's toll utility", tlog), "\t"))
+                fk, cyr = Society.founding_of(nm); F_ = nothing
+                if pv("founding","on")   # S9d: planted founder chooses seat + market together; organic: church by proximity to households
+                    F_ = Trade.fields(ts, P, demv)
+                    if fk == :organic
+                        Dm = F_[2]; dmx = max(maximum(Dm), 1e-12)
+                        manor, churchid, choices = Actors.choose_nuclei!(parcels, s, M, dem; prox = p -> (ij = Traffic.cell(p); Dm[ij...] / dmx))
+                        csite = pcent(parcels[churchid].poly); push!(choices, "organic site: church sited by proximity to households (route-decayed demand at the foundation date), no founder")
+                    else
+                        cells, vals = Trade.cellvals(F_[1] .* F_[2], ts)
+                        fixed = fk == :planted_lord && cyr > 0 && cyr < d.anchors[1][1]
+                        li, ci, mpf, flog = Actors.found!(parcels, s, M, dem, fk, fixed, cells, vals)
+                        manor, churchid, choices = Actors.choose_nuclei!(parcels, s, M, dem; lord = li, church = ci)
+                        csite = pcent(parcels[churchid].poly); push!(choices, flog)
+                        mp = mpf; tlog = flog
+                    end
+                end
+                if pv("founding","on") && fk != :organic
+                    pk = 0.0; push!(ops, join((y, "-", "charter: founder's joint seat + market choice", tlog), "\t"))
+                else
+                    mp, tlog = Trade.place(ts, P, demv, lordc; F = F_); pk = 0.0; push!(ops, join((y, "-", "charter: lord's toll utility", tlog), "\t"))
+                end
             else
                 pk, (pi_, pj_) = Actors.peak(Q, ts); mp = (Traffic.cx(pi_), Traffic.cx(pj_))
             end

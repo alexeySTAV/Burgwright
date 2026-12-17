@@ -1,0 +1,19 @@
+pass/evaluable per variant (dev)
+variant	G1a	G1c	G2	G3	G4	G5	G6a	G6b	G6c	SITE_PASS
+found	4/11	4/11	11/11	0/4	11/11	4/4	9/11	8/11	8/10	0/11
+both	2/11	4/11	11/11	0/4	9/11	6/6	11/11	6/11	8/10	1/11
+both2	2/11	4/11	11/11	0/4	9/11	6/6	11/11	6/11	8/10	1/11
+
+per site: market offset m (null) | manor_m/church_m (G6b) 
+site	null	found off|manor|church	both off|manor|church	both2 off|manor|church
+CeskyKrumlov	156.39	506.45|61.37|45.28 pass	384.57|207.35|199.26 FAIL	384.57|207.35|199.26 FAIL
+KutnaHora	143.48	185.63|175.92|27.63 FAIL	194.67|255.2|41.35 FAIL	194.67|255.2|41.35 FAIL
+Ludlow	233.14	421.82|117.32|117.2 pass	366.49|943.92|555.36 FAIL	366.49|943.92|555.36 FAIL
+Prachatice	238.61	407.45|0.0|53.36 pass	682.19|21.31|21.34 pass	682.19|21.31|21.34 pass
+Salisbury	318.29	123.08|56.86|16.91 pass	341.87|5.31|14.58 pass	341.87|5.31|14.58 pass
+Shrewsbury	422.68	336.51|90.33|54.02 pass	474.46|16.72|64.32 pass	474.46|16.72|64.32 pass
+Stamford	298.53	137.75|123.47|51.38 pass	220.42|123.73|68.22 pass	220.42|123.73|68.22 pass
+SteinamRhein	291.18	147.3|321.63|109.93 FAIL	508.45|752.36|133.07 FAIL	508.45|752.36|133.07 FAIL
+Tabor	314.56	674.71|64.23|63.81 pass	583.1|0.0|53.34 pass	583.1|0.0|53.34 pass
+Totnes	73.87	256.38|351.97|120.61 FAIL	545.02|397.3|105.49 FAIL	545.02|397.3|105.49 FAIL
+York	195.21	211.56|46.11|17.59 pass	136.1|64.89|28.18 pass	136.1|64.89|28.18 pass

@@ -75,14 +75,23 @@ function peak(Tr, ts, util = (i, j) -> 0.0)
     for (k, c) in enumerate(cells); sc = vals[k] / max(vmax, 1e-12) + util(c...); sc > bs && (bs = sc; best = k); end
     (vals[best], cells[best], vmax)
 end
+"S9d: all admissible route cells with their windowed trade score / max (the same score peak() ranks)"
+function cellvals(Tr, ts)
+    r = tp("win_cells"); m = pv("actors", "edge_margin"); R = ts.R1; pts = Tuple{Float64,Float64}[]; vals = Float64[]
+    for i in 1:N, j in 1:N
+        R[i, j] || continue; (abs(Traffic.cx(i)) < HALF - m && abs(Traffic.cx(j)) < HALF - m) || continue
+        push!(pts, (Traffic.cx(i), Traffic.cx(j))); push!(vals, winsum(Tr, R, i, j, r) * dry(ts, (i, j)))
+    end
+    pts, vals ./ max(maximum(vals), 1e-12)
+end
 function value_at(Tr, ts, p)
     r = tp("win_cells"); i0, j0 = Traffic.cell(p); R = ts.R1; bv = 0.0
     for i in max(1,i0-3):min(N,i0+3), j in max(1,j0-3):min(N,j0+3); R[i, j] && (bv = max(bv, winsum(Tr, R, i, j, r) * dry(ts, (i, j)))); end
     bv
 end
 """Placement at the charter date. The lord adds a toll utility for route cells on his land (onlord(i,j)); log line lists both sites and the utilities."""
-function place(ts, P, dem, onlord)
-    S, D = fields(ts, P, dem); Tr = S .* D
+function place(ts, P, dem, onlord; F = nothing)
+    S, D = F === nothing ? fields(ts, P, dem) : F; Tr = S .* D
     v0, c0, vmax = peak(Tr, ts); v1, c1, _ = peak(Tr, ts, (i, j) -> tp("toll") * (onlord(i, j) ? 1.0 : 0.0))
     chosen = c1; cp = (Traffic.cx(chosen[1]), Traffic.cx(chosen[2]))
     log = "trade peak $(round(v0,sigdigits=3)) at ($(round(Traffic.cx(c0[1]),digits=0)),$(round(Traffic.cx(c0[2]),digits=0))); lord's utility = trade/max + $(tp("toll"))*on-his-land: chose ($(round(cp[1],digits=0)),$(round(cp[2],digits=0))) trade $(round(v1/vmax,digits=2)) of max, on lord land $(onlord(chosen...))"

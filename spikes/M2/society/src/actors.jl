@@ -29,18 +29,19 @@ end
 
 """Lord then church choose a parcel by stated desires; roles are re-dealt around the two choices (as the cadastre did around the formula manor).
 Returns (manor point, church parcel id, log lines)."""
-function choose_nuclei!(parcels, s, M, dem)
+function choose_nuclei!(parcels, s, M, dem; lord::Int = 0, church::Int = 0, prox = nothing)   # S9d: lord/church may be forced (founder's choice); prox(point) replaces the near-lord church term (organic sites: near households)
     elig = [i for i in eachindex(parcels) if parcels[i].role in (:lord, :church, :peasant) && parcels[i].area >= ap("min_area")]
     cen = Dict(i => pcent(parcels[i].poly) for i in elig); log = String[]
     pr = Dict(i => prominence(dem, cen[i]) for i in elig); dr = Dict(i => dryness(dem, M, cen[i]) for i in elig); wc = Dict(i => wcnear(s, cen[i]) for i in elig)
     ul(i) = ap("lord_def")*pr[i] + ap("lord_dry")*dr[i] + ap("lord_wc")*wc[i]
     top3(f) = sort(elig, by = i -> (-f(i), i))[1:3]
-    L = top3(ul); li = L[1]; manor = cen[li]
+    L = top3(ul); li = lord > 0 ? lord : L[1]; manor = cen[li]
     push!(log, "lord\tparcel $(parcels[li].id) at ($(round(manor[1],digits=0)),$(round(manor[2],digits=0)))\tu=$(round(ul(li),digits=3)) = $(ap("lord_def"))*defensible $(round(pr[li],digits=2)) + $(ap("lord_dry"))*dry $(round(dr[li],digits=2)) + $(ap("lord_wc"))*water-or-crossing $(round(wc[li],digits=2)); runners-up " *
         join(("parcel $(parcels[i].id) u=$(round(ul(i),digits=3))" for i in L[2:3]), ", "))
-    uc(i) = i == li ? -Inf : ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i] + ap("ch_lord")*exp(-hypot(cen[i][1]-manor[1], cen[i][2]-manor[2]) / ap("ch_lord_len"))
-    C = top3(uc); ci = C[1]; cp = cen[ci]; dl = hypot(cp[1]-manor[1], cp[2]-manor[2])
-    push!(log, "church\tparcel $(parcels[ci].id) at ($(round(cp[1],digits=0)),$(round(cp[2],digits=0)))\tu=$(round(uc(ci),digits=3)) = $(ap("ch_dry"))*dry $(round(dr[ci],digits=2)) + $(ap("ch_def"))*defensible $(round(pr[ci],digits=2)) + $(ap("ch_wc"))*water-or-crossing $(round(wc[ci],digits=2)) + $(ap("ch_lord"))*near-lord $(round(exp(-dl/ap("ch_lord_len")),digits=2)); runners-up " *
+    nl_(i) = prox === nothing ? exp(-hypot(cen[i][1]-manor[1], cen[i][2]-manor[2]) / ap("ch_lord_len")) : prox(cen[i])
+    uc(i) = i == li ? -Inf : ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i] + ap("ch_lord")*nl_(i)
+    C = top3(uc); ci = church > 0 ? church : C[1]; cp = cen[ci]; dl = hypot(cp[1]-manor[1], cp[2]-manor[2])
+    push!(log, "church\tparcel $(parcels[ci].id) at ($(round(cp[1],digits=0)),$(round(cp[2],digits=0)))\tu=$(round(uc(ci),digits=3)) = $(ap("ch_dry"))*dry $(round(dr[ci],digits=2)) + $(ap("ch_def"))*defensible $(round(pr[ci],digits=2)) + $(ap("ch_wc"))*water-or-crossing $(round(wc[ci],digits=2)) + $(ap("ch_lord"))*$(prox === nothing ? "near-lord" : "near-households") $(round(nl_(ci),digits=2)); runners-up " *
         join(("parcel $(parcels[i].id) u=$(round(uc(i),digits=3))" for i in C[2:3]), ", "))
     # re-deal roles on the same area rule as the cadastre: lords ~10 % of dry area around the manor (>= 2 parcels), church ~4 % around the church seat
     dryA = sum(parcels[i].area for i in elig); isl(i) = hypot(cen[i][1]-manor[1], cen[i][2]-manor[2])
@@ -50,6 +51,28 @@ function choose_nuclei!(parcels, s, M, dem)
     parcels[ci].role = :church; parcels[ci].owner = 0; acc = parcels[ci].area
     for i in sort(elig, by = i -> (hypot(cen[i][1]-cp[1], cen[i][2]-cp[2]), i)); acc < 0.04*dryA || break; parcels[i].role == :peasant || continue; parcels[i].role = :church; parcels[i].owner = 0; acc += parcels[i].area; end
     manor, parcels[ci].id, log
+end
+
+"""S9d founding (amendment 53): a planted founder chooses seat and market together. Utility(seat i, market cell c) = seat desire u_i (his own desires, weights sum 1)
++ w_rev * trade(c)/max * exp(-d(gate_i, c)/reach_len)  (expected tolls and rents at a market within reach of his gate). `fixed`: the seat predates the town, only the market is chosen.
+Returns (lord parcel or 0, church parcel or 0, market point, log)."""
+function found!(parcels, s, M, dem, kind, fixed, cells, vals)
+    elig = [i for i in eachindex(parcels) if parcels[i].role in (:lord, :church, :peasant) && parcels[i].area >= ap("min_area")]
+    cen = Dict(i => pcent(parcels[i].poly) for i in elig)
+    pr = Dict(i => prominence(dem, cen[i]) for i in elig); dr = Dict(i => dryness(dem, M, cen[i]) for i in elig); wc = Dict(i => wcnear(s, cen[i]) for i in elig)
+    u = kind == :planted_lord ? (i -> ap("lord_def")*pr[i] + ap("lord_dry")*dr[i] + ap("lord_wc")*wc[i]) : (i -> (ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i]) / (ap("ch_dry") + ap("ch_def") + ap("ch_wc")))
+    cand = sort(elig, by = i -> (-u(i), i))[1:(fixed ? 1 : pv("founding", "n_seats"))]
+    wr = pv("founding", "w_rev"); rl = pv("founding", "reach_len"); best = (-Inf, 0, 0, 0.0, 0.0); alts = Tuple[]
+    for i in cand
+        bu = -Inf; bk = 0; br = 0.0
+        for (k, c) in enumerate(cells); rev = vals[k] * exp(-hypot(c[1]-cen[i][1], c[2]-cen[i][2]) / rl); v = u(i) + wr*rev; v > bu && (bu = v; bk = k; br = rev); end
+        push!(alts, (bu, i, u(i), br)); bu > best[1] && (best = (bu, i, bk, u(i), br))
+    end
+    sort!(alts, by = a -> (-a[1], a[2]))
+    mk = cells[best[3]]; i = best[2]
+    lg = "$(kind) founder$(fixed ? " (seat predates the town, kept)" : ""): seat parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) with market ($(round(mk[1],digits=0)),$(round(mk[2],digits=0))); U = seat desire $(round(best[4],digits=3)) + $(wr)*revenue $(round(best[5],digits=3)) = $(round(best[1],digits=3)); " *
+        "runners-up (seat, U, desire, revenue): " * join(("parcel $(parcels[a[2]].id) $(round(a[1],digits=3)) $(round(a[3],digits=3)) $(round(a[4],digits=3))" for a in alts[2:min(3,end)]), "; ")
+    (kind == :planted_lord ? i : 0, kind == :planted_bishop ? i : 0, mk, lg)
 end
 
 # ---- S6b1b: all simulated traffic (through + local household trips + trips to manor/church/market), as Traffic.tstep! routed it; decayed like T ----

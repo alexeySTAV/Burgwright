@@ -1,0 +1,6 @@
+found B2
+found C
+both A
+both B1
+both B2
+both C

@@ -1,0 +1,5 @@
+both pool P
+both both2 A
+both both2 B1
+both both2 B2
+both both2 C
