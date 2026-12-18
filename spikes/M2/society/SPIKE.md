@@ -1067,9 +1067,24 @@ Do: push; run both variants with the commands in out/S10m/README.md; download to
 Deadline: 3 h. Reports: planted castle_market in range off → on; every target whose in-range count changed by more than 2 runs (a finding, not a revert).
 Hand back ≤ 10 lines. Commit `M2: spike society S10m2`.
 
+### S10m2b — why CI's charter-on equals off (run check, amendment 59 doc fix)
+
+agent: spike-runner · model: haiku · parallel-ok: no · depends: S10m2 · Amendment 59 (doc fix 2026-12-18, Alexey: run check, Haiku)
+Goal: find why CI run 50346817784 (charter on) gives the same planted castle_market as off (Ludlow 1215/1332/1208 m) while local S10m1b on gives ~100 m; fix wiring only.
+Read: FINDINGS.md `## S10m1b`; out/S10m/README.md; out/S10m/{off,on}/targets.tsv (castle_market rows); .github/workflows/society.yml; targets.jl (`run` and `report` only); the `[charter]` reads in src/society.jl.
+Do:
+- Run Ludlow seed 1 locally with the exact CI script line from out/S10m/README.md (BURG_CHARTER=1, ≤ 10 min) and compare its castle_market with the CI on-shard row and with S10m1b's local 103 m.
+- Find the cause: env not reaching Julia, the switch read only on another path, `targets.jl run` overriding params, or `report` reading stale rows (e.g. out/S10g/runs). State it with file:line.
+- Fix only wiring (≤ 3 lines; DECISIONS.md line). If the README command is wrong, correct it. Anything else is reported, not fixed.
+- Change out/S10m/README.md so a rerun writes to a fresh out path and commits only targets.tsv and compare.txt (no shard dirs).
+Files: code ≤ 2 (only for a wiring fix), out/S10m/README.md, FINDINGS.md `## S10m2b`.
+Done-check: the local CI-command run gives castle_market ≈ S10m1b's (Ludlow s1 ~103 m); push nothing.
+Reports: the cause (file:line); fix made; local value before → after.
+Hand back ≤ 10 lines. Commit `M2: spike society S10m2b`. Then S10m2 runs again (ci-runner, same card, new out path).
+
 ### S10h1 — fit driver for CI (amendments 58, 59; content of amendment 54's S10h)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10m2 · Amendments 54, 58, 59
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10m2 (rerun after S10m2b) · Amendments 54, 58, 59
 Goal: a fit driver that runs amendment 54's one calibration on CI in passes, and a measured cost estimate.
 Read: this file (## Calibration protocol; ## Rules: Batches and CI); FINDINGS.md `## S10g`, `## S10g2`, `## S10g3`, `## S10m1`; out/S10m/compare.txt; out/S10g/free.tsv; out/S-CI/README.md; targets.jl.
 Do:

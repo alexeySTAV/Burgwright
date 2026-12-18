@@ -168,3 +168,10 @@ shocks had been wired as events though S-R5 sources neither. Alexey: (1) an even
 (challenger > `hyst` × current, no generation count); (2) events = the keyed draw only. Model bullet updated; card
 S10m1b added before S10m2 (S10m2 now depends on it). Wave stop-rule count: 3 (S10m1b is a fix card); a 4th
 fix/continuation in this component needs a strategy review.
+
+## Doc fix 2026-12-18 (Alexey, after S10m2)
+
+S10m2 (b74d1bd): CI charter-on castle_market equals off (Ludlow 1215/1332/1208 m), contradicting local S10m1b
+(~103 m). Card S10m2b (run check, spike-runner on Haiku per Alexey) finds the cause and fixes wiring only; then
+S10m2 reruns to a fresh out path, committing only targets.tsv and compare.txt. Counted as a run check, not a fix
+card (Alexey). S10h1 depends on the S10m2 rerun.
