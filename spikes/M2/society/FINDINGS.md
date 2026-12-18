@@ -582,3 +582,13 @@ Cause: not the env. The switch is read at society.jl:250 (`BURG_CHARTER` 0/1 ove
 Fix (wiring, 1 line): targets.jl:6 `OUT` reads env `S10G_OUT` (absolute or relative to spikes/M2/society). README (out/S10m/README.md) now sends both CI variants to a fresh out/S10m2 with `S10G_OUT`, and report with the same env; commit only targets.tsv and compare.txt. DECISIONS.md has the line.
 Not fixed: out/S10m/on and off targets.tsv still hold the stale 1215 values (they are S10m2's history; S10m2 reruns in out/S10m2). The out/S10g runs dir still has the shadowing rows for any future default-path report.
 Not shown: the CI rerun itself (ci-runner, same card, new out path, next step). The fix is verified locally only on the report path with one run file.
+
+## S10a4
+Question: does a dense `Matrix{Vector{Int}}` grid in `parcel_geo` (instead of the Dict of tuples) speed up York and the three small sites, with identical output?
+- Result: **identical output, but no speed gain: slower.** Four md5 pairs equal (base4 vs a4, all four sites). Minutes (4 runs in parallel, base4 → a4): Ludlow 1.83 → 2.18, SteinamRhein 1.57 → 1.83, Shrewsbury 2.35 → 3.01, York 5.06 → 5.73.
+- First attempt allocated an `Int[]` for every empty cell of the bounding box; the second shares one empty vector and allocates only occupied cells. Both were slower (first: Ludlow 2.08, York 5.59).
+- Likely cause: the bounding box of the samples is mostly empty, and the 30 m cell count is large; the closure `cell(a,b)` with a bounds check per read also costs something. Not profiled further (card scope).
+- Source reverted (`git checkout`). The patch is kept at out/S10a3/a4-dense-grid.patch for reference; do not promote it.
+- Baseline note: Ludlow base4 md5 (9618cef9...) differs from the earlier fin2 md5 (8b5d2d39...). Not investigated; base4 and a4 are compared like-for-like, so the card's check is unaffected.
+- Timing caveat: all runs were 4-way parallel, so minutes are noisy. York fin2 (solo-ish) was 4.21 min against 5.06 here.
+- Recommendation: drop the dense-grid idea for parcel_geo. If the speed matters, profile the Dijkstra and world! parts first, not the grid lookups.

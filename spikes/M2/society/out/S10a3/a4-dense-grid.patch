@@ -1,0 +1,46 @@
+diff --git a/spikes/M2/society/src/landvalue.jl b/spikes/M2/society/src/landvalue.jl
+index 771ecb0..f47cee6 100644
+--- a/spikes/M2/society/src/landvalue.jl
++++ b/spikes/M2/society/src/landvalue.jl
+@@ -91,11 +91,21 @@ struct PGeo; c::Pt; nd::Float64; fclass::Symbol; dwater::Float64; elig::Bool; en
+ # nd by rings with a lower bound (rd >= 0 so rd + of*dd >= of*(k-1)*cell for ring k); bd / bu only matter when bd <= tm (< cell), so cells +-1 suffice; ties keep the lowest sample index.
+ function parcel_geo(s::Site, parcels, S, prev=nothing)
+     tm = pv("landvalue","route_touch_m"); of = pv("landvalue","offroute_factor"); out = PGeo[]
+-    CELL = 30.0; grid = Dict{Tuple{Int,Int},Vector{Int}}(); xlo = Inf; xhi = -Inf; ylo = Inf; yhi = -Inf
+-    for (k, (q, _, _)) in enumerate(S)
+-        push!(get!(grid, (floor(Int, q[1]/CELL), floor(Int, q[2]/CELL)), Int[]), k)
++    CELL = 30.0; xlo = Inf; xhi = -Inf; ylo = Inf; yhi = -Inf
++    for (q, _, _) in S
+         xlo = min(xlo, q[1]); xhi = max(xhi, q[1]); ylo = min(ylo, q[2]); yhi = max(yhi, q[2])
+     end
++    isempty(S) && (xlo = xhi = ylo = yhi = 0.0)
++    gx0 = floor(Int, xlo/CELL) - 1; gy0 = floor(Int, ylo/CELL) - 1
++    gx1 = floor(Int, xhi/CELL) + 1; gy1 = floor(Int, yhi/CELL) + 1
++    none = Int[]   # shared empty cell, never mutated
++    grid = fill(none, gx1-gx0+1, gy1-gy0+1)
++    for (k, (q, _, _)) in enumerate(S)
++        i = floor(Int, q[1]/CELL)-gx0+1; j = floor(Int, q[2]/CELL)-gy0+1
++        grid[i,j] === none && (grid[i,j] = Int[])
++        push!(grid[i,j], k)
++    end
++    cell(a, b) = (i = a-gx0+1; j = b-gy0+1; (1 <= i <= size(grid,1) && 1 <= j <= size(grid,2)) ? grid[i,j] : none)
+     for (pi, p) in enumerate(parcels)
+         c = prev === nothing ? pcent(p.poly) : prev[pi].c; nd = Inf; bu = 0.0; bd = Inf
+         cx0 = floor(Int, c[1]/CELL); cy0 = floor(Int, c[2]/CELL)
+@@ -104,14 +114,14 @@ function parcel_geo(s::Site, parcels, S, prev=nothing)
+             isfinite(nd) && of*(k-1)*CELL*(1 - 1e-9) >= nd && break
+             for a in cx0-k:cx0+k, b in cy0-k:cy0+k
+                 (k == 0 || max(abs(a-cx0), abs(b-cy0)) == k) || continue
+-                for j in get(grid, (a, b), ())
++                for j in cell(a, b)
+                     q, rd, _ = S[j]; dd = hypot(q[1]-c[1], q[2]-c[2]); nd = min(nd, rd + of*dd)
+                 end
+             end
+         end
+         for v in p.poly
+             vx = floor(Int, v[1]/CELL); vy = floor(Int, v[2]/CELL); bdv = Inf; bj = 0
+-            for a in vx-1:vx+1, b in vy-1:vy+1, j in get(grid, (a, b), ())
++            for a in vx-1:vx+1, b in vy-1:vy+1, j in cell(a, b)
+                 q = S[j][1]; dd = hypot(q[1]-v[1], q[2]-v[2])
+                 (dd < bdv || (dd == bdv && j < bj)) && (bdv = dd; bj = j)
+             end
