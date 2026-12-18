@@ -54,8 +54,9 @@ operations) are stage 2 (wave outline below).
   S10i and S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice, outputs
   identical; S10i runs the whole dev set twice. CI and local outputs of the same run must be byte-identical (S-CI2).
 - **Historic reference maps** stay out of git (`ref/cache/`, gitignored) for good (Alexey, amendment 48 Q1:
-  internal comparison only, never pushed). Only the fetch script and a source list are committed. DEM grids and tiles likewise: CI fetches them with `ref/dem.py` into a cache
-  (actions/cache), never commits or uploads them as artifacts (the repo is public; amendment 58).
+  internal comparison only, never pushed). Only the fetch script and a source list are committed. DEM tiles and hillshades likewise. The derived DEM grids `ref/cache/dem/<site>.bin` (5.9 MB, Copernicus
+  attribution in ref/SOURCES.md) ARE committed so CI reads the same inputs (Alexey 2026-12-18, amendment 58 doc fix;
+  OSM extracts stay in gitignored scratch/).
 - No Watabou material anywhere (code, comparison or reference).
 
 ## Model (stage 1)
@@ -974,9 +975,24 @@ Done-check: each of the four constants explained (with file:line); per-site dist
 Reports: when the market leaves the castle (founding vs later moves) and why; the four constants' verdicts; wiring fixes made.
 Hand back ≤ 10 lines. Commit `M2: spike society S10g2`.
 
+### S10g3 — the founder lays a road to his market (amendment 58 doc fix)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g2, S-CI2 · Amendment 58 (doc fix 2026-12-18, Alexey option A)
+Goal: a planted founder whose seat no route reaches still founds a market he can profit from: founding includes laying a road from the market to the nearest route, its cost netted in his revenue sum (Ludlow s1: no route within 921 m of the fixed castle seat, revenue 0 within 400 m, market at the global trade peak 1215 m away).
+Read: this file (Model; ## Calibration protocol); FINDINGS.md `## S10g2`; src/actors.jl (founding, lines ~80-100); src/routes.jl only where the route graph is extended; targets.jl (castle_market measure).
+Do:
+- At founding, for each candidate market cell: revenue = (trade score × reach) of the cell with a founder's road to the nearest existing route (least-cost on the existing route cost surface), minus `[founding] road_cost` × road length; the road chosen for the winning cell is added to the route graph as a hardened route, logged as a founding act. No distance-to-seat term (no placement rule). `road_cost` tagged [I] "to be calibrated (S10h)", appended to free.tsv.
+- targets.jl: `castle_market_m` is scored only where the founder is a lay lord with a castle seat; bishop/church-founded planted towns (Salisbury) report it as info (orchestrator measurement decision, 2026-12-18).
+- Re-check `founding.w_rev` and `n_seats` after the change (inert before, S10g2): say if `w_rev` now moves the choice.
+- Trio + the 4 planted runs of S10g2 seed 1, locally (≤ 10-min batches): castle-market distance before → after, founding road length.
+Files: code ≤ 3 (src/actors.jl, src/routes.jl if needed, targets.jl), params.toml, out/S10g3/, FINDINGS.md `## S10g3`.
+Done-check: organic sites byte-identical to before (founding only touches planted sites); trio seed 1 twice identical; push nothing (S10k2 runs the dev set on CI).
+Reports: castle_market per planted run before → after; road lengths; w_rev/n_seats verdict.
+Hand back ≤ 10 lines. Commit `M2: spike society S10g3`.
+
 ### S10k1 — safety near the castle and walls (switch, amendment 58)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g2, S-CI2 · Amendment 58
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g3 · Amendment 58
 Goal: `[safety]` as a minor additive desire term; code, trio check, and the on/off comparison script for S10k2.
 Read: this file (Model; ## Calibration protocol); docs/research/sim-safety-castle.md §5 only; FINDINGS.md `## S10g2`; src/society.jl (desires) and src/actors.jl (trader/market utility) only.
 Do:
@@ -1004,7 +1020,7 @@ agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10k2 · Ame
 Goal: a fit driver that runs amendment 54's one calibration on CI in passes, and a measured cost estimate.
 Read: this file (## Calibration protocol; ## Rules: Batches and CI); FINDINGS.md `## S10g`, `## S10g2`, `## S10k`; out/S10g/free.tsv; out/S-CI/README.md; targets.jl.
 Do:
-- `fit.jl` with subcommands: `plan k` (writes the candidate parameter vectors of pass k: coordinate search over free.tsv's constrained constants, grouped by the targets they move; within a pass, candidates around the current point are independent so they run in parallel), `score k` (reads the pass's targets.tsv, loss = summed normalised distance of targets outside their ranges, 0 inside, dev 11 × 3; picks the new point), `finish` (tags `[cal-S10h]` with targets in params.toml, writes the targets table before → after, the count sourced/calibrated/proxy, and the nuclei land-value peak ratio, into out/S10h/ and FINDINGS.md `## S10h`). No gate measure in the loss. World constants never change. ≤ 3 passes.
+- `fit.jl` with subcommands: `plan k` (writes the candidate parameter vectors of pass k: coordinate search over free.tsv's constrained constants, grouped by the targets they move; within a pass, candidates around the current point are independent so they run in parallel), `score k` (reads the pass's targets.tsv, loss = summed normalised distance of targets outside their ranges, 0 inside, dev 11 × 3; picks the new point), `finish` (tags `[cal-S10h]` with targets in params.toml, writes the targets table before → after, the count sourced/calibrated/proxy, and the nuclei land-value peak ratio, into out/S10h/ and FINDINGS.md `## S10h`). No gate measure in the loss. World constants never change. ≤ 3 passes. Out of the fit (S10g2, orchestrator 2026-12-18): `money.build_frac` frozen (same path as `q_b`; fit only q_b's per-band shape), `founding.n_seats` (inert); `founding.w_rev` only if S10g3 found it now moves the choice.
 - Sharding for society.yml: shards = (candidate × site) chunks so each job ≤ 90 min (York chunks smaller). Measure one small pass slice locally (≤ 10 min) and write the estimate (jobs, minutes per pass) into out/S10h/README.md with the exact ci-runner command sequence per pass (push, run, download, `fit.jl score k`, commit, next).
 Files: code ≤ 1 (fit.jl), out/S10h/README.md.
 Done-check: `fit.jl plan 1` and `score` on a fake 2-candidate × 1-site table locally; deterministic.

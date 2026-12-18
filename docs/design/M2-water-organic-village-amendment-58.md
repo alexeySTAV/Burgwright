@@ -201,3 +201,14 @@ None (spike-internal).
 ## Open questions
 
 None. (Satchell & MacKenzie data stays "not now"; Czech historic maps skipped for good.)
+
+## Doc fix 2026-12-18 (Alexey: "A for both")
+
+- S-CI2 failed in setup (run 50295675070): dem.py needs the gitignored OSM extracts. Decision A: the derived DEM grids
+  `ref/cache/dem/*.bin` (5.9 MB) are committed with the Copernicus attribution; the CI workflow no longer fetches DEM.
+  Replaces P3's "never commits".
+- S10g2 (a0f8c15) found Ludlow's founder has no route within 921 m of his seat. Decision A: new card S10g3 (founder lays
+  a road to his market, cost netted in revenue), before S10k1; S10k1 depends on S10g3.
+- Orchestrator (calibration/measurement): castle_market scored only for lay-lord castle founders (Salisbury = bishop: info);
+  S10h1 freezes `money.build_frac`, drops `founding.n_seats`, keeps `w_rev` only if S10g3 makes it active.
+- Workflow `society.yml` also committed on main (496ef0b) so `workflow_dispatch` resolves.

@@ -55,19 +55,8 @@ jobs:
       - name: instantiate (committed Manifest)
         working-directory: spikes/M2/society
         run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install numpy pillow
-      # DEM grids: fetched by dem.py (Copernicus GLO-30, public AWS bucket), cached, never uploaded or committed.
-      - id: demcache
-        uses: actions/cache@v4
-        with:
-          path: spikes/M2/society/ref/cache/dem
-          key: dem-${{ hashFiles('spikes/M2/society/ref/dem_index.json', 'spikes/M2/society/ref/dem.py') }}
-      - if: steps.demcache.outputs.cache-hit != 'true'
-        working-directory: spikes/M2/society/ref
-        run: python3 dem.py CeskyKrumlov KutnaHora Ludlow Prachatice Salisbury Shrewsbury Stamford SteinamRhein Tabor Totnes York
+      # DEM grids (ref/cache/dem/*.bin) are committed (Alexey 2026-12-18, amendment 58 doc fix); no fetch on CI.
+      - run: test -s spikes/M2/society/ref/cache/dem/Ludlow.bin
       - name: run
         working-directory: spikes/M2/society
         env:

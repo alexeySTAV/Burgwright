@@ -16,4 +16,7 @@ packages/layers/scripts/_*
 
 # third-party papers downloaded by hand for research; copyrighted, never committed
 docs/research/thirdparty/
-spikes/M2/society/ref/cache/
+spikes/M2/society/ref/cache/*
+!spikes/M2/society/ref/cache/dem/
+spikes/M2/society/ref/cache/dem/*
+!spikes/M2/society/ref/cache/dem/*.bin

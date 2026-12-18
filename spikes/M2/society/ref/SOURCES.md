@@ -26,7 +26,7 @@ Notes
 
 ## S-DEM: Copernicus GLO-30 (fetched 2026-12-17)
 Source: Copernicus DEM GLO-30 (COG tiles, public AWS bucket `copernicus-dem-30m`, `Copernicus_DSM_COG_10_<N|S>dd_00_<E|W>ddd_00_DEM`), generic User-Agent, one request per tile, cached in `ref/cache/dem/tiles/` (gitignored).
-Attribution: "Contains modified Copernicus data (2021), produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved." Spike-internal use; grids and hillshades are not committed.
+Attribution: "Contains modified Copernicus data (2021), produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved." The derived grids `ref/cache/dem/<site>.bin` are committed (Alexey 2026-12-18, amendment 58 doc fix, so CI reads the same inputs); tiles and hillshades are not. The attribution above applies to them.
 Transform: site frame (same flat projection as S-REF `site_geo`; York via the York-wide extract) -> lon/lat; bilinear sample of the 30 m surface (DSM: includes buildings and trees) onto an 8 m grid, +-800 m, 201x201 (`ref/dem.py`, own TIFF decoder). Heights are metres above EGM2008.
 Pool sites: only their site JSON (water, entries) read, plus the OSM extract's frame origin to place the box.
 Output: `ref/cache/dem/<site>.bin` (float32 LE, row-major, row j = y -800+8j, col i = x -800+8i), `ref/cache/dem/<site>.png` (gitignored); committed `ref/dem_index.json`.
