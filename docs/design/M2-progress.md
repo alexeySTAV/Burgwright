@@ -2194,3 +2194,12 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Verdict: OFF (castle_market planted in-range 1 -> 1, delta 0; no other target fell). params.toml `[safety]` stays `v = false`, no edit.
 - Artifacts: spikes/M2/society/out/S10k/{off,on}/ (raw shard files; targets.tsv built from the k0_*/k1_* shard rows only, 723 rows each); verdict in out/S10k/verdict.txt.
 - CI minutes per shard, off/on: York 3.7/4.8, CeskyKrumlov 2.1/2.1; the other shards 1-2.5 min.
+
+## STATUS 2026-12-18 evening (branch society-sim) - S10k2 done, waiting for Alexey (market review) | last: S10k2 74fb4f6 | next: amendment 59 per Alexey's answer, then S10h1
+- Amendment 58 folded (c710284) + doc fixes e5d2e0e (DEM .bin grids committed; S10g3 added; build_frac frozen, n_seats out of fit; castle_market scored for lay-lord founders only), 20b0867 (S10k1 acts in Trade.review).
+- Long runs on CI: .github/workflows/society.yml (also on main 496ef0b so dispatch resolves); ci-runner agent. S-CI2: CI byte-identical to local. Dev 11 x 3 takes ~4.5 min on CI.
+- S10g2 (a0f8c15): no wiring bugs; Ludlow founder has no route in reach; Salisbury founder is the bishop; q_b == build_frac path.
+- S10g3 (dabc9b4): founder's road (road_best 1 default) puts the market at the castle at founding; the next Trade.review moves it back to the through-traffic peak (dead-end road). w_rev now active at Salisbury.
+- S10k1 (3638989, a25eb68): [safety] coded (castles only, walls not modelled); inert at the research cap. S10k2 (74fb4f6): verdict OFF; planted castle_market in range 1 of 9 both ways; no target fell.
+- OPEN (Alexey): market review undoes the founder's market. Options: A charter-bound market (recommended; researcher first), B review hysteresis, C market as trip destination. Blocks S10h1.
+- Stop-rule count this wave: 2 (S10g2/S10g3/S10k are diagnostic/new-mechanism cards, not fixes).
