@@ -2225,3 +2225,11 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Dev A vs B gate tables byte-identical. Dev 110 rows, pool 40 rows. Tables: spikes/M2/society/out/S10i/gate_{A,B,P}.tsv; facts in FINDINGS.md `## S10i`.
 - Whole-site pass: dev 0/11, pool 0/4. G1c pass dev 3/11 (Prachatice, Salisbury, Shrewsbury). Renders: out/S10i/render/{Ludlow,Prachatice,SteinamRhein}/1850.svg.
 - Verdict pending: CP-A-sim1 v4 is the owner's.
+
+## STATUS 2026-12-19 early (branch society-sim) - at CP-A-sim1 v4 | last: S10i c298ece | next: Alexey's verdict; proposed S10j (ablation) → strategy review
+- S10h fit done (b84df22, faeb081): loss 46.15 → 10.13 (out of range 121 → 31 / 612); occupancy clamped at 1.0; castle_market_m 2/9 unmoved. fit.jl combine fix 2c7225e.
+- S10i (c298ece, CI d8e8079, dev A = dev B byte-identical): dev G1a 1, G1b 1, G1c 3, G2 11, G3 2/4, G4 9, G5 1/4, G6a 6, G6b 6, G6c 5 (of 11); whole-site 0/11. Pool 0/4 (G1c fails all 4).
+- vs S10b (v4, pre-calibration): G1c 5 → 3, G4 7 → 9, G5 2 → 1, G6a 10 → 6, G6b 4 → 6, G6c 8 → 5. Calibration on targets moved the gate down on market/core placement.
+- Gate v4 FAILS. Card S10j (ablation, diagnostic) is the doc's next step on fail; stop-rule count 3 → a 4th fix is a strategy review (blind reviewers first).
+- Renders (not judged): spikes/M2/society/out/S10i/render/{Ludlow,Prachatice,SteinamRhein}/1850.svg.
+- Open for Alexey: CP-A-sim1 v4 verdict; S10j then strategy review (recommended) vs straight to strategy review.
