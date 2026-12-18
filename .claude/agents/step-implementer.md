@@ -31,6 +31,7 @@ rebuild the history of the milestone.
   file and a summary read back (`tail -20`, `grep`).
 - **Foreground only.** Every run is one blocking command under `timeout`, below your tool's
   foreground limit (600 s): `timeout 550 <cmd> > scratch/run.log 2>&1; tail -20 scratch/run.log`.
+  Set the Bash tool's own `timeout` parameter (ms) above the command's `timeout` (max 600000): its default is 120 s, and a longer command is moved to the background silently.
   Never `run_in_background`, `&`, `nohup`, `sleep`, `until`/`while` wait loops, `Monitor` or
   `TaskStop`. If it can't finish in time, make it smaller (fewer seeds, one preset per call,
   cached input) or hand the exact command back.

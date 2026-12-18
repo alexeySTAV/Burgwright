@@ -28,6 +28,7 @@ to make the answer visible to a human, cheaply. Nothing you write ships.
   image), each approach side by side with the reference target where possible. Small images.
 - Measure the kill-criterion numbers for every approach.
 - Foreground only, every run under `timeout`; stop developing by turn ~30.
+  Set the Bash tool's own `timeout` parameter (ms) above the command's `timeout` (max 600000): its default is 120 s, and a longer command is moved to the background silently.
 
 ## Finish
 
