@@ -2177,3 +2177,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Batched for next amendment: S10e2 findings (persons/ha 74-83 vs 170-320; b5 priced out/unplaced; proxies cover, payback, storey_cost, yield); S10f core not a distinct parcel set; church→market feedback at Shrewsbury s1; church positions only in the ops log (no render).
 - Process: Bash calls were moved to the background (120 s default, ~180 s observed); fixed by BASH_*_TIMEOUT_MS=600000 in .claude/settings.json (9a6dfe3; needs a CLI restart), logged in docs/skill-revision-notes.md.
 - Stop-rule count this wave: 2. Open questions: none.
+
+## S10g — WIP (stopped by orchestrator, 2026-12-18 ~15:05) 
+- Agent stopped at Alexey's request (needed the CPU), mid-sweep. Nothing lost except the running batch.
+- On disk, committed as WIP: `targets.jl` (167 lines; `run TAG i0:i1` / `report`), `out/S10g/chain.sh`, `out/S10g/list.jl`,
+  `out/S10g/runs/s_{1,27,73,123}.tsv` = ±50 % sweep jobs 1..172 done. Killed batch: `timeout 600 bash out/S10g/chain.sh s 173 228` (rerun it).
+- Not done yet: sweep jobs 173..end, dev 11 × 3 run, `report` (targets.tsv, free.tsv), twice-identical check, FINDINGS `## S10g`.
+- Resume: a fresh spike-runner gets the S10g card plus this entry; it continues from job 173, doesn't redo 1..172.
