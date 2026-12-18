@@ -13,6 +13,20 @@ applied here.
   hand back by ~turn 60 of 80 with a WIP entry. *Why:* M2 29b's first agent polled a background
   run until maxTurns (80 turns, 316k context, no report). An agent can't write "WIP if you can"
   once the limit has already hit. *Applied:* step-implementer.md (2026-12-10).
+- **Foreground really means foreground: raise the Bash tool timeout (2026-12-18).** The Bash
+  tool's own timeout defaults to 120 s; a longer command is not killed but silently moved to the
+  background, so the agent's turn ends ("waiting on its own background work") and every wake-up
+  re-sends its whole context. A shell `timeout 590` doesn't prevent it. Template changes: (a) init
+  sets `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` = 600000 in `.claude/settings.json` env;
+  (b) agent templates (runner, spike-runner, step-implementer) and AGENTS.md say to set the tool's
+  `timeout` parameter above the command's; (c) CLAUDE.md: the orchestrator doesn't SendMessage an
+  agent while its command runs (delivery moved the running call to the background). Not chosen:
+  `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` (stops the moves but also makes every subagent dispatch
+  block the orchestrator). Open: one York job (M2 S10f, CLI 2.1.332) was moved after 26 s with no
+  documented trigger; re-research if it recurs with the settings in place. *Why:* S10f and its
+  York runner (≈250 s/job) were backgrounded on every job. *Source:*
+  docs/research/claude-code-bash-backgrounding.md. *Applied:* settings.json, AGENTS.md, CLAUDE.md,
+  the three agent files (27700e4 and this commit).
 - **Thresholds are contracts.** Never relax a doc threshold in a test; stop and report the
   measured value. Put it in the agent template, and where possible check it (done-check diffs test
   constants against the doc's acceptance constants). *Why:* broken twice (M2 11b-1 medians,

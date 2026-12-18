@@ -57,7 +57,8 @@ The roadmap is `docs/roadmap.md`. The milestone index is `docs/design/README.md`
      (`BURGWRIGHT_SWEEP_SEEDS=3`); run the card's Done-check once, at the end;
    - send long output to a file and read back a summary (`tail`, `grep`), never the whole file;
    - **foreground only**: every run is one blocking command under `timeout`, with the Bash
-     tool's own `timeout` parameter set above it (max 600000 ms; the 120 s default backgrounds it). Never
+     tool's own `timeout` parameter set above it (max 600000 ms; the repo default is 600 s via
+     `.claude/settings.json`, the CLI's own default of 120 s backgrounds a longer run). Never
      `run_in_background`, `&`, `nohup`, `sleep` or wait loops (polling cost 78 turns and ~14% of
      M2). If it can't finish in time, make it smaller (cached inputs, fewer seeds, a deadline)
      or hand the exact command back;

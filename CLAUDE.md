@@ -98,6 +98,8 @@ a fresh agent.
 
 ## Process hygiene
 
+- **Don't message an agent while its command runs**: delivery moves the running Bash call to the
+  background. Send corrections at dispatch or after the hand-back.
 - **Commits name their paths**, for you too. Never `git add -A` or `git commit -a`: it sweeps a
   running agent's work into your commit.
 - **Pushing**: only the orchestrator pushes, to `origin`, to run CI sweeps
