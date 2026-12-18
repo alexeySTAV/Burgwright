@@ -45,12 +45,16 @@ if !isempty(ARGS) && ARGS[1] == "run"
             nm, sd, ov = split(spec, ":"; limit = 3); seed = parse(Int, sd); S = Main.Society; P = S.PARAMS; bo = nm in S.BOHEMIAN
             for k in ("nuclei_lv","nuclei_hh","hinterland","old_core"); P[k]["on"]["v"] = true; end
             P["money"]["bind"]["v"] = true; S.empty_mlog!()
-            orig = nothing; sec = key = ""
+            origs = Tuple{String,String,Any}[]   # S10h1: ov = ";"-separated `sec.key*f` (whole constant) or `sec.key#j*f` (band j of every row of a nested table, e.g. money.q_b#2*1.1)
             if !isempty(ov)
-                id, f = split(ov, "*"); sec, key = split(id, "."); orig = deepcopy(P[sec][key]["v"])
                 sc(v::Number, f, key) = (x = v * f; key in ("decay","hard","occupancy","thr_urban","commercial","elev_floor") ? min(x, key == "decay" || key == "hard" ? 0.99 : 1.0) : (v isa Integer ? max(1, round(Int, x)) : x))
                 sc(v::Vector, f, key) = [sc(x isa Integer ? Float64(x) : x, f, key) for x in v]
-                P[sec][key]["v"] = sc(orig, parse(Float64, f), key)
+                for o in split(ov, ";")
+                    id, f = split(o, "*"); band = 0
+                    if occursin("#", id); id, bs = split(id, "#"); band = parse(Int, bs); end
+                    sec, key = split(id, "."); orig = deepcopy(P[sec][key]["v"]); push!(origs, (String(sec), String(key), orig))
+                    P[sec][key]["v"] = band == 0 ? sc(orig, parse(Float64, f), key) : [(r = Float64.(row); r[band] *= parse(Float64, f); r) for row in orig]
+                end
             end
             R = NamedTuple[]
             try
@@ -93,7 +97,7 @@ if !isempty(ARGS) && ARGS[1] == "run"
                 hz = r.hist[end]; add("inbox_share_1930", "all", hz.inbox / hz.P, 0.95, 1.0)
                 R = [(site = nm, seed = seed, ov = ov, t = a, k = b, v = c, lo = lo, hi = hi) for (a, b, c, lo, hi) in rows]
             finally
-                isempty(ov) || (P[sec][key]["v"] = orig)
+                for (sec, key, orig) in reverse(origs); P[sec][key]["v"] = orig; end
             end
             R
         end

@@ -1,0 +1,2 @@
+pass 1 step 0.25 centre ov="" candidates 70 units 770 shards 29 (max 250)
+estimated wall hours of the pass (sum over shards) 34.8, longest shard 75 min
