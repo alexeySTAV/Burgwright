@@ -565,3 +565,20 @@ With the draw only (0.4 % x era), no event fired in the 9 trio runs, so default 
 Rate-1.0 probe (every generation an event): Ludlow s1 22 events, 2 moves (1150 first, castle_market 1342, moff1850 548, route T); Prachatice s1 22 events, 2 moves (1125 first, 822 m, moff 664); CeskyKrumlov 15 events/2 moves, Salisbury 15/2. Result equals the off (unfrozen) runs: moves happen by ~1250 (challenger 8236 vs 22 at 1150), so an event can move the market. At rate 1.0 later events stay (peak == current: the market already sits at the peak).
 Not shown: rate calibration (S10h); realistic rate in a window where drift is large (events at 0.4 % almost never coincide with it, so the 1850 offset stays ~1 km).
 S10m2 commands in out/S10m/README.md unchanged (BURG_CHARTER env still honoured).
+
+## S10m2b — why CI charter-on equals off (run check, amendment 59 doc fix)
+
+Question: CI run 50346817784 (headSha 4990b1f, S10m1b code) gave Ludlow castle_market 1215.3 m for both on and off; local S10m1b on gives 103 m.
+Cause: not the env. The switch is read at society.jl:250 (`BURG_CHARTER` 0/1 overrides `[charter] on`), and the local run with the CI script line gives 102.6 m. The wrong number is the report: targets.jl:117 `base = unique(...)` keeps the first row per (site, seed, target, key) over `sort(readdir(runs))`. Committed stale files out/S10g/runs/d1_0.tsv and s_1.tsv hold Ludlow s1 castle_market 1215.33 (from an old run). A CI checkout has those files and the shard artifacts carry the whole runs dir, so the on and off shards both show 1215 and the m0/m1 rows never win. Locally the G3a/G3b/G3c/m0/m1 files are untracked, so the shadowing is different (local off 1350.3, which is the G3b/m0 value).
+
+| run | castle_market Ludlow s1 (m) |
+|---|---|
+| CI on (out/S10m/on/targets.tsv, via report) | 1215.3 (stale d1_0.tsv row) |
+| CI off (out/S10m/off/targets.tsv) | 1215.3 (same stale row) |
+| local, CI command BURG_CHARTER=1, before the fix (run file m1_0_0.tsv, report would pick d1_0) | 102.6 (run itself) |
+| local, BURG_CHARTER=0 | 1350.3 |
+| local, report with fresh S10G_OUT on m1_0_0 only (after fix) | 102.6 (in range 97-685) |
+
+Fix (wiring, 1 line): targets.jl:6 `OUT` reads env `S10G_OUT` (absolute or relative to spikes/M2/society). README (out/S10m/README.md) now sends both CI variants to a fresh out/S10m2 with `S10G_OUT`, and report with the same env; commit only targets.tsv and compare.txt. DECISIONS.md has the line.
+Not fixed: out/S10m/on and off targets.tsv still hold the stale 1215 values (they are S10m2's history; S10m2 reruns in out/S10m2). The out/S10g runs dir still has the shadowing rows for any future default-path report.
+Not shown: the CI rerun itself (ci-runner, same card, new out path, next step). The fix is verified locally only on the report path with one run file.

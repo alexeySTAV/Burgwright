@@ -3,7 +3,7 @@
 # usage: timeout 590 julia --project=. targets.jl run TAG i0:i1     jobs i0..i1 of plan(TAG) -> out/S10g/runs/TAG_i0.tsv
 #        julia --project=. targets.jl report                         aggregates out/S10g/runs/*.tsv -> out/S10g/targets.tsv, free.tsv
 using Statistics, TOML, Distributed
-const OUT = joinpath(@__DIR__, "out", "S10g")
+const OUT = (o = get(ENV, "S10G_OUT", "out/S10g"); isabspath(o) ? o : joinpath(@__DIR__, o))   # S10m2b: fresh out dir per CI rerun (report read stale committed runs/*.tsv, first row wins)
 const DEV = ["CeskyKrumlov","KutnaHora","Ludlow","Prachatice","Salisbury","Shrewsbury","Stamford","SteinamRhein","Tabor","Totnes","York"]
 const TRIO = ["Ludlow","Prachatice","SteinamRhein"]
 # constants not swept, with the reason (world constants, driver tables, numerical window sizes)
