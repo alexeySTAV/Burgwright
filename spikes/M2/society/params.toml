@@ -213,3 +213,11 @@ floor_pp = { v = 10.0, tag = "[proxy] S-R4: 40-50 m2 floor for a craftsman house
 yield = { v = 0.04, tag = "[proxy] annual rent per m2 as share of build cost per m2 at the median land value; set so band 5 pays ~14.8 % (research: B1 14-15 %); to be calibrated (S10h)" }
 lv_exp = { v = 0.5, tag = "[proxy] rent per m2 ~ (lv / median lv)^exp; no source (lv is relative, Hull exponent 0.43 is for distance)" }
 ceiling = { v = 0.25, tag = "[proxy] S-R4: upper rent share of budget (poorest medieval 15-25 %); a parcel where a household exceeds it is budget-bound" }
+
+[old_core]   # S10f (amendment 54): towns of 1100 (S-R1 status) start with several parish churches; the core itself is the 1100 urban seed as before
+on = { v = false, tag = "switch (set per run by out/S10f/job.jl)" }
+sites = { v = ["York", "Stamford", "Shrewsbury", "Totnes", "SteinamRhein"], tag = "[F] S-R1: dev sites that are towns at c.1100 (sim-site-histories.md)" }
+per_church = { v = 500.0, tag = "[I] S-R4: 1 church per 350-1000 inhabitants (York 8 for 8,500; Stamford 4 Domesday for ~1,000; Shrewsbury 4)" }
+n_min = { v = 2, tag = "[I] S-R4 rule: 2-8 churches at an old town" }
+n_max = { v = 8, tag = "[I] S-R4 rule: York is the upper bound" }
+catch_len = { v = 200.0, tag = "[proxy] parish catchment length, m: households within it of an existing church no longer pull a new one" }

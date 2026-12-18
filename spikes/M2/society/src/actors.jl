@@ -55,6 +55,25 @@ function choose_nuclei!(parcels, s, M, dem; lord::Int = 0, church::Int = 0, prox
     manor, parcels[ci].id, log
 end
 
+"""S10f (amendment 54, [old_core]): further parish churches at a town of 1100, one at a time, each by the organic church rule (the same desires; near-households term =
+route-decayed household demand `prox`, discounted by the catchment of the churches already placed). Each takes one parcel (role :church). Returns (parcel ids, log)."""
+function extra_churches!(parcels, s, M, dem, n::Int, prox, first_id::Int)
+    elig = [i for i in eachindex(parcels) if parcels[i].role == :peasant && parcels[i].area >= ap("min_area")]
+    cen = Dict(i => pcent(parcels[i].poly) for i in elig)
+    pr = Dict(i => prominence(dem, cen[i]) for i in elig); dr = Dict(i => dryness(dem, M, cen[i]) for i in elig); wc = Dict(i => wcnear(s, cen[i]) for i in elig)
+    placed = Tuple{Float64,Float64}[pcent(parcels[j].poly) for j in eachindex(parcels) if parcels[j].id == first_id]; ids = Int[]; lg = String[]
+    cl = pv("old_core", "catch_len")
+    for k in 2:n
+        cover(p) = isempty(placed) ? 0.0 : maximum(exp(-hypot(p[1]-q[1], p[2]-q[2]) / cl) for q in placed)
+        uc(i) = ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i] + ap("ch_lord")*prox(cen[i])*(1 - cover(cen[i]))
+        cand = [i for i in elig if parcels[i].role == :peasant]; isempty(cand) && break
+        i = sort(cand, by = i -> (-uc(i), i))[1]
+        parcels[i].role = :church; parcels[i].owner = 0; push!(placed, cen[i]); push!(ids, parcels[i].id)
+        push!(lg, "church $(k) of $(n): parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) u=$(round(uc(i),digits=3)) (old core: sited by households not yet served by an earlier church)")
+    end
+    ids, lg
+end
+
 """S9d founding (amendment 53): a planted founder chooses seat and market together. Utility(seat i, market cell c) = seat desire u_i (his own desires, weights sum 1)
 + w_rev * trade(c)/max * exp(-d(gate_i, c)/reach_len)  (expected tolls and rents at a market within reach of his gate). `fixed`: the seat predates the town, only the market is chosen.
 Returns (lord parcel or 0, church parcel or 0, market point, log)."""

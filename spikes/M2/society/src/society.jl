@@ -28,7 +28,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     parcels, ec, manor = synth(s, M, seed, bo, net)
     manor, churchid, choices = Actors.choose_nuclei!(parcels, s, M, Society.load_dem(nm))   # S6b1: the formula manor is replaced by the lord's choice
     csite = pcent(parcels[churchid].poly)
-    d = DRIVERS[nm]; n = length(parcels)
+    d = DRIVERS[nm]; n = length(parcels); extra_ch = Int[]
     # parameters read once
     bsz = Float64.(pv("bands","size")); btg = Float64.(pv("bands","target")); sig = pv("bands","sigma")
     cl = Float64.(pv("bands","cent_len")); fq = Float64.(pv("bands","front_pow")); minr = pv("density","min_ratio"); gcap = pv("density","garden_cap"); occ = pv("density","occupancy")
@@ -186,6 +186,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         fill!(special, :none)
         church = sort([i for i in 1:n if parcels[i].role == :church], by = i -> (parcels[i].id == churchid ? -1.0 : hypot(pg[i].c[1]-csite[1], pg[i].c[2]-csite[2]), i))
         isempty(church) || (special[church[1]] = :institution)
+        for i in 1:n; parcels[i].id in extra_ch && (special[i] = :institution); end   # S10f
         d.castle && let lords = [i for i in 1:n if parcels[i].role == :lord]
             isempty(lords) || (special[argmin([hypot(pg[i].c[1]-manor[1], pg[i].c[2]-manor[2]) for i in lords]) |> j -> lords[j]] = :castle)
         end
@@ -276,6 +277,11 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                         csite = pcent(parcels[churchid].poly); push!(choices, flog)
                         mp = mpf; tlog = flog
                     end
+                end
+                if pv("old_core","on") && F_ !== nothing && nm in pv("old_core","sites")   # S10f: inherited core, several churches (sited after the first, by households)
+                    Dm0 = F_[2]; dmx0 = max(maximum(Dm0), 1e-12); nch = clamp(round(Int, P / pv("old_core","per_church")), pv("old_core","n_min"), pv("old_core","n_max"))
+                    xid, xlg = Actors.extra_churches!(parcels, s, M, dem, nch, p -> (ij = Traffic.cell(p); Dm0[ij...] / dmx0), churchid)
+                    append!(extra_ch, xid); for c in xlg; push!(choices, c); end; push!(choices, "old core: $(nch) churches at 1100 for $(round(Int,P)) people (1 per $(pv("old_core","per_church")), clamp $(pv("old_core","n_min"))-$(pv("old_core","n_max")))")
                 end
                 if pv("founding","on") && fk != :organic
                     pk = 0.0; push!(ops, join((y, "-", "charter: founder's joint seat + market choice", tlog), "\t"))
