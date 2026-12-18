@@ -175,3 +175,10 @@ S10m2 (b74d1bd): CI charter-on castle_market equals off (Ludlow 1215/1332/1208 m
 (~103 m). Card S10m2b (run check, spike-runner on Haiku per Alexey) finds the cause and fixes wiring only; then
 S10m2 reruns to a fresh out path, committing only targets.tsv and compare.txt. Counted as a run check, not a fix
 card (Alexey). S10h1 depends on the S10m2 rerun.
+
+## Doc fix 2026-12-18 (after the S10m2 rerun and the S10k2 rescore)
+
+S10m2 rerun (df470e0, CI SHA f21d2aa): planted castle_market in range off 1/9 → on 2/9; persons_per_ha +4 runs;
+nothing fell by > 2. `[charter]` stays on. S10k2 rescore from its own artifacts without stale rows (4149e34): verdict
+unchanged (OFF; castle_market identical on and off). S10h1's Read points at the S10m2 baseline and S10m2b; each
+fit pass writes to a fresh S10G_OUT path.
