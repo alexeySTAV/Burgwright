@@ -168,6 +168,8 @@ c_route = { v = 1.0, tag = "[proxy] to be calibrated (S10h); route movement cost
 on = { v = true, tag = "[I] S9d switch: true = founding on (the S9d chosen variant runs with [flood] on too); runs set S_FLOOD/S_FOUND explicitly" }
 n_seats = { v = 12, tag = "[proxy] the founder weighs his 12 best seats (by his own desire) against the market cells" }
 w_rev = { v = 1.0, tag = "[proxy] weight of expected revenue (tolls and rents, = normalised trade score x reach) against the seat desire (weights sum 1); no research number for a founder's revenue/defence trade-off" }
+road_cost = { v = 0.0004, tag = "[I] S10g3 revenue cost per metre of the founder's road from his market to the nearest route (normalised-revenue units per m: 1 km costs 0.4 of the best market's score); to be calibrated (S10h)" }
+road_best = { v = 1.0, tag = "[I] S10g3 switch: 1 = the founder's road joins the route cell maximising (its trade score - road_cost x terrain-weighted length); 0 = the nearest route by least cost" }
 reach_len = { v = 400.0, tag = "[proxy] the founder's revenue from a market falls as exp(-d/400 m) of the distance from his gate (a toll or rent is levied within a few hundred metres of the castle/close)" }
 
 [nuclei_hh]   # S10d1 (amendment 54): households of the nuclei, from the placement date. Persons from S-R4 section 1, converted to households by band_share x band size

@@ -272,7 +272,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                     else
                         cells, vals = Trade.cellvals(F_[1] .* F_[2], ts)
                         fixed = fk == :planted_lord && cyr > 0 && cyr < d.anchors[1][1]
-                        li, ci, mpf, flog = Actors.found!(parcels, s, M, dem, fk, fixed, cells, vals)
+                        li, ci, mpf, flog = Actors.found!(parcels, s, M, dem, fk, fixed, cells, vals; ts = ts)
                         manor, churchid, choices = Actors.choose_nuclei!(parcels, s, M, dem; lord = li, church = ci)
                         csite = pcent(parcels[churchid].poly); push!(choices, flog)
                         mp = mpf; tlog = flog

@@ -74,24 +74,53 @@ function extra_churches!(parcels, s, M, dem, n::Int, prox, first_id::Int)
     ids, lg
 end
 
+# S10g3 (amendment 58 doc fix): a founder's road. Multi-source least-cost field from every route cell over the current cost surface (Traffic.costmat); every open cell c gets the
+# trade score of the route cell its road would join (lab), the road length (m) and the road's predecessor chain. Revenue of a market at c = score(lab) * exp(-d(gate,c)/reach_len) - road_cost * length(c);
+# route cells have length 0, so the S9d choice among route cells is the special case.
+function road_field(ts, cells, vals, rcb)
+    n = Traffic.N; s = n + 2; W = ts.W; Cp = Traffic.padcost(W, Traffic.costmat(W, ts.T))
+    D = fill(Inf, s*s); Len = zeros(s*s); Lab = zeros(Int32, s*s); Prev = zeros(Int32, s*s); H = Tuple{Float64,Int}[]
+    for (k, c) in enumerate(cells); i, j = Traffic.cell(c); id = (i + 1) + j*s; k0 = rcb > 0 ? -vals[k] : 0.0; D[id] = k0; Lab[id] = k; Prev[id] = 0; heap_push!(H, (k0, id)); end
+    offs = (-1, 1, -s, s, -s-1, -s+1, s-1, s+1); stp = (1.0, 1.0, 1.0, 1.0, 1.4142, 1.4142, 1.4142, 1.4142)
+    while !isempty(H)
+        d, id = heap_pop!(H); d > D[id] && continue
+        for (o, st) in zip(offs, stp)
+            u = id + o; cv = Cp[u]; isfinite(cv) || continue; nd = d + (rcb > 0 ? rcb*CS*st*cv : st*cv)
+            if nd < D[u]; D[u] = nd; Len[u] = Len[id] + st*CS; Lab[u] = Lab[id]; Prev[u] = id; heap_push!(H, (nd, u)); end
+        end
+    end
+    D, Len, Lab, Prev
+end
+heap_push!(H, x) = Main.Society.heap_push!(H, x)
+heap_pop!(H) = Main.Society.heap_pop!(H)
 """S9d founding (amendment 53): a planted founder chooses seat and market together. Utility(seat i, market cell c) = seat desire u_i (his own desires, weights sum 1)
 + w_rev * trade(c)/max * exp(-d(gate_i, c)/reach_len)  (expected tolls and rents at a market within reach of his gate). `fixed`: the seat predates the town, only the market is chosen.
 Returns (lord parcel or 0, church parcel or 0, market point, log)."""
-function found!(parcels, s, M, dem, kind, fixed, cells, vals)
+function found!(parcels, s, M, dem, kind, fixed, cells, vals; ts = nothing)
     elig = [i for i in eachindex(parcels) if parcels[i].role in (:lord, :church, :peasant) && parcels[i].area >= ap("min_area")]
     cen = Dict(i => pcent(parcels[i].poly) for i in elig)
     pr = Dict(i => prominence(dem, cen[i]) for i in elig); dr = Dict(i => dryness(dem, M, cen[i]) for i in elig); wc = Dict(i => wcnear(s, cen[i]) for i in elig)
     u = kind == :planted_lord ? (i -> ap("lord_def")*pr[i] + ap("lord_dry")*dr[i] + ap("lord_wc")*wc[i]) : (i -> (ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i]) / (ap("ch_dry") + ap("ch_def") + ap("ch_wc")))
     cand = sort(elig, by = i -> (-u(i), i))[1:(fixed ? 1 : pv("founding", "n_seats"))]
-    wr = pv("founding", "w_rev"); rl = pv("founding", "reach_len"); best = (-Inf, 0, 0, 0.0, 0.0); alts = Tuple[]
+    wr = pv("founding", "w_rev"); rl = pv("founding", "reach_len"); rc = pv("founding", "road_cost"); best = (-Inf, 0, 0, 0.0, 0.0); alts = Tuple[]
+    nn = Traffic.N; sp = nn + 2
+    D, Len, Lab, Prev = road_field(ts, cells, vals, pv("founding", "road_best") > 0 ? rc : 0.0)
+    ids = [id for id in eachindex(D) if isfinite(D[id])]
+    mpt(id) = (Traffic.cx(id % sp - 1), Traffic.cx(id ÷ sp))
+    if haskey(ENV, "S_G3DBG")
+        i0 = cand[1]; g = Traffic.cell(cen[i0]); gid = (g[1]+1) + g[2]*sp; println("G3DBG gate cell D=", D[gid], " len=", Len[gid], " vals(lab)=", isfinite(D[gid]) ? vals[Lab[gid]] : NaN, " nroute=", length(cells), " maxvals=", maximum(vals), " nfinite=", length(ids))
+    end
     for i in cand
-        bu = -Inf; bk = 0; br = 0.0
-        for (k, c) in enumerate(cells); rev = vals[k] * exp(-hypot(c[1]-cen[i][1], c[2]-cen[i][2]) / rl); v = u(i) + wr*rev; v > bu && (bu = v; bk = k; br = rev); end
-        push!(alts, (bu, i, u(i), br)); bu > best[1] && (best = (bu, i, bk, u(i), br))
+        bu = -Inf; bid = 0; br = 0.0
+        for id in ids; c = mpt(id); rev = vals[Lab[id]] * exp(-hypot(c[1]-cen[i][1], c[2]-cen[i][2]) / rl) - rc * Len[id]; v = u(i) + wr*rev; v > bu && (bu = v; bid = id; br = rev); end
+        push!(alts, (bu, i, u(i), br)); bu > best[1] && (best = (bu, i, bid, u(i), br))
     end
     sort!(alts, by = a -> (-a[1], a[2]))
-    mk = cells[best[3]]; i = best[2]
-    lg = "$(kind) founder$(fixed ? " (seat predates the town, kept)" : ""): seat parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) with market ($(round(mk[1],digits=0)),$(round(mk[2],digits=0))); U = seat desire $(round(best[4],digits=3)) + $(wr)*revenue $(round(best[5],digits=3)) = $(round(best[1],digits=3)); " *
+    id = best[3]; mk = mpt(id); i = best[2]; rlen = Len[id]; ncell = 0
+    if Len[id] > 0
+        q = id; while q != 0; ii = q % sp - 1; jj = q ÷ sp; ts.T[ii, jj] = max(ts.T[ii, jj], Traffic.TSAT); ts.R1[ii, jj] = true; ncell += 1; q = Prev[q]; end
+    end
+    lg = "$(kind) founder$(fixed ? " (seat predates the town, kept)" : ""): seat parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) with market ($(round(mk[1],digits=0)),$(round(mk[2],digits=0))); U = seat desire $(round(best[4],digits=3)) + $(wr)*revenue $(round(best[5],digits=3)) = $(round(best[1],digits=3)); founder's road: $(round(rlen,digits=0)) m, $(ncell) cells hardened, cost $(round(rc*rlen,digits=3)) netted in revenue; " *
         "runners-up (seat, U, desire, revenue): " * join(("parcel $(parcels[a[2]].id) $(round(a[1],digits=3)) $(round(a[3],digits=3)) $(round(a[4],digits=3))" for a in alts[2:min(3,end)]), "; ")
     (kind == :planted_lord ? i : 0, kind == :planted_bishop ? i : 0, mk, lg)
 end

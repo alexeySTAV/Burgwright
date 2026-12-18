@@ -82,7 +82,8 @@ if !isempty(ARGS) && ARGS[1] == "run"
                     isnan(hv) || add("market_height_m", "river", hv, -3.8, 46.4)
                 end
                 fk, _ = S.founding_of(nm)
-                add("castle_market_m", fk == :organic ? "organic(info)" : "planted", hypot(r.mkt[1]-r.manor[1], r.mkt[2]-r.manor[2]), fk == :organic ? 1.0 : 97.0, fk == :organic ? 0.0 : 685.0)
+                lay = fk == :planted_lord   # S10g3: scored only for a lay lord with a castle seat; bishop/church-founded planted towns (Salisbury) and organic sites report info
+                add("castle_market_m", lay ? "planted" : fk == :organic ? "organic(info)" : "planted(info)", hypot(r.mkt[1]-r.manor[1], r.mkt[2]-r.manor[2]), lay ? 97.0 : 1.0, lay ? 685.0 : 0.0)
                 # T7 population vs anchors: sim hist P at the anchor year nearest a 25-y step, within 10 % ([I] tolerance); devmax and in-box share of the 1930 population
                 for (ay, ap) in d.anchors
                     ay % 25 == 0 || continue; i = findfirst(h -> h.year == ay, r.hist); i === nothing && continue
