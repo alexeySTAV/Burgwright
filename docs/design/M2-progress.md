@@ -2183,3 +2183,8 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - In range before calibration: persons/ha 168/186 judged (Bohemian 1850 all out, sim ~100 vs 170-320); housing share 86/165 (b2, b3, b5 out); castle persons 36/36; market height 32/33; planted castle-market distance 3/12 (sim 840-1680 m vs 97-685); anchors 117/117; devmax 30/33; 1930 in-box 23/33.
 - Free constants 66 (ledger 11, to-be-calibrated 8, proxy 41, by-eye 6); 14 not swept (world tables, numerical); 34 of 52 swept move a target; 18 move none (uses, view, nuclei_hh, several traffic/density).
 - Done-check: report twice identical; sample sim re-runs identical. Open: money.q_b and build_frac give identical deltas (check).
+
+## S-CI2 — CI run identical to local (2026-12-18, card in spikes/M2/society/SPIKE.md)
+- Run 50296695254 (society.yml, headSha e5d2e0e, success, ~2.5 min end to end). Shards: run (0, Ludlow:1:) 23 rows, 1m46s; run (1, Totnes:1:) 24 rows, 1m17s; merge ok.
+- Ludlow and Totnes seed-1 rows: 47 sorted rows, identical to out/S10g/runs/d1_0.tsv (cmp, no diff). S10k2 not blocked.
+- Artifacts: spikes/M2/society/out/S-CI/ci/ci0_0.tsv, ci1_0.tsv (only ci*_0.tsv committed).
