@@ -22,8 +22,9 @@ applied here.
   `timeout` parameter above the command's; (c) CLAUDE.md: the orchestrator doesn't SendMessage an
   agent while its command runs (delivery moved the running call to the background). Not chosen:
   `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` (stops the moves but also makes every subagent dispatch
-  block the orchestrator). Open: one York job (M2 S10f, CLI 2.1.332) was moved after 26 s with no
-  documented trigger; re-research if it recurs with the settings in place. *Why:* S10f and its
+  block the orchestrator). Open: the S10f York runner reports its calls moved after ~180 s (not the
+  documented 120 s; one job looked moved within 26 s), CLI 2.1.332; re-research if it recurs
+  with the settings in place. *Why:* S10f and its
   York runner (≈250 s/job) were backgrounded on every job. *Source:*
   docs/research/claude-code-bash-backgrounding.md. *Applied:* settings.json, AGENTS.md, CLAUDE.md,
   the three agent files (27700e4 and this commit).

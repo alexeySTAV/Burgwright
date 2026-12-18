@@ -2170,3 +2170,10 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Autopilot lessons (for a later fix of the skill, not this repo): ticks need `--permission-mode auto`; the tick prompt must make dispatches foreground (wait for the hand-back in the same turn).
 - Batched for next amendment: S10e2 findings (1850 persons/ha 74-83 vs 170-320; b5 priced out/unplaced; new proxies cover, payback, storey_cost, yield).
 - Stop-rule count this wave: 2. Open questions: none.
+
+## STATUS 2026-12-18 (branch society-sim) - S10f done | last: S10f 67bd14f + York/Shrewsbury runs | next: S10g (cards in spikes/M2/society/SPIKE.md)
+- S10f (67bd14f): [old_core] adds churches by the organic rule; 1100 core = the existing urban seed (card's "as now"). Done-check passed (Ludlow off/on identical; Totnes 3 twice identical).
+- York/Shrewsbury run by a runner afterwards (agent skipped them): churches 8 York (n_max clamp), 4 Shrewsbury, 2 at the small towns. Market off/on identical except Shrewsbury s1 (~1.07 km jump): churches can feed back. FINDINGS `## S10f` addendum.
+- Batched for next amendment: S10e2 findings (persons/ha 74-83 vs 170-320; b5 priced out/unplaced; proxies cover, payback, storey_cost, yield); S10f core not a distinct parcel set; church→market feedback at Shrewsbury s1; church positions only in the ops log (no render).
+- Process: Bash calls were moved to the background (120 s default, ~180 s observed); fixed by BASH_*_TIMEOUT_MS=600000 in .claude/settings.json (9a6dfe3; needs a CLI restart), logged in docs/skill-revision-notes.md.
+- Stop-rule count this wave: 2. Open questions: none.
