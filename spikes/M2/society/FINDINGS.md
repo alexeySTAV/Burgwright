@@ -614,3 +614,6 @@ total_loss	-	46.1463	10.1270
 ```
 Largest moves (old -> new): density.occupancy 0.92 1.0 moved density.occupancy x1.25 | money.cover 0.1 0.125 moved money.cover x1.25 | money.lv_exp 0.5 0.375 moved money.lv_exp x0.75 | trade.sup_len 60.0 75.0 moved trade.sup_len x1.25 | money.yield 0.04 0.0325 moved money.yield x0.8125
 
+- Final dev 11 x 3 on the calibrated params.toml, twice on CI at b84df22 (runs 50391240616, 50391260859, both success): 723 rows each, sorted rows byte-identical (out/S10h/final/rows.tsv). Pass 3 shards 7 and 25 failed at checkout (GitHub network error, no model run) and were rerun on the same SHA; all 69 pass-3 candidates complete.
+- Fit-driver fix during the run (2c7225e): the centre fallback compared against the best point including this pass's singles, so pass-1 group winners were never combined; now it compares against the best before the pass. Pass 1 rescored.
+- Note for CP-A-sim1: density.occupancy ended clamped at its 1.0 ceiling (0.92 x 1.25); `finish` reports "at range edge: none" because it does not count clamps. CI hours: 3 passes ~1 h wall each, ~32-34 job-hours per pass (fit.jl plan estimates).

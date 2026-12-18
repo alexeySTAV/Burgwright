@@ -2213,3 +2213,9 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - FINDING for CP-A-sim1: town does not grow around the bound market (Ludlow 1850 market ~1.2 km from real; on-route-in-town trio 6/9 → 3/9).
 - Note: first S10m2 committed 38 MB of shards (b74d1bd, pushed, not rewritten); CI cards now commit only targets/compare.
 - Stop-rule count this wave: 3 (S10m1b). S10m2b counted as a run check (Alexey). A 4th fix → strategy review.
+
+## S10h2 — calibration fit on CI (done 2026-12-19, orchestrator-run; card in spikes/M2/society/SPIKE.md)
+- Passes: 1 run 50354027672 (87c66c9), 2 run 50365830187 (2c7225e), 3 run 50377700099 (3dff6e8; 2 shards rerun after checkout network errors). ~1 h wall each.
+- Loss 46.15 -> 22.52 -> 13.59 -> 10.13; out of range 121 -> 31 of 612. In range: housing_share_1850 83->165/165, inbox_share_1930 22->33/33, population_devmax 30->33/33, persons_per_ha 169->163/186, castle_market_m 2->2/9.
+- Moved 6: occupancy 0.92->1.0 (clamped at ceiling), cover 0.1->0.125, lv_exp 0.5->0.375, sup_len 60->75, yield 0.04->0.0325, q_b b2 x0.75. Constants 75: sourced 9, calibrated 32, proxy 34. Nuclei peak ratio 0.875 -> 0.875.
+- Final dev 11x3 twice at b84df22: identical (723 rows). fit.jl fix 2c7225e (group winners combined in pass 1). S10a4 dense grid: identical but slower, reverted (7e270d3).
