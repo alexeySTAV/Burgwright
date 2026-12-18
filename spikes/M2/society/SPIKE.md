@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–56 folded). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–58 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -47,13 +47,15 @@ operations) are stage 2 (wave outline below).
   autopilot permissions, 2026-12-18): `timeout 600 bash out/<card>/batch.sh`, `timeout 590 env S_OUT=… julia --project=. …`.
   A bare `VAR=… julia …` or `bash script.sh` is denied headless and fails the card. Stage 1 on 11 sites must finish in
   ≤ 10 min; if not, cut eras or sites and report.
-- **Batches** (amendment 54): the harness backgrounds commands over ~180 s, so runs go through
-  `chain.sh` (S9d) in site batches, each ≤ 10 min. A batch may hold a subset of one site's seeds (amendment 55: York). York at S10h/S10i runs locally, alone, 2 seeds per batch; CI only if S10h overruns its deadline (Alexey, amendment 57). A card runs at most 2 variants; mechanism cards
-  use the **check trio** (Ludlow, Prachatice, SteinamRhein; 3 seeds), not the gate; only S10i and
-  S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice,
-  outputs identical; S10i runs the whole dev set twice.
+- **Batches and CI** (amendments 54, 58): runs over ~10 min go to GitHub Actions (`.github/workflows/society.yml`,
+  S-CI): the card's agent writes and commits code and hands back the exact `gh workflow run` command; a `ci-runner`
+  card pushes, runs and fetches. Local runs are ≤ 10-min checks through `chain.sh` in site batches. A card runs at most
+  2 variants; mechanism cards use the **check trio** (Ludlow, Prachatice, SteinamRhein; 3 seeds), not the gate; only
+  S10i and S10j run the gate on dev, and only S10i reads the pool. Determinism per card: one batch run twice, outputs
+  identical; S10i runs the whole dev set twice. CI and local outputs of the same run must be byte-identical (S-CI2).
 - **Historic reference maps** stay out of git (`ref/cache/`, gitignored) for good (Alexey, amendment 48 Q1:
-  internal comparison only, never pushed). Only the fetch script and a source list are committed.
+  internal comparison only, never pushed). Only the fetch script and a source list are committed. DEM grids and tiles likewise: CI fetches them with `ref/dem.py` into a cache
+  (actions/cache), never commits or uploads them as artifacts (the repo is public; amendment 58).
 - No Watabou material anywhere (code, comparison or reference).
 
 ## Model (stage 1)
@@ -80,7 +82,9 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   `[hinterland]` rural demand at entries feeding trade; `[money]` rent and building cost paid from
   band budgets, rent per band = rate(land value) × floor area × quality, per band and era (amendment 57;
   docs/research/sim-society-housing-by-class.md) (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
-  logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100.
+  logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100; `[safety]` (amendment 58): a protection
+  amenity in household and trader desires, strength from the castle garrison (later town walls), decaying with distance,
+  faded by era (docs/research/sim-safety-castle.md).
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -110,6 +114,7 @@ a missing mechanism and go stale when it arrives, so they are retired or calibra
 | new mechanism constants without [F]/[S]/[P]/[R]/[K] | — | calibrated (S10h) |
 | `[money] floor_b`, `q_b` (per band, era) | housing quality and size by class | [I] from the housing research; calibrated (S10h) on housing share by band (amendment 57) |
 | `[hinterland] sup_k` | rural supply weight | no target constrains it (rural turnover share dropped): stays [proxy], counted (amendment 57) |
+| `[safety]` L, class weights, era multipliers, strength scale | protection near the castle/walls | [I] from the safety research; in free.tsv only if S10k2 keeps the switch on; calibrated (S10h) on castle-to-market distance (amendment 58) |
 
 **Target set (calibration only).** General research figures, each with a range from S-R4, never a
 measurement of a dev or pool site's origin, `built_extent_*` or real market (**leakage rule**):
@@ -932,35 +937,100 @@ Done-check: targets.jl twice identical; every target either measured or marked d
 Reports: targets in range before calibration; free constants (count) and which target constrains each; constants no target constrains.
 Hand back ≤ 10 lines. Commit `M2: spike society S10g`.
 
-### S10h — one calibration of the whole model (amendment 54)
+### S-CI — society runs on GitHub Actions (amendment 58)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g · Amendment 54
-Goal: the free constants fitted to the research targets, all at once, on dev sites only.
-Read: this file (## Calibration protocol); FINDINGS.md `## S10g`; out/S10g/free.tsv; src/sweep.jl; targets.jl.
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S10g2) · depends: S10g · Amendment 58
+Goal: any society run (targets.jl jobs, chain batches, later the fit and gate) can run on CI, sharded, with results as artifacts.
+Read: this file (## Rules); spikes/M2/society/ref/dem.py (header); targets.jl (CLI); out/S10g/chain.sh; .github/workflows/sweep.yml (pattern only).
 Do:
-- Fit the free constants to minimise the summed normalised distance of targets outside their ranges (0 inside),
-  on dev 11 × 3. Coordinate search over free.tsv's ranges, constants grouped by the targets they move, ≤ 3 passes.
-  No gate measure in the loss and no gate run.
-- Tag the results `[cal-S10h]` with their targets; commit params.toml. Do not change world constants.
-- Count: sourced / calibrated / still proxy constants.
-Files: code ≤ 1 (a fit driver), params.toml, out/S10h/, FINDINGS.md.
-Done-check: final targets table; one final run twice identical; no constant at its range edge without a note.
-Reports: targets in range before → after; constants moved (old → new); the count; batch minutes; nuclei land-value peak ratio to the agglomeration term after the fit (S10c: ≤ 1 at start; > 1 is a finding, not a fail; amendment 57).
-Hand back ≤ 10 lines. Commit `M2: spike society S10h`.
+- `.github/workflows/society.yml`, `workflow_dispatch` only, inputs: `script` (a command run from spikes/M2/society, e.g. `julia --project=. targets.jl run d`), `shards` (JSON list of job ranges or site names, one matrix job each), `out` (artifact path).
+- Setup: Julia 1.13.5 exactly (julia-actions/setup-julia pinned by tag), depot cache, `Pkg.instantiate()` from the committed Manifest; Python + numpy + Pillow; `ref/dem.py` for the dev sites into `ref/cache/dem` cached by `actions/cache` keyed on `ref/dem_index.json` + dem.py hash. DEM never uploaded as artifact, never committed. `permissions: contents: read`. Each matrix job uploads only its `out` path; a final job merges the TSVs into one artifact.
+- Matrix `fail-fast: false`; per-job `timeout-minutes` from an input (default 120).
+- No change to sim code. Hand back the exact `gh workflow run society.yml --ref society-sim -f …` command that reproduces S10g's dev rows for Ludlow and Totnes seed 1 (S-CI2 runs it).
+Files: .github/workflows/society.yml; out/S-CI/README.md (how to call it).
+Done-check: `actionlint` if installed, else YAML parses (`python3 -c "import yaml…"`); a local dry run of the exact script line for one shard ≤ 10 min gives the committed S10g rows.
+Reports: workflow inputs; cache keys; the command for S-CI2.
+Hand back ≤ 8 lines. Commit `M2: spike society S-CI`.
 
-### S10i — the CP-A-sim1 v4 run (amendment 54)
+### S-CI2 — CI run identical to local (amendment 58)
 
-agent: runner · model: haiku · parallel-ok: no · depends: S10h · Amendment 54
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S-CI · Amendment 58
+Goal: CI results are byte-identical to local ones before any CI result is used.
+Do: push `society-sim`; run the command from S-CI's hand-back (in out/S-CI/README.md); download to `spikes/M2/society/out/S-CI/ci/`; `cmp` the Ludlow and Totnes seed 1 rows against `out/S10g/runs/` (command in the README). Commit the downloaded TSVs only.
+Deadline: 45 min. Reports: run id, minutes per shard, identical yes/no (first differing line if no). A difference blocks S10k2: report it.
+Hand back ≤ 10 lines. Commit `M2: spike society S-CI2`.
+
+### S10g2 — founding and market distance, inert constants (diagnostic, amendment 58)
+
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S-CI) · depends: S10g · Amendment 58
+Goal: why planted towns put the market 840–1680 m from the castle (target 97–685 m), why `founding.w_rev` and `founding.n_seats` move no target, and whether `money.q_b` and `money.build_frac` are one parameter path.
+Read: this file (Model; ## Calibration protocol); FINDINGS.md `## S10g`; src/actors.jl; the `[founding]` and `[money]` blocks of params.toml; grep for each constant's reads in src/.
+Do:
+- For the four planted runs out of range (CeskyKrumlov, Ludlow, Salisbury, Prachatice seed 1): log per snapshot the castle (manor) point, the market point and their distance, the founder's chosen seat/market and the utility components at founding, and each later market move with its cause. Probes in scratch/; ≤ 10-min local runs.
+- Trace where `w_rev`, `n_seats`, `q_b`, `build_frac` are read; say for each why the S10g sweep saw no effect (or identical effects).
+- Fix only wiring (a constant read nowhere, or read in place of another): ≤ 3 lines each, DECISIONS.md line each; then re-run `targets.jl report` on the affected rows. Anything else is reported, not fixed.
+Files: code ≤ 2 (only for wiring fixes), FINDINGS.md `## S10g2`, out/S10g2/.
+Done-check: each of the four constants explained (with file:line); per-site distance timeline table; if code changed, trio seed 1 twice identical.
+Reports: when the market leaves the castle (founding vs later moves) and why; the four constants' verdicts; wiring fixes made.
+Hand back ≤ 10 lines. Commit `M2: spike society S10g2`.
+
+### S10k1 — safety near the castle and walls (switch, amendment 58)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g2, S-CI2 · Amendment 58
+Goal: `[safety]` as a minor additive desire term; code, trio check, and the on/off comparison script for S10k2.
+Read: this file (Model; ## Calibration protocol); docs/research/sim-safety-castle.md §5 only; FINDINGS.md `## S10g2`; src/society.jl (desires) and src/actors.jl (trader/market utility) only.
+Do:
+- `[safety]` in params.toml, tag [I] "to be calibrated (S10h)": strength = G/(G+30) per castle (G = garrison + household persons from [nuclei_hh]); walls, where the sim has them, give an interior value (if it has none, log "walls: not modelled" and use castles only); protection(d) = strength·exp(−d/L), L 250 m; class weights b5 1.0, b4 1.0, b3 0.6, b1–b2 0.2 (non-decreasing with wealth), clergy/lord households 0; era multipliers per the research table (Bohemia peak 1250–1420).
+- Add `w_safety · protection` to household desire and to trader/market location utility, w_safety set so the safety term at the castle in 1300 is ≤ the garrison-demand pull there (research: customers dominate). No rent multiplier. Switch off = outputs byte-identical to before (check).
+- Trio 3 seeds on/off locally (≤ 10-min batches): report the safety term vs the garrison-demand pull at the castle in 1300.
+- `out/S10k/compare.jl`: reads two targets.tsv and prints per target in-range counts, deltas and the verdict (on iff planted castle_market in-range rises by ≥ 2 runs and no other target falls by > 2 runs). Write the S10k2 `gh workflow run` command into out/S10k/README.md.
+- Append `[safety]` rows to free.tsv marked "if kept (S10k2)".
+Files: code ≤ 3 (src/society.jl, src/actors.jl, out/S10k/compare.jl), params.toml, out/S10k/, FINDINGS.md.
+Done-check: off identical to pre-change on the trio seed 1; on twice identical; compare.jl runs on S10g's targets.tsv against itself (zero deltas).
+Reports: trio castle_market and housing share on vs off; safety term vs garrison pull; walls modelled or not.
+Hand back ≤ 10 lines. Commit `M2: spike society S10k1`.
+
+### S10k2 — safety on vs off on dev (CI, amendment 58)
+
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S10k1 · Amendment 58
+Goal: the on/off verdict on dev 11 × 3.
+Do: push; run both variants with the command in out/S10k/README.md; download to out/S10k/{off,on}/; run `julia --project=. out/S10k/compare.jl out/S10k/off/targets.tsv out/S10k/on/targets.tsv > out/S10k/verdict.txt`; set `[safety] on` in params.toml to the verdict (the only edit allowed); commit out/S10k/ and params.toml.
+Deadline: 3 h. Reports: the verdict line; planted castle_market in-range off → on; any target that fell.
+Hand back ≤ 10 lines. Commit `M2: spike society S10k2`.
+
+### S10h1 — fit driver for CI (amendment 58; content of amendment 54's S10h)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10k2 · Amendments 54, 58
+Goal: a fit driver that runs amendment 54's one calibration on CI in passes, and a measured cost estimate.
+Read: this file (## Calibration protocol; ## Rules: Batches and CI); FINDINGS.md `## S10g`, `## S10g2`, `## S10k`; out/S10g/free.tsv; out/S-CI/README.md; targets.jl.
+Do:
+- `fit.jl` with subcommands: `plan k` (writes the candidate parameter vectors of pass k: coordinate search over free.tsv's constrained constants, grouped by the targets they move; within a pass, candidates around the current point are independent so they run in parallel), `score k` (reads the pass's targets.tsv, loss = summed normalised distance of targets outside their ranges, 0 inside, dev 11 × 3; picks the new point), `finish` (tags `[cal-S10h]` with targets in params.toml, writes the targets table before → after, the count sourced/calibrated/proxy, and the nuclei land-value peak ratio, into out/S10h/ and FINDINGS.md `## S10h`). No gate measure in the loss. World constants never change. ≤ 3 passes.
+- Sharding for society.yml: shards = (candidate × site) chunks so each job ≤ 90 min (York chunks smaller). Measure one small pass slice locally (≤ 10 min) and write the estimate (jobs, minutes per pass) into out/S10h/README.md with the exact ci-runner command sequence per pass (push, run, download, `fit.jl score k`, commit, next).
+Files: code ≤ 1 (fit.jl), out/S10h/README.md.
+Done-check: `fit.jl plan 1` and `score` on a fake 2-candidate × 1-site table locally; deterministic.
+Reports: candidates per pass; estimated CI hours per pass; the command sequence.
+Hand back ≤ 10 lines. Commit `M2: spike society S10h1`.
+
+### S10h2 — run the calibration on CI (amendment 58)
+
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S10h1 · Amendment 58
+Goal: amendment 54's calibration result.
+Do: follow out/S10h/README.md exactly, pass by pass (≤ 3), then `fit.jl finish`; commit params.toml, out/S10h/, FINDINGS.md. Then one final dev 11 × 3 run twice on CI (identical).
+Deadline: 1.5 × the README estimate. Reports: targets in range before → after; constants moved (count, and the 5 largest old → new); the sourced/calibrated/proxy count; any constant at its range edge; nuclei land-value peak ratio; CI hours.
+Hand back ≤ 15 lines. Commit `M2: spike society S10h`.
+
+### S10i — the CP-A-sim1 v4 run (amendments 54, 58: CI)
+
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S10h2 · Amendments 54, 58
 Goal: the validation gate on the calibrated model.
-Read: this file (gate table v4, pass and fail rules).
+Read: this file (gate table v4, pass and fail rules); out/S-CI/README.md.
 Do:
-- No code or params change. Dev 11 × 10 twice through chain.sh (gate files identical); pool once.
-- Render 3 sites (one per country) at 1850 with render_s9e.jl into out/S10i/, for the record (not judged).
+- No code or params change. Dev 11 × 10 twice on CI (gate files identical); pool once.
+- Render 3 sites (one per country) at 1850 with render_s9e.jl into out/S10i/ (locally, ≤ 10 min), for the record (not judged).
 Files: out/S10i/, FINDINGS.md `## S10i`.
 Done-check: dev twice identical; pool table.
-Reports: dev and pool gate tables (v4; G1b and G3 reported); whole-site pass counts.
-Hand back ≤ 10 lines. Commit `M2: spike society S10i`. Then **CP-A-sim1 v4** (automatic: pass → stage 2
-wave expansion; fail → S10j, then strategy review with Alexey).
+Reports: dev and pool gate tables (v4; G1b and G3 reported; G1c per site, Shrewsbury noted); whole-site pass counts.
+Hand back ≤ 10 lines. Commit `M2: spike society S10i`. Then **CP-A-sim1 v4**.
 
 ### S10j — ablation, only if v4 fails (diagnostic, amendment 54)
 
@@ -969,7 +1039,8 @@ Goal: what each mechanism contributes to the gate measures, as input to the stra
 Read: this file (gate v4); FINDINGS.md `## S10h`, `## S10i`.
 Do:
 - Dev 11 × 3, the calibrated model with one switch off at a time (`[nuclei_lv]`, `[nuclei_hh]`, `[hinterland]`,
-  `[money]` back to the cap, `[old_core]`, `[founding]`, `[flood]`), no recalibration. Dispatched as
+  `[money]` back to the cap, `[old_core]`, `[founding]`, `[flood]`, and `[safety]` if S10k2 kept it on), no recalibration;
+  on CI (amendment 58: this card writes the shard list, a ci-runner runs it). Dispatched as
   S10j1–S10j4, ≤ 2 ablations each (Rules: Batches); the last one writes the table.
 - Table: per gate, pass count with each switch off vs all on.
 Files: out/S10j/, FINDINGS.md.
@@ -1013,3 +1084,4 @@ Hand back ≤ 10 lines. Commit `M2: spike society S10j`.
 - **Stage 4, fast generator:** a TypeScript generator that reproduces the invariants in bounded
   time; written as a design-doc amendment, replacing §6.5.1's organic core and wiring the burgage
   module or its successor.
+- Renders draw church positions from the ops log (S10f note, amendment 58).
