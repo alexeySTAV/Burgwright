@@ -2219,3 +2219,9 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Loss 46.15 -> 22.52 -> 13.59 -> 10.13; out of range 121 -> 31 of 612. In range: housing_share_1850 83->165/165, inbox_share_1930 22->33/33, population_devmax 30->33/33, persons_per_ha 169->163/186, castle_market_m 2->2/9.
 - Moved 6: occupancy 0.92->1.0 (clamped at ceiling), cover 0.1->0.125, lv_exp 0.5->0.375, sup_len 60->75, yield 0.04->0.0325, q_b b2 x0.75. Constants 75: sourced 9, calibrated 32, proxy 34. Nuclei peak ratio 0.875 -> 0.875.
 - Final dev 11x3 twice at b84df22: identical (723 rows). fit.jl fix 2c7225e (group winners combined in pass 1). S10a4 dense grid: identical but slower, reverted (7e270d3).
+
+## S10i — CP-A-sim1 v4 gate run, CI post-processing (done 2026-12-19, ci-runner)
+- Runs 50392990284 (dev A), 50393018027 (dev B), 50393043943 (pool), all at d8e8079, success. No run triggered here.
+- Dev A vs B gate tables byte-identical. Dev 110 rows, pool 40 rows. Tables: spikes/M2/society/out/S10i/gate_{A,B,P}.tsv; facts in FINDINGS.md `## S10i`.
+- Whole-site pass: dev 0/11, pool 0/4. G1c pass dev 3/11 (Prachatice, Salisbury, Shrewsbury). Renders: out/S10i/render/{Ludlow,Prachatice,SteinamRhein}/1850.svg.
+- Verdict pending: CP-A-sim1 v4 is the owner's.

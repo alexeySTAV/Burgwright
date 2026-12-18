@@ -617,3 +617,34 @@ Largest moves (old -> new): density.occupancy 0.92 1.0 moved density.occupancy x
 - Final dev 11 x 3 on the calibrated params.toml, twice on CI at b84df22 (runs 50391240616, 50391260859, both success): 723 rows each, sorted rows byte-identical (out/S10h/final/rows.tsv). Pass 3 shards 7 and 25 failed at checkout (GitHub network error, no model run) and were rerun on the same SHA; all 69 pass-3 candidates complete.
 - Fit-driver fix during the run (2c7225e): the centre fallback compared against the best point including this pass's singles, so pass-1 group winners were never combined; now it compares against the best before the pass. Pass 1 rescored.
 - Note for CP-A-sim1: density.occupancy ended clamped at its 1.0 ceiling (0.92 x 1.25); `finish` reports "at range edge: none" because it does not count clamps. CI hours: 3 passes ~1 h wall each, ~32-34 job-hours per pass (fit.jl plan estimates).
+
+## S10i — CP-A-sim1 v4 gate run on CI (facts only; verdict is the owner's)
+
+Commands: out/S10i/README.md. Code and params unchanged from S10h (headSha d8e8079, the S10i commands commit).
+CI runs (society.yml, all 12/12 jobs success): dev A 50392990284, dev B 50393018027, pool 50393043943.
+Merged with out/S10i/merge.jl: dev A 110 rows (11 sites x 10 seeds), dev B 110 rows, pool 40 rows (4 sites x 10 seeds).
+
+Identity: `cmp out/S10i/gate_A.tsv out/S10i/gate_B.tsv` identical (dev twice).
+
+Gate tables: out/S10i/gate_A.tsv (dev), out/S10i/gate_P.tsv (pool); per-site market positions in out/S10i/mkt_{A,B,P}.tsv.
+Pass / evaluable (dev, 11 sites | pool, 4 sites):
+
+| gate | dev | pool |
+|---|---|---|
+| G1a | 1/11 | 0/4 |
+| G1b | 1/11 | 0/4 |
+| G1c | 3/11 | 0/4 |
+| G2 | 11/11 | 4/4 |
+| G3 | 2/4 (n/e 7) | 1/2 (n/e 2) |
+| G4 | 9/11 | 3/4 |
+| G5 | 1/4 (n/e 7) | 0/0 (n/e 4) |
+| whole-site SITE_PASS | 0/11 | 0/4 |
+
+G1c per site (med_seed_dist_m, pass if within gate): dev Prachatice 88.4 pass, Salisbury 147.5 pass, Shrewsbury 48.7 pass; Cesky Krumlov 1248.9, Kutna Hora 368.0, Ludlow 888.3, Stamford 294.4, Steinam Rhein 244.8, Tabor 753.2, Totnes 326.5, York 152.2 FAIL. Pool: Beverley 775.5, Freistadt 1116.1, Richmond 1324.7, Telc 284.1 all FAIL.
+Shrewsbury (noted): G1c passes (48.7 m), G1a/G1b fail (med_off_m 486.0, null_ec_m 422.7), G6b fails (church_m 112.1 vs gate), SITE_PASS FAIL.
+
+Renders (1850, seed 1, one per country, run locally with the render_s9e.jl logic via a wrapper at 1850 only; not judged):
+- out/S10i/render/Ludlow/1850.svg (England)
+- out/S10i/render/Prachatice/1850.svg (Bohemia)
+- out/S10i/render/SteinamRhein/1850.svg (Switzerland)
+render_s9e.jl itself writes to out/S9e and three snapshots, so it was not run unchanged; the wrapper is in the scratchpad, not committed.

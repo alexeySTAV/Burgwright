@@ -1,0 +1,6 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	ref_equiv_radius_m	med_angle_deg	ref_vec_len_m	G3	G4_ratio	G4	n_nox	nox<50m	G5	G6a_share	G6a	core_year	manor_m	church_m	G6b	G6c_ratio	G6c	sim_urban/uncapped	SITE_PASS
+Beverley	533.62	412.0-996.0	189.61	FAIL	FAIL	775.5	FAIL	0.8	0.7-0.88	0.0	pass	547.0	NaN	0.0	n/e	2.64	pass	1.0	0.0	n/e	0.8	pass	1150.0	906.54	126.04	FAIL	1.53	pass	1.44	FAIL
+Freistadt	1119.88	776.0-1311.0	488.95	FAIL	FAIL	1116.14	FAIL	0.75	0.72-0.84	0.0	pass	524.73	NaN	29.41	n/e	3.05	pass	0.5	1.0	n/e	0.5	FAIL	1200.0	7.78	80.78	pass	1.27	FAIL	0.59	FAIL
+Richmond	858.75	333.0-1393.0	330.61	FAIL	FAIL	1324.74	FAIL	0.59	0.56-0.63	0.0	pass	392.91	64.61	52.25	FAIL	5.77	pass	0.5	0.0	n/e	0.0	FAIL	1150.0	45.69	44.02	pass	NaN	n/e	0.93	FAIL
+Telc	629.7	293.0-945.0	158.96	FAIL	FAIL	284.08	FAIL	0.73	0.66-0.79	0.0	pass	445.14	27.29	45.56	pass	1.71	FAIL	3.5	0.9	n/e	0.5	FAIL	1250.0	0.0	12.21	pass	1.49	FAIL	0.58	FAIL
+pass/evaluable (of 4)				0/4	0/4		0/4				4/4				1/2		3/4			0/0
