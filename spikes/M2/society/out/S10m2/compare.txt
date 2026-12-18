@@ -1,0 +1,10 @@
+target                       runs_off  in_off  runs_on  in_on  delta
+castle_market_m[planted]            9       1        9      2      1
+castle_persons                     36      36       36     36      0
+housing_share_1850                165      82      165     83      1
+inbox_share_1930                   33      24       33     22     -2
+market_height_m                    33      31       33     32      1
+persons_per_ha                    186     165      186    169      4
+population_devmax                  33      31       33     30     -1
+population_vs_anchor              117     117      117    117      0
+verdict: OFF (castle_market planted delta 1; other targets ok: true)
