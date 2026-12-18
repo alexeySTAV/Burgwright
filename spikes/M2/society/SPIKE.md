@@ -1095,6 +1095,20 @@ Done-check: `fit.jl plan 1` and `score` on a fake 2-candidate × 1-site table lo
 Reports: candidates per pass; estimated CI hours per pass; the command sequence.
 Hand back ≤ 10 lines. Commit `M2: spike society S10h1`.
 
+### S10a4 — dense grid in parcel_geo (speed, exact)
+
+agent: spike-runner · model: haiku · parallel-ok: yes (with S10h2) · depends: S10a3
+Goal: the S10a3 follow-up (FINDINGS `## S10a3`, "Remaining York time"): `parcel_geo` spends ~15-25 % in Dict-of-tuples grid lookups.
+Read: src/landvalue.jl lines 88-131 (`parcel_geo`) only; out/S10a3/ident.jl (header line = usage).
+Do:
+- Before editing: `julia --project=. out/S10a3/ident.jl SITE base4` for Ludlow, SteinamRhein, Shrewsbury, York (4 at once, one command, `timeout 580`); keep the md5 lines.
+- In `parcel_geo` only: replace `grid = Dict{Tuple{Int,Int},Vector{Int}}()` by a dense `Matrix{Vector{Int}}` over the cell range of S padded by 1 cell, filled in the same sample order (so ties are unchanged); every read of a cell outside the matrix is an empty cell. Compute the cell bounds in a first pass over S. No other change, no other file.
+- After: the same 4 runs with tag `a4`. Every md5 must equal its base4. If any differs: `git checkout src/landvalue.jl`, report, stop.
+Files: src/landvalue.jl; FINDINGS.md `## S10a4`; out/S10a3/ident-*-{base4,a4}.txt.
+Done-check: 4 md5 identical base4 vs a4.
+Reports: 4 md5 pairs; minutes per site base4 → a4.
+Hand back ≤ 8 lines. Commit by path `M2: spike society S10a4`. Never push (S10h2 is running on CI and pushes).
+
 ### S10h2 — run the calibration on CI (amendment 58)
 
 agent: ci-runner · model: haiku · parallel-ok: no · depends: S10h1 · Amendment 58
