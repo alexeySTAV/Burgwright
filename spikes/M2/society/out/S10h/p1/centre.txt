@@ -1,1 +1,1 @@
-money.q_b#2*0.75
+density.occupancy*1.25;money.cover*1.25;money.lv_exp*0.75;money.q_b#2*0.75;trade.sup_len*1.25

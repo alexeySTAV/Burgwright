@@ -72,5 +72,5 @@ c070	single	castle_market_m	traffic.thr	+	47.5987	1.4524	117	traffic.thr*1.25
 c000	centre	-	-	0	46.1463	0.0000	121	-
 # centre loss 46.1463; best so far 22.5171 ov=money.q_b#2*0.75
 # group winners: castle_market_m=density.occupancy+ (34.9895); housing_share_1850=money.q_b#2- (22.5171); market_height_m=trade.sup_len+ (44.7691); persons_per_ha_1150-1650=money.cover+ (39.8890); population_devmax=money.lv_exp- (27.8642)
-# next centre (pass 2): money.q_b#2*0.75
+# next centre (pass 2): density.occupancy*1.25;money.cover*1.25;money.lv_exp*0.75;money.q_b#2*0.75;trade.sup_len*1.25
 # incomplete candidates: 0; ERR job lines: 0

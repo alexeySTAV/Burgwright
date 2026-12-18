@@ -162,6 +162,7 @@ function score(k, dir = joinpath(H, "work", "p$k"))
     for m in meas; m.c.role == "single" && !m.ok && @warn "incomplete candidate $(m.c.id) $(m.c.ov): treated as loss Inf"; end
     # the new state rows (centre measured now or the baseline), best so far
     new = [(pass = k, cand = m.c.id, role = m.c.role, ov = m.c.ov, loss = m.loss, nout = nout(m.rows), nsc = nscored(m.rows)) for m in meas if m.ok && !isempty(m.rows)]
+    _, blprev = bestpoint(S)   # best before this pass: a pass-1 centre (baseline) always combines
     S = vcat(S, new); writestate(S)
     bov, bl = bestpoint(S); bestrows = bov == c0.c.ov ? c0.rows : [m for m in meas if m.c.ov == bov && !isempty(m.rows)]
     bestrows = bov == c0.c.ov ? c0.rows : isempty(bestrows) ? Tuple[] : bestrows[1].rows
@@ -172,7 +173,7 @@ function score(k, dir = joinpath(H, "work", "p$k"))
         g = m.c.group; (!haskey(win, g) || m.loss < win[g].loss - 1e-12) && (win[g] = m)
     end
     prop = parseov(c0.c.ov); for g in sort(collect(keys(win))); prop = merge(prop, Dict(win[g].c.dim => parseov(win[g].c.ov)[win[g].c.dim])); end
-    pov = ovstr(prop); nxt = c0.loss <= bl + 1e-9 ? pov : bov   # centre not the best so far (a failed combination): go back to the best point, no combination
+    pov = ovstr(prop); nxt = c0.loss <= blprev + 1e-9 ? pov : bov   # centre not the best so far (a failed combination): go back to the best point, no combination
     open(joinpath(H, "p$k", "centre.txt"), "w") do io; println(io, isempty(nxt) ? "-" : nxt); end
     open(joinpath(H, "p$k", "score.tsv"), "w") do io
         println(io, "id\trole\tgroup\tdim\tdir\tloss\tdelta_vs_centre\tnout\tov")
