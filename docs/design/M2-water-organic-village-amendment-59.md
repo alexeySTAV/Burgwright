@@ -160,3 +160,11 @@ None. The society spike is not consumed by any other doc's Section 0 (stage 1 is
 
 None blocking. If S-R5 finds the market right was not place-bound in some country (e.g. Bohemian
 seigneurial towns), S10m1 applies `[charter]` per country as S-R5 says and reports it; it does not invent a rule.
+
+## Doc fix 2026-12-18 (Alexey, after S10m1)
+
+S10m1 (c9cac4f, 3fd47da): with `hyst_gens` 3 and one-generation events, no event could move the market; war/fire
+shocks had been wired as events though S-R5 sources neither. Alexey: (1) an event generation decides one-shot
+(challenger > `hyst` × current, no generation count); (2) events = the keyed draw only. Model bullet updated; card
+S10m1b added before S10m2 (S10m2 now depends on it). Wave stop-rule count: 3 (S10m1b is a fix card); a 4th
+fix/continuation in this component needs a strategy review.

@@ -86,7 +86,7 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   docs/research/sim-society-housing-by-class.md) (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
   logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100; `[safety]` (amendment 58): a protection
   amenity in household and trader desires, strength from the castle garrison (later town walls), decaying with distance,
-  faded by era (docs/research/sim-safety-castle.md); `[charter]` (amendment 59): a chartered market stays on its charter site; `Trade.review` may move it only in a generation where a relocation event fires (kinds and rate from S-R5), then by the existing challenger rule. Before the charter the review is unchanged.
+  faded by era (docs/research/sim-safety-castle.md); `[charter]` (amendment 59): a chartered market stays on its charter site; `Trade.review` may move it only in a generation where a relocation event fires: the keyed draw at S-R5's rate only (doc fix 2026-12-18, Alexey: war and fire shocks are not sourced kinds); in that generation the challenger moves the market if it beats the current one by `hyst`, one-shot (no `hyst_gens` count). Before the charter the review is unchanged.
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -1044,9 +1044,24 @@ Done-check: off identical to pre-change on trio seed 1; on twice identical; the 
 Reports: castle_market per planted run before → after; events fired and how many moved; trio market offset and on-route-in-town on vs off; which event kinds were wired.
 Hand back ≤ 10 lines. Commit `M2: spike society S10m1`.
 
+### S10m1b — charter events decide one-shot, keyed draw only (fix, amendment 59 doc fix)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10m1 · Amendment 59 (doc fix 2026-12-18, Alexey)
+Goal: an event can move a chartered market; only the sourced event (the keyed draw) fires.
+Read: this file (## Model, `[charter]`); FINDINGS.md `## S10m1`; src/trade.jl (`review`) and the `[charter]` code in src/society.jl only.
+Do:
+- In an event generation the challenger moves the market iff peak > `hyst` × current (one-shot; `hyst_gens` not counted, chal counter untouched). Without an event, as S10m1.
+- Events = the keyed draw `(seed, "charter", site, year) < rate × era weight` only; remove the war/fire/siege shock trigger (S-R5 sources no fire-only or war-only move). Update params.toml tags and the free.tsv rows if they change.
+- Add a probe-only override (env `BURG_CHARTER_RATE`) and run Ludlow s1 and Prachatice s1 once with rate 1.0 to prove an event can move the market (ops log); default runs unchanged.
+- Trio 3 seeds + the S10m1 planted runs on (≤ 10-min batches): castle_market, market offset, on-route-in-town, events fired.
+Files: code ≤ 2 (src/trade.jl, src/society.jl), params.toml, out/S10m/, FINDINGS.md `## S10m1b`.
+Done-check: `[charter]` off identical to pre-change on trio seed 1; on twice identical; rate-1.0 probe shows ≥ 1 move; update the S10m2 commands in out/S10m/README.md if they change.
+Reports: castle_market per planted run S10m1 → S10m1b; events fired and moves; rate-1.0 probe outcome.
+Hand back ≤ 10 lines. Commit `M2: spike society S10m1b`.
+
 ### S10m2 — charter on vs off on dev (CI, amendment 59)
 
-agent: ci-runner · model: haiku · parallel-ok: no · depends: S10m1 · Amendment 59
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S10m1b · Amendment 59
 Goal: the dev-set effect of `[charter]`; the pre-fit baseline for S10h.
 Do: push; run both variants with the commands in out/S10m/README.md; download to out/S10m/{off,on}/; run `julia --project=. out/S10k/compare.jl out/S10m/off/targets.tsv out/S10m/on/targets.tsv > out/S10m/compare.txt`. Change no params (`[charter]` stays on). Commit out/S10m/.
 Deadline: 3 h. Reports: planted castle_market in range off → on; every target whose in-range count changed by more than 2 runs (a finding, not a revert).
