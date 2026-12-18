@@ -1,0 +1,837 @@
+NamedTuple[(year = 1100, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1125, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1150, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1175, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1200, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1225, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1250, P = 0.0, H = 0, inbox = 0.0, over = 0, urban = 0.0, garden = 0.0, top150 = NaN), (year = 1275, P = 836.1868964427669, H = 195, inbox = 757.3000000000002, over = 22, urban = 29037.7880632604, garden = 0.0, top150 = 0.07228915662650602, hhsum = 195), (year = 1300, P = 1500.0, H = 349, inbox = 1441.0000000000005, over = 16, urban = 93558.33434860974, garden = 0.0, top150 = 0.07947019867549669, hhsum = 349), (year = 1325, P = 1554.9219744421162, H = 362, inbox = 1513.1999999999994, over = 11, urban = 91737.8724140649, garden = 1820.4619345448361, top150 = 0.0738255033557047, hhsum = 362), (year = 1350, P = 1611.854897735314, H = 375, inbox = 1562.8999999999992, over = 13, urban = 91737.8724140649, garden = 1820.4619345448361, top150 = 0.07741935483870968, hhsum = 375), (year = 1375, P = 1670.8724000671914, H = 389, inbox = 1609.699999999999, over = 17, urban = 107416.95238893291, garden = 0.0, top150 = 0.087248322147651, hhsum = 389), (year = 1400, P = 1695.5257166931826, H = 395, inbox = 1644.7, over = 14, urban = 107506.73352892732, garden = 128.0, top150 = 0.07792207792207792, hhsum = 395), (year = 1425, P = 1788.3179490376122, H = 417, inbox = 1736.3999999999987, over = 15, urban = 117076.59210543691, garden = 0.0, top150 = 0.08441558441558442, hhsum = 417), (year = 1450, P = 1859.8095580436711, H = 433, inbox = 1800.6999999999991, over = 16, urban = 130193.15856514506, garden = 1088.0, top150 = 0.09285714285714286, hhsum = 433), (year = 1475, P = 1929.083120858992, H = 449, inbox = 1859.4999999999986, over = 19, urban = 130416.19792376232, garden = 1088.0, top150 = 0.0979020979020979, hhsum = 449), (year = 1500, P = 1999.9463259795355, H = 466, inbox = 1928.5999999999983, over = 20, urban = 141652.28171185128, garden = 1088.0, top150 = 0.10948905109489052, hhsum = 466), (year = 1525, P = 2024.534206732716, H = 472, inbox = 1939.7999999999984, over = 23, urban = 143775.77213022098, garden = 960.0, top150 = 0.0979020979020979, hhsum = 472), (year = 1550, P = 2049.3881911399617, H = 479, inbox = 1993.699999999999, over = 15, urban = 150126.7996313804, garden = 1088.0, top150 = 0.08484848484848485, hhsum = 479), (year = 1575, P = 2074.5403744568184, H = 486, inbox = 2005.5999999999985, over = 19, urban = 149447.3864852223, garden = 5370.313614327628, top150 = 0.08284023668639054, hhsum = 486), (year = 1600, P = 2099.9999282772587, H = 493, inbox = 2015.399999999998, over = 24, urban = 160476.4961170062, garden = 5525.873897914609, top150 = 0.06878306878306878, hhsum = 493), (year = 1625, P = 2328.6114830671363, H = 548, inbox = 2282.2999999999984, over = 13, urban = 173543.65161875612, garden = 4474.313614327628, top150 = 0.07042253521126761, hhsum = 548), (year = 1650, P = 2582.1102392492703, H = 608, inbox = 2507.9999999999977, over = 20, urban = 204322.34226313294, garden = 1988.8304768706603, top150 = 0.058823529411764705, hhsum = 608), (year = 1675, P = 2863.2055230429633, H = 673, inbox = 2769.3999999999974, over = 26, urban = 232692.84008895356, garden = 1705.270193283679, top150 = 0.06666666666666667, hhsum = 673), (year = 1700, P = 3174.9015731395143, H = 745, inbox = 3104.4999999999964, over = 20, urban = 272967.84774191433, garden = 283.5602835869813, top150 = 0.07169811320754717, hhsum = 745), (year = 1725, P = 3520.5296708441488, H = 824, inbox = 3418.299999999996, over = 29, urban = 310842.0021494664, garden = 128.0, top150 = 0.08365019011406843, hhsum = 824), (year = 1750, P = 3903.783748068635, H = 911, inbox = 3774.099999999996, over = 36, urban = 355525.21228617994, garden = 283.5602835869813, top150 = 0.09448818897637795, hhsum = 911), (year = 1775, P = 4328.759867531061, H = 1008, inbox = 4171.699999999997, over = 44, urban = 388671.70932251256, garden = 128.0, top150 = 0.11196911196911197, hhsum = 1008), (year = 1800, P = 4799.999999999735, H = 1115, inbox = 4638.699999999998, over = 45, urban = 430517.9525488433, garden = 443.5602835869813, top150 = 0.10150375939849623, hhsum = 1115), (year = 1825, P = 5474.5135127033045, H = 1269, inbox = 5291.0, over = 51, urban = 521299.4494612917, garden = 128.0, top150 = 0.0996309963099631, hhsum = 1269), (year = 1850, P = 6243.812125160756, H = 1444, inbox = 6012.300000000009, over = 65, urban = 601680.2680775026, garden = 443.5602835869813, top150 = 0.10071942446043165, hhsum = 1444), (year = 1875, P = 7001.125575257857, H = 1608, inbox = 6566.7000000000135, over = 121, urban = 686320.6806613214, garden = 128.0, top150 = 0.10714285714285714, hhsum = 1608), (year = 1900, P = 7438.683890241956, H = 1697, inbox = 6622.200000000014, over = 227, urban = 770739.767813134, garden = 4283.923148612028, top150 = 0.13551401869158877, hhsum = 1697), (year = 1925, P = 7903.588847841412, H = 1791, inbox = 6864.300000000017, over = 289, urban = 805445.6598547094, garden = 4392.196583055564, top150 = 0.13513513513513514, hhsum = 1791), (year = 1930, P = 8000.0, H = 1810, inbox = 6939.40000000002, over = 295, urban = 805002.0995711223, garden = 995.3940016174984, top150 = 0.14418604651162792, hhsum = 1810)]
+(-808.0, -544.0)
+(-794.1055090331295, -565.9977812428511)
+Dict{Int64, Any}(1350 => (hh = [0, 1, 3, 2, 1], persons = 32.4, spend_share = 0.020194635343048856, townhh = 362, nparc = 6), 1850 => (hh = [0, 1, 2, 2, 1], persons = 27.599999999999998, spend_share = 0.004326849282108084, townhh = 1379, nparc = 5))
+1275	-	charter: founder's joint seat + market choice	planted_lord founder (seat predates the town, kept): seat parcel 40 at (-794.0,-566.0) with market (-808.0,-544.0); U = seat desire 0.86 + 1.0*revenue 0.218 = 1.078; founder's road: 1798.0 m, 188 cells hardened, cost 0.719 netted in revenue; runners-up (seat, U, desire, revenue): 
+1275	-	nucleus chosen	lord	parcel 40 at (-794.0,-566.0)	u=0.86 = 0.45*defensible 1.0 + 0.25*dry 1.0 + 0.3*water-or-crossing 0.53; runners-up parcel 236 u=0.841, parcel 333 u=0.739
+1275	-	nucleus chosen	church	parcel 236 at (-855.0,-543.0)	u=0.854 = 0.35*dry 1.0 + 0.15*defensible 0.96 + 0.2*water-or-crossing 0.53 + 0.3*near-lord 0.85; runners-up parcel 251 u=0.714, parcel 1 u=0.709
+1275	-	nucleus chosen	planted_lord founder (seat predates the town, kept): seat parcel 40 at (-794.0,-566.0) with market (-808.0,-544.0); U = seat desire 0.86 + 1.0*revenue 0.218 = 1.078; founder's road: 1798.0 m, 188 cells hardened, cost 0.719 netted in revenue; runners-up (seat, U, desire, revenue): 
+1275	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (-808.0,-544.0)
+1275	-	station site	railway node 250-700 m of route distance (used from 1892)
+1275	236	institution	parish church / minster precinct nearest the market
+1275	196	lord->urban	capacity short: need 195 hh, have 0; rel bid 3.35
+1275	44	peasant->urban	capacity short: need 195 hh, have 78; rel bid 3.15
+1275	330	lord->urban	capacity short: need 195 hh, have 79; rel bid 2.72
+1275	169	lord->urban	capacity short: need 195 hh, have 113; rel bid 2.5
+1275	292	lord->urban	capacity short: need 195 hh, have 123; rel bid 2.32
+1275	141	lord->urban	capacity short: need 195 hh, have 131; rel bid 2.19
+1275	83	peasant->urban	capacity short: need 195 hh, have 138; rel bid 2.06
+1275	462	lord->urban	capacity short: need 195 hh, have 145; rel bid 2.03
+1275	33	peasant->urban	capacity short: need 195 hh, have 153; rel bid 1.88
+1275	238	peasant->urban	capacity short: need 195 hh, have 159; rel bid 1.85
+1275	521	lord->urban	capacity short: need 195 hh, have 188; rel bid 1.79
+1275	1	cut	new route crosses lord parcel: 6 route cells (23, 84)..(25, 90) (traffic T 112.1)
+1275	40	cut	new route crosses lord parcel: 6 route cells (37, 65)..(38, 69) (traffic T 35.4)
+1275	56	cut	new route crosses peasant parcel: 2 route cells (26, 91)..(26, 92) (traffic T 112.1)
+1275	72	cut	new route crosses lord parcel: 6 route cells (27, 93)..(30, 98) (traffic T 112.1)
+1275	132	cut	new route crosses lord parcel: 4 route cells (26, 83)..(27, 83) (traffic T 112.1)
+1275	140	cut	new route crosses lord parcel: 10 route cells (32, 66)..(37, 70) (traffic T 83.0)
+1275	141	cut	new route crosses lord parcel: 7 route cells (49, 104)..(52, 110) (traffic T 109.7)
+1275	169	cut	new route crosses lord parcel: 4 route cells (43, 99)..(45, 102) (traffic T 112.1)
+1275	236	cut	new route crosses church parcel: 10 route cells (31, 68)..(33, 71) (traffic T 112.1)
+1275	251	cut	new route crosses lord parcel: 6 route cells (22, 85)..(24, 90) (traffic T 112.1)
+1275	292	cut	new route crosses lord parcel: 4 route cells (46, 102)..(48, 104) (traffic T 111.5)
+1275	330	cut	new route crosses lord parcel: 4 route cells (61, 87)..(62, 90) (traffic T 1.2)
+1275	353	cut	new route crosses lord parcel: 7 route cells (28, 77)..(30, 75) (traffic T 112.1)
+1275	367	cut	new route crosses lord parcel: 3 route cells (33, 98)..(35, 99) (traffic T 112.1)
+1275	410	cut	new route crosses lord parcel: 2 route cells (31, 98)..(32, 98) (traffic T 112.1)
+1275	439	cut	new route crosses lord parcel: 2 route cells (36, 99)..(37, 99) (traffic T 112.1)
+1275	462	cut	new route crosses lord parcel: 3 route cells (41, 99)..(43, 101) (traffic T 112.1)
+1275	487	cut	new route crosses lord parcel: 3 route cells (38, 99)..(40, 99) (traffic T 112.1)
+1300	169	lord->urban	capacity short: need 349 hh, have 121; rel bid 5.19
+1300	292	lord->urban	capacity short: need 349 hh, have 134; rel bid 4.8
+1300	141	lord->urban	capacity short: need 349 hh, have 144; rel bid 4.46
+1300	462	lord->urban	capacity short: need 349 hh, have 153; rel bid 4.15
+1300	112	lord->urban	capacity short: need 349 hh, have 163; rel bid 3.24
+1300	132	lord->urban	capacity short: need 349 hh, have 168; rel bid 3.22
+1300	521	lord->urban	capacity short: need 349 hh, have 178; rel bid 2.95
+1300	330	lord->urban	capacity short: need 349 hh, have 179; rel bid 2.76
+1300	299	lord->urban	capacity short: need 349 hh, have 180; rel bid 2.67
+1300	205	lord->urban	capacity short: need 349 hh, have 190; rel bid 2.6
+1300	102	peasant->urban	capacity short: need 349 hh, have 197; rel bid 2.49
+1300	140	lord->urban	capacity short: need 349 hh, have 227; rel bid 2.36
+1300	196	lord->urban	capacity short: need 349 hh, have 241; rel bid 2.26
+1300	226	peasant->urban	capacity short: need 349 hh, have 242; rel bid 2.03
+1300	410	lord->urban	capacity short: need 349 hh, have 246; rel bid 2.01
+1300	78	peasant->urban	capacity short: need 349 hh, have 252; rel bid 1.98
+1300	104	peasant->urban	capacity short: need 349 hh, have 263; rel bid 1.96
+1300	564	peasant->urban	capacity short: need 349 hh, have 265; rel bid 1.88
+1300	353	lord->urban	capacity short: need 349 hh, have 266; rel bid 1.75
+1300	439	lord->urban	capacity short: need 349 hh, have 280; rel bid 1.63
+1300	1	lord->urban	capacity short: need 349 hh, have 285; rel bid 1.62
+1300	293	lord->urban	capacity short: need 349 hh, have 292; rel bid 1.49
+1300	56	peasant->urban	capacity short: need 349 hh, have 325; rel bid 1.4
+1300	45	peasant->urban	capacity short: need 349 hh, have 328; rel bid 1.38
+1300	527	peasant->urban	capacity short: need 349 hh, have 331; rel bid 1.32
+1300	171	peasant->urban	capacity short: need 349 hh, have 334; rel bid 1.27
+1300	285	peasant->urban	capacity short: need 349 hh, have 335; rel bid 1.27
+1300	72	lord->urban	capacity short: need 349 hh, have 337; rel bid 1.24
+1300	251	lord->urban	capacity short: need 349 hh, have 342; rel bid 1.23
+1300	388	lord->urban	capacity short: need 349 hh, have 347; rel bid 1.21
+1300	293	cut	new route crosses lord parcel: 7 route cells (69, 104)..(75, 103) (traffic T 1.3)
+1300	299	cut	new route crosses lord parcel: 3 route cells (50, 100)..(52, 98) (traffic T 0.8)
+1300	367	cut	new route crosses lord parcel: 2 route cells (34, 102)..(34, 103) (traffic T 0.5)
+1300	404	cut	new route crosses church parcel: 5 route cells (64, 104)..(68, 104) (traffic T 1.3)
+1300	410	cut	new route crosses lord parcel: 4 route cells (34, 104)..(34, 107) (traffic T 0.5)
+1300	-	charter review	no event: challenger peak 79895.6 vs current 862.2 logged, market stays, hyst_gens not counted
+1325	251	urban->garden	abandonment: empty 2 generations (pop driver 1555)
+1325	19	cut	new route crosses peasant parcel: 3 route cells (55, 161)..(57, 160) (traffic T 0.5)
+1325	86	cut	new route crosses church parcel: 3 route cells (57, 129)..(59, 129) (traffic T 0.6)
+1325	226	cut	new route crosses peasant parcel: 4 route cells (51, 164)..(54, 162) (traffic T 0.5)
+1325	439	cut	new route crosses lord parcel: 5 route cells (38, 102)..(39, 106) (traffic T 0.6)
+1325	491	cut	new route crosses church parcel: 2 route cells (55, 129)..(56, 129) (traffic T 0.6)
+1325	-	charter review	no event: challenger peak 89346.6 vs current 718.6 logged, market stays, hyst_gens not counted
+1350	132	cut	new route crosses lord parcel: 2 route cells (23, 73)..(24, 73) (traffic T 0.7)
+1350	-	charter review	no event: challenger peak 87183.0 vs current 717.2 logged, market stays, hyst_gens not counted
+1375	169	lord->urban	capacity short: need 389 hh, have 352; rel bid 4.55
+1375	141	lord->urban	capacity short: need 389 hh, have 353; rel bid 3.88
+1375	462	lord->urban	capacity short: need 389 hh, have 355; rel bid 3.7
+1375	102	peasant->urban	capacity short: need 389 hh, have 356; rel bid 3.29
+1375	299	lord->urban	capacity short: need 389 hh, have 357; rel bid 2.33
+1375	330	lord->urban	capacity short: need 389 hh, have 359; rel bid 2.28
+1375	238	peasant->urban	capacity short: need 389 hh, have 361; rel bid 2.16
+1375	410	lord->urban	capacity short: need 389 hh, have 362; rel bid 1.88
+1375	196	lord->urban	capacity short: need 389 hh, have 367; rel bid 1.85
+1375	353	lord->urban	capacity short: need 389 hh, have 373; rel bid 1.63
+1375	56	peasant->urban	capacity short: need 389 hh, have 375; rel bid 1.61
+1375	527	peasant->urban	capacity short: need 389 hh, have 375; rel bid 1.54
+1375	132	lord->urban	capacity short: need 389 hh, have 376; rel bid 1.52
+1375	439	lord->urban	capacity short: need 389 hh, have 377; rel bid 1.49
+1375	285	peasant->urban	capacity short: need 389 hh, have 379; rel bid 1.49
+1375	273	peasant->urban	capacity short: need 389 hh, have 380; rel bid 1.47
+1375	502	peasant->urban	capacity short: need 389 hh, have 383; rel bid 1.44
+1375	293	lord->urban	capacity short: need 389 hh, have 385; rel bid 1.38
+1375	251	garden->field	abandonment: empty 2 generations
+1375	-	charter review	no event: challenger peak 100003.7 vs current 723.2 logged, market stays, hyst_gens not counted
+1400	292	lord->urban	capacity short: need 395 hh, have 394; rel bid 4.3
+1400	44	urban->garden	abandonment: empty 2 generations (pop driver 1696)
+1400	161	cut	new route crosses lord parcel: 11 route cells (68, 54)..(68, 64) (traffic T 0.6)
+1400	196	cut	new route crosses lord parcel: 2 route cells (68, 65)..(68, 66) (traffic T 0.6)
+1400	328	cut	new route crosses peasant parcel: 5 route cells (56, 167)..(60, 165) (traffic T 0.6)
+1400	365	cut	new route crosses peasant parcel: 4 route cells (56, 168)..(56, 171) (traffic T 0.6)
+1400	388	cut	new route crosses lord parcel: 8 route cells (63, 48)..(68, 53) (traffic T 0.6)
+1400	402	cut	new route crosses peasant parcel: 3 route cells (56, 172)..(56, 174) (traffic T 0.6)
+1400	527	cut	new route crosses peasant parcel: 2 route cells (55, 176)..(56, 175) (traffic T 0.6)
+1400	-	charter review	no event: challenger peak 101838.9 vs current 715.0 logged, market stays, hyst_gens not counted
+1425	330	lord->urban	capacity short: need 417 hh, have 396; rel bid 2.34
+1425	44	garden->urban	capacity short: need 417 hh, have 396; rel bid 2.22 >= 0.68
+1425	394	peasant->urban	capacity short: need 417 hh, have 396; rel bid 1.99
+1425	196	lord->urban	capacity short: need 417 hh, have 402; rel bid 1.89
+1425	462	lord->urban	capacity short: need 417 hh, have 403; rel bid 1.89
+1425	353	lord->urban	capacity short: need 417 hh, have 404; rel bid 1.64
+1425	527	peasant->urban	capacity short: need 417 hh, have 404; rel bid 1.59
+1425	226	peasant->urban	capacity short: need 417 hh, have 408; rel bid 1.57
+1425	293	lord->urban	capacity short: need 417 hh, have 411; rel bid 1.45
+1425	402	peasant->urban	capacity short: need 417 hh, have 414; rel bid 1.4
+1425	-	charter review	no event: challenger peak 109409.6 vs current 743.2 logged, market stays, hyst_gens not counted
+1450	140	lord->urban	capacity short: need 433 hh, have 412; rel bid 2.1
+1450	410	lord->urban	capacity short: need 433 hh, have 412; rel bid 1.84
+1450	462	lord->urban	capacity short: need 433 hh, have 413; rel bid 1.8
+1450	196	lord->urban	capacity short: need 433 hh, have 413; rel bid 1.8
+1450	181	peasant->urban	capacity short: need 433 hh, have 413; rel bid 1.27
+1450	111	lord->urban	capacity short: need 433 hh, have 418; rel bid 1.16
+1450	72	lord->urban	capacity short: need 433 hh, have 419; rel bid 1.13
+1450	251	lord->urban	capacity short: need 433 hh, have 423; rel bid 1.13
+1450	162	peasant->urban	capacity short: need 433 hh, have 429; rel bid 1.12
+1450	44	urban->garden	abandonment: empty 2 generations (pop driver 1860)
+1450	273	urban->garden	abandonment: empty 2 generations (pop driver 1860)
+1450	86	cut	new route crosses church parcel: 3 route cells (57, 132)..(59, 132) (traffic T 0.5)
+1450	162	cut	new route crosses peasant parcel: 5 route cells (109, 80)..(109, 84) (traffic T 1.0)
+1450	-	charter review	no event: challenger peak 111171.9 vs current 750.2 logged, market stays, hyst_gens not counted
+1475	112	lord->urban	capacity short: need 449 hh, have 448; rel bid 2.79
+1475	-	charter review	no event: challenger peak 105519.9 vs current 753.4 logged, market stays, hyst_gens not counted
+1500	169	lord->urban	capacity short: need 466 hh, have 436; rel bid 4.68
+1500	462	lord->urban	capacity short: need 466 hh, have 437; rel bid 3.82
+1500	330	lord->urban	capacity short: need 466 hh, have 438; rel bid 2.3
+1500	44	garden->urban	capacity short: need 466 hh, have 438; rel bid 2.21 >= 0.65
+1500	196	lord->urban	capacity short: need 466 hh, have 438; rel bid 1.84
+1500	527	peasant->urban	capacity short: need 466 hh, have 439; rel bid 1.73
+1500	353	lord->urban	capacity short: need 466 hh, have 440; rel bid 1.69
+1500	132	lord->urban	capacity short: need 466 hh, have 441; rel bid 1.56
+1500	439	lord->urban	capacity short: need 466 hh, have 442; rel bid 1.55
+1500	293	lord->urban	capacity short: need 466 hh, have 442; rel bid 1.46
+1500	162	peasant->urban	capacity short: need 466 hh, have 445; rel bid 1.27
+1500	111	lord->urban	capacity short: need 466 hh, have 446; rel bid 1.23
+1500	48	peasant->urban	capacity short: need 466 hh, have 446; rel bid 1.09
+1500	19	peasant->urban	capacity short: need 466 hh, have 453; rel bid 1.07
+1500	44	urban->garden	abandonment: empty 2 generations (pop driver 2000)
+1500	19	cut	new route crosses peasant parcel: 2 route cells (51, 143)..(52, 143) (traffic T 1.0)
+1500	-	charter review	no event: challenger peak 128806.8 vs current 771.1 logged, market stays, hyst_gens not counted
+1525	292	lord->urban	capacity short: need 472 hh, have 465; rel bid 4.07
+1525	112	lord->urban	capacity short: need 472 hh, have 466; rel bid 2.75
+1525	330	lord->urban	capacity short: need 472 hh, have 467; rel bid 2.22
+1525	44	garden->urban	capacity short: need 472 hh, have 468; rel bid 2.18 >= 0.63
+1525	196	lord->urban	capacity short: need 472 hh, have 468; rel bid 1.8
+1525	226	peasant->urban	capacity short: need 472 hh, have 471; rel bid 1.67
+1525	140	cut	new route crosses lord parcel: 4 route cells (29, 54)..(31, 52) (traffic T 0.5)
+1525	236	cut	new route crosses church parcel: 8 route cells (29, 56)..(30, 63) (traffic T 0.5)
+1525	251	cut	new route crosses lord parcel: 5 route cells (19, 77)..(20, 81) (traffic T 0.5)
+1525	388	cut	new route crosses lord parcel: 4 route cells (55, 43)..(57, 46) (traffic T 0.5)
+1525	512	cut	new route crosses lord parcel: 10 route cells (45, 44)..(54, 42) (traffic T 0.5)
+1525	517	cut	new route crosses lord parcel: 11 route cells (32, 51)..(44, 45) (traffic T 0.5)
+1525	-	charter review	no event: challenger peak 129359.2 vs current 766.5 logged, market stays, hyst_gens not counted
+1550	140	lord->urban	capacity short: need 479 hh, have 462; rel bid 4.25
+1550	141	lord->urban	capacity short: need 479 hh, have 474; rel bid 3.71
+1550	462	lord->urban	capacity short: need 479 hh, have 475; rel bid 3.55
+1550	163	lord->urban	capacity short: need 479 hh, have 476; rel bid 3.54
+1550	44	urban->garden	abandonment: empty 2 generations (pop driver 2049)
+1550	-	charter review	no event: challenger peak 95003.6 vs current 1733.3 logged, market stays, hyst_gens not counted
+1575	462	lord->urban	capacity short: need 486 hh, have 481; rel bid 3.67
+1575	517	lord->urban	capacity short: need 486 hh, have 482; rel bid 2.28
+1575	48	urban->garden	abandonment: empty 2 generations (pop driver 2075)
+1575	181	urban->garden	abandonment: empty 2 generations (pop driver 2075)
+1575	-	charter review	no event: challenger peak 93421.8 vs current 1714.6 logged, market stays, hyst_gens not counted
+1600	163	lord->urban	capacity short: need 493 hh, have 457; rel bid 3.62
+1600	44	garden->urban	capacity short: need 493 hh, have 458; rel bid 2.26 >= 0.58
+1600	134	lord->urban	capacity short: need 493 hh, have 458; rel bid 2.05
+1600	391	lord->urban	capacity short: need 493 hh, have 463; rel bid 2.03
+1600	196	lord->urban	capacity short: need 493 hh, have 476; rel bid 1.91
+1600	462	lord->urban	capacity short: need 493 hh, have 479; rel bid 1.86
+1600	112	lord->urban	capacity short: need 493 hh, have 480; rel bid 1.79
+1600	353	lord->urban	capacity short: need 493 hh, have 481; rel bid 1.78
+1600	44	urban->garden	abandonment: empty 2 generations (pop driver 2100)
+1600	171	urban->garden	abandonment: empty 2 generations (pop driver 2100)
+1600	163	cut	new route crosses lord parcel: 2 route cells (22, 49)..(22, 50) (traffic T 0.6)
+1600	517	cut	new route crosses lord parcel: 3 route cells (23, 51)..(25, 53) (traffic T 0.6)
+1600	-	charter review	no event: challenger peak 88903.4 vs current 1721.1 logged, market stays, hyst_gens not counted
+1625	517	lord->urban	capacity short: need 548 hh, have 519; rel bid 2.34
+1625	44	garden->urban	capacity short: need 548 hh, have 520; rel bid 2.3 >= 0.57
+1625	353	lord->urban	capacity short: need 548 hh, have 520; rel bid 1.8
+1625	132	lord->urban	capacity short: need 548 hh, have 520; rel bid 1.65
+1625	527	peasant->urban	capacity short: need 548 hh, have 523; rel bid 1.63
+1625	171	garden->urban	capacity short: need 548 hh, have 523; rel bid 1.61 >= 0.57
+1625	273	garden->urban	capacity short: need 548 hh, have 523; rel bid 1.53 >= 0.57
+1625	439	lord->urban	capacity short: need 548 hh, have 524; rel bid 1.52
+1625	299	lord->urban	capacity short: need 548 hh, have 525; rel bid 1.49
+1625	330	lord->urban	capacity short: need 548 hh, have 527; rel bid 1.48
+1625	393	lord->urban	capacity short: need 548 hh, have 528; rel bid 1.46
+1625	205	lord->urban	capacity short: need 548 hh, have 529; rel bid 1.46
+1625	402	peasant->urban	capacity short: need 548 hh, have 530; rel bid 1.45
+1625	111	lord->urban	capacity short: need 548 hh, have 531; rel bid 1.3
+1625	251	lord->urban	capacity short: need 548 hh, have 535; rel bid 1.29
+1625	162	peasant->urban	capacity short: need 548 hh, have 539; rel bid 1.27
+1625	72	lord->urban	capacity short: need 548 hh, have 541; rel bid 1.18
+1625	293	lord->urban	capacity short: need 548 hh, have 542; rel bid 1.16
+1625	564	urban->garden	abandonment: empty 2 generations (pop driver 2329)
+1625	-	charter review	no event: challenger peak 109813.4 vs current 2212.9 logged, market stays, hyst_gens not counted
+1650	141	lord->urban	capacity short: need 608 hh, have 549; rel bid 4.0
+1650	462	lord->urban	capacity short: need 608 hh, have 550; rel bid 3.78
+1650	564	garden->urban	capacity short: need 608 hh, have 551; rel bid 2.39 >= 0.55
+1650	112	lord->urban	capacity short: need 608 hh, have 552; rel bid 1.83
+1650	353	lord->urban	capacity short: need 608 hh, have 553; rel bid 1.82
+1650	527	peasant->urban	capacity short: need 608 hh, have 554; rel bid 1.62
+1650	330	lord->urban	capacity short: need 608 hh, have 555; rel bid 1.48
+1650	111	lord->urban	capacity short: need 608 hh, have 556; rel bid 1.32
+1650	293	lord->urban	capacity short: need 608 hh, have 556; rel bid 1.17
+1650	385	lord->urban	capacity short: need 608 hh, have 557; rel bid 1.16
+1650	81	lord->urban	capacity short: need 608 hh, have 558; rel bid 1.12
+1650	388	lord->urban	capacity short: need 608 hh, have 565; rel bid 1.12
+1650	388	lord->urban	capacity short: need 608 hh, have 601; rel bid 1.12
+1650	19	peasant->urban	capacity short: need 608 hh, have 606; rel bid 1.03
+1650	382	peasant->urban	capacity short: need 608 hh, have 607; rel bid 1.02
+1650	44	urban->garden	abandonment: empty 2 generations (pop driver 2582)
+1650	48	garden->field	abandonment: empty 2 generations
+1650	171	urban->garden	abandonment: empty 2 generations (pop driver 2582)
+1650	111	cut	new route crosses lord parcel: 12 route cells (13, 78)..(17, 89) (traffic T 0.6)
+1650	182	cut	new route crosses lord parcel: 2 route cells (18, 89)..(19, 89) (traffic T 0.6)
+1650	-	charter review	no event: challenger peak 143001.2 vs current 2276.7 logged, market stays, hyst_gens not counted
+1675	44	garden->urban	capacity short: need 673 hh, have 609; rel bid 2.32 >= 0.53
+1675	527	peasant->urban	capacity short: need 673 hh, have 609; rel bid 1.6
+1675	171	garden->urban	capacity short: need 673 hh, have 610; rel bid 1.56 >= 0.53
+1675	226	peasant->urban	capacity short: need 673 hh, have 610; rel bid 1.55
+1675	330	lord->urban	capacity short: need 673 hh, have 611; rel bid 1.49
+1675	205	lord->urban	capacity short: need 673 hh, have 612; rel bid 1.47
+1675	111	lord->urban	capacity short: need 673 hh, have 613; rel bid 1.33
+1675	388	lord->urban	capacity short: need 673 hh, have 614; rel bid 1.2
+1675	385	lord->urban	capacity short: need 673 hh, have 615; rel bid 1.18
+1675	81	lord->urban	capacity short: need 673 hh, have 615; rel bid 1.15
+1675	512	lord->urban	capacity short: need 673 hh, have 616; rel bid 1.05
+1675	19	peasant->urban	capacity short: need 673 hh, have 650; rel bid 1.01
+1675	54	peasant->urban	capacity short: need 673 hh, have 651; rel bid 1.0
+1675	415	peasant->urban	capacity short: need 673 hh, have 664; rel bid 1.0
+1675	54	cut	new route crosses peasant parcel: 4 route cells (113, 74)..(116, 72) (traffic T 0.8)
+1675	162	cut	new route crosses peasant parcel: 3 route cells (111, 77)..(112, 76) (traffic T 0.8)
+1675	382	cut	new route crosses peasant parcel: 10 route cells (76, 139)..(85, 139) (traffic T 1.0)
+1675	415	cut	new route crosses peasant parcel: 2 route cells (89, 194)..(90, 194) (traffic T 0.6)
+1675	512	cut	new route crosses lord parcel: 4 route cells (54, 39)..(55, 38) (traffic T 1.2)
+1675	-	charter review	no event: challenger peak 191568.7 vs current 2286.1 logged, market stays, hyst_gens not counted
+1700	292	lord->urban	capacity short: need 745 hh, have 664; rel bid 4.01
+1700	163	lord->urban	capacity short: need 745 hh, have 665; rel bid 3.6
+1700	517	lord->urban	capacity short: need 745 hh, have 666; rel bid 2.3
+1700	391	lord->urban	capacity short: need 745 hh, have 667; rel bid 2.09
+1700	196	lord->urban	capacity short: need 745 hh, have 675; rel bid 1.91
+1700	112	lord->urban	capacity short: need 745 hh, have 675; rel bid 1.72
+1700	393	lord->urban	capacity short: need 745 hh, have 676; rel bid 1.44
+1700	439	lord->urban	capacity short: need 745 hh, have 676; rel bid 1.43
+1700	162	peasant->urban	capacity short: need 745 hh, have 676; rel bid 1.25
+1700	111	lord->urban	capacity short: need 745 hh, have 687; rel bid 1.25
+1700	181	garden->urban	capacity short: need 745 hh, have 688; rel bid 1.23 >= 0.52
+1700	429	peasant->urban	capacity short: need 745 hh, have 692; rel bid 1.19
+1700	293	lord->urban	capacity short: need 745 hh, have 692; rel bid 1.11
+1700	512	lord->urban	capacity short: need 745 hh, have 693; rel bid 1.06
+1700	134	lord->urban	capacity short: need 745 hh, have 694; rel bid 1.06
+1700	54	peasant->urban	capacity short: need 745 hh, have 695; rel bid 1.0
+1700	19	peasant->urban	capacity short: need 745 hh, have 703; rel bid 0.98
+1700	490	peasant->urban	capacity short: need 745 hh, have 704; rel bid 0.97
+1700	161	lord->urban	capacity short: need 745 hh, have 722; rel bid 0.91
+1700	44	urban->garden	abandonment: empty 2 generations (pop driver 3175)
+1700	171	urban->garden	abandonment: empty 2 generations (pop driver 3175)
+1700	134	cut	new route crosses lord parcel: 2 route cells (46, 64)..(47, 63) (traffic T 0.6)
+1700	490	cut	new route crosses peasant parcel: 5 route cells (111, 97)..(113, 95) (traffic T 1.2)
+1700	-	charter review	no event: challenger peak 244935.1 vs current 3239.4 logged, market stays, hyst_gens not counted
+1725	140	lord->urban	capacity short: need 824 hh, have 750; rel bid 4.11
+1725	44	garden->urban	capacity short: need 824 hh, have 751; rel bid 2.17 >= 0.5
+1725	391	lord->urban	capacity short: need 824 hh, have 751; rel bid 2.06
+1725	196	lord->urban	capacity short: need 824 hh, have 758; rel bid 1.83
+1725	410	lord->urban	capacity short: need 824 hh, have 761; rel bid 1.67
+1725	353	lord->urban	capacity short: need 824 hh, have 762; rel bid 1.63
+1725	112	lord->urban	capacity short: need 824 hh, have 764; rel bid 1.6
+1725	527	peasant->urban	capacity short: need 824 hh, have 765; rel bid 1.44
+1725	56	peasant->urban	capacity short: need 824 hh, have 765; rel bid 1.44
+1725	171	garden->urban	capacity short: need 824 hh, have 765; rel bid 1.4 >= 0.5
+1725	393	lord->urban	capacity short: need 824 hh, have 765; rel bid 1.35
+1725	439	lord->urban	capacity short: need 824 hh, have 766; rel bid 1.32
+1725	330	lord->urban	capacity short: need 824 hh, have 769; rel bid 1.32
+1725	111	lord->urban	capacity short: need 824 hh, have 770; rel bid 1.17
+1725	134	lord->urban	capacity short: need 824 hh, have 771; rel bid 1.05
+1725	293	lord->urban	capacity short: need 824 hh, have 778; rel bid 1.04
+1725	81	lord->urban	capacity short: need 824 hh, have 781; rel bid 1.03
+1725	512	lord->urban	capacity short: need 824 hh, have 782; rel bid 1.01
+1725	54	peasant->urban	capacity short: need 824 hh, have 783; rel bid 1.0
+1725	490	peasant->urban	capacity short: need 824 hh, have 784; rel bid 0.98
+1725	415	peasant->urban	capacity short: need 824 hh, have 789; rel bid 0.92
+1725	161	lord->urban	capacity short: need 824 hh, have 790; rel bid 0.9
+1725	206	peasant->urban	capacity short: need 824 hh, have 796; rel bid 0.87
+1725	446	peasant->urban	capacity short: need 824 hh, have 808; rel bid 0.87
+1725	346	peasant->urban	capacity short: need 824 hh, have 816; rel bid 0.85
+1725	9	peasant->urban	capacity short: need 824 hh, have 821; rel bid 0.84
+1725	429	urban->garden	abandonment: empty 2 generations (pop driver 3521)
+1725	-	charter review	no event: challenger peak 327491.3 vs current 8013.7 logged, market stays, hyst_gens not counted
+1750	140	lord->urban	capacity short: need 911 hh, have 823; rel bid 4.04
+1750	169	lord->urban	capacity short: need 911 hh, have 824; rel bid 3.9
+1750	141	lord->urban	capacity short: need 911 hh, have 824; rel bid 3.39
+1750	163	lord->urban	capacity short: need 911 hh, have 825; rel bid 3.33
+1750	517	lord->urban	capacity short: need 911 hh, have 826; rel bid 2.12
+1750	391	lord->urban	capacity short: need 911 hh, have 827; rel bid 2.03
+1750	196	lord->urban	capacity short: need 911 hh, have 828; rel bid 1.81
+1750	410	lord->urban	capacity short: need 911 hh, have 830; rel bid 1.62
+1750	132	lord->urban	capacity short: need 911 hh, have 830; rel bid 1.45
+1750	226	peasant->urban	capacity short: need 911 hh, have 831; rel bid 1.37
+1750	393	lord->urban	capacity short: need 911 hh, have 832; rel bid 1.33
+1750	330	lord->urban	capacity short: need 911 hh, have 833; rel bid 1.3
+1750	439	lord->urban	capacity short: need 911 hh, have 834; rel bid 1.29
+1750	402	peasant->urban	capacity short: need 911 hh, have 835; rel bid 1.27
+1750	205	lord->urban	capacity short: need 911 hh, have 836; rel bid 1.26
+1750	111	lord->urban	capacity short: need 911 hh, have 836; rel bid 1.14
+1750	388	lord->urban	capacity short: need 911 hh, have 836; rel bid 1.13
+1750	429	garden->urban	capacity short: need 911 hh, have 837; rel bid 1.08 >= 0.48
+1750	54	peasant->urban	capacity short: need 911 hh, have 837; rel bid 1.04
+1750	134	lord->urban	capacity short: need 911 hh, have 837; rel bid 1.04
+1750	293	lord->urban	capacity short: need 911 hh, have 838; rel bid 1.03
+1750	490	peasant->urban	capacity short: need 911 hh, have 841; rel bid 1.02
+1750	81	lord->urban	capacity short: need 911 hh, have 841; rel bid 1.02
+1750	512	lord->urban	capacity short: need 911 hh, have 841; rel bid 1.0
+1750	415	peasant->urban	capacity short: need 911 hh, have 844; rel bid 0.94
+1750	161	lord->urban	capacity short: need 911 hh, have 845; rel bid 0.9
+1750	9	peasant->urban	capacity short: need 911 hh, have 849; rel bid 0.87
+1750	328	peasant->urban	capacity short: need 911 hh, have 850; rel bid 0.82
+1750	324	peasant->urban	capacity short: need 911 hh, have 857; rel bid 0.82
+1750	487	lord->urban	capacity short: need 911 hh, have 874; rel bid 0.8
+1750	275	peasant->urban	capacity short: need 911 hh, have 884; rel bid 0.8
+1750	367	lord->urban	capacity short: need 911 hh, have 886; rel bid 0.8
+1750	470	peasant->urban	capacity short: need 911 hh, have 893; rel bid 0.8
+1750	442	peasant->urban	capacity short: need 911 hh, have 899; rel bid 0.79
+1750	14	lord->urban	capacity short: need 911 hh, have 901; rel bid 0.77
+1750	282	peasant->urban	capacity short: need 911 hh, have 902; rel bid 0.77
+1750	459	peasant->urban	capacity short: need 911 hh, have 903; rel bid 0.77
+1750	44	urban->garden	abandonment: empty 2 generations (pop driver 3904)
+1750	171	urban->garden	abandonment: empty 2 generations (pop driver 3904)
+1750	-	charter review	no event: challenger peak 427594.2 vs current 9641.2 logged, market stays, hyst_gens not counted
+1775	462	lord->urban	capacity short: need 1008 hh, have 954; rel bid 3.16
+1775	44	garden->urban	capacity short: need 1008 hh, have 955; rel bid 2.14 >= 0.47
+1775	134	lord->urban	capacity short: need 1008 hh, have 955; rel bid 2.0
+1775	391	lord->urban	capacity short: need 1008 hh, have 958; rel bid 1.96
+1775	388	lord->urban	capacity short: need 1008 hh, have 959; rel bid 1.77
+1775	196	lord->urban	capacity short: need 1008 hh, have 960; rel bid 1.75
+1775	512	lord->urban	capacity short: need 1008 hh, have 961; rel bid 1.56
+1775	527	peasant->urban	capacity short: need 1008 hh, have 964; rel bid 1.47
+1775	132	lord->urban	capacity short: need 1008 hh, have 965; rel bid 1.41
+1775	171	garden->urban	capacity short: need 1008 hh, have 967; rel bid 1.4 >= 0.47
+1775	439	lord->urban	capacity short: need 1008 hh, have 967; rel bid 1.28
+1775	330	lord->urban	capacity short: need 1008 hh, have 968; rel bid 1.25
+1775	299	lord->urban	capacity short: need 1008 hh, have 968; rel bid 1.24
+1775	205	lord->urban	capacity short: need 1008 hh, have 968; rel bid 1.21
+1775	111	lord->urban	capacity short: need 1008 hh, have 969; rel bid 1.11
+1775	251	lord->urban	capacity short: need 1008 hh, have 971; rel bid 1.1
+1775	490	peasant->urban	capacity short: need 1008 hh, have 972; rel bid 1.07
+1775	54	peasant->urban	capacity short: need 1008 hh, have 973; rel bid 1.06
+1775	293	lord->urban	capacity short: need 1008 hh, have 973; rel bid 1.03
+1775	243	peasant->urban	capacity short: need 1008 hh, have 976; rel bid 1.0
+1775	72	lord->urban	capacity short: need 1008 hh, have 979; rel bid 1.0
+1775	415	peasant->urban	capacity short: need 1008 hh, have 980; rel bid 0.96
+1775	161	lord->urban	capacity short: need 1008 hh, have 981; rel bid 0.87
+1775	328	peasant->urban	capacity short: need 1008 hh, have 982; rel bid 0.84
+1775	487	lord->urban	capacity short: need 1008 hh, have 983; rel bid 0.8
+1775	357	peasant->urban	capacity short: need 1008 hh, have 984; rel bid 0.77
+1775	475	peasant->urban	capacity short: need 1008 hh, have 993; rel bid 0.76
+1775	244	peasant->urban	capacity short: need 1008 hh, have 1000; rel bid 0.75
+1775	16	peasant->urban	capacity short: need 1008 hh, have 1001; rel bid 0.75
+1775	382	peasant->urban	capacity short: need 1008 hh, have 1001; rel bid 0.75
+1775	429	urban->garden	abandonment: empty 2 generations (pop driver 4329)
+1775	462	cut	new route crosses lord parcel: 2 route cells (42, 105)..(43, 105) (traffic T 6.4)
+1775	475	cut	new route crosses peasant parcel: 5 route cells (60, 181)..(63, 177) (traffic T 0.7)
+1775	-	charter review	no event: challenger peak 551562.5 vs current 9653.2 logged, market stays, hyst_gens not counted
+1800	140	lord->urban	capacity short: need 1115 hh, have 1015; rel bid 3.74
+1800	141	lord->urban	capacity short: need 1115 hh, have 1015; rel bid 3.1
+1800	163	lord->urban	capacity short: need 1115 hh, have 1016; rel bid 3.08
+1800	545	church->urban	dissolution 1785: capacity short: need 1115 hh, have 1017; rel bid 2.18
+1800	517	lord->urban	capacity short: need 1115 hh, have 1033; rel bid 1.96
+1800	391	lord->urban	capacity short: need 1115 hh, have 1034; rel bid 1.88
+1800	388	lord->urban	capacity short: need 1115 hh, have 1035; rel bid 1.71
+1800	196	lord->urban	capacity short: need 1115 hh, have 1036; rel bid 1.67
+1800	512	lord->urban	capacity short: need 1115 hh, have 1037; rel bid 1.55
+1800	410	lord->urban	capacity short: need 1115 hh, have 1039; rel bid 1.52
+1800	226	peasant->urban	capacity short: need 1115 hh, have 1040; rel bid 1.35
+1800	132	lord->urban	capacity short: need 1115 hh, have 1042; rel bid 1.34
+1800	439	lord->urban	capacity short: need 1115 hh, have 1043; rel bid 1.21
+1800	330	lord->urban	capacity short: need 1115 hh, have 1044; rel bid 1.19
+1800	404	church->urban	dissolution 1785: capacity short: need 1115 hh, have 1044; rel bid 1.1
+1800	404	church->urban	dissolution 1785: capacity short: need 1115 hh, have 1077; rel bid 1.1
+1800	111	lord->urban	capacity short: need 1115 hh, have 1085; rel bid 1.06
+1800	429	garden->urban	capacity short: need 1115 hh, have 1086; rel bid 1.05 >= 0.45
+1800	490	peasant->urban	capacity short: need 1115 hh, have 1086; rel bid 1.01
+1800	293	lord->urban	capacity short: need 1115 hh, have 1086; rel bid 0.97
+1800	385	lord->urban	capacity short: need 1115 hh, have 1088; rel bid 0.95
+1800	81	lord->urban	capacity short: need 1115 hh, have 1089; rel bid 0.94
+1800	161	lord->urban	capacity short: need 1115 hh, have 1090; rel bid 0.83
+1800	328	peasant->urban	capacity short: need 1115 hh, have 1090; rel bid 0.82
+1800	491	church->urban	dissolution 1785: capacity short: need 1115 hh, have 1090; rel bid 0.8
+1800	27	church->urban	dissolution 1785: capacity short: need 1115 hh, have 1102; rel bid 0.77
+1800	487	lord->urban	capacity short: need 1115 hh, have 1109; rel bid 0.76
+1800	367	lord->urban	capacity short: need 1115 hh, have 1109; rel bid 0.75
+1800	475	peasant->urban	capacity short: need 1115 hh, have 1110; rel bid 0.74
+1800	382	peasant->urban	capacity short: need 1115 hh, have 1111; rel bid 0.73
+1800	14	lord->urban	capacity short: need 1115 hh, have 1112; rel bid 0.72
+1800	222	peasant->urban	capacity short: need 1115 hh, have 1112; rel bid 0.72
+1800	16	urban->garden	abandonment: empty 2 generations (pop driver 4800)
+1800	44	urban->garden	abandonment: empty 2 generations (pop driver 4800)
+1800	171	urban->garden	abandonment: empty 2 generations (pop driver 4800)
+1800	1	cut	new route crosses lord parcel: 2 route cells (17, 60)..(18, 59) (traffic T 0.6)
+1800	132	cut	new route crosses lord parcel: 2 route cells (19, 58)..(20, 57) (traffic T 0.6)
+1800	182	cut	new route crosses lord parcel: 3 route cells (13, 64)..(13, 66) (traffic T 0.6)
+1800	251	cut	new route crosses lord parcel: 3 route cells (14, 63)..(16, 61) (traffic T 0.6)
+1800	404	cut	new route crosses church parcel: 4 route cells (66, 114)..(68, 116) (traffic T 1.7)
+1800	475	cut	new route crosses peasant parcel: 2 route cells (57, 179)..(57, 180) (traffic T 0.8)
+1800	-	charter review	no event: challenger peak 695352.5 vs current 13064.9 logged, market stays, hyst_gens not counted
+1825	140	lord->urban	capacity short: need 1269 hh, have 1094; rel bid 3.89
+1825	292	lord->urban	capacity short: need 1269 hh, have 1094; rel bid 3.47
+1825	163	lord->urban	capacity short: need 1269 hh, have 1095; rel bid 3.23
+1825	44	garden->urban	capacity short: need 1269 hh, have 1103; rel bid 2.08 >= 0.42
+1825	517	lord->urban	capacity short: need 1269 hh, have 1103; rel bid 2.06
+1825	132	lord->urban	capacity short: need 1269 hh, have 1109; rel bid 1.75
+1825	527	peasant->urban	capacity short: need 1269 hh, have 1112; rel bid 1.49
+1825	112	lord->urban	capacity short: need 1269 hh, have 1113; rel bid 1.47
+1825	171	garden->urban	capacity short: need 1269 hh, have 1114; rel bid 1.42 >= 0.42
+1825	402	peasant->urban	capacity short: need 1269 hh, have 1114; rel bid 1.31
+1825	393	lord->urban	capacity short: need 1269 hh, have 1115; rel bid 1.3
+1825	439	lord->urban	capacity short: need 1269 hh, have 1116; rel bid 1.27
+1825	404	church->urban	dissolution 1785: capacity short: need 1269 hh, have 1117; rel bid 1.23
+1825	16	garden->urban	capacity short: need 1269 hh, have 1123; rel bid 1.2 >= 0.42
+1825	111	lord->urban	capacity short: need 1269 hh, have 1123; rel bid 1.12
+1825	388	lord->urban	capacity short: need 1269 hh, have 1124; rel bid 1.1
+1825	251	lord->urban	capacity short: need 1269 hh, have 1125; rel bid 1.1
+1825	490	peasant->urban	capacity short: need 1269 hh, have 1128; rel bid 1.04
+1825	293	lord->urban	capacity short: need 1269 hh, have 1131; rel bid 1.02
+1825	512	lord->urban	capacity short: need 1269 hh, have 1136; rel bid 1.0
+1825	385	lord->urban	capacity short: need 1269 hh, have 1137; rel bid 0.99
+1825	81	lord->urban	capacity short: need 1269 hh, have 1139; rel bid 0.99
+1825	415	peasant->urban	capacity short: need 1269 hh, have 1144; rel bid 0.95
+1825	161	lord->urban	capacity short: need 1269 hh, have 1145; rel bid 0.86
+1825	470	peasant->urban	capacity short: need 1269 hh, have 1145; rel bid 0.83
+1825	487	lord->urban	capacity short: need 1269 hh, have 1151; rel bid 0.79
+1825	382	peasant->urban	capacity short: need 1269 hh, have 1151; rel bid 0.78
+1825	475	peasant->urban	capacity short: need 1269 hh, have 1153; rel bid 0.77
+1825	195	peasant->urban	capacity short: need 1269 hh, have 1157; rel bid 0.76
+1825	365	peasant->urban	capacity short: need 1269 hh, have 1161; rel bid 0.74
+1825	1	lord->urban	capacity short: need 1269 hh, have 1171; rel bid 0.72
+1825	288	lord->urban	capacity short: need 1269 hh, have 1179; rel bid 0.7
+1825	198	peasant->urban	capacity short: need 1269 hh, have 1193; rel bid 0.69
+1825	287	peasant->urban	capacity short: need 1269 hh, have 1200; rel bid 0.68
+1825	412	peasant->urban	capacity short: need 1269 hh, have 1208; rel bid 0.68
+1825	224	peasant->urban	capacity short: need 1269 hh, have 1213; rel bid 0.65
+1825	93	peasant->urban	capacity short: need 1269 hh, have 1219; rel bid 0.64
+1825	322	peasant->urban	capacity short: need 1269 hh, have 1231; rel bid 0.63
+1825	86	church->urban	dissolution 1785: capacity short: need 1269 hh, have 1237; rel bid 0.63
+1825	103	peasant->urban	capacity short: need 1269 hh, have 1249; rel bid 0.63
+1825	98	peasant->urban	capacity short: need 1269 hh, have 1260; rel bid 0.62
+1825	384	lord->urban	capacity short: need 1269 hh, have 1264; rel bid 0.62
+1825	338	peasant->urban	capacity short: need 1269 hh, have 1267; rel bid 0.61
+1825	429	urban->garden	abandonment: empty 2 generations (pop driver 5475)
+1825	27	cut	new route crosses church parcel: 2 route cells (53, 123)..(54, 123) (traffic T 0.7)
+1825	93	cut	new route crosses peasant parcel: 8 route cells (131, 37)..(133, 44) (traffic T 1.5)
+1825	199	cut	new route crosses peasant parcel: 6 route cells (126, 34)..(130, 36) (traffic T 0.6)
+1825	287	cut	new route crosses peasant parcel: 3 route cells (123, 34)..(125, 34) (traffic T 0.6)
+1825	357	cut	new route crosses peasant parcel: 2 route cells (70, 169)..(71, 169) (traffic T 0.6)
+1825	365	cut	new route crosses peasant parcel: 2 route cells (52, 169)..(53, 170) (traffic T 0.6)
+1825	-	charter review	no event: challenger peak 1.0881235e6 vs current 15607.5 logged, market stays, hyst_gens not counted
+1850	140	lord->urban	capacity short: need 1444 hh, have 1287; rel bid 3.85
+1850	169	lord->urban	capacity short: need 1444 hh, have 1287; rel bid 3.85
+1850	517	lord->urban	capacity short: need 1444 hh, have 1287; rel bid 2.06
+1850	391	lord->urban	capacity short: need 1444 hh, have 1291; rel bid 1.91
+1850	196	lord->urban	capacity short: need 1444 hh, have 1291; rel bid 1.65
+1850	112	lord->urban	capacity short: need 1444 hh, have 1296; rel bid 1.47
+1850	226	peasant->urban	capacity short: need 1444 hh, have 1297; rel bid 1.43
+1850	393	lord->urban	capacity short: need 1444 hh, have 1299; rel bid 1.31
+1850	439	lord->urban	capacity short: need 1444 hh, have 1300; rel bid 1.3
+1850	299	lord->urban	capacity short: need 1444 hh, have 1301; rel bid 1.21
+1850	330	lord->urban	capacity short: need 1444 hh, have 1302; rel bid 1.21
+1850	148	commons->urban	enclosure/release 1850: capacity short: need 1444 hh, have 1303; rel bid 1.2
+1850	148	commons->urban	enclosure/release 1850: capacity short: need 1444 hh, have 1331; rel bid 1.2
+1850	290	commons->urban	enclosure/release 1850: capacity short: need 1444 hh, have 1340; rel bid 1.12
+1850	290	commons->urban	enclosure/release 1850: capacity short: need 1444 hh, have 1368; rel bid 1.12
+1850	111	lord->urban	capacity short: need 1444 hh, have 1379; rel bid 1.11
+1850	251	lord->urban	capacity short: need 1444 hh, have 1385; rel bid 1.09
+1850	490	peasant->urban	capacity short: need 1444 hh, have 1386; rel bid 1.06
+1850	388	lord->urban	capacity short: need 1444 hh, have 1386; rel bid 1.06
+1850	293	lord->urban	capacity short: need 1444 hh, have 1387; rel bid 1.03
+1850	385	lord->urban	capacity short: need 1444 hh, have 1389; rel bid 1.0
+1850	134	lord->urban	capacity short: need 1444 hh, have 1392; rel bid 0.97
+1850	512	lord->urban	capacity short: need 1444 hh, have 1393; rel bid 0.94
+1850	48	peasant->urban	capacity short: need 1444 hh, have 1394; rel bid 0.9
+1850	328	peasant->urban	capacity short: need 1444 hh, have 1400; rel bid 0.87
+1850	161	lord->urban	capacity short: need 1444 hh, have 1402; rel bid 0.83
+1850	382	peasant->urban	capacity short: need 1444 hh, have 1403; rel bid 0.83
+1850	487	lord->urban	capacity short: need 1444 hh, have 1403; rel bid 0.81
+1850	367	lord->urban	capacity short: need 1444 hh, have 1404; rel bid 0.8
+1850	365	peasant->urban	capacity short: need 1444 hh, have 1406; rel bid 0.76
+1850	14	lord->urban	capacity short: need 1444 hh, have 1408; rel bid 0.76
+1850	1	lord->urban	capacity short: need 1444 hh, have 1410; rel bid 0.72
+1850	202	lord->urban	capacity short: need 1444 hh, have 1410; rel bid 0.7
+1850	412	peasant->urban	capacity short: need 1444 hh, have 1412; rel bid 0.7
+1850	224	peasant->urban	capacity short: need 1444 hh, have 1412; rel bid 0.7
+1850	288	lord->urban	capacity short: need 1444 hh, have 1413; rel bid 0.68
+1850	429	garden->urban	capacity short: need 1444 hh, have 1414; rel bid 0.68 >= 0.39
+1850	98	peasant->urban	capacity short: need 1444 hh, have 1414; rel bid 0.66
+1850	338	peasant->urban	capacity short: need 1444 hh, have 1415; rel bid 0.64
+1850	21	peasant->urban	capacity short: need 1444 hh, have 1415; rel bid 0.62
+1850	21	peasant->urban	capacity short: need 1444 hh, have 1440; rel bid 0.62
+1850	384	lord->urban	capacity short: need 1444 hh, have 1441; rel bid 0.62
+1850	16	urban->garden	abandonment: empty 2 generations (pop driver 6244)
+1850	44	urban->garden	abandonment: empty 2 generations (pop driver 6244)
+1850	171	urban->garden	abandonment: empty 2 generations (pop driver 6244)
+1850	7	cut	new route crosses peasant parcel: 3 route cells (60, 236)..(61, 238) (traffic T 0.6)
+1850	43	cut	new route crosses peasant parcel: 2 route cells (40, 261)..(41, 260) (traffic T 0.6)
+1850	53	cut	new route crosses peasant parcel: 4 route cells (60, 248)..(60, 251) (traffic T 0.6)
+1850	74	cut	new route crosses peasant parcel: 2 route cells (60, 242)..(60, 243) (traffic T 0.6)
+1850	75	cut	new route crosses peasant parcel: 28 route cells (71, 39)..(98, 35) (traffic T 1.1)
+1850	96	cut	new route crosses peasant parcel: 7 route cells (50, 256)..(56, 256) (traffic T 0.6)
+1850	98	cut	new route crosses peasant parcel: 5 route cells (123, 44)..(123, 48) (traffic T 0.7)
+1850	111	cut	new route crosses lord parcel: 4 route cells (12, 74)..(13, 74) (traffic T 0.9)
+1850	119	cut	new route crosses peasant parcel: 2 route cells (48, 258)..(49, 257) (traffic T 0.6)
+1850	148	cut	new route crosses commons parcel: 9 route cells (96, 88)..(97, 96) (traffic T 1.4)
+1850	153	cut	new route crosses peasant parcel: 4 route cells (63, 219)..(66, 216) (traffic T 0.6)
+1850	175	cut	new route crosses peasant parcel: 2 route cells (61, 229)..(61, 230) (traffic T 0.6)
+1850	191	cut	new route crosses peasant parcel: 4 route cells (60, 244)..(60, 247) (traffic T 0.6)
+1850	209	cut	new route crosses peasant parcel: 2 route cells (38, 263)..(39, 262) (traffic T 0.6)
+1850	224	cut	new route crosses peasant parcel: 2 route cells (124, 42)..(124, 43) (traffic T 0.7)
+1850	235	cut	new route crosses peasant parcel: 5 route cells (70, 184)..(71, 183) (traffic T 0.6)
+1850	257	cut	new route crosses peasant parcel: 3 route cells (61, 232)..(61, 234) (traffic T 0.6)
+1850	288	cut	new route crosses lord parcel: 6 route cells (50, 26)..(50, 31) (traffic T 0.8)
+1850	290	cut	new route crosses commons parcel: 15 route cells (81, 84)..(83, 95) (traffic T 4.0)
+1850	298	cut	new route crosses peasant parcel: 2 route cells (35, 266)..(36, 265) (traffic T 0.6)
+1850	338	cut	new route crosses peasant parcel: 5 route cells (99, 36)..(100, 39) (traffic T 1.1)
+1850	349	cut	new route crosses peasant parcel: 6 route cells (64, 202)..(67, 214) (traffic T 0.6)
+1850	385	cut	new route crosses lord parcel: 4 route cells (10, 58)..(16, 56) (traffic T 0.6)
+1850	388	cut	new route crosses lord parcel: 9 route cells (65, 44)..(70, 39) (traffic T 1.1)
+1850	395	cut	new route crosses peasant parcel: 6 route cells (67, 192)..(68, 191) (traffic T 0.6)
+1850	399	cut	new route crosses peasant parcel: 2 route cells (33, 268)..(34, 267) (traffic T 0.6)
+1850	412	cut	new route crosses peasant parcel: 10 route cells (18, 273)..(27, 271) (traffic T 0.6)
+1850	442	cut	new route crosses peasant parcel: 2 route cells (123, 49)..(123, 50) (traffic T 0.7)
+1850	452	cut	new route crosses peasant parcel: 3 route cells (61, 239)..(61, 241) (traffic T 0.6)
+1850	456	cut	new route crosses peasant parcel: 3 route cells (57, 256)..(59, 254) (traffic T 0.6)
+1850	477	cut	new route crosses peasant parcel: 3 route cells (30, 270)..(32, 269) (traffic T 0.6)
+1850	496	cut	new route crosses peasant parcel: 6 route cells (66, 194)..(66, 199) (traffic T 0.6)
+1850	499	cut	new route crosses peasant parcel: 6 route cells (42, 259)..(47, 259) (traffic T 0.6)
+1850	512	cut	new route crosses lord parcel: 4 route cells (50, 32)..(52, 35) (traffic T 0.8)
+1850	517	cut	new route crosses lord parcel: 3 route cells (12, 56)..(14, 56) (traffic T 0.6)
+1850	540	cut	new route crosses peasant parcel: 9 route cells (62, 204)..(67, 215) (traffic T 0.6)
+1850	542	cut	new route crosses peasant parcel: 2 route cells (28, 271)..(29, 271) (traffic T 0.6)
+1850	556	cut	new route crosses peasant parcel: 5 route cells (61, 221)..(62, 220) (traffic T 0.6)
+1850	572	cut	new route crosses peasant parcel: 4 route cells (61, 225)..(61, 228) (traffic T 0.6)
+1850	-	charter review	no event: challenger peak 1.5668206e6 vs current 19218.5 logged, market stays, hyst_gens not counted
+1875	140	lord->urban	capacity short: need 1608 hh, have 1456; rel bid 3.85
+1875	163	lord->urban	capacity short: need 1608 hh, have 1457; rel bid 3.28
+1875	141	lord->urban	capacity short: need 1608 hh, have 1458; rel bid 3.27
+1875	462	lord->urban	capacity short: need 1608 hh, have 1459; rel bid 3.16
+1875	517	lord->urban	capacity short: need 1608 hh, have 1460; rel bid 2.11
+1875	44	garden->urban	capacity short: need 1608 hh, have 1461; rel bid 2.02 >= 0.36
+1875	391	lord->urban	capacity short: need 1608 hh, have 1461; rel bid 1.89
+1875	388	lord->urban	capacity short: need 1608 hh, have 1462; rel bid 1.64
+1875	410	lord->urban	capacity short: need 1608 hh, have 1465; rel bid 1.61
+1875	196	lord->urban	capacity short: need 1608 hh, have 1465; rel bid 1.59
+1875	112	lord->urban	capacity short: need 1608 hh, have 1467; rel bid 1.48
+1875	512	lord->urban	capacity short: need 1608 hh, have 1468; rel bid 1.46
+1875	527	peasant->urban	capacity short: need 1608 hh, have 1471; rel bid 1.41
+1875	171	garden->urban	capacity short: need 1608 hh, have 1472; rel bid 1.39 >= 0.36
+1875	393	lord->urban	capacity short: need 1608 hh, have 1472; rel bid 1.31
+1875	439	lord->urban	capacity short: need 1608 hh, have 1473; rel bid 1.29
+1875	148	commons->urban	enclosure/release 1850: capacity short: need 1608 hh, have 1474; rel bid 1.24
+1875	402	peasant->urban	capacity short: need 1608 hh, have 1488; rel bid 1.24
+1875	330	lord->urban	capacity short: need 1608 hh, have 1490; rel bid 1.2
+1875	290	commons->urban	enclosure/release 1850: capacity short: need 1608 hh, have 1491; rel bid 1.2
+1875	205	lord->urban	capacity short: need 1608 hh, have 1512; rel bid 1.18
+1875	16	garden->urban	capacity short: need 1608 hh, have 1513; rel bid 1.12 >= 0.36
+1875	490	peasant->urban	capacity short: need 1608 hh, have 1513; rel bid 1.06
+1875	293	lord->urban	capacity short: need 1608 hh, have 1515; rel bid 1.04
+1875	81	lord->urban	capacity short: need 1608 hh, have 1521; rel bid 1.0
+1875	72	lord->urban	capacity short: need 1608 hh, have 1522; rel bid 0.99
+1875	415	peasant->urban	capacity short: need 1608 hh, have 1523; rel bid 0.96
+1875	367	lord->urban	capacity short: need 1608 hh, have 1524; rel bid 0.8
+1875	161	lord->urban	capacity short: need 1608 hh, have 1524; rel bid 0.8
+1875	382	peasant->urban	capacity short: need 1608 hh, have 1529; rel bid 0.8
+1875	14	lord->urban	capacity short: need 1608 hh, have 1530; rel bid 0.76
+1875	475	peasant->urban	capacity short: need 1608 hh, have 1530; rel bid 0.74
+1875	202	lord->urban	capacity short: need 1608 hh, have 1531; rel bid 0.74
+1875	287	peasant->urban	capacity short: need 1608 hh, have 1541; rel bid 0.71
+1875	365	peasant->urban	capacity short: need 1608 hh, have 1543; rel bid 0.7
+1875	224	peasant->urban	capacity short: need 1608 hh, have 1543; rel bid 0.67
+1875	288	lord->urban	capacity short: need 1608 hh, have 1543; rel bid 0.66
+1875	384	lord->urban	capacity short: need 1608 hh, have 1544; rel bid 0.65
+1875	313	peasant->urban	capacity short: need 1608 hh, have 1548; rel bid 0.63
+1875	338	peasant->urban	capacity short: need 1608 hh, have 1571; rel bid 0.62
+1875	523	peasant->urban	capacity short: need 1608 hh, have 1590; rel bid 0.61
+1875	429	urban->garden	abandonment: empty 2 generations (pop driver 7001)
+1900	169	lord->urban	capacity short: need 1697 hh, have 1567; rel bid 4.72
+1900	292	lord->urban	capacity short: need 1697 hh, have 1568; rel bid 4.32
+1900	140	lord->urban	capacity short: need 1697 hh, have 1569; rel bid 3.48
+1900	163	lord->urban	capacity short: need 1697 hh, have 1570; rel bid 3.13
+1900	517	lord->urban	capacity short: need 1697 hh, have 1571; rel bid 2.0
+1900	112	lord->urban	capacity short: need 1697 hh, have 1572; rel bid 1.62
+1900	196	lord->urban	capacity short: need 1697 hh, have 1573; rel bid 1.62
+1900	388	lord->urban	capacity short: need 1697 hh, have 1575; rel bid 1.62
+1900	299	lord->urban	capacity short: need 1697 hh, have 1576; rel bid 1.37
+1900	226	peasant->urban	capacity short: need 1697 hh, have 1577; rel bid 1.34
+1900	148	commons->urban	enclosure/release 1850: capacity short: need 1697 hh, have 1578; rel bid 1.31
+1900	290	commons->urban	enclosure/release 1850: capacity short: need 1697 hh, have 1580; rel bid 1.29
+1900	205	lord->urban	capacity short: need 1697 hh, have 1582; rel bid 1.27
+1900	393	lord->urban	capacity short: need 1697 hh, have 1582; rel bid 1.26
+1900	330	lord->urban	capacity short: need 1697 hh, have 1584; rel bid 1.26
+1900	293	lord->urban	capacity short: need 1697 hh, have 1584; rel bid 1.12
+1900	490	peasant->urban	capacity short: need 1697 hh, have 1586; rel bid 1.1
+1900	385	lord->urban	capacity short: need 1697 hh, have 1587; rel bid 1.0
+1900	367	lord->urban	capacity short: need 1697 hh, have 1588; rel bid 1.0
+1900	415	peasant->urban	capacity short: need 1697 hh, have 1588; rel bid 0.97
+1900	81	lord->urban	capacity short: need 1697 hh, have 1589; rel bid 0.96
+1900	134	lord->urban	capacity short: need 1697 hh, have 1590; rel bid 0.89
+1900	470	peasant->urban	capacity short: need 1697 hh, have 1591; rel bid 0.8
+1900	328	peasant->urban	capacity short: need 1697 hh, have 1592; rel bid 0.8
+1900	161	lord->urban	capacity short: need 1697 hh, have 1593; rel bid 0.8
+1900	202	lord->urban	capacity short: need 1697 hh, have 1594; rel bid 0.74
+1900	14	lord->urban	capacity short: need 1697 hh, have 1595; rel bid 0.73
+1900	412	peasant->urban	capacity short: need 1697 hh, have 1596; rel bid 0.72
+1900	65	lord->urban	capacity short: need 1697 hh, have 1597; rel bid 0.72
+1900	365	peasant->urban	capacity short: need 1697 hh, have 1597; rel bid 0.7
+1900	523	peasant->urban	capacity short: need 1697 hh, have 1597; rel bid 0.69
+1900	288	lord->urban	capacity short: need 1697 hh, have 1599; rel bid 0.66
+1900	429	garden->urban	capacity short: need 1697 hh, have 1601; rel bid 0.64 >= 0.33
+1900	241	lord->urban	capacity short: need 1697 hh, have 1601; rel bid 0.64
+1900	338	peasant->urban	capacity short: need 1697 hh, have 1602; rel bid 0.64
+1900	572	peasant->urban	capacity short: need 1697 hh, have 1604; rel bid 0.63
+1900	249	commons->urban	enclosure/release 1850: capacity short: need 1697 hh, have 1611; rel bid 0.63
+1900	15	peasant->urban	capacity short: need 1697 hh, have 1626; rel bid 0.62
+1900	539	lord->urban	capacity short: need 1697 hh, have 1644; rel bid 0.61
+1900	296	peasant->urban	capacity short: need 1697 hh, have 1650; rel bid 0.61
+1900	75	peasant->urban	capacity short: need 1697 hh, have 1651; rel bid 0.6
+1900	75	peasant->urban	capacity short: need 1697 hh, have 1672; rel bid 0.6
+1900	62	peasant->urban	capacity short: need 1697 hh, have 1692; rel bid 0.6
+1900	16	urban->garden	abandonment: empty 2 generations (pop driver 7439)
+1900	44	urban->garden	abandonment: empty 2 generations (pop driver 7439)
+1900	171	urban->garden	abandonment: empty 2 generations (pop driver 7439)
+1900	198	urban->garden	abandonment: empty 2 generations (pop driver 7439)
+1925	462	lord->urban	capacity short: need 1791 hh, have 1728; rel bid 3.66
+1925	140	lord->urban	capacity short: need 1791 hh, have 1729; rel bid 3.46
+1925	44	garden->urban	capacity short: need 1791 hh, have 1730; rel bid 2.09 >= 0.31
+1925	517	lord->urban	capacity short: need 1791 hh, have 1730; rel bid 1.99
+1925	410	lord->urban	capacity short: need 1791 hh, have 1731; rel bid 1.84
+1925	391	lord->urban	capacity short: need 1791 hh, have 1733; rel bid 1.73
+1925	388	lord->urban	capacity short: need 1791 hh, have 1735; rel bid 1.63
+1925	196	lord->urban	capacity short: need 1791 hh, have 1736; rel bid 1.61
+1925	112	lord->urban	capacity short: need 1791 hh, have 1741; rel bid 1.57
+1925	171	garden->urban	capacity short: need 1791 hh, have 1741; rel bid 1.42 >= 0.31
+1925	527	peasant->urban	capacity short: need 1791 hh, have 1741; rel bid 1.4
+1925	148	commons->urban	enclosure/release 1850: capacity short: need 1791 hh, have 1741; rel bid 1.33
+1925	299	lord->urban	capacity short: need 1791 hh, have 1744; rel bid 1.31
+1925	290	commons->urban	enclosure/release 1850: capacity short: need 1791 hh, have 1745; rel bid 1.3
+1925	393	lord->urban	capacity short: need 1791 hh, have 1748; rel bid 1.26
+1925	205	lord->urban	capacity short: need 1791 hh, have 1749; rel bid 1.24
+1925	402	peasant->urban	capacity short: need 1791 hh, have 1750; rel bid 1.22
+1925	16	garden->urban	capacity short: need 1791 hh, have 1751; rel bid 1.12 >= 0.31
+1925	293	lord->urban	capacity short: need 1791 hh, have 1751; rel bid 1.11
+1925	72	lord->urban	capacity short: need 1791 hh, have 1752; rel bid 1.1
+1925	385	lord->urban	capacity short: need 1791 hh, have 1753; rel bid 0.99
+1925	367	lord->urban	capacity short: need 1791 hh, have 1753; rel bid 0.95
+1925	161	lord->urban	capacity short: need 1791 hh, have 1754; rel bid 0.8
+1925	202	lord->urban	capacity short: need 1791 hh, have 1757; rel bid 0.75
+1925	475	peasant->urban	capacity short: need 1791 hh, have 1757; rel bid 0.73
+1925	14	lord->urban	capacity short: need 1791 hh, have 1757; rel bid 0.73
+1925	287	peasant->urban	capacity short: need 1791 hh, have 1759; rel bid 0.72
+1925	65	lord->urban	capacity short: need 1791 hh, have 1761; rel bid 0.71
+1925	523	peasant->urban	capacity short: need 1791 hh, have 1762; rel bid 0.71
+1925	224	peasant->urban	capacity short: need 1791 hh, have 1765; rel bid 0.68
+1925	249	commons->urban	enclosure/release 1850: capacity short: need 1791 hh, have 1765; rel bid 0.67
+1925	288	lord->urban	capacity short: need 1791 hh, have 1767; rel bid 0.67
+1925	338	peasant->urban	capacity short: need 1791 hh, have 1768; rel bid 0.66
+1925	75	peasant->urban	capacity short: need 1791 hh, have 1771; rel bid 0.64
+1925	241	lord->urban	capacity short: need 1791 hh, have 1772; rel bid 0.64
+1925	572	peasant->urban	capacity short: need 1791 hh, have 1774; rel bid 0.63
+1925	400	peasant->urban	capacity short: need 1791 hh, have 1774; rel bid 0.61
+1925	539	lord->urban	capacity short: need 1791 hh, have 1780; rel bid 0.61
+1925	368	peasant->urban	capacity short: need 1791 hh, have 1781; rel bid 0.61
+1925	76	peasant->urban	capacity short: need 1791 hh, have 1785; rel bid 0.6
+1925	80	peasant->urban	capacity short: need 1791 hh, have 1787; rel bid 0.59
+1925	296	urban->garden	abandonment: empty 2 generations (pop driver 7904)
+1925	429	urban->garden	abandonment: empty 2 generations (pop driver 7904)
+1930	16	urban->garden	abandonment: empty 2 generations (pop driver 8000)
+1930	44	urban->garden	abandonment: empty 2 generations (pop driver 8000)
+1930	171	urban->garden	abandonment: empty 2 generations (pop driver 8000)
+1930	198	garden->field	abandonment: empty 2 generations
+CeskyKrumlov	1	1275	1	8	186.46	1600.0	0.1165	0	0
+CeskyKrumlov	1	1275	2	15	181.76	900.0	0.202	0	0
+CeskyKrumlov	1	1275	3	31	175.98	930.0	0.1892	0	0
+CeskyKrumlov	1	1275	4	53	144.49	795.0	0.1818	0	0
+CeskyKrumlov	1	1275	5	66	98.15	429.0	0.2288	22	17
+CeskyKrumlov	1	1300	1	14	136.4	2800.0	0.0487	0	0
+CeskyKrumlov	1	1300	2	28	142.29	1680.0	0.0847	0	0
+CeskyKrumlov	1	1300	3	56	127.47	1680.0	0.0759	0	0
+CeskyKrumlov	1	1300	4	94	121.98	1410.0	0.0865	0	0
+CeskyKrumlov	1	1300	5	141	114.77	916.5	0.1252	16	0
+CeskyKrumlov	1	1325	1	14	162.33	2800.0	0.058	0	0
+CeskyKrumlov	1	1325	2	29	171.71	1740.0	0.0987	0	0
+CeskyKrumlov	1	1325	3	58	160.29	1740.0	0.0921	0	0
+CeskyKrumlov	1	1325	4	98	153.25	1470.0	0.1043	0	0
+CeskyKrumlov	1	1325	5	152	143.37	988.0	0.1451	11	0
+CeskyKrumlov	1	1350	1	15	190.43	3000.0	0.0635	0	0
+CeskyKrumlov	1	1350	2	30	188.2	1800.0	0.1046	0	0
+CeskyKrumlov	1	1350	3	60	173.83	1800.0	0.0966	0	0
+CeskyKrumlov	1	1350	4	101	160.42	1515.0	0.1059	0	0
+CeskyKrumlov	1	1350	5	156	152.15	1014.0	0.15	13	0
+CeskyKrumlov	1	1375	1	16	208.05	3200.0	0.065	0	0
+CeskyKrumlov	1	1375	2	31	196.29	1860.0	0.1055	0	0
+CeskyKrumlov	1	1375	3	62	173.5	1860.0	0.0933	0	0
+CeskyKrumlov	1	1375	4	105	165.88	1575.0	0.1053	0	0
+CeskyKrumlov	1	1375	5	158	154.81	1027.0	0.1507	17	0
+CeskyKrumlov	1	1400	1	16	218.18	3200.0	0.0682	0	0
+CeskyKrumlov	1	1400	2	31	199.01	1860.0	0.107	0	0
+CeskyKrumlov	1	1400	3	63	188.03	1890.0	0.0995	0	0
+CeskyKrumlov	1	1400	4	107	171.25	1605.0	0.1067	0	0
+CeskyKrumlov	1	1400	5	164	164.34	1066.0	0.1542	14	0
+CeskyKrumlov	1	1425	1	17	252.92	3400.0	0.0744	0	0
+CeskyKrumlov	1	1425	2	33	236.8	1980.0	0.1196	0	0
+CeskyKrumlov	1	1425	3	67	218.77	2010.0	0.1088	0	0
+CeskyKrumlov	1	1425	4	112	180.37	1680.0	0.1074	0	0
+CeskyKrumlov	1	1425	5	173	178.97	1124.5	0.1592	15	0
+CeskyKrumlov	1	1450	1	17	263.59	3400.0	0.0775	0	0
+CeskyKrumlov	1	1450	2	35	251.74	2100.0	0.1199	0	0
+CeskyKrumlov	1	1450	3	69	227.21	2070.0	0.1098	0	0
+CeskyKrumlov	1	1450	4	117	191.68	1755.0	0.1092	0	0
+CeskyKrumlov	1	1450	5	179	188.18	1163.5	0.1617	16	0
+CeskyKrumlov	1	1475	1	18	302.09	3600.0	0.0839	0	0
+CeskyKrumlov	1	1475	2	36	269.26	2160.0	0.1247	0	0
+CeskyKrumlov	1	1475	3	72	248.88	2160.0	0.1152	0	0
+CeskyKrumlov	1	1475	4	121	207.42	1815.0	0.1143	0	0
+CeskyKrumlov	1	1475	5	183	199.44	1189.5	0.1677	19	0
+CeskyKrumlov	1	1500	1	19	340.2	3800.0	0.0895	0	0
+CeskyKrumlov	1	1500	2	37	293.06	2220.0	0.132	0	0
+CeskyKrumlov	1	1500	3	74	255.62	2220.0	0.1151	0	0
+CeskyKrumlov	1	1500	4	126	216.81	1890.0	0.1147	0	0
+CeskyKrumlov	1	1500	5	190	210.57	1235.0	0.1705	20	0
+CeskyKrumlov	1	1525	1	18	338.45	3600.0	0.094	0	0
+CeskyKrumlov	1	1525	2	37	308.41	2220.0	0.1389	0	0
+CeskyKrumlov	1	1525	3	76	280.93	2280.0	0.1232	0	0
+CeskyKrumlov	1	1525	4	128	230.53	1920.0	0.1201	0	0
+CeskyKrumlov	1	1525	5	190	219.84	1235.0	0.178	23	0
+CeskyKrumlov	1	1550	1	17	366.87	3400.0	0.1079	0	0
+CeskyKrumlov	1	1550	2	37	334.15	2220.0	0.1505	0	0
+CeskyKrumlov	1	1550	3	77	289.23	2310.0	0.1252	0	0
+CeskyKrumlov	1	1550	4	131	245.23	1965.0	0.1248	0	0
+CeskyKrumlov	1	1550	5	202	245.84	1313.0	0.1872	15	0
+CeskyKrumlov	1	1575	1	17	387.62	3400.0	0.114	0	0
+CeskyKrumlov	1	1575	2	36	341.57	2160.0	0.1581	0	0
+CeskyKrumlov	1	1575	3	78	301.68	2340.0	0.1289	0	0
+CeskyKrumlov	1	1575	4	134	257.75	2010.0	0.1282	0	0
+CeskyKrumlov	1	1575	5	202	248.39	1313.0	0.1892	19	0
+CeskyKrumlov	1	1600	1	17	391.99	3400.0	0.1153	0	0
+CeskyKrumlov	1	1600	2	36	335.79	2160.0	0.1555	0	0
+CeskyKrumlov	1	1600	3	79	306.2	2370.0	0.1292	0	0
+CeskyKrumlov	1	1600	4	136	247.51	2040.0	0.1213	0	0
+CeskyKrumlov	1	1600	5	201	235.35	1306.5	0.1801	24	0
+CeskyKrumlov	1	1625	1	17	432.46	3400.0	0.1272	0	0
+CeskyKrumlov	1	1625	2	39	378.14	2340.0	0.1616	0	0
+CeskyKrumlov	1	1625	3	88	354.8	2640.0	0.1344	0	0
+CeskyKrumlov	1	1625	4	153	296.94	2295.0	0.1294	0	0
+CeskyKrumlov	1	1625	5	238	293.09	1547.0	0.1895	13	0
+CeskyKrumlov	1	1650	1	18	443.86	3600.0	0.1233	0	0
+CeskyKrumlov	1	1650	2	43	417.97	2580.0	0.162	0	0
+CeskyKrumlov	1	1650	3	97	381.29	2910.0	0.131	0	0
+CeskyKrumlov	1	1650	4	170	325.47	2550.0	0.1276	0	0
+CeskyKrumlov	1	1650	5	260	317.22	1690.0	0.1877	20	0
+CeskyKrumlov	1	1675	1	21	508.28	4200.0	0.121	0	0
+CeskyKrumlov	1	1675	2	49	487.56	2940.0	0.1658	0	0
+CeskyKrumlov	1	1675	3	109	434.27	3270.0	0.1328	0	0
+CeskyKrumlov	1	1675	4	186	340.71	2790.0	0.1221	0	0
+CeskyKrumlov	1	1675	5	282	333.99	1833.0	0.1822	26	0
+CeskyKrumlov	1	1700	1	24	593.06	4800.0	0.1236	0	0
+CeskyKrumlov	1	1700	2	56	552.98	3360.0	0.1646	0	0
+CeskyKrumlov	1	1700	3	123	495.67	3690.0	0.1343	0	0
+CeskyKrumlov	1	1700	4	203	371.12	3045.0	0.1219	0	0
+CeskyKrumlov	1	1700	5	319	367.02	2073.5	0.177	20	0
+CeskyKrumlov	1	1725	1	28	712.5	5600.0	0.1272	0	0
+CeskyKrumlov	1	1725	2	64	646.0	3840.0	0.1682	0	0
+CeskyKrumlov	1	1725	3	138	565.33	4140.0	0.1366	0	0
+CeskyKrumlov	1	1725	4	221	395.92	3315.0	0.1194	0	0
+CeskyKrumlov	1	1725	5	344	393.71	2236.0	0.1761	29	0
+CeskyKrumlov	1	1750	1	32	831.17	6400.0	0.1299	0	0
+CeskyKrumlov	1	1750	2	73	743.81	4380.0	0.1698	0	0
+CeskyKrumlov	1	1750	3	155	628.24	4650.0	0.1351	0	0
+CeskyKrumlov	1	1750	4	241	420.86	3615.0	0.1164	0	0
+CeskyKrumlov	1	1750	5	374	408.37	2431.0	0.168	36	0
+CeskyKrumlov	1	1775	1	37	1028.5	7400.0	0.139	0	0
+CeskyKrumlov	1	1775	2	83	925.02	4980.0	0.1857	0	0
+CeskyKrumlov	1	1775	3	174	749.38	5220.0	0.1436	0	0
+CeskyKrumlov	1	1775	4	263	477.1	3945.0	0.1209	0	0
+CeskyKrumlov	1	1775	5	407	468.91	2645.5	0.1772	44	0
+CeskyKrumlov	1	1800	1	42	1147.75	8400.0	0.1366	0	0
+CeskyKrumlov	1	1800	2	95	1103.21	5700.0	0.1935	0	0
+CeskyKrumlov	1	1800	3	195	846.69	5850.0	0.1447	0	0
+CeskyKrumlov	1	1800	4	287	526.58	4305.0	0.1223	0	0
+CeskyKrumlov	1	1800	5	451	527.09	2931.5	0.1798	45	0
+CeskyKrumlov	1	1825	1	49	1327.84	9800.0	0.1355	0	0
+CeskyKrumlov	1	1825	2	111	1245.25	6660.0	0.187	0	0
+CeskyKrumlov	1	1825	3	225	1005.26	6750.0	0.1489	0	0
+CeskyKrumlov	1	1825	4	322	575.14	4830.0	0.1191	0	0
+CeskyKrumlov	1	1825	5	511	545.61	3321.5	0.1643	51	7
+CeskyKrumlov	1	1850	1	58	1607.0	11600.0	0.1385	0	0
+CeskyKrumlov	1	1850	2	130	1417.29	7800.0	0.1817	0	0
+CeskyKrumlov	1	1850	3	260	1256.32	7800.0	0.1611	0	0
+CeskyKrumlov	1	1850	4	361	667.18	5415.0	0.1232	0	0
+CeskyKrumlov	1	1850	5	570	621.7	3705.0	0.1678	65	11
+CeskyKrumlov	1	1875	1	69	1916.93	13800.0	0.1389	0	0
+CeskyKrumlov	1	1875	2	155	1771.81	9300.0	0.1905	0	0
+CeskyKrumlov	1	1875	3	300	1464.25	9000.0	0.1627	0	0
+CeskyKrumlov	1	1875	4	397	733.35	5955.0	0.1231	0	0
+CeskyKrumlov	1	1875	5	566	611.97	3679.0	0.1663	121	76
+CeskyKrumlov	1	1900	1	78	2030.42	15600.0	0.1302	0	0
+CeskyKrumlov	1	1900	2	174	1964.83	10440.0	0.1882	0	0
+CeskyKrumlov	1	1900	3	327	1546.73	9810.0	0.1577	0	0
+CeskyKrumlov	1	1900	4	414	754.35	6210.0	0.1215	0	0
+CeskyKrumlov	1	1900	5	477	463.53	3100.5	0.1495	227	190
+CeskyKrumlov	1	1925	1	88	2308.83	17600.0	0.1312	0	0
+CeskyKrumlov	1	1925	2	195	2222.39	11700.0	0.1899	0	0
+CeskyKrumlov	1	1925	3	356	1734.05	10680.0	0.1624	0	0
+CeskyKrumlov	1	1925	4	431	829.45	6465.0	0.1283	0	0
+CeskyKrumlov	1	1925	5	432	438.21	2808.0	0.1561	289	244
+CeskyKrumlov	1	1930	1	91	2405.18	18200.0	0.1322	0	0
+CeskyKrumlov	1	1930	2	199	2308.67	11940.0	0.1934	0	0
+CeskyKrumlov	1	1930	3	362	1701.41	10860.0	0.1567	0	0
+CeskyKrumlov	1	1930	4	434	902.13	6510.0	0.1386	0	0
+CeskyKrumlov	1	1930	5	429	470.0	2788.5	0.1686	295	245

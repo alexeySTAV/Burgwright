@@ -1,0 +1,8 @@
+CeskyKrumlov 1 on A castle_market_m=26.0 moff1850=931.4 seat_on_route=false gens=23 events=0 charter_moves=0 all_moves=0 sha=d7b0fe8760 min 2.14
+Ludlow 2 on A castle_market_m=103.2 moff1850=1121.6 seat_on_route=false gens=29 events=1 charter_moves=0 all_moves=0 sha=4eb0c791c2 min 2.2
+Ludlow 3 on A castle_market_m=70.1 moff1850=1225.5 seat_on_route=false gens=29 events=1 charter_moves=0 all_moves=0 sha=1c2c5a443a min 2.46
+Prachatice 2 on A castle_market_m=2.9 moff1850=997.1 seat_on_route=false gens=30 events=2 charter_moves=0 all_moves=0 sha=6a6209f4b0 min 2.2
+Prachatice 3 on A castle_market_m=2.5 moff1850=965.1 seat_on_route=true gens=30 events=2 charter_moves=0 all_moves=0 sha=e658fc9706 min 2.34
+Salisbury 1 on A castle_market_m=1419.2 moff1850=166.4 seat_on_route=false gens=24 events=0 charter_moves=0 all_moves=0 sha=5a22e50f43 min 2.58
+SteinamRhein 2 on A castle_market_m=1071.4 moff1850=542.3 seat_on_route=true gens=30 events=0 charter_moves=0 all_moves=0 sha=e1ce83ee2b min 1.86
+SteinamRhein 3 on A castle_market_m=844.6 moff1850=368.6 seat_on_route=false gens=30 events=0 charter_moves=0 all_moves=0 sha=e2db1f645b min 1.83

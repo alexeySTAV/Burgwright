@@ -1,0 +1,438 @@
+NamedTuple[(year = 1100, P = 249.9999999999999, H = 58, inbox = 234.20000000000002, over = 4, urban = 10351.644480220024, garden = 0.0, top150 = 0.06060606060606061, hhsum = 58), (year = 1125, P = 289.1237418858105, H = 67, inbox = 266.6, over = 6, urban = 14970.196273216918, garden = 0.0, top150 = 0.06976744186046512, hhsum = 67), (year = 1150, P = 334.370152488211, H = 78, inbox = 327.3, over = 2, urban = 18929.62081997183, garden = 0.0, top150 = 0.06818181818181818, hhsum = 78), (year = 1175, P = 386.69739864928226, H = 90, inbox = 368.6000000000001, over = 5, urban = 21683.05167237252, garden = 0.0, top150 = 0.10256410256410256, hhsum = 90), (year = 1200, P = 447.213595499958, H = 104, inbox = 442.00000000000006, over = 1, urban = 27726.84901439283, garden = 0.0, top150 = 0.0975609756097561, hhsum = 104), (year = 1225, P = 517.2002726126198, H = 120, inbox = 491.0000000000001, over = 7, urban = 28852.4553414705, garden = 0.0, top150 = 0.1111111111111111, hhsum = 120), (year = 1250, P = 598.139512488488, H = 139, inbox = 572.1000000000001, over = 7, urban = 38886.234571415036, garden = 0.0, top150 = 0.17647058823529413, hhsum = 139), (year = 1275, P = 691.7453360817047, H = 161, inbox = 679.8, over = 3, urban = 40177.58198626648, garden = 1467.412325142817, top150 = 0.13636363636363635, hhsum = 161), (year = 1300, P = 799.9999999999999, H = 186, inbox = 783.0000000000001, over = 4, urban = 47751.57611863572, garden = 0.0, top150 = 0.15555555555555556, hhsum = 186), (year = 1325, P = 841.5916044069154, H = 196, inbox = 813.5000000000001, over = 8, urban = 51431.10286968944, garden = 0.0, top150 = 0.18604651162790697, hhsum = 196), (year = 1350, P = 885.345535760257, H = 206, inbox = 868.3999999999997, over = 4, urban = 54389.89406169045, garden = 0.0, top150 = 0.16326530612244897, hhsum = 206), (year = 1375, P = 931.3742123687178, H = 217, inbox = 903.0000000000001, over = 8, urban = 61175.02805996317, garden = 0.0, top150 = 0.1568627450980392, hhsum = 217), (year = 1400, P = 959.1341855599444, H = 223, inbox = 929.4000000000002, over = 8, urban = 65337.38790694023, garden = 0.0, top150 = 0.14035087719298245, hhsum = 223), (year = 1425, P = 1026.6296193852643, H = 239, inbox = 997.8000000000002, over = 8, urban = 74730.68931598996, garden = 0.0, top150 = 0.16071428571428573, hhsum = 239), (year = 1450, P = 1083.5066848474041, H = 252, inbox = 1059.1999999999998, over = 6, urban = 77579.35186156718, garden = 0.0, top150 = 0.13114754098360656, hhsum = 252), (year = 1475, P = 1140.5337104379994, H = 266, inbox = 1109.5999999999992, over = 9, urban = 87186.96948945064, garden = 0.0, top150 = 0.1724137931034483, hhsum = 266), (year = 1500, P = 1199.9677955877214, H = 280, inbox = 1175.7999999999993, over = 7, urban = 89165.22063206123, garden = 0.0, top150 = 0.1506849315068493, hhsum = 280), (year = 1525, P = 1195.5424593379798, H = 279, inbox = 1134.9999999999993, over = 17, urban = 90074.286043185, garden = 0.0, top150 = 0.15714285714285714, hhsum = 279), (year = 1550, P = 1191.1124115177045, H = 279, inbox = 1162.9999999999995, over = 8, urban = 92072.30738142821, garden = 0.0, top150 = 0.12987012987012986, hhsum = 279), (year = 1575, P = 1186.6948215622672, H = 278, inbox = 1133.0, over = 15, urban = 92072.30738142821, garden = 0.0, top150 = 0.14705882352941177, hhsum = 278), (year = 1600, P = 1182.2928708272273, H = 278, inbox = 1154.4999999999995, over = 8, urban = 92072.30738142821, garden = 0.0, top150 = 0.1038961038961039, hhsum = 278), (year = 1625, P = 1177.907108645471, H = 277, inbox = 1131.6999999999998, over = 13, urban = 92072.30738142821, garden = 0.0, top150 = 0.10666666666666667, hhsum = 277), (year = 1650, P = 1173.537589252087, H = 277, inbox = 1148.3999999999994, over = 7, urban = 92072.30738142821, garden = 0.0, top150 = 0.10666666666666667, hhsum = 277), (year = 1675, P = 1169.184273899429, H = 275, inbox = 1150.3999999999996, over = 5, urban = 93592.95713794939, garden = 0.0, top150 = 0.1, hhsum = 275), (year = 1700, P = 1164.847106524418, H = 273, inbox = 1118.5999999999995, over = 13, urban = 94010.93889978834, garden = 0.0, top150 = 0.1232876712328767, hhsum = 273), (year = 1725, P = 1160.526027986577, H = 272, inbox = 1126.2999999999993, over = 10, urban = 96290.48306726692, garden = 0.0, top150 = 0.125, hhsum = 272), (year = 1750, P = 1156.220978746581, H = 270, inbox = 1134.9999999999995, over = 6, urban = 98468.49835598313, garden = 0.0, top150 = 0.13043478260869565, hhsum = 270), (year = 1775, P = 1151.9318993696397, H = 268, inbox = 1097.3999999999996, over = 15, urban = 100719.87369399321, garden = 0.0, top150 = 0.15151515151515152, hhsum = 268), (year = 1800, P = 1158.938381679091, H = 269, inbox = 1110.8999999999994, over = 13, urban = 101856.62565529929, garden = 0.0, top150 = 0.15384615384615385, hhsum = 269), (year = 1825, P = 1304.7913559978263, H = 302, inbox = 1259.499999999999, over = 12, urban = 118805.9945358805, garden = 0.0, top150 = 0.22641509433962265, hhsum = 302), (year = 1850, P = 1468.9999999999968, H = 340, inbox = 1407.699999999999, over = 18, urban = 141659.5071217453, garden = 0.0, top150 = 0.3111111111111111, hhsum = 340), (year = 1875, P = 1642.5591362722896, H = 377, inbox = 1591.6999999999987, over = 14, urban = 157159.36562996433, garden = 0.0, top150 = 0.3018867924528302, hhsum = 377), (year = 1900, P = 1836.6239048002499, H = 419, inbox = 1789.3999999999987, over = 13, urban = 182314.00675413143, garden = 0.0, top150 = 0.296875, hhsum = 419), (year = 1925, P = 2053.6170011747704, H = 465, inbox = 1977.5999999999974, over = 21, urban = 219346.89647556408, garden = 0.0, top150 = 0.23157894736842105, hhsum = 465), (year = 1930, P = 2100.0, H = 475, inbox = 2031.399999999998, over = 19, urban = 212993.19602606844, garden = 6353.700449495614, top150 = 0.20909090909090908, hhsum = 475)]
+(-380.0, -84.0)
+(369.27948090701784, 305.69223815657836)
+Dict{Int64, Any}(1350 => (hh = [0, 1, 3, 2, 1], persons = 32.4, spend_share = 0.0364837100088054, townhh = 202, nparc = 7), 1850 => (hh = [0, 1, 1, 1, 1], persons = 18.5, spend_share = 0.012882308065746584, townhh = 322, nparc = 4))
+1100	-	charter: lord's toll utility	trade peak 1690.0 at (-380.0,-84.0); lord's utility = trade/max + 0.3*on-his-land: chose (-380.0,-84.0) trade 1.0 of max, on lord land false
+1100	-	nucleus chosen	lord	parcel 357 at (369.0,306.0)	u=0.606 = 0.45*defensible 0.45 + 0.25*dry 1.0 + 0.3*water-or-crossing 0.51; runners-up parcel 320 u=0.6, parcel 326 u=0.581
+1100	-	nucleus chosen	church	parcel 12 at (107.0,-247.0)	u=0.723 = 0.35*dry 1.0 + 0.15*defensible 0.0 + 0.2*water-or-crossing 0.72 + 0.3*near-households 0.76; runners-up parcel 105 u=0.689, parcel 30 u=0.687
+1100	-	nucleus chosen	organic site: church sited by proximity to households (route-decayed demand at the foundation date), no founder
+1100	-	nucleus chosen	church 2 of 2: parcel 124 at (-488.0,-72.0) u=0.446 (old core: sited by households not yet served by an earlier church)
+1100	-	nucleus chosen	old core: 2 churches at 1100 for 250 people (1 per 500.0, clamp 2-8)
+1100	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (-380.0,-84.0)
+1100	-	station site	railway node 250-700 m of route distance (used from 1875)
+1100	12	institution	parish church / minster precinct nearest the market
+1100	326	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 2.88
+1100	232	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 2.71
+1100	354	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 2.28
+1100	180	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.77
+1100	202	peasant->urban	seed: urban at 1100 (S-R1 status); rel bid 1.68
+1100	21	cut	new route crosses lord parcel: 4 route cells (163, 140)..(166, 137) (traffic T 7.8)
+1100	34	cut	new route crosses lord parcel: 9 route cells (116, 145)..(142, 139) (traffic T 0.9)
+1100	58	cut	new route crosses peasant parcel: 2 route cells (105, 146)..(106, 146) (traffic T 0.9)
+1100	74	cut	new route crosses lord parcel: 2 route cells (130, 148)..(131, 148) (traffic T 0.0)
+1100	76	cut	new route crosses lord parcel: 2 route cells (149, 141)..(150, 142) (traffic T 7.4)
+1100	79	cut	new route crosses lord parcel: 2 route cells (161, 141)..(162, 140) (traffic T 7.8)
+1100	80	cut	new route crosses peasant parcel: 4 route cells (95, 145)..(98, 145) (traffic T 0.9)
+1100	112	cut	new route crosses peasant parcel: 4 route cells (84, 142)..(87, 142) (traffic T 1.2)
+1100	142	cut	new route crosses lord parcel: 3 route cells (151, 142)..(153, 142) (traffic T 7.4)
+1100	147	cut	new route crosses peasant parcel: 2 route cells (101, 146)..(102, 147) (traffic T 0.9)
+1100	158	cut	new route crosses peasant parcel: 4 route cells (182, 122)..(183, 121) (traffic T 7.8)
+1100	163	cut	new route crosses lord parcel: 4 route cells (167, 136)..(169, 135) (traffic T 7.8)
+1100	171	cut	new route crosses peasant parcel: 3 route cells (92, 145)..(94, 145) (traffic T 0.9)
+1100	180	cut	new route crosses peasant parcel: 5 route cells (62, 88)..(65, 90) (traffic T 0.8)
+1100	182	cut	new route crosses peasant parcel: 2 route cells (159, 141)..(160, 141) (traffic T 7.4)
+1100	194	cut	new route crosses peasant parcel: 2 route cells (80, 141)..(81, 142) (traffic T 0.9)
+1100	199	cut	new route crosses peasant parcel: 2 route cells (110, 146)..(111, 146) (traffic T 0.9)
+1100	208	cut	new route crosses peasant parcel: 2 route cells (103, 147)..(104, 147) (traffic T 0.9)
+1100	212	cut	new route crosses lord parcel: 3 route cells (143, 139)..(145, 139) (traffic T 0.9)
+1100	230	cut	new route crosses peasant parcel: 3 route cells (112, 145)..(114, 145) (traffic T 0.9)
+1100	242	cut	new route crosses lord parcel: 4 route cells (173, 129)..(175, 127) (traffic T 7.8)
+1100	318	cut	new route crosses lord parcel: 5 route cells (170, 133)..(172, 131) (traffic T 7.8)
+1100	320	cut	new route crosses lord parcel: 2 route cells (154, 141)..(155, 141) (traffic T 7.4)
+1100	324	cut	new route crosses lord parcel: 23 route cells (118, 146)..(135, 143) (traffic T 0.9)
+1100	333	cut	new route crosses peasant parcel: 4 route cells (176, 127)..(179, 125) (traffic T 7.8)
+1100	335	cut	new route crosses peasant parcel: 2 route cells (99, 146)..(100, 146) (traffic T 0.9)
+1100	336	cut	new route crosses peasant parcel: 2 route cells (180, 124)..(181, 123) (traffic T 7.8)
+1100	343	cut	new route crosses peasant parcel: 3 route cells (107, 146)..(109, 146) (traffic T 0.9)
+1100	347	cut	new route crosses lord parcel: 3 route cells (156, 141)..(158, 141) (traffic T 7.4)
+1100	354	cut	new route crosses peasant parcel: 9 route cells (56, 88)..(65, 91) (traffic T 0.8)
+1100	357	cut	new route crosses lord parcel: 3 route cells (146, 139)..(148, 140) (traffic T 8.3)
+1100	364	cut	new route crosses peasant parcel: 4 route cells (88, 142)..(91, 144) (traffic T 0.9)
+1125	326	peasant->urban	capacity short: need 67 hh, have 45; rel bid 3.91
+1125	180	peasant->urban	capacity short: need 67 hh, have 49; rel bid 2.51
+1125	299	peasant->urban	capacity short: need 67 hh, have 58; rel bid 2.16
+1125	202	peasant->urban	capacity short: need 67 hh, have 64; rel bid 2.12
+1125	3	cut	new route crosses peasant parcel: 3 route cells (105, 99)..(107, 101) (traffic T 0.5)
+1125	68	cut	new route crosses peasant parcel: 2 route cells (104, 97)..(105, 98) (traffic T 0.5)
+1125	174	cut	new route crosses peasant parcel: 3 route cells (107, 102)..(107, 104) (traffic T 0.5)
+1125	286	cut	new route crosses peasant parcel: 2 route cells (108, 105)..(108, 106) (traffic T 0.5)
+1125	-	charter review	no event: challenger peak 8235.7 vs current 8235.7 logged, market stays, hyst_gens not counted
+1150	326	peasant->urban	capacity short: need 78 hh, have 69; rel bid 4.02
+1150	180	peasant->urban	capacity short: need 78 hh, have 71; rel bid 2.57
+1150	299	peasant->urban	capacity short: need 78 hh, have 75; rel bid 2.31
+1150	202	peasant->urban	capacity short: need 78 hh, have 76; rel bid 2.01
+1150	-	charter review	no event: challenger peak 10857.5 vs current 10857.5 logged, market stays, hyst_gens not counted
+1175	68	peasant->urban	capacity short: need 90 hh, have 83; rel bid 2.03
+1175	350	cut	new route crosses peasant parcel: 2 route cells (44, 94)..(45, 95) (traffic T 0.5)
+1175	-	charter review	no event: challenger peak 17542.8 vs current 14681.0 logged, market stays, hyst_gens not counted
+1200	326	peasant->urban	capacity short: need 104 hh, have 88; rel bid 2.29
+1200	202	peasant->urban	capacity short: need 104 hh, have 90; rel bid 2.28
+1200	68	peasant->urban	capacity short: need 104 hh, have 93; rel bid 2.18
+1200	303	peasant->urban	capacity short: need 104 hh, have 100; rel bid 1.84
+1200	354	peasant->urban	capacity short: need 104 hh, have 102; rel bid 1.8
+1200	-	charter review	no event: challenger peak 22268.7 vs current 19146.3 logged, market stays, hyst_gens not counted
+1225	202	peasant->urban	capacity short: need 120 hh, have 115; rel bid 2.36
+1225	68	peasant->urban	capacity short: need 120 hh, have 117; rel bid 2.28
+1225	326	peasant->urban	capacity short: need 120 hh, have 118; rel bid 2.25
+1225	303	peasant->urban	capacity short: need 120 hh, have 119; rel bid 1.86
+1225	-	charter review	no event: challenger peak 26867.6 vs current 26867.6 logged, market stays, hyst_gens not counted
+1250	202	peasant->urban	capacity short: need 139 hh, have 118; rel bid 2.35
+1250	326	peasant->urban	capacity short: need 139 hh, have 119; rel bid 2.22
+1250	354	peasant->urban	capacity short: need 139 hh, have 121; rel bid 1.75
+1250	232	peasant->urban	capacity short: need 139 hh, have 121; rel bid 1.69
+1250	152	peasant->urban	capacity short: need 139 hh, have 123; rel bid 1.62
+1250	3	peasant->urban	capacity short: need 139 hh, have 129; rel bid 1.52
+1250	-	charter review	no event: challenger peak 33587.1 vs current 33587.1 logged, market stays, hyst_gens not counted
+1275	352	peasant->urban	capacity short: need 161 hh, have 160; rel bid 1.49
+1275	299	urban->garden	abandonment: empty 2 generations (pop driver 692)
+1275	-	charter review	no event: challenger peak 47852.8 vs current 44897.4 logged, market stays, hyst_gens not counted
+1300	180	peasant->urban	capacity short: need 186 hh, have 165; rel bid 2.05
+1300	299	garden->urban	capacity short: need 186 hh, have 168; rel bid 1.98 >= 0.73
+1300	30	peasant->urban	capacity short: need 186 hh, have 172; rel bid 1.44
+1300	-	charter review	no event: challenger peak 69328.5 vs current 60613.9 logged, market stays, hyst_gens not counted
+1325	68	peasant->urban	capacity short: need 196 hh, have 185; rel bid 2.36
+1325	202	peasant->urban	capacity short: need 196 hh, have 186; rel bid 2.29
+1325	303	peasant->urban	capacity short: need 196 hh, have 190; rel bid 1.77
+1325	117	peasant->urban	capacity short: need 196 hh, have 191; rel bid 1.43
+1325	89	peasant->urban	capacity short: need 196 hh, have 195; rel bid 1.37
+1325	-	charter review	no event: challenger peak 70092.8 vs current 60868.4 logged, market stays, hyst_gens not counted
+1350	68	peasant->urban	capacity short: need 206 hh, have 197; rel bid 2.35
+1350	180	peasant->urban	capacity short: need 206 hh, have 198; rel bid 2.03
+1350	326	peasant->urban	capacity short: need 206 hh, have 200; rel bid 2.01
+1350	354	peasant->urban	capacity short: need 206 hh, have 203; rel bid 1.58
+1350	117	peasant->urban	capacity short: need 206 hh, have 203; rel bid 1.44
+1350	130	peasant->urban	capacity short: need 206 hh, have 204; rel bid 1.35
+1350	-	charter review	no event: challenger peak 70543.3 vs current 61303.5 logged, market stays, hyst_gens not counted
+1375	68	peasant->urban	capacity short: need 217 hh, have 197; rel bid 2.34
+1375	202	peasant->urban	capacity short: need 217 hh, have 198; rel bid 2.27
+1375	3	peasant->urban	capacity short: need 217 hh, have 200; rel bid 1.58
+1375	117	peasant->urban	capacity short: need 217 hh, have 201; rel bid 1.45
+1375	89	peasant->urban	capacity short: need 217 hh, have 202; rel bid 1.39
+1375	278	peasant->urban	capacity short: need 217 hh, have 203; rel bid 1.31
+1375	133	peasant->urban	capacity short: need 217 hh, have 208; rel bid 1.3
+1375	-	charter review	no event: challenger peak 73559.3 vs current 64395.9 logged, market stays, hyst_gens not counted
+1400	202	peasant->urban	capacity short: need 223 hh, have 210; rel bid 2.28
+1400	326	peasant->urban	capacity short: need 223 hh, have 211; rel bid 2.05
+1400	354	peasant->urban	capacity short: need 223 hh, have 212; rel bid 1.61
+1400	3	peasant->urban	capacity short: need 223 hh, have 213; rel bid 1.58
+1400	345	peasant->urban	capacity short: need 223 hh, have 214; rel bid 1.3
+1400	-	charter review	no event: challenger peak 72753.9 vs current 62725.1 logged, market stays, hyst_gens not counted
+1425	68	peasant->urban	capacity short: need 239 hh, have 223; rel bid 2.33
+1425	202	peasant->urban	capacity short: need 239 hh, have 223; rel bid 2.28
+1425	28	peasant->urban	capacity short: need 239 hh, have 224; rel bid 1.28
+1425	-	charter review	no event: challenger peak 73511.6 vs current 64064.0 logged, market stays, hyst_gens not counted
+1450	180	peasant->urban	capacity short: need 252 hh, have 245; rel bid 2.09
+1450	326	peasant->urban	capacity short: need 252 hh, have 246; rel bid 2.08
+1450	89	peasant->urban	capacity short: need 252 hh, have 248; rel bid 1.36
+1450	155	peasant->urban	capacity short: need 252 hh, have 248; rel bid 1.29
+1450	133	cut	new route crosses peasant parcel: 16 route cells (79, 77)..(94, 88) (traffic T 0.5)
+1450	292	cut	new route crosses peasant parcel: 4 route cells (36, 68)..(39, 65) (traffic T 0.5)
+1450	-	charter review	no event: challenger peak 73430.0 vs current 64186.1 logged, market stays, hyst_gens not counted
+1475	68	peasant->urban	capacity short: need 266 hh, have 246; rel bid 2.29
+1475	326	peasant->urban	capacity short: need 266 hh, have 247; rel bid 2.07
+1475	354	peasant->urban	capacity short: need 266 hh, have 248; rel bid 1.61
+1475	3	peasant->urban	capacity short: need 266 hh, have 248; rel bid 1.54
+1475	133	peasant->urban	capacity short: need 266 hh, have 249; rel bid 1.33
+1475	157	peasant->urban	capacity short: need 266 hh, have 250; rel bid 1.27
+1475	298	peasant->urban	capacity short: need 266 hh, have 255; rel bid 1.21
+1475	263	peasant->urban	capacity short: need 266 hh, have 259; rel bid 1.21
+1475	141	cut	new route crosses peasant parcel: 6 route cells (67, 78)..(72, 77) (traffic T 0.5)
+1475	180	cut	new route crosses peasant parcel: 3 route cells (59, 84)..(60, 83) (traffic T 0.5)
+1475	221	cut	new route crosses peasant parcel: 4 route cells (63, 80)..(66, 79) (traffic T 0.5)
+1475	326	cut	new route crosses peasant parcel: 2 route cells (61, 82)..(62, 81) (traffic T 0.5)
+1475	-	charter review	no event: challenger peak 84959.2 vs current 83341.8 logged, market stays, hyst_gens not counted
+1500	326	peasant->urban	capacity short: need 280 hh, have 273; rel bid 3.33
+1500	202	peasant->urban	capacity short: need 280 hh, have 278; rel bid 2.28
+1500	232	peasant->urban	capacity short: need 280 hh, have 279; rel bid 2.08
+1500	-	charter review	no event: challenger peak 97738.6 vs current 97002.1 logged, market stays, hyst_gens not counted
+1525	326	peasant->urban	capacity short: need 279 hh, have 275; rel bid 3.37
+1525	68	peasant->urban	capacity short: need 279 hh, have 278; rel bid 2.31
+1525	157	cut	new route crosses peasant parcel: 3 route cells (20, 87)..(22, 88) (traffic T 0.5)
+1525	160	cut	new route crosses peasant parcel: 2 route cells (23, 88)..(24, 89) (traffic T 0.5)
+1525	232	cut	new route crosses peasant parcel: 2 route cells (31, 95)..(32, 96) (traffic T 0.5)
+1525	350	cut	new route crosses peasant parcel: 2 route cells (33, 97)..(34, 98) (traffic T 0.5)
+1525	-	charter review	no event: challenger peak 102120.2 vs current 101972.1 logged, market stays, hyst_gens not counted
+1550	326	peasant->urban	capacity short: need 279 hh, have 272; rel bid 3.34
+1550	68	peasant->urban	capacity short: need 279 hh, have 273; rel bid 2.3
+1550	202	peasant->urban	capacity short: need 279 hh, have 274; rel bid 2.24
+1550	232	peasant->urban	capacity short: need 279 hh, have 276; rel bid 2.12
+1550	3	peasant->urban	capacity short: need 279 hh, have 277; rel bid 1.55
+1550	72	cut	new route crosses peasant parcel: 3 route cells (106, 115)..(107, 114) (traffic T 0.5)
+1550	143	cut	new route crosses peasant parcel: 4 route cells (106, 120)..(106, 123) (traffic T 0.5)
+1550	151	cut	new route crosses peasant parcel: 4 route cells (102, 127)..(105, 124) (traffic T 0.5)
+1550	358	cut	new route crosses peasant parcel: 4 route cells (106, 116)..(106, 119) (traffic T 0.5)
+1550	-	charter review	no event: challenger peak 104576.2 vs current 103603.0 logged, market stays, hyst_gens not counted
+1575	-	charter review	no event: challenger peak 111102.7 vs current 109976.7 logged, market stays, hyst_gens not counted
+1600	-	charter review	no event: challenger peak 114718.1 vs current 114718.1 logged, market stays, hyst_gens not counted
+1625	-	charter review	no event: challenger peak 126900.2 vs current 126760.7 logged, market stays, hyst_gens not counted
+1650	-	charter review	no event: challenger peak 138453.5 vs current 137586.9 logged, market stays, hyst_gens not counted
+1675	326	peasant->urban	capacity short: need 275 hh, have 272; rel bid 3.54
+1675	354	peasant->urban	capacity short: need 275 hh, have 273; rel bid 2.63
+1675	232	peasant->urban	capacity short: need 275 hh, have 274; rel bid 2.61
+1675	-	charter review	no event: challenger peak 157003.6 vs current 155123.7 logged, market stays, hyst_gens not counted
+1700	232	peasant->urban	capacity short: need 273 hh, have 272; rel bid 2.61
+1700	89	cut	new route crosses peasant parcel: 5 route cells (92, 129)..(96, 130) (traffic T 0.5)
+1700	143	cut	new route crosses peasant parcel: 2 route cells (87, 126)..(88, 126) (traffic T 0.5)
+1700	151	cut	new route crosses peasant parcel: 5 route cells (86, 127)..(92, 128) (traffic T 0.5)
+1700	-	charter review	no event: challenger peak 178913.9 vs current 177364.9 logged, market stays, hyst_gens not counted
+1725	326	peasant->urban	capacity short: need 272 hh, have 268; rel bid 3.53
+1725	354	peasant->urban	capacity short: need 272 hh, have 269; rel bid 2.65
+1725	68	peasant->urban	capacity short: need 272 hh, have 270; rel bid 2.36
+1725	-	charter review	no event: challenger peak 207359.0 vs current 204828.8 logged, market stays, hyst_gens not counted
+1750	354	peasant->urban	capacity short: need 270 hh, have 266; rel bid 2.62
+1750	232	peasant->urban	capacity short: need 270 hh, have 267; rel bid 2.6
+1750	202	peasant->urban	capacity short: need 270 hh, have 268; rel bid 2.3
+1750	-	charter review	no event: challenger peak 236638.7 vs current 233516.9 logged, market stays, hyst_gens not counted
+1775	326	peasant->urban	capacity short: need 268 hh, have 264; rel bid 3.48
+1775	68	peasant->urban	capacity short: need 268 hh, have 265; rel bid 2.37
+1775	202	peasant->urban	capacity short: need 268 hh, have 266; rel bid 2.32
+1775	180	peasant->urban	capacity short: need 268 hh, have 267; rel bid 2.17
+1775	-	charter review	no event: challenger peak 272166.5 vs current 267606.6 logged, market stays, hyst_gens not counted
+1800	326	peasant->urban	capacity short: need 269 hh, have 266; rel bid 3.49
+1800	354	peasant->urban	capacity short: need 269 hh, have 267; rel bid 2.6
+1800	180	peasant->urban	capacity short: need 269 hh, have 268; rel bid 2.18
+1800	303	peasant->urban	capacity short: need 269 hh, have 268; rel bid 1.92
+1800	-	charter review	no event: challenger peak 310515.3 vs current 304861.0 logged, market stays, hyst_gens not counted
+1825	354	peasant->urban	capacity short: need 302 hh, have 265; rel bid 2.58
+1825	68	peasant->urban	capacity short: need 302 hh, have 266; rel bid 2.37
+1825	180	peasant->urban	capacity short: need 302 hh, have 267; rel bid 2.16
+1825	299	peasant->urban	capacity short: need 302 hh, have 267; rel bid 2.04
+1825	152	peasant->urban	capacity short: need 302 hh, have 268; rel bid 1.61
+1825	3	peasant->urban	capacity short: need 302 hh, have 269; rel bid 1.58
+1825	117	peasant->urban	capacity short: need 302 hh, have 272; rel bid 1.52
+1825	133	peasant->urban	capacity short: need 302 hh, have 275; rel bid 1.45
+1825	130	peasant->urban	capacity short: need 302 hh, have 298; rel bid 1.44
+1825	89	peasant->urban	capacity short: need 302 hh, have 299; rel bid 1.33
+1825	-	charter review	no event: challenger peak 483258.8 vs current 473751.6 logged, market stays, hyst_gens not counted
+1850	354	peasant->urban	capacity short: need 340 hh, have 302; rel bid 2.54
+1850	180	peasant->urban	capacity short: need 340 hh, have 302; rel bid 2.12
+1850	152	peasant->urban	capacity short: need 340 hh, have 302; rel bid 1.58
+1850	133	peasant->urban	capacity short: need 340 hh, have 302; rel bid 1.49
+1850	130	peasant->urban	capacity short: need 340 hh, have 303; rel bid 1.43
+1850	89	peasant->urban	capacity short: need 340 hh, have 304; rel bid 1.41
+1850	157	peasant->urban	capacity short: need 340 hh, have 313; rel bid 1.28
+1850	298	peasant->urban	capacity short: need 340 hh, have 316; rel bid 1.26
+1850	282	peasant->urban	capacity short: need 340 hh, have 317; rel bid 1.23
+1850	24	peasant->urban	capacity short: need 340 hh, have 326; rel bid 1.15
+1850	311	peasant->urban	capacity short: need 340 hh, have 335; rel bid 1.15
+1850	-	charter review	no event: challenger peak 669214.4 vs current 658343.8 logged, market stays, hyst_gens not counted
+1875	326	peasant->urban	capacity short: need 377 hh, have 351; rel bid 3.18
+1875	68	peasant->urban	capacity short: need 377 hh, have 353; rel bid 2.44
+1875	354	peasant->urban	capacity short: need 377 hh, have 353; rel bid 2.35
+1875	180	peasant->urban	capacity short: need 377 hh, have 353; rel bid 1.95
+1875	299	peasant->urban	capacity short: need 377 hh, have 353; rel bid 1.86
+1875	3	peasant->urban	capacity short: need 377 hh, have 355; rel bid 1.64
+1875	117	peasant->urban	capacity short: need 377 hh, have 357; rel bid 1.46
+1875	133	peasant->urban	capacity short: need 377 hh, have 357; rel bid 1.43
+1875	130	peasant->urban	capacity short: need 377 hh, have 358; rel bid 1.32
+1875	298	peasant->urban	capacity short: need 377 hh, have 358; rel bid 1.24
+1875	157	peasant->urban	capacity short: need 377 hh, have 359; rel bid 1.23
+1875	226	peasant->urban	capacity short: need 377 hh, have 360; rel bid 1.13
+1875	38	peasant->urban	capacity short: need 377 hh, have 373; rel bid 1.12
+1900	326	peasant->urban	capacity short: need 419 hh, have 374; rel bid 3.18
+1900	180	peasant->urban	capacity short: need 419 hh, have 374; rel bid 1.95
+1900	299	peasant->urban	capacity short: need 419 hh, have 374; rel bid 1.86
+1900	303	peasant->urban	capacity short: need 419 hh, have 376; rel bid 1.77
+1900	152	peasant->urban	capacity short: need 419 hh, have 377; rel bid 1.46
+1900	133	peasant->urban	capacity short: need 419 hh, have 377; rel bid 1.41
+1900	157	peasant->urban	capacity short: need 419 hh, have 377; rel bid 1.23
+1900	298	peasant->urban	capacity short: need 419 hh, have 377; rel bid 1.23
+1900	38	peasant->urban	capacity short: need 419 hh, have 378; rel bid 1.18
+1900	279	peasant->urban	capacity short: need 419 hh, have 379; rel bid 1.12
+1900	296	church->urban	dissolution 1540: capacity short: need 419 hh, have 385; rel bid 1.09
+1900	102	peasant->urban	capacity short: need 419 hh, have 393; rel bid 1.07
+1900	338	peasant->urban	capacity short: need 419 hh, have 398; rel bid 1.07
+1900	91	peasant->urban	capacity short: need 419 hh, have 403; rel bid 1.05
+1900	366	peasant->urban	capacity short: need 419 hh, have 404; rel bid 1.04
+1925	326	peasant->urban	capacity short: need 465 hh, have 415; rel bid 3.23
+1925	299	peasant->urban	capacity short: need 465 hh, have 415; rel bid 1.87
+1925	152	peasant->urban	capacity short: need 465 hh, have 416; rel bid 1.47
+1925	117	peasant->urban	capacity short: need 465 hh, have 417; rel bid 1.45
+1925	130	peasant->urban	capacity short: need 465 hh, have 417; rel bid 1.33
+1925	298	peasant->urban	capacity short: need 465 hh, have 418; rel bid 1.24
+1925	157	peasant->urban	capacity short: need 465 hh, have 419; rel bid 1.23
+1925	38	peasant->urban	capacity short: need 465 hh, have 420; rel bid 1.18
+1925	169	peasant->urban	capacity short: need 465 hh, have 420; rel bid 1.06
+1925	252	peasant->urban	capacity short: need 465 hh, have 424; rel bid 1.0
+1925	289	peasant->urban	capacity short: need 465 hh, have 425; rel bid 1.0
+1925	344	peasant->urban	capacity short: need 465 hh, have 434; rel bid 0.98
+1925	292	peasant->urban	capacity short: need 465 hh, have 438; rel bid 0.98
+1925	26	peasant->urban	capacity short: need 465 hh, have 449; rel bid 0.96
+1925	141	peasant->urban	capacity short: need 465 hh, have 458; rel bid 0.95
+1930	26	urban->garden	abandonment: empty 2 generations (pop driver 2100)
+1930	252	urban->garden	abandonment: empty 2 generations (pop driver 2100)
+SteinamRhein	3	1100	1	2	38.52	400.0	0.0963	0	0
+SteinamRhein	3	1100	2	5	50.63	300.0	0.1688	0	0
+SteinamRhein	3	1100	3	9	42.79	270.0	0.1585	0	0
+SteinamRhein	3	1100	4	16	38.02	240.0	0.1584	0	0
+SteinamRhein	3	1100	5	22	29.07	143.0	0.2033	4	3
+SteinamRhein	3	1125	1	3	33.05	600.0	0.0551	0	0
+SteinamRhein	3	1125	2	5	28.95	300.0	0.0965	0	0
+SteinamRhein	3	1125	3	11	29.81	330.0	0.0903	0	0
+SteinamRhein	3	1125	4	18	24.89	270.0	0.0922	0	0
+SteinamRhein	3	1125	5	24	19.19	156.0	0.123	6	0
+SteinamRhein	3	1150	1	3	34.62	600.0	0.0577	0	0
+SteinamRhein	3	1150	2	6	35.92	360.0	0.0998	0	0
+SteinamRhein	3	1150	3	13	37.25	390.0	0.0955	0	0
+SteinamRhein	3	1150	4	21	29.67	315.0	0.0942	0	0
+SteinamRhein	3	1150	5	33	26.64	214.5	0.1242	2	0
+SteinamRhein	3	1175	1	4	45.09	800.0	0.0564	0	0
+SteinamRhein	3	1175	2	7	37.53	420.0	0.0894	0	0
+SteinamRhein	3	1175	3	14	37.37	420.0	0.089	0	0
+SteinamRhein	3	1175	4	24	32.42	360.0	0.0901	0	0
+SteinamRhein	3	1175	5	36	27.75	234.0	0.1186	5	0
+SteinamRhein	3	1200	1	4	37.69	800.0	0.0471	0	0
+SteinamRhein	3	1200	2	8	39.83	480.0	0.083	0	0
+SteinamRhein	3	1200	3	17	42.61	510.0	0.0836	0	0
+SteinamRhein	3	1200	4	28	37.79	420.0	0.09	0	0
+SteinamRhein	3	1200	5	46	35.66	299.0	0.1193	1	0
+SteinamRhein	3	1225	1	5	46.82	1000.0	0.0468	0	0
+SteinamRhein	3	1225	2	10	49.59	600.0	0.0826	0	0
+SteinamRhein	3	1225	3	19	48.54	570.0	0.0852	0	0
+SteinamRhein	3	1225	4	32	44.52	480.0	0.0927	0	0
+SteinamRhein	3	1225	5	47	37.49	305.5	0.1227	7	0
+SteinamRhein	3	1250	1	6	55.81	1200.0	0.0465	0	0
+SteinamRhein	3	1250	2	11	55.6	660.0	0.0842	0	0
+SteinamRhein	3	1250	3	22	57.09	660.0	0.0865	0	0
+SteinamRhein	3	1250	4	37	50.92	555.0	0.0917	0	0
+SteinamRhein	3	1250	5	56	43.91	364.0	0.1206	7	0
+SteinamRhein	3	1275	1	6	54.89	1200.0	0.0457	0	0
+SteinamRhein	3	1275	2	13	64.58	780.0	0.0828	0	0
+SteinamRhein	3	1275	3	26	66.79	780.0	0.0856	0	0
+SteinamRhein	3	1275	4	44	60.7	660.0	0.092	0	0
+SteinamRhein	3	1275	5	69	54.97	448.5	0.1226	3	0
+SteinamRhein	3	1300	1	7	64.77	1400.0	0.0463	0	0
+SteinamRhein	3	1300	2	15	72.99	900.0	0.0811	0	0
+SteinamRhein	3	1300	3	30	73.14	900.0	0.0813	0	0
+SteinamRhein	3	1300	4	50	64.54	750.0	0.0861	0	0
+SteinamRhein	3	1300	5	80	62.81	520.0	0.1208	4	0
+SteinamRhein	3	1325	1	8	79.93	1600.0	0.05	0	0
+SteinamRhein	3	1325	2	16	80.7	960.0	0.0841	0	0
+SteinamRhein	3	1325	3	31	80.36	930.0	0.0864	0	0
+SteinamRhein	3	1325	4	53	72.3	795.0	0.0909	0	0
+SteinamRhein	3	1325	5	80	65.29	520.0	0.1256	8	0
+SteinamRhein	3	1350	1	8	86.02	1600.0	0.0538	0	0
+SteinamRhein	3	1350	2	16	85.96	960.0	0.0895	0	0
+SteinamRhein	3	1350	3	33	90.19	990.0	0.0911	0	0
+SteinamRhein	3	1350	4	56	78.92	840.0	0.0939	0	0
+SteinamRhein	3	1350	5	89	74.94	578.5	0.1295	4	0
+SteinamRhein	3	1375	1	9	98.97	1800.0	0.055	0	0
+SteinamRhein	3	1375	2	17	95.68	1020.0	0.0938	0	0
+SteinamRhein	3	1375	3	35	97.6	1050.0	0.093	0	0
+SteinamRhein	3	1375	4	58	84.64	870.0	0.0973	0	0
+SteinamRhein	3	1375	5	90	76.72	585.0	0.1311	8	0
+SteinamRhein	3	1400	1	9	106.32	1800.0	0.0591	0	0
+SteinamRhein	3	1400	2	18	103.21	1080.0	0.0956	0	0
+SteinamRhein	3	1400	3	36	105.26	1080.0	0.0975	0	0
+SteinamRhein	3	1400	4	60	90.49	900.0	0.1005	0	0
+SteinamRhein	3	1400	5	92	79.07	598.0	0.1322	8	0
+SteinamRhein	3	1425	1	10	128.1	2000.0	0.0641	0	0
+SteinamRhein	3	1425	2	19	115.73	1140.0	0.1015	0	0
+SteinamRhein	3	1425	3	38	115.05	1140.0	0.1009	0	0
+SteinamRhein	3	1425	4	64	102.28	960.0	0.1065	0	0
+SteinamRhein	3	1425	5	100	89.84	650.0	0.1382	8	0
+SteinamRhein	3	1450	1	10	134.54	2000.0	0.0673	0	0
+SteinamRhein	3	1450	2	20	127.69	1200.0	0.1064	0	0
+SteinamRhein	3	1450	3	40	125.47	1200.0	0.1046	0	0
+SteinamRhein	3	1450	4	68	109.76	1020.0	0.1076	0	0
+SteinamRhein	3	1450	5	108	99.27	702.0	0.1414	6	0
+SteinamRhein	3	1475	1	11	157.17	2200.0	0.0714	0	0
+SteinamRhein	3	1475	2	21	138.31	1260.0	0.1098	0	0
+SteinamRhein	3	1475	3	42	132.31	1260.0	0.105	0	0
+SteinamRhein	3	1475	4	72	114.88	1080.0	0.1064	0	0
+SteinamRhein	3	1475	5	111	103.27	721.5	0.1431	9	0
+SteinamRhein	3	1500	1	11	187.52	2200.0	0.0852	0	0
+SteinamRhein	3	1500	2	22	164.79	1320.0	0.1248	0	0
+SteinamRhein	3	1500	3	45	151.07	1350.0	0.1119	0	0
+SteinamRhein	3	1500	4	76	125.82	1140.0	0.1104	0	0
+SteinamRhein	3	1500	5	119	114.49	773.5	0.148	7	0
+SteinamRhein	3	1525	1	11	200.62	2200.0	0.0912	0	0
+SteinamRhein	3	1525	2	22	171.9	1320.0	0.1302	0	0
+SteinamRhein	3	1525	3	44	149.98	1320.0	0.1136	0	0
+SteinamRhein	3	1525	4	76	128.42	1140.0	0.1126	0	0
+SteinamRhein	3	1525	5	109	104.61	708.5	0.1477	17	0
+SteinamRhein	3	1550	1	10	190.07	2000.0	0.095	0	0
+SteinamRhein	3	1550	2	21	167.24	1260.0	0.1327	0	0
+SteinamRhein	3	1550	3	45	162.04	1350.0	0.12	0	0
+SteinamRhein	3	1550	4	76	132.98	1140.0	0.1167	0	0
+SteinamRhein	3	1550	5	119	117.07	773.5	0.1514	8	0
+SteinamRhein	3	1575	1	10	209.17	2000.0	0.1046	0	0
+SteinamRhein	3	1575	2	21	180.84	1260.0	0.1435	0	0
+SteinamRhein	3	1575	3	44	168.36	1320.0	0.1275	0	0
+SteinamRhein	3	1575	4	76	141.9	1140.0	0.1245	0	0
+SteinamRhein	3	1575	5	112	116.34	728.0	0.1598	15	0
+SteinamRhein	3	1600	1	9	195.19	1800.0	0.1084	0	0
+SteinamRhein	3	1600	2	20	178.36	1200.0	0.1486	0	0
+SteinamRhein	3	1600	3	45	179.43	1350.0	0.1329	0	0
+SteinamRhein	3	1600	4	77	147.24	1155.0	0.1275	0	0
+SteinamRhein	3	1600	5	119	126.77	773.5	0.1639	8	0
+SteinamRhein	3	1625	1	9	198.78	1800.0	0.1104	0	0
+SteinamRhein	3	1625	2	20	181.0	1200.0	0.1508	0	0
+SteinamRhein	3	1625	3	44	175.87	1320.0	0.1332	0	0
+SteinamRhein	3	1625	4	77	148.43	1155.0	0.1285	0	0
+SteinamRhein	3	1625	5	114	119.76	741.0	0.1616	13	0
+SteinamRhein	3	1650	1	8	185.26	1600.0	0.1158	0	0
+SteinamRhein	3	1650	2	19	175.91	1140.0	0.1543	0	0
+SteinamRhein	3	1650	3	44	176.52	1320.0	0.1337	0	0
+SteinamRhein	3	1650	4	78	151.12	1170.0	0.1292	0	0
+SteinamRhein	3	1650	5	121	127.49	786.5	0.1621	7	0
+SteinamRhein	3	1675	1	8	189.04	1600.0	0.1181	0	0
+SteinamRhein	3	1675	2	20	187.45	1200.0	0.1562	0	0
+SteinamRhein	3	1675	3	45	184.47	1350.0	0.1366	0	0
+SteinamRhein	3	1675	4	76	148.88	1140.0	0.1306	0	0
+SteinamRhein	3	1675	5	121	127.84	786.5	0.1625	5	0
+SteinamRhein	3	1700	1	9	223.76	1800.0	0.1243	0	0
+SteinamRhein	3	1700	2	21	198.42	1260.0	0.1575	0	0
+SteinamRhein	3	1700	3	45	184.97	1350.0	0.137	0	0
+SteinamRhein	3	1700	4	74	145.73	1110.0	0.1313	0	0
+SteinamRhein	3	1700	5	111	115.94	721.5	0.1607	13	0
+SteinamRhein	3	1725	1	9	227.28	1800.0	0.1263	0	0
+SteinamRhein	3	1725	2	21	199.56	1260.0	0.1584	0	0
+SteinamRhein	3	1725	3	46	193.17	1380.0	0.14	0	0
+SteinamRhein	3	1725	4	73	146.52	1095.0	0.1338	0	0
+SteinamRhein	3	1725	5	113	119.06	734.5	0.1621	10	0
+SteinamRhein	3	1750	1	9	231.63	1800.0	0.1287	0	0
+SteinamRhein	3	1750	2	22	215.03	1320.0	0.1629	0	0
+SteinamRhein	3	1750	3	46	193.67	1380.0	0.1403	0	0
+SteinamRhein	3	1750	4	72	148.52	1080.0	0.1375	0	0
+SteinamRhein	3	1750	5	115	120.39	747.5	0.1611	6	0
+SteinamRhein	3	1775	1	10	260.39	2000.0	0.1302	0	0
+SteinamRhein	3	1775	2	22	216.75	1320.0	0.1642	0	0
+SteinamRhein	3	1775	3	46	197.44	1380.0	0.1431	0	0
+SteinamRhein	3	1775	4	70	147.49	1050.0	0.1405	0	0
+SteinamRhein	3	1775	5	105	110.27	682.5	0.1616	15	0
+SteinamRhein	3	1800	1	10	266.29	2000.0	0.1331	0	0
+SteinamRhein	3	1800	2	23	232.42	1380.0	0.1684	0	0
+SteinamRhein	3	1800	3	47	205.13	1410.0	0.1455	0	0
+SteinamRhein	3	1800	4	69	145.16	1035.0	0.1402	0	0
+SteinamRhein	3	1800	5	107	112.75	695.5	0.1621	13	0
+SteinamRhein	3	1825	1	12	321.85	2400.0	0.1341	0	0
+SteinamRhein	3	1825	2	26	261.15	1560.0	0.1674	0	0
+SteinamRhein	3	1825	3	53	232.37	1590.0	0.1461	0	0
+SteinamRhein	3	1825	4	77	160.31	1155.0	0.1388	0	0
+SteinamRhein	3	1825	5	122	128.46	793.0	0.162	12	0
+SteinamRhein	3	1850	1	14	376.03	2800.0	0.1343	0	0
+SteinamRhein	3	1850	2	31	304.85	1860.0	0.1639	0	0
+SteinamRhein	3	1850	3	61	266.44	1830.0	0.1456	0	0
+SteinamRhein	3	1850	4	85	179.6	1275.0	0.1409	0	0
+SteinamRhein	3	1850	5	131	138.63	851.5	0.1628	18	0
+SteinamRhein	3	1875	1	16	427.18	3200.0	0.1335	0	0
+SteinamRhein	3	1875	2	37	369.34	2220.0	0.1664	0	0
+SteinamRhein	3	1875	3	70	322.12	2100.0	0.1534	0	0
+SteinamRhein	3	1875	4	93	200.12	1395.0	0.1435	0	0
+SteinamRhein	3	1875	5	147	163.11	955.5	0.1707	14	0
+SteinamRhein	3	1900	1	19	500.2	3800.0	0.1316	0	0
+SteinamRhein	3	1900	2	43	418.22	2580.0	0.1621	0	0
+SteinamRhein	3	1900	3	81	371.27	2430.0	0.1528	0	0
+SteinamRhein	3	1900	4	102	211.28	1530.0	0.1381	0	0
+SteinamRhein	3	1900	5	161	175.32	1046.5	0.1675	13	0
+SteinamRhein	3	1925	1	23	597.8	4600.0	0.13	0	0
+SteinamRhein	3	1925	2	51	494.72	3060.0	0.1617	0	0
+SteinamRhein	3	1925	3	92	418.17	2760.0	0.1515	0	0
+SteinamRhein	3	1925	4	112	234.71	1680.0	0.1397	0	0
+SteinamRhein	3	1925	5	166	180.05	1079.0	0.1669	21	0
+SteinamRhein	3	1930	1	24	639.05	4800.0	0.1331	0	0
+SteinamRhein	3	1930	2	52	518.65	3120.0	0.1662	0	0
+SteinamRhein	3	1930	3	95	438.03	2850.0	0.1537	0	0
+SteinamRhein	3	1930	4	114	227.57	1710.0	0.1331	0	0
+SteinamRhein	3	1930	5	171	187.88	1111.5	0.169	19	0

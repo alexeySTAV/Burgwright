@@ -528,3 +528,22 @@ Code: `[safety]` in params.toml (`on` or env `BURG_SAFETY=1`; g0 30, L 250, w_sa
 - Sensitivity, Ludlow s1 only (not a target): w 0.05 market unchanged (1350 m); w 0.3: 1349 m (moves 8 m); w 1.0: market jumps to (552,552), 1334 m, housing 0.1608, P1930in 5341 vs 5485 (households shift). Even w = 1.0 (200x the cap) does not pull the market to the castle: the hysteresis 1.25 x current at the peak and the castle score of 0.004 of max dominate.
 - Not shown: dev-set effect (S10k2 on CI, both variants at current code); sites other than Ludlow with a castle (CeskyKrumlov, Totnes, York, Stamford, Shrewsbury have d.castle true); household-side effect at a w that large.
 - Expect S10k2 to read OFF (planted castle_market delta ~0). The lever for castle_market is not safety under the "customers dominate" cap; it is the review hysteresis or the dead-end founder road (S10g3 note).
+
+## S10m1 — a chartered market stays put (amendment 59, Alexey option A)
+
+Code: `[charter]` in params.toml (on = true, rate 0.004 [I], era_w 3/1/0.3 before 1300 / 1300-1599 / from 1600, shock_kinds regex); society.jl (event test before `Trade.review`, ops lines `charter review` / `charter event`, `r.charter` counters, env `BURG_CHARTER`); trade.jl (`review(...; frozen)`: challenger logged, counter reset, no move). Event = keyed draw (stage 11, site, year) < rate x era, or a driver shock labelled fire/siege/conquest/capture/Swedes/Hussite/Thirty Years in the last 25 y. Plague/sickness shocks do not count. Wired: fire, war (siege, conquest, Hussite, TYW, Swedes, Lancastrian capture) and the random draw. Not wired (no driver): refounding, bridge/route change, flood, churchyard square; the random draw stands for them. free.tsv: 4 `charter.*` rows. Runs: out/S10m/ (job.jl, batch.sh, run_on.txt, run_off.txt, trio_s1.txt, id-*.txt).
+Checks: off == pre-change (sha identical to the S10k pre job on Ludlow, Prachatice, SteinamRhein seed 1); on twice identical (Ludlow 1, Stein 1); no `market moved` line in any on run, and every review in an on run after the charter is a `charter review` (no event) or `charter event` line.
+
+| run | castle_market off -> on (m) | moff1850 off -> on | on route in town off -> on | events (of gens) | moves on |
+|---|---|---|---|---|---|
+| Ludlow s1/2/3 | 1350/1232/1163 -> 103/103/70 | 399/314/451 -> 1203/1122/1226 | T,T,F -> F,F,F | 1/1/1 of 29 | 0 |
+| Prachatice s1/2/3 | 654/874/829 -> 5/3/3 | 803/430/408 -> 973/997/965 | T,T,T -> T,F,T | 2/2/2 of 30 | 0 |
+| SteinamRhein s1/2/3 | 139/1071/845 -> same | 503/543/369 -> same | F,T,F -> F,T,F | 0 of 30 | 0 |
+| CeskyKrumlov s1 | 1416 -> 26 | 509 -> 931 | T -> F | 0 of 23 | 0 |
+| Salisbury s1 (bishop, info) | 1730 -> 1419 | 458 -> 166 | T -> F | 0 of 24 | 0 |
+
+Off made 0-2 moves per run (all by 1250); on made none. Events fired: Ludlow 1425 not hit (Hussite is Prachatice's: 1425 and 1650 TYW; Ludlow: 1475 Lancastrian capture). Every event generation showed challenger peak far above current (e.g. Ludlow 1475: 114772 vs 253) but `chal = 1`.
+
+**Key finding: the market never moves with these settings.** `hyst_gens = 3` needs 3 consecutive passing generations; an event is one generation (shocks are 25-y wide, the random draw is rare), and a quiet generation resets the counter, so a move needs 3 event generations in a row. The switch therefore equals "market frozen at the charter choice". Planted castle_market_m falls into range (97-685 m) for Ludlow s1-3 (103, 103, 70 in range, was 1350/1232/1163), Prachatice (5, 3, 3: below 97, were 654-874 in range), CeskyKrumlov (26: below range). So the freeze overshoots on the Bohemian planted sites: the charter placement itself sits at the castle. Whether that fixes or breaks the target is S10m2's count; moff1850 for Ludlow and Prachatice grows (market stays at the old castle-side spot while the 1850 town centre is ~1 km away, offset 1.0-1.2 km) and on-route-in-town falls 6/9 -> 3/9 (trio). Stein am Rhein is unchanged (its market never moved).
+Option for the card owner (not built): an event generation decides by the one-shot challenger rule (pk > hyst x cur, no 3-generation count). It would let the 1475/1650 events move a town whose 1850 centre drifted (peak/current 10-450x in every event shown). Needs Alexey's call: it changes the rule from "existing challenger rule decides" to a one-generation rule.
+Not shown: dev-set effect (S10m2); rate sensitivity (no draw fired outside shocks except 1 Ludlow, 2 Prachatice runs, which were shock events; the rate is nearly inert at 0.4 %).

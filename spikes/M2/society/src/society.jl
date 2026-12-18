@@ -207,7 +207,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     found = d.anchors[1][1]
     snaps = Set(pv("time","snapshots")); years = collect(pv("time","start"):pv("time","step"):1925); push!(years, pv("time","final"))
     outdir = joinpath(outroot, nm * tag); quiet || mkpath(outdir); snapd = Dict{Int,Any}()
-    rent = (NaN, NaN); placed = false; nonneg = true; devmax = 0.0
+    rent = (NaN, NaN); placed = false; chy = typemax(Int); chdone = 0; chev = 0; chmv = 0; nonneg = true; devmax = 0.0
     dirty = false; moff = Dict{Int,Float64}(); trh = NamedTuple[]; trsnap = Dict{Int,Any}(); cutlog = Tuple{Int,Int,Int}[]; cutset = Set{Int}()
     pbb = [(minimum(q[1] for q in p.poly), maximum(q[1] for q in p.poly), minimum(q[2] for q in p.poly), maximum(q[2] for q in p.poly)) for p in parcels]
     function tick!(y, hhm)    # S6a2: one traffic generation from this generation's households; cuts of parcels by new route cells are logged acts
@@ -247,7 +247,24 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                         push!(ops, join((y, "-", "safety diag", "at castle: garrison-demand pull $(round(vf-vn,digits=4)) (trade score $(round(vn,digits=4)) -> $(round(vf,digits=4)) of max); protection $(round(sf[1](manor),digits=4)); safety term w x prot $(round(sf[2]*sf[1](manor),digits=4))"), "\t"))
                     end
                 end
-                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"); safe = sf)
+                chon = (get(ENV, "BURG_CHARTER", "") == "0" ? false : get(ENV, "BURG_CHARTER", "") == "1" ? true : pv("charter","on") == true) && y > chy   # S10m1: after the charter date the market moves only in an event generation
+                evwhy = ""
+                if chon
+                    ew = pv("charter","era_w")[y < pv("charter","era_cuts")[1] ? 1 : y < pv("charter","era_cuts")[2] ? 2 : 3]
+                    if rnd(seed, 11, UInt64(sum(Int.(codeunits(nm)) .* (1:length(nm)))), y, 0) < pv("charter","rate") * ew; evwhy = "keyed draw < rate $(pv("charter","rate")) x era $(ew)"; end
+                    for sh_ in d.shocks
+                        (y - pv("time","step") < sh_.year <= y && occursin(Regex(pv("charter","shock_kinds"), "i"), sh_.label)) && (evwhy = (isempty(evwhy) ? "" : evwhy * "; ") * "shock '$(sh_.label)' $(sh_.year)")
+                    end
+                    chdone += 1; !isempty(evwhy) && (chev += 1)
+                end
+                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"); safe = sf, frozen = chon && isempty(evwhy))
+                if chon
+                    if isempty(evwhy)
+                        push!(ops, join((y, "-", "charter review", "no event: challenger peak $(round(pk,digits=1)) vs current $(round(cur,digits=1)) logged, market stays, hyst_gens not counted"), "\t"))
+                    else
+                        push!(ops, join((y, "-", "charter event", "$(evwhy); challenger rule decides: " * (mv ? "market moves" : "market stays (peak $(round(pk,digits=1)), current $(round(cur,digits=1)), chal $(ts.chal))")), "\t")); mv && (chmv += 1)
+                    end
+                end
             else
                 np, pk, cur, mv = Actors.review(Q, ts, mp)
             end
@@ -272,7 +289,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         end
         sh = band_shares(d, y, P); m = sum(sh .* bsz); H = max(1, round(Int, P/m))
         if !placed
-            placed = true
+            placed = true; chy = y
             if pv("trade","on")   # S8a: demand at the charter date = the farm households spread by area over the dry parcels (no town yet), no geometry
                 ea = sum(area[i] for i in 1:n if elig[i]); spv = Float64.(pv("trade","spend")); Hp = max(1, round(Int, P/m))
                 demv = [(cen[i], sh .* Hp .* area[i] ./ ea) for i in 1:n if elig[i]]
@@ -472,7 +489,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     end
     quiet || open(joinpath(outdir, "ops.tsv"), "w") do io; println(io, "year\tparcel\top\ttrigger"); foreach(o -> println(io, o), ops); end
     h(y) = hist[findfirst(x -> x.year == y, hist)]
-    (name=nm, bc=s.bc, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, nrec=nrec, tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
+    (name=nm, bc=s.bc, vshare=vshare, moff=moff, mkt=mp, off_ec=hypot(mp[1]-ec[1], mp[2]-ec[2]), snapd=snapd, hist=hist, haswater=!(isempty(s.rivers) && isempty(s.wpolys)), ops=ops, rent=rent, ok=nonneg, devmax=devmax, nops=length(ops), t=time()-t0, anchors=d.anchors, mlog=mlog, mseq=mseq, choices=choices, manor=manor, csite=csite, nrec=nrec, charter=(on=chdone > 0, gens=chdone, events=chev, moves=chmv), tr=(hist=trh, snaps=trsnap, cuts=cutlog, parcels=parcels, ts=ts, s=s, mp=mp, net=net))
 end
 
 function write_snap(dir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, P, H, Hbox, over, sh)

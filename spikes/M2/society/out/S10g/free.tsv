@@ -71,3 +71,7 @@ safety.w_safety	I	0.004	0.0	0.0048	no: if kept (S10k2)	NA	NA	[I] S10k1 weight of
 safety.L	I	250	150	500	no: if kept (S10k2)	NA	NA	[I] S10k1 protection decay length m (research range 150-500); to be calibrated (S10h)
 safety.g0	I	30	NA	NA	no: if kept (S10k2)	NA	NA	[I] S10k1 castle strength G/(G+g0); to be calibrated (S10h)
 safety.class_w	I	1.0/1.0/0.6/0.2/0.2	NA	NA	no: if kept (S10k2)	NA	NA	[I] S10k1 class weights, sim bands 1..5; to be calibrated (S10h)
+charter.on	free	true	NA	NA	no: switch (S10m1)	NA	NA	[I] Alexey 2026-12-18 option A, default on
+charter.rate	I	0.004	0.001	0.01	no: S10h	NA	NA	[I] S-R5: per market per generation (25 y), range 0.1-1 %; no source gives relocations per market
+charter.era_w	I	3.0/1.0/0.3	NA	NA	no: S10h	NA	NA	[I] S-R5 era multiplier before 1300 / 1300-1599 / from 1600
+charter.shock_kinds	S	fire|siege|conquest|capture|Swedes|Hussite|Thirty Years	NA	NA	no	NA	NA	[S] S-R5 sourced event kinds present as driver shocks (plague excluded)

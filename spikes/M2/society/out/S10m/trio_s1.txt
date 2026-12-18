@@ -1,0 +1,7 @@
+(first batch, same job.jl)
+Ludlow 1 off A castle_market_m=1350.3 moff1850=399.2 seat_on_route=true gens=0 events=0 all_moves=2 sha=122dd4ba0f   (= pre-change S10k job sha)
+Prachatice 1 off A castle_market_m=654.1 moff1850=803.3 seat_on_route=true all_moves=2 sha=683b048934   (= pre-change)
+SteinamRhein 1 off A castle_market_m=139.0 moff1850=502.7 seat_on_route=false all_moves=0 sha=6aa4f094ad   (= pre-change)
+Ludlow 1 on A castle_market_m=102.6 moff1850=1203.3 seat_on_route=false gens=29 events=1 moves=0 sha=1f60cece5b (B rerun identical)
+Prachatice 1 on A castle_market_m=4.9 moff1850=972.7 seat_on_route=true gens=30 events=2 moves=0 sha=9e9504c2bb
+SteinamRhein 1 on A castle_market_m=139.0 moff1850=502.7 seat_on_route=false gens=30 events=0 moves=0 sha=ac1059a472 (B rerun identical)
