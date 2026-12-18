@@ -1,0 +1,46 @@
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+DBG kind=planted_lord fixed=true ncells=1371 nelig=442 wr=1.0 ns=1  u(top)=0.86 u(12th)=0.628 u(last)=0.091
+DBG seat 40 u=0.86 best mkt d=323.0 val=0.206 rev=0.092 | nearest route cell d=220.0 val=0.07 | rev(<=400m max)=0.092
+T bc=(233.1, -188.8) manor=(-794.0, -566.0) mkt_final=(-136.0, 688.0) d_final=1416.0
+CHARTER 1275	-	charter: founder's joint seat + market choice	planted_lord founder (seat predates the town, kept): seat parcel 40 at (-794.0,-566.0) with market (-472.0,-544.0); U = seat desire 0.86 + 1.0*revenue 0.092 = 0.952; runners-up (seat, U, desire, revenue): 
+MSEQ
+1275	-472.0	-544.0	323.0
+1300	-472.0	-544.0	323.0
+1325	-472.0	-544.0	323.0
+1350	-472.0	-544.0	323.0
+1375	-472.0	-544.0	323.0
+1400	-624.0	72.0	660.0
+1425	-624.0	72.0	660.0
+1450	-624.0	72.0	660.0
+1475	-624.0	72.0	660.0
+1500	-624.0	72.0	660.0
+1525	-624.0	72.0	660.0
+1550	-624.0	72.0	660.0
+1575	-624.0	72.0	660.0
+1600	-624.0	72.0	660.0
+1625	-624.0	72.0	660.0
+1650	-624.0	72.0	660.0
+1675	-624.0	72.0	660.0
+1700	-624.0	72.0	660.0
+1725	-624.0	72.0	660.0
+1750	-624.0	72.0	660.0
+1775	-624.0	72.0	660.0
+1800	-136.0	688.0	1416.0
+1825	-136.0	688.0	1416.0
+1850	-136.0	688.0	1416.0
+1875	-136.0	688.0	1416.0
+1900	-136.0	688.0	1416.0
+1925	-136.0	688.0	1416.0
+1930	-136.0	688.0	1416.0
+MLOG(year,from,to,cur,peak,step,off)
+1375	-472.0,-544.0	-624.0,72.0	63233.2	82351.8	634.0	408.0
+1775	-624.0,72.0	-136.0,688.0	341068.4	672856.8	786.0	509.0

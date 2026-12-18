@@ -1,0 +1,50 @@
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+DBG kind=planted_lord fixed=true ncells=626 nelig=555 wr=1.0 ns=1  u(top)=0.644 u(12th)=0.521 u(last)=0.079
+DBG seat 167 u=0.644 best mkt d=1215.0 val=1.0 rev=0.048 | nearest route cell d=921.0 val=0.051 | rev(<=400m max)=0.0
+T bc=(-292.7, -65.8) manor=(-778.0, 650.0) mkt_final=(424.0, 472.0) d_final=1215.0
+CHARTER 1125	-	charter: founder's joint seat + market choice	planted_lord founder (seat predates the town, kept): seat parcel 167 at (-778.0,650.0) with market (424.0,472.0); U = seat desire 0.644 + 1.0*revenue 0.048 = 0.691; runners-up (seat, U, desire, revenue): 
+MSEQ
+1125	424.0	472.0	1215.0
+1150	424.0	472.0	1215.0
+1175	424.0	472.0	1215.0
+1200	424.0	472.0	1215.0
+1225	424.0	472.0	1215.0
+1250	424.0	472.0	1215.0
+1275	424.0	472.0	1215.0
+1300	424.0	472.0	1215.0
+1325	424.0	472.0	1215.0
+1350	424.0	472.0	1215.0
+1375	424.0	472.0	1215.0
+1400	424.0	472.0	1215.0
+1425	424.0	472.0	1215.0
+1450	424.0	472.0	1215.0
+1475	424.0	472.0	1215.0
+1500	424.0	472.0	1215.0
+1525	424.0	472.0	1215.0
+1550	424.0	472.0	1215.0
+1575	424.0	472.0	1215.0
+1600	424.0	472.0	1215.0
+1625	424.0	472.0	1215.0
+1650	424.0	472.0	1215.0
+1675	424.0	472.0	1215.0
+1700	424.0	472.0	1215.0
+1725	424.0	472.0	1215.0
+1750	424.0	472.0	1215.0
+1775	424.0	472.0	1215.0
+1800	424.0	472.0	1215.0
+1825	424.0	472.0	1215.0
+1850	424.0	472.0	1215.0
+1875	424.0	472.0	1215.0
+1900	424.0	472.0	1215.0
+1925	424.0	472.0	1215.0
+1930	424.0	472.0	1215.0
+MLOG(year,from,to,cur,peak,step,off)

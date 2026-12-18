@@ -1,0 +1,58 @@
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+DBG kind=planted_bishop fixed=false ncells=2428 nelig=1072 wr=1.0 ns=12  u(top)=0.743 u(12th)=0.719 u(last)=0.068
+DBG seat 1192 u=0.743 best mkt d=107.0 val=0.423 rev=0.324 | nearest route cell d=17.0 val=0.118 | rev(<=400m max)=0.324
+DBG seat 490 u=0.743 best mkt d=40.0 val=0.769 rev=0.696 | nearest route cell d=23.0 val=0.494 | rev(<=400m max)=0.696
+DBG seat 1007 u=0.74 best mkt d=242.0 val=0.877 rev=0.478 | nearest route cell d=42.0 val=0.18 | rev(<=400m max)=0.478
+DBG seat 1217 u=0.735 best mkt d=137.0 val=0.486 rev=0.345 | nearest route cell d=94.0 val=0.231 | rev(<=400m max)=0.345
+DBG seat 579 u=0.733 best mkt d=37.0 val=0.447 rev=0.408 | nearest route cell d=34.0 val=0.443 | rev(<=400m max)=0.408
+DBG seat 860 u=0.73 best mkt d=111.0 val=0.426 rev=0.323 | nearest route cell d=40.0 val=0.189 | rev(<=400m max)=0.323
+DBG seat 1175 u=0.725 best mkt d=194.0 val=0.642 rev=0.395 | nearest route cell d=120.0 val=0.261 | rev(<=400m max)=0.395
+DBG seat 936 u=0.723 best mkt d=79.0 val=0.426 rev=0.35 | nearest route cell d=15.0 val=0.205 | rev(<=400m max)=0.35
+DBG seat 1403 u=0.723 best mkt d=176.0 val=0.642 rev=0.414 | nearest route cell d=107.0 val=0.161 | rev(<=400m max)=0.414
+DBG seat 93 u=0.721 best mkt d=170.0 val=0.665 rev=0.435 | nearest route cell d=83.0 val=0.161 | rev(<=400m max)=0.435
+DBG seat 718 u=0.721 best mkt d=72.0 val=0.452 rev=0.377 | nearest route cell d=52.0 val=0.222 | rev(<=400m max)=0.377
+DBG seat 1020 u=0.719 best mkt d=69.0 val=0.665 rev=0.56 | nearest route cell d=14.0 val=0.233 | rev(<=400m max)=0.56
+T bc=(293.6, -61.5) manor=(-959.0, -1320.0) mkt_final=(0.0, 56.0) d_final=1677.0
+CHARTER 1250	-	charter: founder's joint seat + market choice	planted_bishop founder: seat parcel 490 at (118.0,-65.0) with market (128.0,-104.0); U = seat desire 0.743 + 1.0*revenue 0.696 = 1.439; runners-up (seat, U, desire, revenue): parcel 1020 1.279 0.719 0.56; parcel 1007 1.218 0.74 0.478
+MSEQ
+1250	128.0	-104.0	1631.0
+1275	128.0	-104.0	1631.0
+1300	128.0	-104.0	1631.0
+1325	128.0	-104.0	1631.0
+1350	152.0	8.0	1731.0
+1375	152.0	8.0	1731.0
+1400	152.0	8.0	1731.0
+1425	152.0	8.0	1731.0
+1450	152.0	8.0	1731.0
+1475	152.0	8.0	1731.0
+1500	152.0	8.0	1731.0
+1525	152.0	8.0	1731.0
+1550	152.0	8.0	1731.0
+1575	152.0	8.0	1731.0
+1600	152.0	8.0	1731.0
+1625	152.0	8.0	1731.0
+1650	152.0	8.0	1731.0
+1675	152.0	8.0	1731.0
+1700	152.0	8.0	1731.0
+1725	0.0	56.0	1677.0
+1750	0.0	56.0	1677.0
+1775	0.0	56.0	1677.0
+1800	0.0	56.0	1677.0
+1825	0.0	56.0	1677.0
+1850	0.0	56.0	1677.0
+1875	0.0	56.0	1677.0
+1900	0.0	56.0	1677.0
+1925	0.0	56.0	1677.0
+1930	0.0	56.0	1677.0
+MLOG(year,from,to,cur,peak,step,off)
+1325	128.0,-104.0	152.0,8.0	3.1439728e6	4.3877089e6	115.0	449.0
+1700	152.0,8.0	0.0,56.0	2.7443195e6	5.5065751e6	159.0	294.0

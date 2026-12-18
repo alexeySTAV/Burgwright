@@ -473,3 +473,30 @@ Free constants (free.tsv, 66 rows): ledger 11, to-be-calibrated 8, [proxy] 41, b
 - Constrained (>= 1 target moved): 34 of 52. Strongest on persons/ha and housing share: money.cover, payback, storey_cost, yield, floor_b, q_b, build_frac, ceiling, occupancy, bands.size. Market/castle distance moved by flood.c_route, agglo.w_agg, dry_m and many that flip the market choice (d ~ 422 m = market jump).
 - No target constrains (swept, 18): conversion.thr_urban, density.garden_cap, density.min_ratio, founding.n_seats, founding.w_rev, hinterland.sup_k, nuclei_hh.band_share, nuclei_hh.n_parcels, old_core.catch_len, trade.w_water, traffic.hard, traffic.tsat, uses.ind_share_1850, uses.ind_share_1930, uses.nox_share, view.decay_m, view.elev_floor, view.era_w. Uses and view constants are driven by no measured target (layer-4 uses/view are gate-judged); they stay tagged and counted.
 - Caveats: money.q_b and money.build_frac give identical deltas (probably the same parameter path; check before S10h). castle_market_m and population_devmax deltas are dominated by discrete market jumps, so they are weak guides. Sensitivity is trio seed 1 only; plausible ranges are +-50 % of base, not research ranges.
+
+## S10g2 — founding and market distance, inert constants (diagnostic, amendment 58)
+
+Probe `out/S10g2/probe.jl` (wraps `Actors.found!` with a logging copy; no src change), logs `out/S10g2/{Ludlow,CeskyKrumlov,Salisbury,Prachatice,Prachatice-s2}.txt`. Seed 1 reproduces the S10g values exactly (1215 / 1416 / 1677 / 400 m). Note: Prachatice seed 1 is IN range (400 m); the out-of-range Prachatice is seed 2 (843 m), so I probed both.
+
+Castle -> market distance (m), per snapshot era (full 25-yr series in the txt files; it changes only at the listed events):
+| site (seed) | founding (placed) | later moves (year: cause) | 1930 | out? |
+|---|---|---|---|---|
+| Ludlow (1) | 1215 | none (hyst never met) | 1215 | founding |
+| CeskyKrumlov (1) | 323 | 1375: 660 (traffic peak > 1.x hyst x current, 3 gens); 1775: 1416 (peak 672857 vs 341068) | 1416 | later moves |
+| Salisbury (1) | 1631 (bishop seat is market-adjacent, 40 m) | 1325: 1731; 1700: 1677 (traffic reviews) | 1677 | founding, see below |
+| Prachatice (1) | 294 | 1350: 400 | 400 | in range |
+| Prachatice (2) | 279 | 1200: 400..., 1350: 391, 1850: 843 (traffic review) | 843 | later move (1850) |
+
+Market leaves the castle: Ludlow and Salisbury at founding, CeskyKrumlov and Prachatice s2 by later traffic-peak moves (`Actors/Trade.review`, society.jl:237-239).
+- Ludlow: seat is fixed (`fixed`, society.jl:274, castle 1075 < 1125). Route network at charter has no cell within 921 m of the castle; revenue term exp(-d/400) is 0.048 at the best (global-peak) cell, 0 within 400 m. The market is the trade peak, 1215 m off.
+- Salisbury: kind is `planted_bishop`: the founder's seat is the BISHOP's (118,-65), market 40 m from it (revenue 0.696, a good joint choice). But the "castle" in `castle_market_m` is `r.manor` = the lord, chosen afterwards by `choose_nuclei!` from the lord's own desires (lord=0 for bishop, society.jl:276) at (-959,-1320), 1.6 km away. So the 1677 m is a measurement/model artefact: the lord is not tied to the founder's market. (Seed 2 gives 273 m by chance.)
+- CeskyKrumlov: founding is in range (323 m); both later moves are traffic-peak moves to the through-route peak.
+
+Constants:
+- `founding.n_seats` (actors.jl:85): only the top-N seats by seat desire are weighed. Inert because (a) fixed seats (Ludlow, CK) use N=1 regardless; (b) unfixed, the winner is always among the top 3 by desire (Salisbury rank 2 of 12; Prachatice rank 1), so any N >= 3 (x0.5 = 6, x1.5 = 18) gives the same pick. Only N <= 2 would change anything.
+- `founding.w_rev` (actors.jl:86,89, `v = u(i) + wr*rev`): for a fixed seat u is constant, so the argmax over market cells is unchanged by any w_rev > 0 (scale-invariant). For unfixed seats x0.5/x1.5 does not flip the seat (Prachatice: winner leads on desire and revenue; Salisbury: winner U margin 0.16 over runner-up, revenue gap 0.14). Inert by structure, not by wiring. It would matter only near w_rev ~ 0 or for ties.
+- `money.q_b` (drivers.jl:119 -> society.jl:378 affordability, :402 rent log) and `money.build_frac` (drivers.jl:115 `build_m2` -> society.jl:314 bm2_, :373 `rate_i = yield*bm2*relf`): rent per household is `rate_i * floor_b * q_b` = yield*build_frac*income3*relf*floor_b*q_b. A uniform x f on either scales rent by f identically, hence identical deltas. They are one parameter path (product build_frac*q_b[b]); build_frac does not enter the build-cost side (`Fbuilt`/`sstor` use yield, payback, storey_cost only). Not a wiring bug; a redundancy. Per-band q_b still carries band shape.
+
+Wiring fixes made: none (no constant is unread or read in place of another). No src changes, so no trio re-run needed.
+
+Recommendation: (1) for planted_bishop, tie the lord/castle to the founder's market or measure market-to-bishop (model change, owner decision); (2) a founder with no route within reach (Ludlow) needs a founding network (market at the castle gate, or road built from the castle), not a constant; (3) freeze build_frac as the cost anchor and calibrate q_b shape only; drop w_rev/n_seats from sweeps or widen to w_rev in {0, 0.1}, n_seats in {1,2}.
