@@ -2203,3 +2203,13 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - S10k1 (3638989, a25eb68): [safety] coded (castles only, walls not modelled); inert at the research cap. S10k2 (74fb4f6): verdict OFF; planted castle_market in range 1 of 9 both ways; no target fell.
 - OPEN (Alexey): market review undoes the founder's market. Options: A charter-bound market (recommended; researcher first), B review hysteresis, C market as trip destination. Blocks S10h1.
 - Stop-rule count this wave: 2 (S10g2/S10g3/S10k are diagnostic/new-mechanism cards, not fixes).
+
+## STATUS 2026-12-18 night (branch society-sim) - S10h1 running | last: S10m2 rerun df470e0 | next: S10h1 hand-back → S10h2 (CI) → S10i (CI) → CP-A-sim1 v4
+- Amendment 59 approved+folded (ce9d4f0; Alexey option A, charter-bound market) + doc fixes de703fa (events one-shot, keyed draw only), 6d69606 (S10m2b), a3747c3 (S10h1 reads S10m2 baseline, fresh out paths).
+- S-R5 (29f1f4f): market right place-bound [F]; 9 sourced moves, mostly refoundings 2-10 km; rate [I] 0.4%/market/25 y (0.1-1%), to calibrate.
+- S10m1 (c9cac4f) / S10m1b (4990b1f): `[charter]` on; at default rate no event fires = market frozen at charter; rate-1.0 probe moves it.
+- S10m2b (f21d2aa): committed out/S10g/runs stale rows shadowed CI results in `targets.jl report` (targets.jl:117); fix S10G_OUT env. S10k2 rescored without stale rows (4149e34): safety OFF holds.
+- S10m2 rerun (df470e0, CI f21d2aa): planted castle_market in range off 1/9 → on 2/9; persons_per_ha +4 runs; nothing fell > 2. Bound markets at Prachatice/CK/Ludlow s3 now < 97 m (fit's job via founder constants).
+- FINDING for CP-A-sim1: town does not grow around the bound market (Ludlow 1850 market ~1.2 km from real; on-route-in-town trio 6/9 → 3/9).
+- Note: first S10m2 committed 38 MB of shards (b74d1bd, pushed, not rewritten); CI cards now commit only targets/compare.
+- Stop-rule count this wave: 3 (S10m1b). S10m2b counted as a run check (Alexey). A 4th fix → strategy review.
