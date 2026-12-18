@@ -994,14 +994,14 @@ Hand back ≤ 10 lines. Commit `M2: spike society S10g3`.
 
 agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10g3 · Amendment 58
 Goal: `[safety]` as a minor additive desire term; code, trio check, and the on/off comparison script for S10k2.
-Read: this file (Model; ## Calibration protocol); docs/research/sim-safety-castle.md §5 only; FINDINGS.md `## S10g2`; src/society.jl (desires) and src/actors.jl (trader/market utility) only.
+Read: this file (Model; ## Calibration protocol); docs/research/sim-safety-castle.md §5 only; FINDINGS.md `## S10g2`; src/society.jl (desires) and src/trade.jl (`Trade.review`, the market's location utility; doc fix 2026-12-18 after S10g3) only.
 Do:
 - `[safety]` in params.toml, tag [I] "to be calibrated (S10h)": strength = G/(G+30) per castle (G = garrison + household persons from [nuclei_hh]); walls, where the sim has them, give an interior value (if it has none, log "walls: not modelled" and use castles only); protection(d) = strength·exp(−d/L), L 250 m; class weights b5 1.0, b4 1.0, b3 0.6, b1–b2 0.2 (non-decreasing with wealth), clergy/lord households 0; era multipliers per the research table (Bohemia peak 1250–1420).
 - Add `w_safety · protection` to household desire and to trader/market location utility, w_safety set so the safety term at the castle in 1300 is ≤ the garrison-demand pull there (research: customers dominate). No rent multiplier. Switch off = outputs byte-identical to before (check).
 - Trio 3 seeds on/off locally (≤ 10-min batches): report the safety term vs the garrison-demand pull at the castle in 1300.
 - `out/S10k/compare.jl`: reads two targets.tsv and prints per target in-range counts, deltas and the verdict (on iff planted castle_market in-range rises by ≥ 2 runs and no other target falls by > 2 runs). Write the S10k2 `gh workflow run` command into out/S10k/README.md.
 - Append `[safety]` rows to free.tsv marked "if kept (S10k2)".
-Files: code ≤ 3 (src/society.jl, src/actors.jl, out/S10k/compare.jl), params.toml, out/S10k/, FINDINGS.md.
+Files: code ≤ 3 (src/society.jl, src/trade.jl, out/S10k/compare.jl), params.toml, out/S10k/, FINDINGS.md.
 Done-check: off identical to pre-change on the trio seed 1; on twice identical; compare.jl runs on S10g's targets.tsv against itself (zero deltas).
 Reports: trio castle_market and housing share on vs off; safety term vs garrison pull; walls modelled or not.
 Hand back ≤ 10 lines. Commit `M2: spike society S10k1`.
