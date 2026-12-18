@@ -49,6 +49,7 @@ acts as orchestrator, and to every autopilot tick (`agd-autopilot`). Subagents f
 | `researcher` | sonnet | a question answered from the web | `docs/research/<topic>.md`, ≤ 15 lines |
 | `runner` | haiku | run a named command (sweep, gallery, re-pin, benchmark) and summarise | numbers, ≤ 15 lines |
 | `ci-triage` | haiku | read a CI run for a given SHA against `docs/design/KNOWN-FAILURES.md` | new failures only, ≤ 15 lines |
+| `ci-runner` | haiku | push the branch, trigger one workflow for a long run, watch it, fetch artifacts | numbers + artifact paths, ≤ 15 lines |
 
 Any role you dispatch more than twice gets a file in `.claude/agents/`. A `general-purpose`
 agent inherits your model and has no output contract, so its whole report lands in your context.
@@ -102,8 +103,12 @@ a fresh agent.
   background. Send corrections at dispatch or after the hand-back.
 - **Commits name their paths**, for you too. Never `git add -A` or `git commit -a`: it sweeps a
   running agent's work into your commit.
-- **Pushing**: only the orchestrator pushes, to `origin`, to run CI sweeps
-  (`.github/workflows/sweep.yml`). Push `main` before a `--ref main` sweep. Never rewrite
+- **Long runs go to CI** (Alexey, 2026-12-18): anything over ~10 min local (sweeps, calibration, dev
+  runs) runs on GitHub Actions. A Sonnet agent writes and commits the code (and the workflow, if new);
+  a fresh `ci-runner` (Haiku) pushes, triggers, watches and fetches the artifacts.
+- **Pushing**: the orchestrator and `ci-runner` push, to `origin`, to run CI
+  (`.github/workflows/sweep.yml` and the spike workflows). Gitignored inputs (DEM, historic maps) are
+  fetched on the runner or cached with `actions/cache`, never committed (the repo is public). Push `main` before a `--ref main` sweep. Never rewrite
   published history.
 - **A CI result belongs to a SHA.** Check the run's head SHA before reading its result; hand the
   reading to `ci-triage`.
