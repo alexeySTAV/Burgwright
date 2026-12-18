@@ -20,10 +20,10 @@ shares_boh = { v = [[4,8,16,27,45],[4,8,16,27,45],[3,7,16,28,46],[4,9,18,25,44],
 
 [density]  # persons per ha, gross over the parcel, at lv rank 1; lv rank 0 = ratio * value
 years = { v = [1100, 1300, 1500, 1700, 1800, 1850, 1930], tag = "[I]" }
-max = { v = [110, 150, 150, 170, 190, 190, 190], tag = "[I] S10e2: with [money] bind the safety ceiling is 2 x this value, logged when it binds; S7 retune (was 220,300,320 for 1800,1850,1930; G2 small towns 0.17-0.33): 1800-1930 at the 170-190 low end of the range. cal-2 s2 envelope: Krumlov 1585 115-140, Bohemia 1869-1900 core 170-320; burgage 15x35 m plots x 5 persons ~95-150 /ha (cal-1 s3.3); English back-to-back 300/acre = upper bound only" }
+max = { v = [110.0, 150.0, 150.0, 170.0, 190.0, 190.0, 190.0], tag = "[I] S10e2: with [money] bind the safety ceiling is 2 x this value, logged when it binds; S7 retune (was 220,300,320 for 1800,1850,1930; G2 small towns 0.17-0.33): 1800-1930 at the 170-190 low end of the range. cal-2 s2 envelope: Krumlov 1585 115-140, Bohemia 1869-1900 core 170-320; burgage 15x35 m plots x 5 persons ~95-150 /ha (cal-1 s3.3); English back-to-back 300/acre = upper bound only [cal-S10h] fit on: castle_market_m(d=119.0); housing_share_1850(d=0.00902); persons_per_ha_1150-1650(d=34.4); population_devmax(d=0.0096); start [110, 150, 150, 170, 190, 190, 190], unchanged" }
 min_ratio = { v = 0.4, tag = "[proxy] to be calibrated (S10h); edge density as share of core density" }
 garden_cap = { v = 0.3, tag = "[proxy] to be calibrated (S10h); garden/croft stage holds 30 % of urban capacity (cottagers in crofts)" }
-occupancy = { v = 0.92, tag = "[proxy] fraction of capacity filled (vacancy)" }
+occupancy = { v = 1.0, tag = "[proxy] fraction of capacity filled (vacancy) [cal-S10h] fit on: castle_market_m(d=422.0); housing_share_1850(d=0.00972); persons_per_ha_1150-1650(d=86.1); persons_per_ha_1850(d=58.7); population_devmax(d=0.0138); start 0.92, moved" }
 
 [landvalue]
 exponent = { v = 0.43, tag = "[P] Hull 1347 rent ~ d^-0.43, cal-1 s2" }
@@ -62,7 +62,7 @@ dissolution_boh = { v = 1785, tag = "[F weak] cal-1 s1.2: Joseph II suppressions
 commons_boh = { v = 1850, tag = "[proxy] commons release in Bohemia (no source)" }
 enclosure_spread = { v = 30, tag = "[proxy] S-R1: enclosure date not found, 1800 +- 30 y per site" }
 enclosure_eng = { v = 1800, tag = "[proxy] S-R1" }
-revert_steps = { v = 2, tag = "[proxy] a parcel empty for this many generations reverts one stage" }
+revert_steps = { v = 2, tag = "[proxy] a parcel empty for this many generations reverts one stage [cal-S10h] fit on: castle_market_m(d=422.0); start 2, unchanged" }
 
 [uses]
 nox_years = { v = [1100, 1200, 1300, 1700, 1850, 1930], tag = "[proxy]" }
@@ -86,16 +86,16 @@ m2pp_boh_s = { v = 120.0, tag = "[I] Bohemia/Central Europe 2-8k: 1930 whole-tow
 m2pp_boh_l = { v = 100.0, tag = "[I] Bohemia/Central Europe 8-30k: 1930 whole-town gross m2/person, range 70-140; docs/research/sim-society-m2pp-1930.md (amendment 54; replaces the S7 [R] m2pp_boh 110). Size class by 1930 population." }
 
 [traffic]   # S6a2 route layer (all [proxy]: tuned by eye on route renders, not fitted to any site)
-thr = { v = 0.5, tag = "[proxy] faint-path threshold on traffic T (S6a used 0.1; raised to drop faint parallel alternatives)" }
-decay = { v = 0.85, tag = "[proxy] per-generation traffic decay (S6a)" }
+thr = { v = 0.5, tag = "[proxy] faint-path threshold on traffic T (S6a used 0.1; raised to drop faint parallel alternatives) [cal-S10h] fit on: castle_market_m(d=348.0); housing_share_1850(d=0.0171); market_height_m(d=20.1); population_devmax(d=0.0126); start 0.5, unchanged" }
+decay = { v = 0.85, tag = "[proxy] per-generation traffic decay (S6a) [cal-S10h] fit on: castle_market_m(d=294.0); housing_share_1850(d=0.0273); market_height_m(d=18.1); population_devmax(d=0.0523); start 0.85, unchanged" }
 tsat = { v = 6.0, tag = "[proxy] traffic at which hardening saturates (S6a)" }
 hard = { v = 0.65, tag = "[proxy] max cost reduction from hardening (S6a)" }
-local_per_hh = { v = 0.05, tag = "[proxy] flow per household per generation toward the nuclei (local trips)" }
+local_per_hh = { v = 0.05, tag = "[proxy] flow per household per generation toward the nuclei (local trips) [cal-S10h] fit on: castle_market_m(d=344.0); housing_share_1850(d=0.0224); market_height_m(d=16.0); persons_per_ha_1850(d=15.5); start 0.05, unchanged" }
 warmup = { v = 5, tag = "[proxy] generations of entry/crossing traffic before 1100 so the 1100 routes exist" }
 
 [actors]   # S6b1: actor desires (utilities are logged) and the market's movement rule; terrain enters only here, as desire
 prom_m = { v = 25.0, tag = "[I] defensible: height above the mean of 125/250 m rings, /25 m (>= 90 m scale, DEM is a DSM)" }
-dry_m = { v = 8.0, tag = "[I] dry: height above nearest water within 300 m, /8 m (flood margin proxy, as S5)" }
+dry_m = { v = 8.0, tag = "[I] dry: height above nearest water within 300 m, /8 m (flood margin proxy, as S5) [cal-S10h] fit on: castle_market_m(d=232.0); housing_share_1850(d=0.00866); population_devmax(d=0.014); start 8.0, unchanged" }
 water_len = { v = 200.0, tag = "[I] near water: exp(-d/200 m)" }
 cross_len = { v = 300.0, tag = "[I] near a crossing: exp(-d/300 m); water-or-crossing = the larger" }
 min_area = { v = 3000.0, tag = "[I] a seat needs a parcel of at least this area, m2" }
@@ -109,21 +109,21 @@ ch_lord = { v = 0.30, tag = "[I] church: near the lord's seat (minster beside th
 ch_lord_len = { v = 400.0, tag = "[I] church-lord distance scale, m" }
 peak_cells = { v = 6, tag = "[proxy] through-traffic summed over route cells within 6 cells (48 m): favours junctions over single tracks" }
 edge_margin = { v = 300.0, tag = "[I] market not within this distance of the box edge (as the old market param)" }
-hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor" }
+hyst = { v = 1.25, tag = "[proxy] the market moves only if a new peak exceeds the current market's through-traffic by this factor [cal-S10h] fit on: castle_market_m(d=72.3); start 1.25, unchanged" }
 
 hyst_gens = { v = 3, tag = "[I] S6b1b: a challenger must beat the current market x hyst for this many consecutive generations (75 y) before the market moves; damps near-tie jitter" }
 
 [agglo]   # S6b2: land value adds an agglomeration term from built mass (households within route distance)
-w_agg = { v = 0.8, tag = "[I] land value x (1 + w_agg * A), A = households within reach, normalised by the town's maximum; growth follows the built town" }
+w_agg = { v = 0.8, tag = "[I] land value x (1 + w_agg * A), A = households within reach, normalised by the town's maximum; growth follows the built town [cal-S10h] fit on: castle_market_m(d=632.0); housing_share_1850(d=0.0123); population_devmax(d=0.0223); start 0.8, unchanged" }
 len_m = { v = 250.0, tag = "[I] decay length of the built-mass kernel exp(-1.2 d / len), 1.2 = route-to-straight factor (as node2); Euclid x 1.2 stands in for route distance (limit)" }
 cell_m = { v = 100.0, tag = "[I] built mass pooled on this grid" }
 
 [nuclei_lv]   # S10c (amendment 54): castle/church terms in land value. S-R4 gives no land-value premium figure: all four constants to be calibrated (S10h)
 on = { v = false, tag = "switch (set per run by out/S10c/job.jl)" }
-w_seat = { v = [0.4, 0.35, 0.2, 0.0, 0.0], tag = "to be calibrated (S10h): seat (manor/castle) premium per band, upper bands only; start peak 0.4; seat+church peaks together 0.7 <= agglomeration peak w_agg = 0.8" }
-L_seat = { v = 200.0, tag = "to be calibrated (S10h): decay length (route m) of the seat term" }
-w_church = { v = [0.3, 0.25, 0.2, 0.2, 0.2], tag = "to be calibrated (S10h): church premium per band, all bands; start peak 0.3" }
-L_church = { v = 150.0, tag = "to be calibrated (S10h): decay length (route m) of the church term" }
+w_seat = { v = [0.4, 0.35, 0.2, 0.0, 0.0], tag = "to be calibrated (S10h): seat (manor/castle) premium per band, upper bands only; start peak 0.4; seat+church peaks together 0.7 <= agglomeration peak w_agg = 0.8 [cal-S10h] fit on: population_devmax(d=0.0104); start [0.4, 0.35, 0.2, 0.0, 0.0], unchanged" }
+L_seat = { v = 200.0, tag = "to be calibrated (S10h): decay length (route m) of the seat term [cal-S10h] fit on: housing_share_1850(d=0.00938); population_devmax(d=0.0104); start 200.0, unchanged" }
+w_church = { v = [0.3, 0.25, 0.2, 0.2, 0.2], tag = "to be calibrated (S10h): church premium per band, all bands; start peak 0.3 [cal-S10h] fit on: castle_market_m(d=422.0); population_devmax(d=0.0153); start [0.3, 0.25, 0.2, 0.2, 0.2], unchanged" }
+L_church = { v = 150.0, tag = "to be calibrated (S10h): decay length (route m) of the church term [cal-S10h] fit on: castle_market_m(d=422.0); population_devmax(d=0.0153); start 150.0, unchanged" }
 
 [tcost]   # S6b2: terrain as building cost (never as a location score)
 slope_max = { v = 0.15, tag = "[I] slope (rise/run) at which building is prohibitive (as the dryness term in S6b1)" }
@@ -147,30 +147,30 @@ lag_boh = { v = 100, tag = "[I] S-R3 Bohemia lags England 80-120 y" }
 [trade]   # S8a (amendment 52): the market follows trade = traders' supply x households' spending, both decayed by route cost
 on = { v = true, tag = "[I] S8a: trade decides the market (false = S6b1b all-traffic peak)" }
 spend = { v = [13.0, 4.0, 2.0, 1.0, 0.43], tag = "[proxy] household spending by band, relative: King 1688 incomes 200 / 60 / 30 / 15 / 6.5 (merchants, tradesmen, ..., labourers, cottagers; cal-1 s2 tables) divided by 15" }
-sup_len = { v = 60.0, tag = "[proxy] supply decay length in route-cost units (1 unit = one 8 m cell on flat open ground; ~480 m)" }
-dem_len = { v = 40.0, tag = "[proxy] demand decay length, route-cost units (~320 m: a household's shopping reach)" }
+sup_len = { v = 75.0, tag = "[proxy] supply decay length in route-cost units (1 unit = one 8 m cell on flat open ground; ~480 m) [cal-S10h] fit on: market_height_m(d=10.5); start 60.0, moved" }
+dem_len = { v = 40.0, tag = "[proxy] demand decay length, route-cost units (~320 m: a household's shopping reach) [cal-S10h] fit on: castle_market_m(d=225.0); housing_share_1850(d=0.0118); market_height_m(d=16.1); start 40.0, unchanged" }
 w_main = { v = 1.5, tag = "[I] entry weight by road class, as traffic.jl (main 1.5, other 1.0)" }
-w_cross = { v = 1.0, tag = "[proxy] a crossing's supply weight (goods arriving by ford, bridge or landing)" }
+w_cross = { v = 1.0, tag = "[proxy] a crossing's supply weight (goods arriving by ford, bridge or landing) [cal-S10h] fit on: castle_market_m(d=422.0); start 1.0, unchanged" }
 w_water = { v = 0.5, tag = "[proxy] extra supply weight x exp(-d/water_len) for water access (barge, quay)" }
 water_len = { v = 200.0, tag = "[I] as [actors]" }
 block_m = { v = 240.0, tag = "[I] demand aggregated on blocks this size, m (cost cap of the spike)" }
 win_cells = { v = 3, tag = "[proxy] trade summed over route cells within 3 cells (24 m) to damp single-cell noise" }
-toll = { v = 0.30, tag = "[proxy] lord's charter/toll utility: added to a site's normalised trade if it lies on his land (charter = first generation with population)" }
+toll = { v = 0.3, tag = "[proxy] lord's charter/toll utility: added to a site's normalised trade if it lies on his land (charter = first generation with population) [cal-S10h] fit on: market_height_m(d=11.6); start 0.3, unchanged" }
 hyst = { v = 1.25, tag = "[I] S6b1b" }
 hyst_gens = { v = 3, tag = "[I] S6b1b" }
 
 [flood]   # S9c (amendment 53): flood risk priced as a cost (diagnostic switch); no mask, no height threshold on the market
 on = { v = true, tag = "[I] S9c switch: true = S9c run; false = S9b2 baseline" }
-c_trade = { v = 0.5, tag = "[proxy] to be calibrated (S10h); trade utility of a cell (traders' goods at entries/crossings, households' spending, market cell) x (1 - c_trade * flood): wet stalls, spoiled goods, seasonal access; flood = society.jl measure (height above nearest water within 300 m / dry_m 8 m); no research number" }
-c_route = { v = 1.0, tag = "[proxy] to be calibrated (S10h); route movement cost x (1 + c_route * flood): flooded ground is slow/seasonally closed; no research number" }
+c_trade = { v = 0.5, tag = "[proxy] to be calibrated (S10h); trade utility of a cell (traders' goods at entries/crossings, households' spending, market cell) x (1 - c_trade * flood): wet stalls, spoiled goods, seasonal access; flood = society.jl measure (height above nearest water within 300 m / dry_m 8 m); no research number [cal-S10h] fit on: castle_market_m(d=422.0); start 0.5, unchanged" }
+c_route = { v = 1.0, tag = "[proxy] to be calibrated (S10h); route movement cost x (1 + c_route * flood): flooded ground is slow/seasonally closed; no research number [cal-S10h] fit on: castle_market_m(d=635.0); housing_share_1850(d=0.0314); market_height_m(d=12.6); persons_per_ha_1850(d=16.6); population_devmax(d=0.0228); start 1.0, unchanged" }
 
 [founding]   # S9d (amendment 53): a planted founder chooses seat and market together; organic sites site the church by proximity to households
 on = { v = true, tag = "[I] S9d switch: true = founding on (the S9d chosen variant runs with [flood] on too); runs set S_FLOOD/S_FOUND explicitly" }
 n_seats = { v = 12, tag = "[proxy] the founder weighs his 12 best seats (by his own desire) against the market cells" }
-w_rev = { v = 1.0, tag = "[proxy] weight of expected revenue (tolls and rents, = normalised trade score x reach) against the seat desire (weights sum 1); no research number for a founder's revenue/defence trade-off" }
-road_cost = { v = 0.0004, tag = "[I] S10g3 revenue cost per metre of the founder's road from his market to the nearest route (normalised-revenue units per m: 1 km costs 0.4 of the best market's score); to be calibrated (S10h)" }
+w_rev = { v = 1.0, tag = "[proxy] weight of expected revenue (tolls and rents, = normalised trade score x reach) against the seat desire (weights sum 1); no research number for a founder's revenue/defence trade-off [cal-S10h] fit on: S10g3 / S-R5: castle_market_m; start 1.0, unchanged" }
+road_cost = { v = 0.0004, tag = "[I] S10g3 revenue cost per metre of the founder's road from his market to the nearest route (normalised-revenue units per m: 1 km costs 0.4 of the best market's score); to be calibrated (S10h) [cal-S10h] fit on: S10g3 / S-R5: castle_market_m; start 0.0004, unchanged" }
 road_best = { v = 1.0, tag = "[I] S10g3 switch: 1 = the founder's road joins the route cell maximising (its trade score - road_cost x terrain-weighted length); 0 = the nearest route by least cost" }
-reach_len = { v = 400.0, tag = "[proxy] the founder's revenue from a market falls as exp(-d/400 m) of the distance from his gate (a toll or rent is levied within a few hundred metres of the castle/close)" }
+reach_len = { v = 400.0, tag = "[proxy] the founder's revenue from a market falls as exp(-d/400 m) of the distance from his gate (a toll or rent is levied within a few hundred metres of the castle/close) [cal-S10h] fit on: castle_market_m(d=69.1); population_devmax(d=0.0211); start 400.0, unchanged" }
 
 [nuclei_hh]   # S10d1 (amendment 54): households of the nuclei, from the placement date. Persons from S-R4 section 1, converted to households by band_share x band size
 on = { v = false, tag = "switch (set per run by out/S10d1/job.jl)" }
@@ -195,26 +195,26 @@ rural_share = { v = [0.90, 0.87, 0.87, 0.85, 0.80, 0.70, 0.50, 0.20], tag = "[I]
 hh_size = { v = 4.75, tag = "[I] S-R4" }
 r0 = { v = 10.0, tag = "[I] S-R4: radius km = 10 x (pop/2000)^0.25, clipped 5-25 km" }
 commercial = { v = [0.10, 0.20, 0.20, 0.25, 0.35, 0.40, 0.50, 0.50], tag = "[proxy] S-R4: town-bound spend as fraction of budget 10/20/25/35/50 % at 1100/1300/1500/1700/1850" }
-band_w = { v = 1.0, tag = "[proxy] rural household spends like a band-4 household (weight 1.0 in [trade] spend at the commercial fraction applied above)" }
+band_w = { v = 1.0, tag = "[proxy] rural household spends like a band-4 household (weight 1.0 in [trade] spend at the commercial fraction applied above) [cal-S10h] fit on: castle_market_m(d=422.0); housing_share_1850(d=0.0204); start 1.0, unchanged" }
 sup_k = { v = 0.05, tag = "[proxy] supply weight per rural spend unit at an entry (rural goods sold in)" }
 
 [money]   # S10e1 (amendment 54): rent and building cost from band budgets; instrument = logs only, no feedback
 instrument = { v = false, tag = "switch (set per run by out/S10e1/job.jl, out/S10e2/job.jl)" }
 bind = { v = false, tag = "switch S10e2: band budget must cover rent, band floor comes out of parcel floor capacity, density set by rent vs build cost" }
 fq_years = { v = [1300, 1600, 1850], tag = "era knots of the research table (1100-1300, 1500-1700, 1850)" }
-floor_b = { v = [[150,90,50,28,16],[260,140,75,40,20],[300,160,85,45,20]], tag = "[I] housing-by-class: floor m2 per household, b1 top .. b5 poor; to be calibrated (S10h)" }
-q_b = { v = [[1.3,1.15,1.05,1.0,1.0],[1.4,1.2,1.1,1.0,1.0],[1.5,1.25,1.1,1.0,1.0]], tag = "[I] housing-by-class: quality multiplier per m2; to be calibrated (S10h)" }
-cover = { v = 0.10, tag = "[proxy] gross floor per m2 of parcel per storey (plots, yards, streets); to be calibrated (S10h)" }
-payback = { v = 40.0, tag = "[proxy] years of rent that must cover build cost for the landowner to add a storey; to be calibrated (S10h)" }
-storey_cost = { v = 1.0, tag = "[proxy] extra build cost per added storey as multiple of ground-floor cost; to be calibrated (S10h)" }
+floor_b = { v = [[150.0, 90.0, 50.0, 28.0, 16.0], [260.0, 140.0, 75.0, 40.0, 20.0], [300.0, 160.0, 85.0, 45.0, 20.0]], tag = "[I] housing-by-class: floor m2 per household, b1 top .. b5 poor; to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=432.0); housing_share_1850(d=0.143); persons_per_ha_1150-1650(d=200.0); persons_per_ha_1850(d=161.0); population_devmax(d=0.0652); start [[150, 90, 50, 28, 16], [260, 140, 75, 40, 20], [300, 160, 85, 45, 20]], unchanged" }
+q_b = { v = [[1.3, 0.8625, 1.05, 1.0, 1.0], [1.4, 0.9, 1.1, 1.0, 1.0], [1.5, 0.9375, 1.1, 1.0, 1.0]], tag = "[I] housing-by-class: quality multiplier per m2; to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=173.0); housing_share_1850(d=0.131); market_height_m(d=9.63); persons_per_ha_1850(d=52.7); population_devmax(d=0.0625); start [[1.3, 1.15, 1.05, 1.0, 1.0], [1.4, 1.2, 1.1, 1.0, 1.0], [1.5, 1.25, 1.1, 1.0, 1.0]], moved" }
+cover = { v = 0.125, tag = "[proxy] gross floor per m2 of parcel per storey (plots, yards, streets); to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=432.0); housing_share_1850(d=0.0089); persons_per_ha_1150-1650(d=148.0); persons_per_ha_1850(d=117.0); population_devmax(d=0.0169); start 0.1, moved" }
+payback = { v = 40.0, tag = "[proxy] years of rent that must cover build cost for the landowner to add a storey; to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=432.0); housing_share_1850(d=0.0227); persons_per_ha_1150-1650(d=128.0); persons_per_ha_1850(d=110.0); population_devmax(d=0.0164); start 40.0, unchanged" }
+storey_cost = { v = 1.0, tag = "[proxy] extra build cost per added storey as multiple of ground-floor cost; to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=422.0); housing_share_1850(d=0.0148); persons_per_ha_1150-1650(d=76.5); persons_per_ha_1850(d=47.4); population_devmax(d=0.0064); start 1.0, unchanged" }
 income = { v = [200.0, 60.0, 30.0, 15.0, 6.5], tag = "[proxy] household income GBP/yr by band, King 1688 (as [trade] spend x 15); real terms" }
 real_years = { v = [1100, 1700, 1850, 1930], tag = "year knots of the real-income index" }
 real_idx = { v = [1.0, 1.0, 1.0, 1.0], tag = "[proxy] real income held flat (no source per era); rent and cost scale with it" }
 build_frac = { v = 0.04, tag = "[proxy] S-R4: building cost per m2 of floor = 2-6 % of annual middle-band (band 3) income, mid 4 %" }
 floor_pp = { v = 10.0, tag = "[proxy] S-R4: 40-50 m2 floor for a craftsman household of ~4.5 persons = ~10 m2/person" }
-yield = { v = 0.04, tag = "[proxy] annual rent per m2 as share of build cost per m2 at the median land value; set so band 5 pays ~14.8 % (research: B1 14-15 %); to be calibrated (S10h)" }
-lv_exp = { v = 0.5, tag = "[proxy] rent per m2 ~ (lv / median lv)^exp; no source (lv is relative, Hull exponent 0.43 is for distance)" }
-ceiling = { v = 0.25, tag = "[proxy] S-R4: upper rent share of budget (poorest medieval 15-25 %); a parcel where a household exceeds it is budget-bound" }
+yield = { v = 0.0325, tag = "[proxy] annual rent per m2 as share of build cost per m2 at the median land value; set so band 5 pays ~14.8 % (research: B1 14-15 %); to be calibrated (S10h) [cal-S10h] fit on: castle_market_m(d=422.0); housing_share_1850(d=0.143); market_height_m(d=17.6); persons_per_ha_1150-1650(d=134.0); persons_per_ha_1850(d=45.0); population_devmax(d=0.0639); start 0.04, moved" }
+lv_exp = { v = 0.375, tag = "[proxy] rent per m2 ~ (lv / median lv)^exp; no source (lv is relative, Hull exponent 0.43 is for distance) [cal-S10h] fit on: housing_share_1850(d=0.0141); persons_per_ha_1850(d=26.5); population_devmax(d=0.0636); start 0.5, moved" }
+ceiling = { v = 0.25, tag = "[proxy] S-R4: upper rent share of budget (poorest medieval 15-25 %); a parcel where a household exceeds it is budget-bound [cal-S10h] fit on: castle_market_m(d=422.0); housing_share_1850(d=0.0377); persons_per_ha_1150-1650(d=54.8); persons_per_ha_1850(d=86.1); population_devmax(d=0.0589); start 0.25, unchanged" }
 
 [old_core]   # S10f (amendment 54): towns of 1100 (S-R1 status) start with several parish churches; the core itself is the 1100 urban seed as before
 on = { v = false, tag = "switch (set per run by out/S10f/job.jl)" }
@@ -237,6 +237,6 @@ era_boh = { v = [1.0, 1.0, 1.0, 0.4, 0.2, 0.05], tag = "[I] Bohemia: plateau 1.0
 
 [charter]   # S10m1 (amendment 59, Alexey 2026-12-18 option A): after the charter date the market moves only in a generation with a sourced relocation event (S10m1b: the keyed draw only; the event generation decides one-shot, peak > hyst x current). Probe env BURG_CHARTER_RATE overrides rate. Env BURG_CHARTER=0/1 overrides `on` (CI).
 on = { v = true, tag = "switch, default on (Alexey's decision); before the charter date and with on = false the review is unchanged" }
-rate = { v = 0.004, tag = "[I] to be calibrated (S10h): per generation (25 y) chance of a relocation event at a chartered market; research docs/research/sim-market-charter.md: central 0.4 %, range 0.1-1 %, no source gives relocations per market" }
+rate = { v = 0.004, tag = "[I] to be calibrated (S10h): per generation (25 y) chance of a relocation event at a chartered market; research docs/research/sim-market-charter.md: central 0.4 %, range 0.1-1 %, no source gives relocations per market [cal-S10h] fit on: S10g3 / S-R5: castle_market_m; start 0.004, unchanged" }
 era_cuts = { v = [1300, 1600], tag = "[I] era step edges for the rate multiplier (research: refoundings cluster 1100-1300, none found after c.1350)" }
 era_w = { v = [3.0, 1.0, 0.3], tag = "[I] rate multiplier before 1300, 1300-1599, from 1600 (research era weighting)" }

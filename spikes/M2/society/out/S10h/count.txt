@@ -1,0 +1,4 @@
+constants 75: sourced 9, calibrated 32, proxy 34
+nuclei land-value peak ratio (band 1, seat+church / w_agg): 0.875 -> 0.875
+at range edge: none
+loss 46.1463 -> 10.1270; out of range 121 -> 31 of 612 scored rows

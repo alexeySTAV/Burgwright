@@ -1,0 +1,1 @@
+density.occupancy*1.25;money.cover*1.1875;money.lv_exp*0.75;money.payback*0.9375;money.q_b#2*0.75;money.yield*0.8125;trade.sup_len*1.25;traffic.decay*0.9375

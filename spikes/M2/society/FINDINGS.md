@@ -592,3 +592,25 @@ Question: does a dense `Matrix{Vector{Int}}` grid in `parcel_geo` (instead of th
 - Baseline note: Ludlow base4 md5 (9618cef9...) differs from the earlier fin2 md5 (8b5d2d39...). Not investigated; base4 and a4 are compared like-for-like, so the card's check is unaffected.
 - Timing caveat: all runs were 4-way parallel, so minutes are noisy. York fin2 (solo-ish) was 4.21 min against 5.06 here.
 - Recommendation: drop the dense-grid idea for parcel_geo. If the speed matters, profile the Dijkstra and world! parts first, not the grid lookups.
+
+## S10h — calibration fit (CI, 3 passes)
+
+constants 75: sourced 9, calibrated 32, proxy 34
+nuclei land-value peak ratio (band 1, seat+church / w_agg): 0.875 -> 0.875
+at range edge: none
+loss 46.1463 -> 10.1270; out of range 121 -> 31 of 612 scored rows
+
+```
+target	n_scored	in_before	in_after
+castle_market_m	9	2	2
+castle_persons	36	36	36
+housing_share_1850	165	83	165
+inbox_share_1930	33	22	33
+market_height_m	33	32	32
+persons_per_ha	186	169	163
+population_devmax	33	30	33
+population_vs_anchor	117	117	117
+total_loss	-	46.1463	10.1270
+```
+Largest moves (old -> new): density.occupancy 0.92 1.0 moved density.occupancy x1.25 | money.cover 0.1 0.125 moved money.cover x1.25 | money.lv_exp 0.5 0.375 moved money.lv_exp x0.75 | trade.sup_len 60.0 75.0 moved trade.sup_len x1.25 | money.yield 0.04 0.0325 moved money.yield x0.8125
+
