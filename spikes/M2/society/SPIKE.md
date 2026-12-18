@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–58 folded). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–59 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -75,7 +75,8 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   only at crossings); the fields are then laid out against them, routes being parcel boundaries
   (S0b, 2026-12-17: routes along field edges zigzagged and left entries and crossings unconnected).
   The market is placed and moved by the sim's trade (amendment 52; lord's toll/charter utility at
-  the charter date, logged). With `[founding]` on (amendment 53), at planted sites the founder chooses
+  the charter date, logged). With `[charter]` on (amendment 59), the market is bound to its site from the charter
+  date: the review moves it only when a sourced relocation event fires (docs/research/sim-market-charter.md). With `[founding]` on (amendment 53), at planted sites the founder chooses
   seat and market together by his desires and expected revenue; at organic sites the church follows
   the households. With `[flood]` on, flood risk is a cost to trade and to route movement.
 - **Amendment 54 switches** (each on from its card, after its own check): `[nuclei_lv]` castle/close/
@@ -85,7 +86,7 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   docs/research/sim-society-housing-by-class.md) (`instrument` logs only; `bind` makes them the binding limit, the density cap kept as a
   logged safety ceiling); `[old_core]` inherited cores and several churches at sites that are towns at 1100; `[safety]` (amendment 58): a protection
   amenity in household and trader desires, strength from the castle garrison (later town walls), decaying with distance,
-  faded by era (docs/research/sim-safety-castle.md).
+  faded by era (docs/research/sim-safety-castle.md); `[charter]` (amendment 59): a chartered market stays on its charter site; `Trade.review` may move it only in a generation where a relocation event fires (kinds and rate from S-R5), then by the existing challenger rule. Before the charter the review is unchanged.
 - **Classes:** households in five wealth bands (docs/research/sim-society-calibration.md §6
   option 1: bands locked to the 1660s hearth distribution, back-extrapolated per S-R2), trade
   groups as labels. Each band has a budget, desires (market or main-street frontage, workshop
@@ -115,7 +116,8 @@ a missing mechanism and go stale when it arrives, so they are retired or calibra
 | new mechanism constants without [F]/[S]/[P]/[R]/[K] | — | calibrated (S10h) |
 | `[money] floor_b`, `q_b` (per band, era) | housing quality and size by class | [I] from the housing research; calibrated (S10h) on housing share by band (amendment 57) |
 | `[hinterland] sup_k` | rural supply weight | no target constrains it (rural turnover share dropped): stays [proxy], counted (amendment 57) |
-| `[safety]` L, class weights, era multipliers, strength scale | protection near the castle/walls | [I] from the safety research; in free.tsv only if S10k2 keeps the switch on; calibrated (S10h) on castle-to-market distance (amendment 58) |
+| `[safety]` L, class weights, era multipliers, strength scale | protection near the castle/walls | off (S10k2, 74fb4f6): not in the fit; constants kept, tagged [I] |
+| `[charter]` relocation rate per generation, event kinds | how rarely chartered markets moved | [S] where S-R5 sources it (world constant, not fitted); else [I] and calibrated (S10h) on castle-to-market distance (amendment 59) |
 
 **Target set (calibration only).** General research figures, each with a range from S-R4, never a
 measurement of a dev or pool site's origin, `built_extent_*` or real market (**leakage rule**):
@@ -1014,13 +1016,49 @@ Do: push; run both variants with the command in out/S10k/README.md; download to 
 Deadline: 3 h. Reports: the verdict line; planted castle_market in-range off → on; any target that fell.
 Hand back ≤ 10 lines. Commit `M2: spike society S10k2`.
 
-### S10h1 — fit driver for CI (amendment 58; content of amendment 54's S10h)
+### S-R5 — how often chartered markets moved (research, amendment 59)
 
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10k2 · Amendments 54, 58
-Goal: a fit driver that runs amendment 54's one calibration on CI in passes, and a measured cost estimate.
-Read: this file (## Calibration protocol; ## Rules: Batches and CI); FINDINGS.md `## S10g`, `## S10g2`, `## S10k`; out/S10g/free.tsv; out/S-CI/README.md; targets.jl.
+agent: researcher · model: sonnet · parallel-ok: no · depends: — · Amendment 59
+Goal: the kinds of event that moved a chartered market, and how often, for the `[charter]` switch.
+Read: this file (## Model; ## Calibration protocol); docs/research/sim-site-histories.md (headings, then what answers); docs/research/thirdparty/ first, then the web.
 Do:
-- `fit.jl` with subcommands: `plan k` (writes the candidate parameter vectors of pass k: coordinate search over free.tsv's constrained constants, grouped by the targets they move; within a pass, candidates around the current point are independent so they run in parallel), `score k` (reads the pass's targets.tsv, loss = summed normalised distance of targets outside their ranges, 0 inside, dev 11 × 3; picks the new point), `finish` (tags `[cal-S10h]` with targets in params.toml, writes the targets table before → after, the count sourced/calibrated/proxy, and the nuclei land-value peak ratio, into out/S10h/ and FINDINGS.md `## S10h`). No gate measure in the loss. World constants never change. ≤ 3 passes. Out of the fit (S10g2, orchestrator 2026-12-18): `money.build_frac` frozen (same path as `q_b`; fit only q_b's per-band shape), `founding.n_seats` (inert); `founding.w_rev` only if S10g3 found it now moves the choice.
+- Was a medieval market right tied to a place, and how was a move made legal (re-grant, new charter, refounding, licence)? England (charter rolls, Letters' Gazetteer of markets and fairs to 1516), Bohemia/Moravia (royal and seigneurial towns), Swiss/South German towns.
+- Cases of markets that moved within a town, or whose town was refounded beside the old one, 1100–1850: ≥ 10 named, with cause (fire, war, bridge or river change, a lord's new town, a new market hall) and distance moved. Name dev/pool towns only as cases, never as a measured target (leakage rule).
+- A rate: relocations per chartered market per 25 years (or per century), with its denominator and range, by country/era where the sources allow. Also how often markets lapsed or were added as second markets (report; not modelled now).
+- Tag every value [F]/[S]/[K]/[I]. No source for the rate → an [I] bound with its reasoning, marked "to be calibrated (S10h)".
+Files: docs/research/sim-market-charter.md.
+Hand back ≤ 15 lines.
+
+### S10m1 — a chartered market stays put (switch, amendment 59)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S-R5 · Amendment 59
+Goal: `[charter]`: after the charter date, `Trade.review` moves the market only in a generation where a sourced relocation event fires.
+Read: this file (## Model; ## Calibration protocol); docs/research/sim-market-charter.md (the rate and event-kind sections only); FINDINGS.md `## S10g3`; src/trade.jl (`review`); src/society.jl (the charter block ~270-310 and the review call); src/drivers.jl (shocks) only.
+Do:
+- `[charter]` in params.toml: `on` (default true, Alexey's decision), `rate` per generation (tag from S-R5), event kinds that exist as sim drivers. Per generation after the charter: event = keyed draw `(seed, "charter", site, year) < rate`, or a driver shock of a sourced kind (fire, war, refounding) that year. No event → the review logs its challenger but neither moves the market nor counts `hyst_gens`. Event → the existing challenger rule decides; log the event and the outcome in the ops log.
+- Before the charter, and with `on = false`: outputs byte-identical to now (check on trio seed 1).
+- Trio (3 seeds) + the S10g3 planted runs (CeskyKrumlov s1, Ludlow s1, Salisbury s1, Prachatice s1, s2) locally in ≤ 10-min batches, on vs off: castle_market, market offset, G6a-style "market on a route in town" (from targets.jl), events fired per run.
+- free.tsv: append `[charter]` rows only if `rate` is [I].
+Files: code ≤ 3 (src/trade.jl, src/society.jl, targets.jl only if a log column is needed), params.toml, out/S10m/, FINDINGS.md `## S10m1`.
+Done-check: off identical to pre-change on trio seed 1; on twice identical; the ops log shows no review move in a generation without an event; write the S10m2 `gh workflow run` commands (off and on) into out/S10m/README.md.
+Reports: castle_market per planted run before → after; events fired and how many moved; trio market offset and on-route-in-town on vs off; which event kinds were wired.
+Hand back ≤ 10 lines. Commit `M2: spike society S10m1`.
+
+### S10m2 — charter on vs off on dev (CI, amendment 59)
+
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S10m1 · Amendment 59
+Goal: the dev-set effect of `[charter]`; the pre-fit baseline for S10h.
+Do: push; run both variants with the commands in out/S10m/README.md; download to out/S10m/{off,on}/; run `julia --project=. out/S10k/compare.jl out/S10m/off/targets.tsv out/S10m/on/targets.tsv > out/S10m/compare.txt`. Change no params (`[charter]` stays on). Commit out/S10m/.
+Deadline: 3 h. Reports: planted castle_market in range off → on; every target whose in-range count changed by more than 2 runs (a finding, not a revert).
+Hand back ≤ 10 lines. Commit `M2: spike society S10m2`.
+
+### S10h1 — fit driver for CI (amendments 58, 59; content of amendment 54's S10h)
+
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S10m2 · Amendments 54, 58, 59
+Goal: a fit driver that runs amendment 54's one calibration on CI in passes, and a measured cost estimate.
+Read: this file (## Calibration protocol; ## Rules: Batches and CI); FINDINGS.md `## S10g`, `## S10g2`, `## S10g3`, `## S10m1`; out/S10m/compare.txt; out/S10g/free.tsv; out/S-CI/README.md; targets.jl.
+Do:
+- `fit.jl` with subcommands: `plan k` (writes the candidate parameter vectors of pass k: coordinate search over free.tsv's constrained constants, grouped by the targets they move; within a pass, candidates around the current point are independent so they run in parallel), `score k` (reads the pass's targets.tsv, loss = summed normalised distance of targets outside their ranges, 0 inside, dev 11 × 3; picks the new point), `finish` (tags `[cal-S10h]` with targets in params.toml, writes the targets table before → after, the count sourced/calibrated/proxy, and the nuclei land-value peak ratio, into out/S10h/ and FINDINGS.md `## S10h`). No gate measure in the loss. World constants never change. ≤ 3 passes. Out of the fit: `money.build_frac` frozen (fit only q_b's per-band shape), `founding.n_seats` (inert at fixed seats; Salisbury's tie is info only), `[safety]` (OFF, S10k2), `[charter] rate` if S-R5 sourced it ([S]). In the fit: `founding.w_rev` (moves Salisbury's choice, S10g3), `founding.road_cost`, `[charter] rate` if [I].
 - Sharding for society.yml: shards = (candidate × site) chunks so each job ≤ 90 min (York chunks smaller). Measure one small pass slice locally (≤ 10 min) and write the estimate (jobs, minutes per pass) into out/S10h/README.md with the exact ci-runner command sequence per pass (push, run, download, `fit.jl score k`, commit, next).
 Files: code ≤ 1 (fit.jl), out/S10h/README.md.
 Done-check: `fit.jl plan 1` and `score` on a fake 2-candidate × 1-site table locally; deterministic.

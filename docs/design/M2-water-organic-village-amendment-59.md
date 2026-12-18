@@ -3,7 +3,7 @@ doc: M2-water-organic-village
 amendment: 59
 date: 2026-12-18
 kind: changed lifecycle (the market review after the charter) + additive (research card, switch cards) + batched notes
-status: draft (awaiting Alexey's approval)
+status: approved (Alexey 2026-12-18: "Fold, dispatch"), folded
 ready-to-apply: true
 components: [organic core layout (spikes/M2/society): market location after the charter; calibration protocol]
 inputs: S10g3 (dabc9b4, FINDINGS ## S10g3); S10k1/S10k2 (3638989, 74fb4f6: [safety] OFF, planted castle_market in range 1 of 9 both ways); Alexey 2026-12-18: option A, charter-bound market, researcher first
