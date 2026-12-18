@@ -113,7 +113,7 @@ elseif !isempty(ARGS) && ARGS[1] == "report"
         c = split(l, "\t"); c[1] == "ERR" ? push!(errs, join(c, " ")) : push!(rows, (site = c[1], seed = parse(Int, c[2]), ov = c[3], t = c[4], k = c[5], v = parse(Float64, c[6]), lo = parse(Float64, c[7]), hi = parse(Float64, c[8])))
     end
     stat(r) = r.lo > r.hi ? "info" : (r.lo <= r.v <= r.hi ? "in" : "out")
-    base = [r for r in rows if r.ov == ""]
+    base = unique(r -> (r.site, r.seed, r.t, r.k), [r for r in rows if r.ov == ""])   # trio seed 1 appears in sweep baseline and dev run: count once
     open(joinpath(OUT, "targets.tsv"), "w") do io
         println(io, "site\tseed\ttarget\tkey\tvalue\tlo\thi\tstatus")
         for r in sort(base, by = r -> (r.site, r.seed, r.t, r.k)); println(io, join((r.site, r.seed, r.t, r.k, r.v, r.lo, r.hi, stat(r)), "\t")); end
@@ -149,7 +149,7 @@ elseif !isempty(ARGS) && ARGS[1] == "report"
         L = constants()
         for (id, cls, t, v) in L
             lo = v isa Vector ? "x0.5" : string(round(v * 0.5, sigdigits = 3)); hi = v isa Vector ? "x1.5" : string(round(v * 1.5, sigdigits = 3))
-            bs = v isa Vector ? string(round.(v isa Vector{<:Vector} ? vec(reduce(vcat, v)) : v, sigdigits = 3)) : string(v)
+            bs = v isa Vector ? string(round.(Float64.(collect(Iterators.flatten(x isa Vector ? x : [x] for x in v))), sigdigits = 3)) : string(v)
             bs = length(bs) > 40 ? bs[1:40] * "..." : bs
             if haskey(NOSWEEP, id); println(io, join((id, cls, bs, lo, hi, "no: " * NOSWEEP[id], "NA", "NA", first(t, 70)), "\t")); continue; end
             if !(("$(id)*0.5" in done) && ("$(id)*1.5" in done)); println(io, join((id, cls, bs, lo, hi, "pending", "NA", "NA", first(t, 70)), "\t")); continue; end

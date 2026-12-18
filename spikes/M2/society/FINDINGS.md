@@ -454,3 +454,22 @@ Switch `[old_core] on` (default off); `extra_churches!` in src/actors.jl, hook i
 - Done-check: Ludlow (not a town at 1100, P=0) off vs on byte-identical (cmp); Totnes 3 on run twice byte-identical.
 - Not shown: no render/gallery made; the church positions are only in the ops log. The "core" is not yet a distinct set of urban parcels beyond what the sim already seeds; this card only adds churches. York (8 churches) and Shrewsbury not run (slow; 170 s per job).
 - Addendum (runner, 2026-12-18): Shrewsbury (P 2000 at 1100) and York (P 8500), seeds 1-3, off/on, all exit 0. Extra churches on: Shrewsbury 3 (4 in all), York 7 (8 in all, the n_max clamp); off 0. 1100 population identical off/on. Market identical off vs on in 5/6 runs; Shrewsbury seed 1 jumps ~1.07 km ((316, 268) → (-748, 92)), so the churches CAN feed back into the market: the "no feedback" line above holds only for the 1-church-extra sites. Off-run market spread across seeds: Shrewsbury x -708..316, York x -412..-68 / y -212..460. Wall time per job: Shrewsbury 101-124 s, York ~246-286 s.
+
+## S10g — calibration targets measured in the sim (amendment 54)
+
+Script `targets.jl` (`run TAG i0:i1|jobs ...`, `report`); outputs `out/S10g/targets.tsv`, `out/S10g/free.tsv`, raw `out/S10g/runs/*.tsv`. All switches on (nuclei_lv, nuclei_hh, hinterland, old_core, money bind). Reads only sim outputs plus DEM/water mask at the sim market; no origin, built_extent_* or gate output.
+Dev 11 x 3 seeds (33 runs; York in its own batches, 2+1 seeds, 4.8 and 4.0 min). Determinism: `report` run twice byte-identical; Ludlow, Totnes, Tabor seed 1 re-run, rows identical.
+
+Targets in range before calibration (in / out / info-only, medians; "info" = no research range for that era or kind):
+- persons_per_ha (gross, urban fabric): 168 in, 18 out, 87 info of 273. Out: 1850 Bohemian x9 plus 3 (sim 87-113 vs 170-320), 1250 x2, 1350 x1, 1550 x3. Median by year 184, 185, 146, 150, 131, 120, 102 (1150..1850): 1850 is flat vs the Bohemian target (batched earlier, S10e2).
+- housing_share_1850: 86 in, 79 out of 165 (band range 0.08-0.15 one range for all bands). Out by band: b1 1, b2 33, b3 17, b4 1, b5 27. Median 0.149, so b2/b3 sit above 0.15, b5 below 0.08 or above (priced out).
+- castle_persons 36/36 in (median 17). 
+- market_height_m (river towns) 32/33 in.
+- castle_market_m planted: 3 in, 9 out of 12 (range 97-685 m; the sim puts planted markets 840-1680 m from the castle: Ceske Krumlov, Ludlow, Salisbury, one Prachatice); organic 21 info only.
+- population_vs_anchor (<= 10 %): 117/117 in. population_devmax (<= 5 %): 30/33 in. inbox_share_1930 (>= 95 %): 23/33 in.
+- Dropped (no source, S-R4 sec 4): rural share of turnover, persons/ha by town size, England 1850 persons/ha (measured, info). Not measurable: close and abbey households (no such nucleus in the sim). N/A: market height of non-river towns.
+
+Free constants (free.tsv, 66 rows): ledger 11, to-be-calibrated 8, [proxy] 41, by-eye 6. 52 swept +-50 % x 3 trio x seed 1 (jobs 1..315); 14 not swept with reason (world tables, driver dates, numerical windows). Moves = a target metric changes > 10 % of its range width between x0.5 and x1.5 (max over trio).
+- Constrained (>= 1 target moved): 34 of 52. Strongest on persons/ha and housing share: money.cover, payback, storey_cost, yield, floor_b, q_b, build_frac, ceiling, occupancy, bands.size. Market/castle distance moved by flood.c_route, agglo.w_agg, dry_m and many that flip the market choice (d ~ 422 m = market jump).
+- No target constrains (swept, 18): conversion.thr_urban, density.garden_cap, density.min_ratio, founding.n_seats, founding.w_rev, hinterland.sup_k, nuclei_hh.band_share, nuclei_hh.n_parcels, old_core.catch_len, trade.w_water, traffic.hard, traffic.tsat, uses.ind_share_1850, uses.ind_share_1930, uses.nox_share, view.decay_m, view.elev_floor, view.era_w. Uses and view constants are driven by no measured target (layer-4 uses/view are gate-judged); they stay tagged and counted.
+- Caveats: money.q_b and money.build_frac give identical deltas (probably the same parameter path; check before S10h). castle_market_m and population_devmax deltas are dominated by discrete market jumps, so they are weak guides. Sensitivity is trio seed 1 only; plausible ranges are +-50 % of base, not research ranges.

@@ -1,0 +1,67 @@
+constant	class	base	plausible_lo	plausible_hi	swept	n_targets_moved	targets_moved (max |delta| over trio, x1.5 minus x0.5; moved = > 10 % of range width)	tag
+actors.dry_m	proxy	8.0	4.0	12.0	yes	3	castle_market_m(d=232.0); housing_share_1850(d=0.00866); population_devmax(d=0.014)	[I] dry: height above nearest water within 300 m, /8 m (flood margin p
+actors.hyst	proxy	1.25	0.625	1.88	yes	1	castle_market_m(d=72.3)	[proxy] the market moves only if a new peak exceeds the current market
+actors.peak_cells	proxy	6	3.0	9.0	no: numerical (window size)	NA	NA	[proxy] through-traffic summed over route cells within 6 cells (48 m):
+agglo.w_agg	ledger	0.8	0.4	1.2	yes	3	castle_market_m(d=632.0); housing_share_1850(d=0.0123); population_devmax(d=0.0223)	[I] land value x (1 + w_agg * A), A = households within reach, normali
+bands.shares_eng	proxy	[5.0, 9.0, 16.0, 20.0, 50.0, 5.0, 9.0, 1...	x0.5	x1.5	no: world constant [I] band shares (cal-2)	NA	NA	[I] cal-2 s1: England 1100-1500 town 5-15k 5/9/16/20/50 (London 1332 x
+bands.size	proxy	[7.0, 5.8, 4.8, 4.3, 3.6]	x0.5	x1.5	yes	6	castle_market_m(d=84.4); housing_share_1850(d=0.0189); market_height_m(d=10.7); persons_per_ha_1150-1650(d=144.0); persons_per_ha_1850(d=120.0); population_devmax(d=0.0296)	[proxy] persons per household incl. servants; England mean 4.75 [F cal
+conversion.commons_boh	proxy	1850	925.0	2780.0	no: driver date	NA	NA	[proxy] commons release in Bohemia (no source)
+conversion.enclosure_eng	proxy	1800	900.0	2700.0	no: driver date	NA	NA	[proxy] S-R1
+conversion.enclosure_spread	proxy	30	15.0	45.0	no: driver date spread	NA	NA	[proxy] S-R1: enclosure date not found, 1800 +- 30 y per site
+conversion.revert_steps	proxy	2	1.0	3.0	yes	1	castle_market_m(d=422.0)	[proxy] a parcel empty for this many generations reverts one stage
+conversion.thr_urban	proxy	[0.8, 0.65, 0.45, 0.3]	x0.5	x1.5	yes	0	none	[proxy] relative bid above which land goes field->urban directly; belo
+density.garden_cap	ledger	0.3	0.15	0.45	yes	0	none	[proxy] to be calibrated (S10h); garden/croft stage holds 30 % of urba
+density.max	ledger	[110.0, 150.0, 150.0, 170.0, 190.0, 190....	x0.5	x1.5	yes	4	castle_market_m(d=119.0); housing_share_1850(d=0.00902); persons_per_ha_1150-1650(d=34.4); population_devmax(d=0.0096)	[I] S10e2: with [money] bind the safety ceiling is 2 x this value, log
+density.min_ratio	ledger	0.4	0.2	0.6	yes	0	none	[proxy] to be calibrated (S10h); edge density as share of core density
+density.occupancy	proxy	0.92	0.46	1.38	yes	5	castle_market_m(d=422.0); housing_share_1850(d=0.00972); persons_per_ha_1150-1650(d=86.1); persons_per_ha_1850(d=58.7); population_devmax(d=0.0138)	[proxy] fraction of capacity filled (vacancy)
+flood.c_route	ledger	1.0	0.5	1.5	yes	5	castle_market_m(d=635.0); housing_share_1850(d=0.0314); market_height_m(d=12.6); persons_per_ha_1850(d=16.6); population_devmax(d=0.0228)	[proxy] to be calibrated (S10h); route movement cost x (1 + c_route * 
+flood.c_trade	ledger	0.5	0.25	0.75	yes	1	castle_market_m(d=422.0)	[proxy] to be calibrated (S10h); trade utility of a cell (traders' goo
+founding.n_seats	ledger	12	6.0	18.0	yes	0	none	[proxy] the founder weighs his 12 best seats (by his own desire) again
+founding.reach_len	ledger	400.0	200.0	600.0	yes	2	castle_market_m(d=69.1); population_devmax(d=0.0211)	[proxy] the founder's revenue from a market falls as exp(-d/400 m) of 
+founding.w_rev	ledger	1.0	0.5	1.5	yes	0	none	[proxy] weight of expected revenue (tolls and rents, = normalised trad
+hinterland.band_w	proxy	1.0	0.5	1.5	yes	2	castle_market_m(d=422.0); housing_share_1850(d=0.0204)	[proxy] rural household spends like a band-4 household (weight 1.0 in 
+hinterland.commercial	proxy	[0.1, 0.2, 0.2, 0.25, 0.35, 0.4, 0.5, 0....	x0.5	x1.5	yes	2	castle_market_m(d=422.0); housing_share_1850(d=0.0204)	[proxy] S-R4: town-bound spend as fraction of budget 10/20/25/35/50 % 
+hinterland.dens_eng	proxy	[13.0, 38.0, 19.0, 30.0, 40.0, 67.0, 110...	x0.5	x1.5	no: world [S] density table	NA	NA	[S]/[I] S-R4 sec 2: persons per km2 England 1086 11-15, 1300 31-46, 14
+hinterland.rural_share	proxy	[0.9, 0.87, 0.87, 0.85, 0.8, 0.7, 0.5, 0...	x0.5	x1.5	no: world [I] share table	NA	NA	[I] S-R4: urban share 10-15 % c.1300, rural share c.70 % in 1801; othe
+hinterland.sup_k	proxy	0.05	0.025	0.075	yes	0	none	[proxy] supply weight per rural spend unit at an entry (rural goods so
+money.build_frac	proxy	0.04	0.02	0.06	yes	5	castle_market_m(d=173.0); housing_share_1850(d=0.131); market_height_m(d=9.63); persons_per_ha_1850(d=52.7); population_devmax(d=0.0625)	[proxy] S-R4: building cost per m2 of floor = 2-6 % of annual middle-b
+money.ceiling	proxy	0.25	0.125	0.375	yes	5	castle_market_m(d=422.0); housing_share_1850(d=0.0377); persons_per_ha_1150-1650(d=54.8); persons_per_ha_1850(d=86.1); population_devmax(d=0.0589)	[proxy] S-R4: upper rent share of budget (poorest medieval 15-25 %); a
+money.cover	to-be-calibrated	0.1	0.05	0.15	yes	5	castle_market_m(d=432.0); housing_share_1850(d=0.0089); persons_per_ha_1150-1650(d=148.0); persons_per_ha_1850(d=117.0); population_devmax(d=0.0169)	[proxy] gross floor per m2 of parcel per storey (plots, yards, streets
+money.floor_b	ledger	[150.0, 90.0, 50.0, 28.0, 16.0, 260.0, 1...	x0.5	x1.5	yes	5	castle_market_m(d=432.0); housing_share_1850(d=0.143); persons_per_ha_1150-1650(d=200.0); persons_per_ha_1850(d=161.0); population_devmax(d=0.0652)	[I] housing-by-class: floor m2 per household, b1 top .. b5 poor; to be
+money.floor_pp	proxy	10.0	5.0	15.0	yes	4	castle_market_m(d=119.0); housing_share_1850(d=0.00902); persons_per_ha_1150-1650(d=34.4); population_devmax(d=0.0096)	[proxy] S-R4: 40-50 m2 floor for a craftsman household of ~4.5 persons
+money.income	proxy	[200.0, 60.0, 30.0, 15.0, 6.5]	x0.5	x1.5	no: world [proxy] King 1688 incomes (real terms)	NA	NA	[proxy] household income GBP/yr by band, King 1688 (as [trade] spend x
+money.lv_exp	proxy	0.5	0.25	0.75	yes	3	housing_share_1850(d=0.0141); persons_per_ha_1850(d=26.5); population_devmax(d=0.0636)	[proxy] rent per m2 ~ (lv / median lv)^exp; no source (lv is relative,
+money.payback	to-be-calibrated	40.0	20.0	60.0	yes	5	castle_market_m(d=432.0); housing_share_1850(d=0.0227); persons_per_ha_1150-1650(d=128.0); persons_per_ha_1850(d=110.0); population_devmax(d=0.0164)	[proxy] years of rent that must cover build cost for the landowner to 
+money.q_b	ledger	[1.3, 1.15, 1.05, 1.0, 1.0, 1.4, 1.2, 1....	x0.5	x1.5	yes	5	castle_market_m(d=173.0); housing_share_1850(d=0.131); market_height_m(d=9.63); persons_per_ha_1850(d=52.7); population_devmax(d=0.0625)	[I] housing-by-class: quality multiplier per m2; to be calibrated (S10
+money.real_idx	proxy	[1.0, 1.0, 1.0, 1.0]	x0.5	x1.5	no: flat index, scale-invariant (rent and cost scale together)	NA	NA	[proxy] real income held flat (no source per era); rent and cost scale
+money.storey_cost	to-be-calibrated	1.0	0.5	1.5	yes	5	castle_market_m(d=422.0); housing_share_1850(d=0.0148); persons_per_ha_1150-1650(d=76.5); persons_per_ha_1850(d=47.4); population_devmax(d=0.0064)	[proxy] extra build cost per added storey as multiple of ground-floor 
+money.yield	to-be-calibrated	0.04	0.02	0.06	yes	6	castle_market_m(d=422.0); housing_share_1850(d=0.143); market_height_m(d=17.6); persons_per_ha_1150-1650(d=134.0); persons_per_ha_1850(d=45.0); population_devmax(d=0.0639)	[proxy] annual rent per m2 as share of build cost per m2 at the median
+nuclei_hh.band_share	proxy	[0.04, 0.08, 0.2, 0.4, 0.28]	x0.5	x1.5	yes	0	none	[proxy] household shares of a castle community by band (lord/steward, 
+nuclei_hh.n_parcels	proxy	6	3.0	9.0	yes	0	none	[proxy] nuclei households sit on the 6 nearest dry parcels to the seat
+nuclei_lv.L_church	to-be-calibrated	150.0	75.0	225.0	yes	2	castle_market_m(d=422.0); population_devmax(d=0.0153)	to be calibrated (S10h): decay length (route m) of the church term
+nuclei_lv.L_seat	to-be-calibrated	200.0	100.0	300.0	yes	2	housing_share_1850(d=0.00938); population_devmax(d=0.0104)	to be calibrated (S10h): decay length (route m) of the seat term
+nuclei_lv.w_church	to-be-calibrated	[0.3, 0.25, 0.2, 0.2, 0.2]	x0.5	x1.5	yes	2	castle_market_m(d=422.0); population_devmax(d=0.0153)	to be calibrated (S10h): church premium per band, all bands; start pea
+nuclei_lv.w_seat	to-be-calibrated	[0.4, 0.35, 0.2, 0.0, 0.0]	x0.5	x1.5	yes	1	population_devmax(d=0.0104)	to be calibrated (S10h): seat (manor/castle) premium per band, upper b
+old_core.catch_len	proxy	200.0	100.0	300.0	yes	0	none	[proxy] parish catchment length, m: households within it of an existin
+shocks.plague_eng_1349	proxy	0.3	0.15	0.45	no: world [F] shock	NA	NA	[F] cal-1 s5 Black Death 40-60 % nationally; towns shown as 30 % dip w
+shocks.plague_later_eng	proxy	0.1	0.05	0.15	no: world [F] shock	NA	NA	[F] cal-1 s5 1361-2 ~20 %, 1471 10-15 % (towns, halved) [proxy]
+trade.dem_len	proxy	40.0	20.0	60.0	yes	3	castle_market_m(d=225.0); housing_share_1850(d=0.0118); market_height_m(d=16.1)	[proxy] demand decay length, route-cost units (~320 m: a household's s
+trade.spend	proxy	[13.0, 4.0, 2.0, 1.0, 0.43]	x0.5	x1.5	yes	2	castle_market_m(d=422.0); housing_share_1850(d=0.0164)	[proxy] household spending by band, relative: King 1688 incomes 200 / 
+trade.sup_len	proxy	60.0	30.0	90.0	yes	1	market_height_m(d=10.5)	[proxy] supply decay length in route-cost units (1 unit = one 8 m cell
+trade.toll	proxy	0.3	0.15	0.45	yes	1	market_height_m(d=11.6)	[proxy] lord's charter/toll utility: added to a site's normalised trad
+trade.w_cross	proxy	1.0	0.5	1.5	yes	1	castle_market_m(d=422.0)	[proxy] a crossing's supply weight (goods arriving by ford, bridge or 
+trade.w_water	proxy	0.5	0.25	0.75	yes	0	none	[proxy] extra supply weight x exp(-d/water_len) for water access (barg
+trade.win_cells	proxy	3	1.5	4.5	no: numerical (window size)	NA	NA	[proxy] trade summed over route cells within 3 cells (24 m) to damp si
+traffic.decay	by-eye	0.85	0.425	1.27	yes	4	castle_market_m(d=294.0); housing_share_1850(d=0.0273); market_height_m(d=18.1); population_devmax(d=0.0523)	[proxy] per-generation traffic decay (S6a)
+traffic.hard	by-eye	0.65	0.325	0.975	yes	0	none	[proxy] max cost reduction from hardening (S6a)
+traffic.local_per_hh	by-eye	0.05	0.025	0.075	yes	4	castle_market_m(d=344.0); housing_share_1850(d=0.0224); market_height_m(d=16.0); persons_per_ha_1850(d=15.5)	[proxy] flow per household per generation toward the nuclei (local tri
+traffic.thr	by-eye	0.5	0.25	0.75	yes	4	castle_market_m(d=348.0); housing_share_1850(d=0.0171); market_height_m(d=20.1); population_devmax(d=0.0126)	[proxy] faint-path threshold on traffic T (S6a used 0.1; raised to dro
+traffic.tsat	by-eye	6.0	3.0	9.0	yes	0	none	[proxy] traffic at which hardening saturates (S6a)
+traffic.warmup	by-eye	5	2.5	7.5	no: numerical (warm-up count)	NA	NA	[proxy] generations of entry/crossing traffic before 1100 so the 1100 
+uses.ind_share_1850	proxy	0.06	0.03	0.09	yes	0	none	[proxy] industrial parcels 1850 (near station and water)
+uses.ind_share_1930	proxy	0.12	0.06	0.18	yes	0	none	[proxy] industrial parcels 1930
+uses.nox_share	proxy	[0.0, 0.03, 0.05, 0.05, 0.07, 0.1]	x0.5	x1.5	yes	0	none	[proxy] share of urban parcels in noxious trades (tanning, slaughter):
+view.decay_m	proxy	2500.0	1250.0	3750.0	yes	0	none	[proxy] distance decay exp(-d/decay), Benson: view falls with distance
+view.elev_floor	proxy	0.25	0.125	0.375	yes	0	none	[proxy] V = vis * (floor + (1-floor) * elev)
+view.era_w	proxy	[3.0, 0.0, 0.0, 0.0, 0.0, 3.0, 2.0, 0.0,...	x0.5	x1.5	yes	0	none	[proxy] per-band exp weight on the view rank (0-1) in the allocation, 
+view.nrays	proxy	24	12.0	36.0	no: numerical (azimuth count)	NA	NA	[proxy] azimuths per viewpoint
