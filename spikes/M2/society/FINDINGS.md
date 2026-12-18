@@ -500,3 +500,21 @@ Constants:
 Wiring fixes made: none (no constant is unread or read in place of another). No src changes, so no trio re-run needed.
 
 Recommendation: (1) for planted_bishop, tie the lord/castle to the founder's market or measure market-to-bishop (model change, owner decision); (2) a founder with no route within reach (Ludlow) needs a founding network (market at the castle gate, or road built from the castle), not a constant; (3) freeze build_frac as the cost anchor and calibrate q_b shape only; drop w_rev/n_seats from sweeps or widen to w_rev in {0, 0.1}, n_seats in {1,2}.
+
+## S10g3 — the founder lays a road to his market (amendment 58 doc fix)
+
+Code: `Actors.road_field` (multi-source least-cost field from every route cell over `Traffic.costmat`; per open cell: joined route cell, road length, predecessor chain); `found!` maximises `u(i) + w_rev*(score(joined route cell)*exp(-d(gate,c)/reach_len) - road_cost*length)` over ALL open cells, hardens the winning road into `ts.T`/`ts.R1` and logs it in the founding line ("founder's road: L m, N cells hardened"). One-line change in society.jl (`found!(...; ts = ts)`). targets.jl: `castle_market_m` scored only for lay lords (bishop/organic = info). params: `road_cost` 0.0004 /m, `road_best`. free.tsv: 2 rows appended. Runs: `out/S10g3/run.jl`, logs `rb0.txt`, `rb1.txt`, `rb1b.txt`, `wrev.txt`. Seed 1 (Prachatice also seed 2). Organic sites untouched by construction (found! is planted-only; the road only mutates ts there).
+
+| site | before (final, S10g2) | road_best 0 (nearest route by least cost) | road_best 1 (default) | founding road (rb1) | market at placement vs castle (rb1) |
+|---|---|---|---|---|---|
+| Ludlow s1 | 1215 | 1243 (market = route peak, road 0 m) | 1215 | 1313 m | ~100 m |
+| CeskyKrumlov s1 | 1416 | 660 | 624 | 914 m | ~26 m |
+| Salisbury s1 (info) | 1677 | 1713 | 1730 | 304 m (seat changes 490 -> 1007) | 7 m |
+| Prachatice s1 | 400 | 423 | 444 | 929 m | ~2 m |
+| Prachatice s2 | 843 | 479 | 479 | 468 m | ~23 m |
+
+- road_best 0 does not bring the Ludlow market toward the castle: with road_cost 0.0004 the route cell nearest the castle has a low trade score, a 921 m road costs 0.37, so the best cell is the global trade peak on the route (0 m road). So variant 1 is the default (params.toml `road_best = 1`).
+- With variant 1 the founding market IS at the castle at every planted site (placement 2-100 m), with a road of 0.3-1.3 km. But the reported (final) castle_market for Ludlow is still 1215 m: at the first review (1175) `Trade.review` sees through-traffic peak 4191 > 1.25 x 16 (the founder's market has no through traffic: the hardened road is a dead end) and moves the market to (424,472), the same peak as before. CeskyKrumlov/Prachatice are moved by the same review (1325 / 1150), so the final distance reflects the review, not founding. Founder's road does not stick as a market; this is the next lever (review hysteresis / the founder's road carrying a trade share), not a founding-choice issue. Not changed (out of card scope).
+- Determinism: trio seed 1 plus both Prachatice runs run twice, castle_market and founding lines identical (rb1 vs rb1b).
+- `w_rev` / `n_seats`: no longer inert for unfixed seats. Salisbury seat U 1.599 / 1.595 / 1.594 (near-tie of three), w_rev 0.5 keeps seat 1007, w_rev 1.5 flips it to 1020 (castle_market 1730 -> 1590, info only). For fixed seats (Ludlow, CK) w_rev stays scale-invariant (argmax over cells unchanged); the road term scales with it. n_seats not re-swept; with a three-way tie among the top 3 seats, N <= 3 could now matter (untested).
+- Not shown: the effect of road_cost (single value; 0.0004 gives revenue costs 0.12-0.53, a large share of revenue 0.2-0.86); the 20-seed/dev-set effect (S10k2 on CI); the road's route geometry (not rendered).

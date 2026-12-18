@@ -1,0 +1,38 @@
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 5:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 3:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 2:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+      From worker 4:	  Activating project at `~/probe/Burgwright/spikes/M2/society`
+("Ludlow", 1) castle_market=1215.0 | 1125	-	charter: founder's joint seat + market choice	planted_lord founder (seat predates the town, kept): seat parcel 167 at (-778.0,650.0) with market (-712.0,728.0); U = seat desire 0.644 + 1.0*revenue 0.202 = 0.846; founder's road: 1313.0 m, 144 cells hardened, cost 0.525 netted in revenue; runners-up (seat, U, desire, revenue):  ## 1125	-	nucleus chosen	planted_lord founder (seat predates the town, kept): seat parcel 167 at (-778.0,650.0) with market (-712.0,728.0); U = seat desire 0.644 + 1.0*revenue 0.202 = 0.846; founder's road: 1313.0 m, 144 cells hardened, cost 0.525 netted in revenue; runners-up (seat, U, desire, revenue): 
+("CeskyKrumlov", 1) castle_market=624.0 | 1275	-	charter: founder's joint seat + market choice	planted_lord founder (seat predates the town, kept): seat parcel 40 at (-794.0,-566.0) with market (-808.0,-544.0); U = seat desire 0.86 + 1.0*revenue 0.234 = 1.094; founder's road: 914.0 m, 97 cells hardened, cost 0.366 netted in revenue; runners-up (seat, U, desire, revenue):  ## 1275	-	nucleus chosen	planted_lord founder (seat predates the town, kept): seat parcel 40 at (-794.0,-566.0) with market (-808.0,-544.0); U = seat desire 0.86 + 1.0*revenue 0.234 = 1.094; founder's road: 914.0 m, 97 cells hardened, cost 0.366 netted in revenue; runners-up (seat, U, desire, revenue): 
+("Salisbury", 1) castle_market=1730.0 | 1250	-	charter: founder's joint seat + market choice	planted_bishop founder: seat parcel 1007 at (-247.0,-93.0) with market (-240.0,-96.0); U = seat desire 0.74 + 1.0*revenue 0.859 = 1.599; founder's road: 304.0 m, 34 cells hardened, cost 0.122 netted in revenue; runners-up (seat, U, desire, revenue): parcel 490 1.595 0.743 0.852; parcel 1020 1.594 0.719 0.875 ## 1250	-	nucleus chosen	planted_bishop founder: seat parcel 1007 at (-247.0,-93.0) with market (-240.0,-96.0); U = seat desire 0.74 + 1.0*revenue 0.859 = 1.599; founder's road: 304.0 m, 34 cells hardened, cost 0.122 netted in revenue; runners-up (seat, U, desire, revenue): parcel 490 1.595 0.743 0.852; parcel 1020 1.594 0.719 0.875
+("Prachatice", 1) castle_market=444.0 | 1100	-	charter: founder's joint seat + market choice	planted_lord founder: seat parcel 450 at (906.0,-312.0) with market (908.0,-308.0); U = seat desire 0.755 + 1.0*revenue 0.616 = 1.372; founder's road: 929.0 m, 96 cells hardened, cost 0.372 netted in revenue; runners-up (seat, U, desire, revenue): parcel 427 1.359 0.749 0.61; parcel 73 1.325 0.729 0.597 ## 1100	-	nucleus chosen	planted_lord founder: seat parcel 450 at (906.0,-312.0) with market (908.0,-308.0); U = seat desire 0.755 + 1.0*revenue 0.616 = 1.372; founder's road: 929.0 m, 96 cells hardened, cost 0.372 netted in revenue; runners-up (seat, U, desire, revenue): parcel 427 1.359 0.749 0.61; parcel 73 1.325 0.729 0.597
+("Prachatice", 2) castle_market=479.0 | 1100	-	charter: founder's joint seat + market choice	planted_lord founder: seat parcel 98 at (891.0,-343.0) with market (868.0,-340.0); U = seat desire 0.736 + 1.0*revenue 0.657 = 1.394; founder's road: 468.0 m, 55 cells hardened, cost 0.187 netted in revenue; runners-up (seat, U, desire, revenue): parcel 354 1.357 0.742 0.615; parcel 73 1.342 0.742 0.599 ## 1100	-	nucleus chosen	planted_lord founder: seat parcel 98 at (891.0,-343.0) with market (868.0,-340.0); U = seat desire 0.736 + 1.0*revenue 0.657 = 1.394; founder's road: 468.0 m, 55 cells hardened, cost 0.187 netted in revenue; runners-up (seat, U, desire, revenue): parcel 354 1.357 0.742 0.615; parcel 73 1.342 0.742 0.599
+--- moves
+("Ludlow", 1)
+   1125	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (-712.0,728.0)
+   1125	189	institution	parish church / minster precinct nearest the market
+   1175	-	market moved	through-traffic peak 4191.3 > 1.25 x current 16.4; (-712.0,728.0) -> (424.0,472.0)
+("CeskyKrumlov", 1)
+   1275	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (-808.0,-544.0)
+   1275	236	institution	parish church / minster precinct nearest the market
+   1325	-	market moved	through-traffic peak 37154.7 > 1.25 x current 1080.8; (-808.0,-544.0) -> (-640.0,32.0)
+   1600	-	market moved	through-traffic peak 166604.4 > 1.25 x current 123406.8; (-640.0,32.0) -> (-592.0,24.0)
+("Salisbury", 1)
+   1250	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (-240.0,-96.0)
+   1250	1007	institution	parish church / minster precinct nearest the market
+   1300	-	market moved	through-traffic peak 3.4339993e6 > 1.25 x current 1.6120346e6; (-240.0,-96.0) -> (-48.0,-16.0)
+   1425	-	market moved	through-traffic peak 3.771228e6 > 1.25 x current 2.8986729e6; (-48.0,-16.0) -> (160.0,0.0)
+("Prachatice", 1)
+   1100	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (908.0,-308.0)
+   1100	427	institution	parish church / minster precinct nearest the market
+   1150	-	market moved	through-traffic peak 2249.6 > 1.25 x current 104.0; (908.0,-308.0) -> (540.0,-60.0)
+("Prachatice", 2)
+   1100	-	market placed	through-traffic peak 0.0 (entry-pair flow summed over route cells within 6 cells); node (868.0,-340.0)
+   1100	354	institution	parish church / minster precinct nearest the market
+   1150	-	market moved	through-traffic peak 5838.4 > 1.25 x current 493.1; (868.0,-340.0) -> (412.0,-364.0)
