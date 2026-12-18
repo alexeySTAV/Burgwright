@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Society spike runs (spikes/M2/society), sharded, manual trigger only (amendment 58). See spikes/M2/society/out/S-CI/README.md.
+#   gh workflow run society.yml --ref society-sim -f script='julia --project=. targets.jl run ci$SHARD_IDX jobs "$SHARD"' \
+#     -f shards='["Ludlow:1:","Totnes:1:"]' -f out=out/S10g/runs
+# The script runs with cwd spikes/M2/society; $SHARD is the shard string, $SHARD_IDX its 0-based index (use it in run tags so
+# shard outputs never collide). Each shard uploads only `out`; the merge job concatenates *.tsv into merged.tsv.
+name: society
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'command run from spikes/M2/society (env SHARD, SHARD_IDX), e.g. julia --project=. targets.jl run d jobs "$SHARD"'
+        required: true
+      shards:
+        description: 'JSON list of strings, one matrix job each (job ranges or site names)'
+        default: '["all"]'
+      out:
+        description: 'path (relative to spikes/M2/society) uploaded per shard'
+        default: out/S10g/runs
+      timeout_minutes:
+        description: per-job timeout in minutes
+        default: "120"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - id: p
+        env:
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          s=$(printf '%s' "$SHARDS" | jq -c 'to_entries | map({i: .key, s: .value})')
+          echo "shards=$s" >> "$GITHUB_OUTPUT"; echo "$s"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJson(inputs.timeout_minutes) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.13.5"
+      - uses: julia-actions/cache@v2   # depot cache
+      - name: instantiate (committed Manifest)
+        working-directory: spikes/M2/society
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      # DEM grids: fetched by dem.py (Copernicus GLO-30, public AWS bucket), cached, never uploaded or committed.
+      - id: demcache
+        uses: actions/cache@v4
+        with:
+          path: spikes/M2/society/ref/cache/dem
+          key: dem-${{ hashFiles('spikes/M2/society/ref/dem_index.json', 'spikes/M2/society/ref/dem.py') }}
+      - if: steps.demcache.outputs.cache-hit != 'true'
+        working-directory: spikes/M2/society/ref
+        run: python3 dem.py CeskyKrumlov KutnaHora Ludlow Prachatice Salisbury Shrewsbury Stamford SteinamRhein Tabor Totnes York
+      - name: run
+        working-directory: spikes/M2/society
+        env:
+          SHARD: ${{ matrix.shard.s }}
+          SHARD_IDX: ${{ matrix.shard.i }}
+          OUTP: ${{ inputs.out }}
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          mkdir -p "$OUTP"
+          bash -c "$SCRIPT"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: society-shard-${{ matrix.shard.i }}
+          path: spikes/M2/society/${{ inputs.out }}
+          retention-days: 14
+
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: society-shard-*
+          path: shards
+      - run: |
+          mkdir -p merged
+          find shards -type f | sort | while read -r f; do mkdir -p "merged/$(dirname "${f#shards/}")"; cp "$f" "merged/${f#shards/}"; done
+          # one TSV: all shard *.tsv rows concatenated, shard order then file order (rows keep their own site/seed/ov keys)
+          find shards -name '*.tsv' | sort -V | xargs -r cat > merged/merged.tsv
+          wc -l merged/merged.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: society-merged
+          path: merged/
+          retention-days: 14
