@@ -67,3 +67,7 @@ view.era_w	proxy	[3.0, 0.0, 0.0, 0.0, 0.0, 3.0, 2.0, 0.0,...	x0.5	x1.5	yes	0	non
 view.nrays	proxy	24	12.0	36.0	no: numerical (azimuth count)	NA	NA	[proxy] azimuths per viewpoint
 founding.road_cost	I	0.0004	NA	NA	no: to be calibrated (S10h)	NA	NA	[I] S10g3 revenue cost per metre of the founder road from his market to the route network; to be calibrated (S10h)
 founding.road_best	I	1	NA	NA	no: switch (0 = nearest route by least cost)	NA	NA	[I] S10g3 switch: 1 = road joins the route cell maximising trade score - road cost
+safety.w_safety	I	0.004	0.0	0.0048	no: if kept (S10k2)	NA	NA	[I] S10k1 weight of the safety term; upper bound = garrison-demand pull at the castle in 1300 / protection (0.0031/0.64); to be calibrated (S10h)
+safety.L	I	250	150	500	no: if kept (S10k2)	NA	NA	[I] S10k1 protection decay length m (research range 150-500); to be calibrated (S10h)
+safety.g0	I	30	NA	NA	no: if kept (S10k2)	NA	NA	[I] S10k1 castle strength G/(G+g0); to be calibrated (S10h)
+safety.class_w	I	1.0/1.0/0.6/0.2/0.2	NA	NA	no: if kept (S10k2)	NA	NA	[I] S10k1 class weights, sim bands 1..5; to be calibrated (S10h)

@@ -1,0 +1,12 @@
+Ludlow 1 on w=0.05 B castle_market_m=1350.3 mkt=(544.0, 376.0) housing1850_mean=0.159 P1930in=5434.0 sha=dfc8dc4d00 min 1.58
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1300	-	safety diag	at castle: garrison-demand pull 0.0031 (trade score 0.0004 -> 0.0035 of max); protection 0.64; safety term w x prot 0.032
+Ludlow 1 on w=0.3 B castle_market_m=1348.7 mkt=(544.0, 384.0) housing1850_mean=0.1584 P1930in=5427.0 sha=b46860e200 min 1.58
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1300	-	safety diag	at castle: garrison-demand pull 0.0031 (trade score 0.0004 -> 0.0035 of max); protection 0.64; safety term w x prot 0.192
+Ludlow 1 on w=0.004 B castle_market_m=1350.3 mkt=(544.0, 376.0) housing1850_mean=0.1592 P1930in=5485.0 sha=d0d67cc878 min 1.59
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1300	-	safety diag	at castle: garrison-demand pull 0.0031 (trade score 0.0004 -> 0.0035 of max); protection 0.64; safety term w x prot 0.0026
+Ludlow 1 on w=1.0 B castle_market_m=1333.9 mkt=(552.0, 552.0) housing1850_mean=0.1608 P1930in=5341.0 sha=2cd12e7cf5 min 1.6
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1300	-	safety diag	at castle: garrison-demand pull 0.0031 (trade score 0.0004 -> 0.0035 of max); protection 0.64; safety term w x prot 0.64

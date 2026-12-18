@@ -119,6 +119,20 @@ function value_at(Tr, ts, p)
     for i in max(1,i0-3):min(N,i0+3), j in max(1,j0-3):min(N,j0+3); R[i, j] && (bv = max(bv, winsum(Tr, R, i, j, r) * dry(ts, (i, j)))); end
     bv
 end
+# S10k1 (amendment 58): [safety] protection near the castle. prot = strength x era x exp(-d/L). Walls: not modelled (the sim has no wall object).
+sp(k) = pv("safety", k)
+safe_on() = sp("on") == true || get(ENV, "BURG_SAFETY", "") == "1"
+era_mult(bo, y) = bo ? lin(Float64.(sp("era_years_boh")), Float64.(sp("era_boh")), Float64(y)) : lin(Float64.(sp("era_years_eng")), Float64.(sp("era_eng")), Float64(y))
+function protection(castle, G, bo, y, p)
+    G > 0 || return 0.0
+    G / (G + sp("g0")) * era_mult(bo, y) * exp(-hypot(p[1] - castle[1], p[2] - castle[2]) / sp("L"))
+end
+"windowed trade score at p / vmax, for the full demand and the demand without the nuclei households (the garrison-demand pull = difference)"
+function pull(ts, P, dem_full, dem_non, p)
+    Sf, Df = fields(ts, P, dem_full; need = ts.R1); _, _, vmax = peak(Sf .* Df, ts); vf = value_at(Sf .* Df, ts, p)
+    Sn, Dn = fields(ts, P, dem_non; need = ts.R1); vn = value_at(Sn .* Dn, ts, p)
+    (vf / vmax, vn / vmax)
+end
 """Placement at the charter date. The lord adds a toll utility for route cells on his land (onlord(i,j)); log line lists both sites and the utilities."""
 function place(ts, P, dem, onlord; F = nothing)
     S, D = F === nothing ? fields(ts, P, dem) : F; Tr = S .* D
@@ -128,10 +142,16 @@ function place(ts, P, dem, onlord; F = nothing)
     cp, log
 end
 """Review after tstep!: challenger must beat current x hyst for hyst_gens consecutive generations. Returns (point, peak, current, moved). Appends supply/demand share at the market to out."""
-function review(ts, P, dem, mp, outf)
+function review(ts, P, dem, mp, outf; safe = nothing)   # safe = (prot(p), weight) or nothing (S10k1: the market's location score gains weight x protection(p); hysteresis unchanged)
     S, D = fields(ts, P, dem; need = ts.R1); Tr = S .* D; push!(RLOG, LAST[])
-    pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
-    ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
+    if safe === nothing
+        pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
+        ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
+    else
+        pf, w = safe
+        pk, (i, j), vmax = peak(Tr, ts, (a, b) -> w * pf((Traffic.cx(a), Traffic.cx(b)))); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp); vm = max(vmax, 1e-12)
+        ts.chal = (pk / vm + w * pf(np)) > tp("hyst") * (cur / vm + w * pf(mp)) ? ts.chal + 1 : 0
+    end
     res = if ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end
     q = res[1]; i0, j0 = Traffic.cell(q); r = tp("win_cells"); R = ts.R1
     sh(X) = (tot = sum(X[R]); tot > 0 ? winsum(X, R, i0, j0, r) / tot : NaN)   # window's share of the route-cell total

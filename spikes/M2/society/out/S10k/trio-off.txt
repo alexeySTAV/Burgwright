@@ -1,0 +1,9 @@
+(544.0, 376.0) housing1850_mean=0.1592 P1930in=5485.0 sha=122dd4ba0f min 1.56
+Ludlow 2 off w=0.0 A castle_market_m=1231.5 mkt=Ludlow 1 off w=(536.0, 264.0) housing1850_mean=0.1533 P1930in=5449.0 sha=2400f06ffc min 1.56
+Ludlow 3 off w=0.0 A castle_market_m=1162.9 mkt=(360.0, 512.0) housing1850_mean=0.1481 P1930in=5492.0 sha=aa70d49e5e min 1.66
+Prachatice 1 off w=0.0 A castle_market_m=654.1 mkt=(284.0, -516.0) housing1850_mean=0.143 P1930in=5748.0 sha=683b048934 min 1.54
+Prachatice 2 off w=0.0 A castle_market_m=873.5 mkt=(524.0, 436.0) housing1850_mean=0.1584 P1930in=5755.0 sha=f4cb49b349 min 1.59
+Prachatice 3 off w=0.0 A castle_market_m=829.0 mkt=(500.0, 436.0) housing1850_mean=0.1494 P1930in=5784.0 sha=605799beda min 1.6
+SteinamRhein 1 off w=0.0 A castle_market_m=139.0 mkt=(60.0, -204.0) housing1850_mean=0.1445 P1930in=2028.0 sha=6aa4f094ad min 1.26
+SteinamRhein 2 off w=0.0 A castle_market_m=1071.4 mkt=(-380.0, -276.0) housing1850_mean=0.1488 P1930in=2013.0 sha=919d568674 min 1.38
+SteinamRhein 3 off w=0.0 A castle_market_m=844.6 mkt=(-380.0, -84.0) housing1850_mean=0.1495 P1930in=2031.0 sha=46173d98e0 min 0.76

@@ -223,3 +223,14 @@ per_church = { v = 500.0, tag = "[I] S-R4: 1 church per 350-1000 inhabitants (Yo
 n_min = { v = 2, tag = "[I] S-R4 rule: 2-8 churches at an old town" }
 n_max = { v = 8, tag = "[I] S-R4 rule: York is the upper bound" }
 catch_len = { v = 200.0, tag = "[proxy] parish catchment length, m: households within it of an existing church no longer pull a new one" }
+
+[safety]   # S10k1 (amendment 58): minor additive desire term near the castle (docs/research/sim-safety-castle.md sec 5). Switch off = outputs identical to before. Env BURG_SAFETY=1 also switches it on (CI).
+on = { v = false, tag = "switch (set per run; env BURG_SAFETY=1 for CI runs)" }
+g0 = { v = 30.0, tag = "[I] to be calibrated (S10h): castle strength G/(G+g0), G = garrison + household persons from [nuclei_hh]" }
+L = { v = 250.0, tag = "[I] to be calibrated (S10h): protection decay exp(-d/L), metres (range 150-500)" }
+w_safety = { v = 0.004, tag = "[I] to be calibrated (S10h): weight of the safety term in household desire (exp of w x class weight x protection) and in the market's location score (added to the normalised trade score); set so the term at the castle in 1300 stays below the garrison-demand pull" }
+class_w = { v = [1.0, 1.0, 0.6, 0.2, 0.2], tag = "[I] to be calibrated (S10h): class weight per sim band 1 (top) .. 5; elite/merchant 1.0, craft/victual 0.6, labourers 0.2 (research sec 5; non-decreasing with wealth); clergy and lord households carry none (nuclei households are not allocated by desire)" }
+era_years_eng = { v = [1100, 1200, 1300, 1400, 1500, 1650, 1800], tag = "[I] research sec 5 era multiplier knots (England)" }
+era_eng = { v = [1.0, 1.0, 0.8, 0.6, 0.4, 0.2, 0.05], tag = "[I] research sec 5 era multiplier (low-med confidence)" }
+era_years_boh = { v = [1100, 1250, 1420, 1500, 1650, 1800], tag = "[I] Bohemia peak 1250-1420 (research sec 5)" }
+era_boh = { v = [1.0, 1.0, 1.0, 0.4, 0.2, 0.05], tag = "[I] Bohemia: plateau 1.0 over 1250-1420, then as England from 1500" }

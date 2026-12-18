@@ -1,0 +1,15 @@
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1125	-	safety	walls: not modelled; castles only; G=120.0 persons, strength 0.8, era x1.0
+   1300	-	safety diag	at castle: garrison-demand pull 0.0031 (trade score 0.0004 -> 0.0035 of max); protection 0.64; safety term w x prot 0.0026
+   1300	-	safety diag	at castle: garrison-demand pull 0.0034 (trade score 0.0007 -> 0.0041 of max); protection 0.64; safety term w x prot 0.0026
+   1300	-	safety diag	at castle: garrison-demand pull 0.0042 (trade score 0.0008 -> 0.005 of max); protection 0.64; safety term w x prot 0.0026
+Ludlow 1 on w=0.004 A castle_market_m=1350.3 mkt=(544.0, 376.0) housing1850_mean=0.1592 P1930in=5485.0 sha=d0d67cc878 min 1.62
+Ludlow 2 on w=0.004 A castle_market_m=1231.5 mkt=(536.0, 264.0) housing1850_mean=0.1533 P1930in=5449.0 sha=f0c83cfd83 min 1.59
+Ludlow 3 on w=0.004 A castle_market_m=1162.9 mkt=(360.0, 512.0) housing1850_mean=0.1481 P1930in=5492.0 sha=430a51a497 min 1.64
+Prachatice 1 on w=0.004 A castle_market_m=654.1 mkt=(284.0, -516.0) housing1850_mean=0.143 P1930in=5748.0 sha=683b048934 min 1.57
+Prachatice 2 on w=0.004 A castle_market_m=873.5 mkt=(524.0, 436.0) housing1850_mean=0.1584 P1930in=5755.0 sha=f4cb49b349 min 1.63
+Prachatice 3 on w=0.004 A castle_market_m=829.0 mkt=(500.0, 436.0) housing1850_mean=0.1494 P1930in=5784.0 sha=605799beda min 1.63
+SteinamRhein 1 on w=0.004 A castle_market_m=139.0 mkt=(60.0, -204.0) housing1850_mean=0.1445 P1930in=2028.0 sha=6aa4f094ad min 1.26
+SteinamRhein 2 on w=0.004 A castle_market_m=1071.4 mkt=(-380.0, -276.0) housing1850_mean=0.1488 P1930in=2013.0 sha=919d568674 min 1.36
+SteinamRhein 3 on w=0.004 A castle_market_m=844.6 mkt=(-380.0, -84.0) housing1850_mean=0.1495 P1930in=2031.0 sha=46173d98e0 min 0.79

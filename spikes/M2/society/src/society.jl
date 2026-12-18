@@ -56,6 +56,12 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         nhh[pc[1], 2] += 1
         for _ in 1:(ch-1); a += 1; nhh[pc[(a-1) % length(pc) + 1], 3] += 1; end
     end
+    function castleG(y)   # S10k1: castle persons (garrison + household) as nuc! computes them; 0 without nuclei_hh or a castle
+        (pv("nuclei_hh","on") == true && d.castle) || return 0.0
+        np(k) = pv("nuclei_hh", k)
+        post = y >= (bo ? np("post_boh") : np("post_eng")); post ? (bo ? np("castle_post_boh") : np("castle_post_eng")) : (nm in np("large_sites") ? np("castle_large") : np("castle_ord"))
+    end
+    safe_on = Trade.safe_on(); safe_logged = false
     node2 = (0.0, 0.0); station = (0.0, 0.0); stv = 1; lv0 = zeros(n); lv1 = zeros(n); lvr0 = zeros(n); lvr1 = zeros(n)
     w = [1 + spread*(2rnd(seed, 5, parcels[i].key, 0, 1) - 1) for i in 1:n]
     special = fill(:none, n); church = Int[]
@@ -232,7 +238,16 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         if placed
             if pv("trade","on")
                 demv = [(cen[i], Float64.(hhm[i, :] .+ nhh[i, :])) for i in 1:n if hhp[i] + sum(nhh[i, :]) > 0]
-                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"))
+                sf = nothing
+                if safe_on && castleG(y) > 0
+                    G_ = castleG(y); sf = (p -> Trade.protection(manor, G_, bo, y, p), Float64(pv("safety","w_safety")))
+                    if y == 1300   # S10k1 diagnostic: safety term at the castle vs the garrison-demand pull (normalised trade score units)
+                        demn = [(cen[i], Float64.(hhm[i, :])) for i in 1:n if hhp[i] > 0]
+                        vf, vn = Trade.pull(ts, P_now[], demv, demn, manor)
+                        push!(ops, join((y, "-", "safety diag", "at castle: garrison-demand pull $(round(vf-vn,digits=4)) (trade score $(round(vn,digits=4)) -> $(round(vf,digits=4)) of max); protection $(round(sf[1](manor),digits=4)); safety term w x prot $(round(sf[2]*sf[1](manor),digits=4))"), "\t"))
+                    end
+                end
+                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"); safe = sf)
             else
                 np, pk, cur, mv = Actors.review(Q, ts, mp)
             end
@@ -306,6 +321,11 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
         dm = dens_max(y); thr = thr_urban(y)
         dens = [dm*(minr + (1-minr)*lvr[i]) for i in 1:n]
         # S10e2 (amendment 57): rent per band = rate(lv) x floor_b x q_b; bind: built floor from rent vs build cost, band floors taken out of it
+        sprot = nothing   # S10k1: protection per parcel (strength x era x decay), only with [safety] on at a placed castle site
+        if safe_on && placed && castleG(y) > 0
+            G_ = castleG(y); sprot = [Trade.protection(manor, G_, bo, y, pg[i].c) for i in 1:n]
+            safe_logged || (push!(ops, join((y, "-", "safety", "walls: not modelled; castles only; G=$(G_) persons, strength $(round(G_/(G_+pv("safety","g0")),digits=3)), era x$(round(Trade.era_mult(bo,y),digits=2))"), "\t")); safe_logged = true)
+        end
         bind = pv("money","bind") == true; mon = bind || pv("money","instrument") == true
         local fb, qb, lvm, mfl, relf, sstor, Fbuilt, Fceil
         if mon
@@ -382,6 +402,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             wts = [exp(-(lveff[i] - btg[b])^2/(2sig^2))*exp(-(i in nox || i in ind ? 1e4 : pg[i].nd)/cl[b])*capb[i] for i in 1:n]
             wts .*= [ffac(pg[i].fclass)^fq[b] for i in 1:n]
             vw[b] > 0 && (wts .*= exp.(vw[b] .* Vr))
+            sprot === nothing || (wts .*= exp.(pv("safety","w_safety") * Float64(pv("safety","class_w")[b]) .* sprot))
             x = apport(nb[b], wts, capb); for i in 1:n; hh[i,b] = x[i]; remc[i] -= x[i]; bind && (Frem[i] -= x[i]*fb[b]); end
             if bind; unp[b] = nb[b] - sum(x); pricedv[b] = max(0, min(unp[b], sum(fl_) - sum(x))); end
         end
