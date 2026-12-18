@@ -2188,3 +2188,9 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Run 50296695254 (society.yml, headSha e5d2e0e, success, ~2.5 min end to end). Shards: run (0, Ludlow:1:) 23 rows, 1m46s; run (1, Totnes:1:) 24 rows, 1m17s; merge ok.
 - Ludlow and Totnes seed-1 rows: 47 sorted rows, identical to out/S10g/runs/d1_0.tsv (cmp, no diff). S10k2 not blocked.
 - Artifacts: spikes/M2/society/out/S-CI/ci/ci0_0.tsv, ci1_0.tsv (only ci*_0.tsv committed).
+
+## S10k2 — safety on vs off on dev 11 x 3 (done 2026-12-18, CI, amendment 58)
+- Runs: off 50309416501 (BURG_SAFETY=0), on 50309421934 (BURG_SAFETY=1), both society.yml at a25eb68, success, ~4.5 min each end to end.
+- Verdict: OFF (castle_market planted in-range 1 -> 1, delta 0; no other target fell). params.toml `[safety]` stays `v = false`, no edit.
+- Artifacts: spikes/M2/society/out/S10k/{off,on}/ (raw shard files; targets.tsv built from the k0_*/k1_* shard rows only, 723 rows each); verdict in out/S10k/verdict.txt.
+- CI minutes per shard, off/on: York 3.7/4.8, CeskyKrumlov 2.1/2.1; the other shards 1-2.5 min.

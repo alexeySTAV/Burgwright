@@ -1,0 +1,581 @@
+Ludlow	1		persons_per_ha	1150	199.153	75.0	250.0
+Ludlow	1		persons_per_ha	1250	188.602	75.0	250.0
+Ludlow	1		persons_per_ha	1350	143.9172	75.0	250.0
+Ludlow	1		persons_per_ha	1450	156.7816	75.0	250.0
+Ludlow	1		persons_per_ha	1550	142.0071	75.0	200.0
+Ludlow	1		persons_per_ha	1650	132.7094	75.0	200.0
+Ludlow	1		persons_per_ha	1750	107.8978	1.0	0.0
+Ludlow	1		persons_per_ha	1850	96.1456	1.0	0.0
+Ludlow	1		persons_per_ha	1930	96.9147	1.0	0.0
+Ludlow	1		housing_share_1850	b1	0.1409	0.08	0.15
+Ludlow	1		housing_share_1850	b2	0.1799	0.08	0.15
+Ludlow	1		housing_share_1850	b3	0.1554	0.08	0.15
+Ludlow	1		housing_share_1850	b4	0.1315	0.08	0.15
+Ludlow	1		housing_share_1850	b5	0.1648	0.08	0.15
+Ludlow	1		castle_persons	1350	118.7	50.0	200.0
+Ludlow	1		castle_persons	1850	7.9	2.0	12.0
+Ludlow	1		market_height_m	river	7.313	-3.8	46.4
+Ludlow	1		castle_market_m	planted	1215.3334	97.0	685.0
+Ludlow	1		population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1		population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1		population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1		population_devmax	all	0.0242	0.0	0.05
+Ludlow	1		inbox_share_1930	all	0.937	0.95	1.0
+Prachatice	1		persons_per_ha	1150	151.2507	75.0	250.0
+Prachatice	1		persons_per_ha	1250	157.4307	75.0	250.0
+Prachatice	1		persons_per_ha	1350	162.0072	75.0	250.0
+Prachatice	1		persons_per_ha	1450	140.3608	75.0	250.0
+Prachatice	1		persons_per_ha	1550	120.9771	115.0	140.0
+Prachatice	1		persons_per_ha	1650	111.0851	75.0	200.0
+Prachatice	1		persons_per_ha	1750	107.3198	1.0	0.0
+Prachatice	1		persons_per_ha	1850	95.8895	170.0	320.0
+Prachatice	1		persons_per_ha	1930	93.1548	1.0	0.0
+Prachatice	1		housing_share_1850	b1	0.1215	0.08	0.15
+Prachatice	1		housing_share_1850	b2	0.1627	0.08	0.15
+Prachatice	1		housing_share_1850	b3	0.1407	0.08	0.15
+Prachatice	1		housing_share_1850	b4	0.1253	0.08	0.15
+Prachatice	1		housing_share_1850	b5	0.1627	0.08	0.15
+Prachatice	1		market_height_m	river	1.9649	-3.8	46.4
+Prachatice	1		castle_market_m	planted	399.957	97.0	685.0
+Prachatice	1		population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1		population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1		population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1		population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1		population_devmax	all	0.0218	0.0	0.05
+Prachatice	1		inbox_share_1930	all	0.9621	0.95	1.0
+SteinamRhein	1		persons_per_ha	1150	165.1154	75.0	250.0
+SteinamRhein	1		persons_per_ha	1250	162.2529	75.0	250.0
+SteinamRhein	1		persons_per_ha	1350	164.8903	75.0	250.0
+SteinamRhein	1		persons_per_ha	1450	139.6848	75.0	250.0
+SteinamRhein	1		persons_per_ha	1550	117.9794	75.0	200.0
+SteinamRhein	1		persons_per_ha	1650	116.8601	75.0	200.0
+SteinamRhein	1		persons_per_ha	1750	105.4108	1.0	0.0
+SteinamRhein	1		persons_per_ha	1850	89.5075	1.0	0.0
+SteinamRhein	1		persons_per_ha	1930	94.076	1.0	0.0
+SteinamRhein	1		housing_share_1850	b1	0.1184	0.08	0.15
+SteinamRhein	1		housing_share_1850	b2	0.1628	0.08	0.15
+SteinamRhein	1		housing_share_1850	b3	0.1445	0.08	0.15
+SteinamRhein	1		housing_share_1850	b4	0.1301	0.08	0.15
+SteinamRhein	1		housing_share_1850	b5	0.1665	0.08	0.15
+SteinamRhein	1		market_height_m	river	-1.6686	-3.8	46.4
+SteinamRhein	1		castle_market_m	organic(info)	139.0084	1.0	0.0
+SteinamRhein	1		population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1		population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1		population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1		population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1		population_devmax	all	0.0147	0.0	0.05
+SteinamRhein	1		inbox_share_1930	all	0.9656	0.95	1.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1150	173.7515	75.0	250.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1250	169.7806	75.0	250.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1350	146.2981	75.0	250.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1450	173.4962	75.0	250.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1550	132.4332	75.0	200.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1650	124.0571	75.0	200.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1750	99.024	1.0	0.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1850	94.2717	1.0	0.0
+Ludlow	1	actors.dry_m*0.5	persons_per_ha	1930	95.344	1.0	0.0
+Ludlow	1	actors.dry_m*0.5	housing_share_1850	b1	0.1302	0.08	0.15
+Ludlow	1	actors.dry_m*0.5	housing_share_1850	b2	0.1598	0.08	0.15
+Ludlow	1	actors.dry_m*0.5	housing_share_1850	b3	0.1543	0.08	0.15
+Ludlow	1	actors.dry_m*0.5	housing_share_1850	b4	0.1347	0.08	0.15
+Ludlow	1	actors.dry_m*0.5	housing_share_1850	b5	0.1538	0.08	0.15
+Ludlow	1	actors.dry_m*0.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	actors.dry_m*0.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	actors.dry_m*0.5	market_height_m	river	8.2606	-3.8	46.4
+Ludlow	1	actors.dry_m*0.5	castle_market_m	planted	1287.6571	97.0	685.0
+Ludlow	1	actors.dry_m*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	actors.dry_m*0.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	actors.dry_m*0.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	actors.dry_m*0.5	population_devmax	all	0.0275	0.0	0.05
+Ludlow	1	actors.dry_m*0.5	inbox_share_1930	all	0.9715	0.95	1.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1150	142.5519	75.0	250.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1250	200.7676	75.0	250.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1350	186.282	75.0	250.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1450	175.1008	75.0	250.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1550	143.4069	115.0	140.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1650	132.0491	75.0	200.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1750	135.56	1.0	0.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1850	110.6287	170.0	320.0
+Prachatice	1	actors.dry_m*0.5	persons_per_ha	1930	92.636	1.0	0.0
+Prachatice	1	actors.dry_m*0.5	housing_share_1850	b1	0.1437	0.08	0.15
+Prachatice	1	actors.dry_m*0.5	housing_share_1850	b2	0.1964	0.08	0.15
+Prachatice	1	actors.dry_m*0.5	housing_share_1850	b3	0.1665	0.08	0.15
+Prachatice	1	actors.dry_m*0.5	housing_share_1850	b4	0.1442	0.08	0.15
+Prachatice	1	actors.dry_m*0.5	housing_share_1850	b5	0.1786	0.08	0.15
+Prachatice	1	actors.dry_m*0.5	market_height_m	river	0.4889	-3.8	46.4
+Prachatice	1	actors.dry_m*0.5	castle_market_m	planted	1125.4378	97.0	685.0
+Prachatice	1	actors.dry_m*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	actors.dry_m*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	actors.dry_m*0.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	actors.dry_m*0.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	actors.dry_m*0.5	population_devmax	all	0.0358	0.0	0.05
+Prachatice	1	actors.dry_m*0.5	inbox_share_1930	all	0.8448	0.95	1.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1150	154.0667	75.0	250.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1250	156.9122	75.0	250.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1350	155.0424	75.0	250.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1450	134.9348	75.0	250.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1550	125.2565	75.0	200.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1650	121.959	75.0	200.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1750	110.5654	1.0	0.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1850	94.0037	1.0	0.0
+SteinamRhein	1	actors.dry_m*0.5	persons_per_ha	1930	93.6597	1.0	0.0
+SteinamRhein	1	actors.dry_m*0.5	housing_share_1850	b1	0.1195	0.08	0.15
+SteinamRhein	1	actors.dry_m*0.5	housing_share_1850	b2	0.1702	0.08	0.15
+SteinamRhein	1	actors.dry_m*0.5	housing_share_1850	b3	0.1467	0.08	0.15
+SteinamRhein	1	actors.dry_m*0.5	housing_share_1850	b4	0.1326	0.08	0.15
+SteinamRhein	1	actors.dry_m*0.5	housing_share_1850	b5	0.1653	0.08	0.15
+SteinamRhein	1	actors.dry_m*0.5	market_height_m	river	19.2904	-3.8	46.4
+SteinamRhein	1	actors.dry_m*0.5	castle_market_m	organic(info)	1131.6021	1.0	0.0
+SteinamRhein	1	actors.dry_m*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*0.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*0.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*0.5	population_devmax	all	0.0142	0.0	0.05
+SteinamRhein	1	actors.dry_m*0.5	inbox_share_1930	all	0.9639	0.95	1.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1150	199.153	75.0	250.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1250	186.474	75.0	250.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1350	131.5668	75.0	250.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1450	151.8054	75.0	250.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1550	142.1917	75.0	200.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1650	130.2019	75.0	200.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1750	108.8365	1.0	0.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1850	97.9718	1.0	0.0
+Ludlow	1	actors.dry_m*1.5	persons_per_ha	1930	89.5486	1.0	0.0
+Ludlow	1	actors.dry_m*1.5	housing_share_1850	b1	0.135	0.08	0.15
+Ludlow	1	actors.dry_m*1.5	housing_share_1850	b2	0.1752	0.08	0.15
+Ludlow	1	actors.dry_m*1.5	housing_share_1850	b3	0.1518	0.08	0.15
+Ludlow	1	actors.dry_m*1.5	housing_share_1850	b4	0.1268	0.08	0.15
+Ludlow	1	actors.dry_m*1.5	housing_share_1850	b5	0.1712	0.08	0.15
+Ludlow	1	actors.dry_m*1.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	actors.dry_m*1.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	actors.dry_m*1.5	market_height_m	river	7.313	-3.8	46.4
+Ludlow	1	actors.dry_m*1.5	castle_market_m	planted	1215.3334	97.0	685.0
+Ludlow	1	actors.dry_m*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	actors.dry_m*1.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	actors.dry_m*1.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	actors.dry_m*1.5	population_devmax	all	0.0347	0.0	0.05
+Ludlow	1	actors.dry_m*1.5	inbox_share_1930	all	0.8451	0.95	1.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1150	139.1148	75.0	250.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1250	156.4648	75.0	250.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1350	168.6891	75.0	250.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1450	153.8942	75.0	250.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1550	123.0062	115.0	140.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1650	125.0805	75.0	200.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1750	117.9925	1.0	0.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1850	108.948	170.0	320.0
+Prachatice	1	actors.dry_m*1.5	persons_per_ha	1930	105.0966	1.0	0.0
+Prachatice	1	actors.dry_m*1.5	housing_share_1850	b1	0.1266	0.08	0.15
+Prachatice	1	actors.dry_m*1.5	housing_share_1850	b2	0.1701	0.08	0.15
+Prachatice	1	actors.dry_m*1.5	housing_share_1850	b3	0.1663	0.08	0.15
+Prachatice	1	actors.dry_m*1.5	housing_share_1850	b4	0.1478	0.08	0.15
+Prachatice	1	actors.dry_m*1.5	housing_share_1850	b5	0.1753	0.08	0.15
+Prachatice	1	actors.dry_m*1.5	market_height_m	river	0.3778	-3.8	46.4
+Prachatice	1	actors.dry_m*1.5	castle_market_m	planted	893.3876	97.0	685.0
+Prachatice	1	actors.dry_m*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	actors.dry_m*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	actors.dry_m*1.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	actors.dry_m*1.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	actors.dry_m*1.5	population_devmax	all	0.0218	0.0	0.05
+Prachatice	1	actors.dry_m*1.5	inbox_share_1930	all	0.9858	0.95	1.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1150	154.0667	75.0	250.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1250	156.9122	75.0	250.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1350	155.0424	75.0	250.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1450	134.9348	75.0	250.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1550	125.2565	75.0	200.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1650	121.959	75.0	200.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1750	110.5654	1.0	0.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1850	92.3702	1.0	0.0
+SteinamRhein	1	actors.dry_m*1.5	persons_per_ha	1930	91.1149	1.0	0.0
+SteinamRhein	1	actors.dry_m*1.5	housing_share_1850	b1	0.1179	0.08	0.15
+SteinamRhein	1	actors.dry_m*1.5	housing_share_1850	b2	0.1668	0.08	0.15
+SteinamRhein	1	actors.dry_m*1.5	housing_share_1850	b3	0.1456	0.08	0.15
+SteinamRhein	1	actors.dry_m*1.5	housing_share_1850	b4	0.1291	0.08	0.15
+SteinamRhein	1	actors.dry_m*1.5	housing_share_1850	b5	0.1582	0.08	0.15
+SteinamRhein	1	actors.dry_m*1.5	market_height_m	river	19.2904	-3.8	46.4
+SteinamRhein	1	actors.dry_m*1.5	castle_market_m	organic(info)	1131.6021	1.0	0.0
+SteinamRhein	1	actors.dry_m*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*1.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*1.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	actors.dry_m*1.5	population_devmax	all	0.0132	0.0	0.05
+SteinamRhein	1	actors.dry_m*1.5	inbox_share_1930	all	0.9639	0.95	1.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1150	199.153	75.0	250.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1250	188.602	75.0	250.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1350	143.9172	75.0	250.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1450	156.7816	75.0	250.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1550	142.0071	75.0	200.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1650	132.7094	75.0	200.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1750	107.8978	1.0	0.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1850	96.1456	1.0	0.0
+Ludlow	1	actors.hyst*0.5	persons_per_ha	1930	96.9147	1.0	0.0
+Ludlow	1	actors.hyst*0.5	housing_share_1850	b1	0.1409	0.08	0.15
+Ludlow	1	actors.hyst*0.5	housing_share_1850	b2	0.1799	0.08	0.15
+Ludlow	1	actors.hyst*0.5	housing_share_1850	b3	0.1554	0.08	0.15
+Ludlow	1	actors.hyst*0.5	housing_share_1850	b4	0.1315	0.08	0.15
+Ludlow	1	actors.hyst*0.5	housing_share_1850	b5	0.1648	0.08	0.15
+Ludlow	1	actors.hyst*0.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	actors.hyst*0.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	actors.hyst*0.5	market_height_m	river	7.313	-3.8	46.4
+Ludlow	1	actors.hyst*0.5	castle_market_m	planted	1215.3334	97.0	685.0
+Ludlow	1	actors.hyst*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	actors.hyst*0.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	actors.hyst*0.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	actors.hyst*0.5	population_devmax	all	0.0242	0.0	0.05
+Ludlow	1	actors.hyst*0.5	inbox_share_1930	all	0.937	0.95	1.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1150	151.2507	75.0	250.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1250	157.4307	75.0	250.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1350	162.0072	75.0	250.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1450	140.3608	75.0	250.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1550	120.9771	115.0	140.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1650	111.0851	75.0	200.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1750	107.3198	1.0	0.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1850	95.8895	170.0	320.0
+Prachatice	1	actors.hyst*0.5	persons_per_ha	1930	93.1548	1.0	0.0
+Prachatice	1	actors.hyst*0.5	housing_share_1850	b1	0.1215	0.08	0.15
+Prachatice	1	actors.hyst*0.5	housing_share_1850	b2	0.1627	0.08	0.15
+Prachatice	1	actors.hyst*0.5	housing_share_1850	b3	0.1407	0.08	0.15
+Prachatice	1	actors.hyst*0.5	housing_share_1850	b4	0.1253	0.08	0.15
+Prachatice	1	actors.hyst*0.5	housing_share_1850	b5	0.1627	0.08	0.15
+Prachatice	1	actors.hyst*0.5	market_height_m	river	1.9649	-3.8	46.4
+Prachatice	1	actors.hyst*0.5	castle_market_m	planted	399.957	97.0	685.0
+Prachatice	1	actors.hyst*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	actors.hyst*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	actors.hyst*0.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	actors.hyst*0.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	actors.hyst*0.5	population_devmax	all	0.0218	0.0	0.05
+Prachatice	1	actors.hyst*0.5	inbox_share_1930	all	0.9621	0.95	1.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1150	165.1154	75.0	250.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1250	162.2529	75.0	250.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1350	164.8903	75.0	250.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1450	139.6848	75.0	250.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1550	117.9794	75.0	200.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1650	116.8601	75.0	200.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1750	105.4108	1.0	0.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1850	89.5075	1.0	0.0
+SteinamRhein	1	actors.hyst*0.5	persons_per_ha	1930	94.076	1.0	0.0
+SteinamRhein	1	actors.hyst*0.5	housing_share_1850	b1	0.1184	0.08	0.15
+SteinamRhein	1	actors.hyst*0.5	housing_share_1850	b2	0.1628	0.08	0.15
+SteinamRhein	1	actors.hyst*0.5	housing_share_1850	b3	0.1445	0.08	0.15
+SteinamRhein	1	actors.hyst*0.5	housing_share_1850	b4	0.1301	0.08	0.15
+SteinamRhein	1	actors.hyst*0.5	housing_share_1850	b5	0.1665	0.08	0.15
+SteinamRhein	1	actors.hyst*0.5	market_height_m	river	-1.6686	-3.8	46.4
+SteinamRhein	1	actors.hyst*0.5	castle_market_m	organic(info)	139.0084	1.0	0.0
+SteinamRhein	1	actors.hyst*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*0.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*0.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*0.5	population_devmax	all	0.0147	0.0	0.05
+SteinamRhein	1	actors.hyst*0.5	inbox_share_1930	all	0.9656	0.95	1.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1150	173.7515	75.0	250.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1250	190.2033	75.0	250.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1350	147.1254	75.0	250.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1450	149.3915	75.0	250.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1550	135.4138	75.0	200.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1650	122.4651	75.0	200.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1750	102.0596	1.0	0.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1850	96.8487	1.0	0.0
+Ludlow	1	actors.hyst*1.5	persons_per_ha	1930	98.6886	1.0	0.0
+Ludlow	1	actors.hyst*1.5	housing_share_1850	b1	0.1289	0.08	0.15
+Ludlow	1	actors.hyst*1.5	housing_share_1850	b2	0.1604	0.08	0.15
+Ludlow	1	actors.hyst*1.5	housing_share_1850	b3	0.16	0.08	0.15
+Ludlow	1	actors.hyst*1.5	housing_share_1850	b4	0.142	0.08	0.15
+Ludlow	1	actors.hyst*1.5	housing_share_1850	b5	0.171	0.08	0.15
+Ludlow	1	actors.hyst*1.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	actors.hyst*1.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	actors.hyst*1.5	market_height_m	river	8.2606	-3.8	46.4
+Ludlow	1	actors.hyst*1.5	castle_market_m	planted	1287.6571	97.0	685.0
+Ludlow	1	actors.hyst*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	actors.hyst*1.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	actors.hyst*1.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	actors.hyst*1.5	population_devmax	all	0.0275	0.0	0.05
+Ludlow	1	actors.hyst*1.5	inbox_share_1930	all	0.9638	0.95	1.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1150	151.2507	75.0	250.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1250	157.4307	75.0	250.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1350	162.0072	75.0	250.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1450	140.3608	75.0	250.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1550	120.9771	115.0	140.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1650	111.0851	75.0	200.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1750	107.3198	1.0	0.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1850	95.8895	170.0	320.0
+Prachatice	1	actors.hyst*1.5	persons_per_ha	1930	93.1548	1.0	0.0
+Prachatice	1	actors.hyst*1.5	housing_share_1850	b1	0.1215	0.08	0.15
+Prachatice	1	actors.hyst*1.5	housing_share_1850	b2	0.1627	0.08	0.15
+Prachatice	1	actors.hyst*1.5	housing_share_1850	b3	0.1407	0.08	0.15
+Prachatice	1	actors.hyst*1.5	housing_share_1850	b4	0.1253	0.08	0.15
+Prachatice	1	actors.hyst*1.5	housing_share_1850	b5	0.1627	0.08	0.15
+Prachatice	1	actors.hyst*1.5	market_height_m	river	1.9649	-3.8	46.4
+Prachatice	1	actors.hyst*1.5	castle_market_m	planted	399.957	97.0	685.0
+Prachatice	1	actors.hyst*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	actors.hyst*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	actors.hyst*1.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	actors.hyst*1.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	actors.hyst*1.5	population_devmax	all	0.0218	0.0	0.05
+Prachatice	1	actors.hyst*1.5	inbox_share_1930	all	0.9621	0.95	1.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1150	165.1154	75.0	250.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1250	162.2529	75.0	250.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1350	164.8903	75.0	250.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1450	139.6848	75.0	250.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1550	117.9794	75.0	200.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1650	116.8601	75.0	200.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1750	105.4108	1.0	0.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1850	89.5075	1.0	0.0
+SteinamRhein	1	actors.hyst*1.5	persons_per_ha	1930	94.076	1.0	0.0
+SteinamRhein	1	actors.hyst*1.5	housing_share_1850	b1	0.1184	0.08	0.15
+SteinamRhein	1	actors.hyst*1.5	housing_share_1850	b2	0.1628	0.08	0.15
+SteinamRhein	1	actors.hyst*1.5	housing_share_1850	b3	0.1445	0.08	0.15
+SteinamRhein	1	actors.hyst*1.5	housing_share_1850	b4	0.1301	0.08	0.15
+SteinamRhein	1	actors.hyst*1.5	housing_share_1850	b5	0.1665	0.08	0.15
+SteinamRhein	1	actors.hyst*1.5	market_height_m	river	-1.6686	-3.8	46.4
+SteinamRhein	1	actors.hyst*1.5	castle_market_m	organic(info)	139.0084	1.0	0.0
+SteinamRhein	1	actors.hyst*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*1.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*1.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	actors.hyst*1.5	population_devmax	all	0.0147	0.0	0.05
+SteinamRhein	1	actors.hyst*1.5	inbox_share_1930	all	0.9656	0.95	1.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1150	199.153	75.0	250.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1250	192.1147	75.0	250.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1350	136.029	75.0	250.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1450	164.1244	75.0	250.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1550	137.4487	75.0	200.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1650	134.6206	75.0	200.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1750	99.8754	1.0	0.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1850	95.9503	1.0	0.0
+Ludlow	1	agglo.w_agg*0.5	persons_per_ha	1930	94.438	1.0	0.0
+Ludlow	1	agglo.w_agg*0.5	housing_share_1850	b1	0.1524	0.08	0.15
+Ludlow	1	agglo.w_agg*0.5	housing_share_1850	b2	0.1793	0.08	0.15
+Ludlow	1	agglo.w_agg*0.5	housing_share_1850	b3	0.1552	0.08	0.15
+Ludlow	1	agglo.w_agg*0.5	housing_share_1850	b4	0.1256	0.08	0.15
+Ludlow	1	agglo.w_agg*0.5	housing_share_1850	b5	0.1625	0.08	0.15
+Ludlow	1	agglo.w_agg*0.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	agglo.w_agg*0.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	agglo.w_agg*0.5	market_height_m	river	8.813	-3.8	46.4
+Ludlow	1	agglo.w_agg*0.5	castle_market_m	planted	1327.8605	97.0	685.0
+Ludlow	1	agglo.w_agg*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	agglo.w_agg*0.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	agglo.w_agg*0.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	agglo.w_agg*0.5	population_devmax	all	0.0516	0.0	0.05
+Ludlow	1	agglo.w_agg*0.5	inbox_share_1930	all	0.9294	0.95	1.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1150	190.2293	75.0	250.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1250	170.5388	75.0	250.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1350	164.6325	75.0	250.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1450	144.913	75.0	250.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1550	127.1954	115.0	140.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1650	117.2655	75.0	200.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1750	119.6483	1.0	0.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1850	111.002	170.0	320.0
+Prachatice	1	agglo.w_agg*0.5	persons_per_ha	1930	102.9962	1.0	0.0
+Prachatice	1	agglo.w_agg*0.5	housing_share_1850	b1	0.1507	0.08	0.15
+Prachatice	1	agglo.w_agg*0.5	housing_share_1850	b2	0.1722	0.08	0.15
+Prachatice	1	agglo.w_agg*0.5	housing_share_1850	b3	0.1626	0.08	0.15
+Prachatice	1	agglo.w_agg*0.5	housing_share_1850	b4	0.1436	0.08	0.15
+Prachatice	1	agglo.w_agg*0.5	housing_share_1850	b5	0.1696	0.08	0.15
+Prachatice	1	agglo.w_agg*0.5	market_height_m	river	1.9673	-3.8	46.4
+Prachatice	1	agglo.w_agg*0.5	castle_market_m	planted	1032.0527	97.0	685.0
+Prachatice	1	agglo.w_agg*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	agglo.w_agg*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	agglo.w_agg*0.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	agglo.w_agg*0.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	agglo.w_agg*0.5	population_devmax	all	0.0183	0.0	0.05
+Prachatice	1	agglo.w_agg*0.5	inbox_share_1930	all	0.987	0.95	1.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1150	165.1154	75.0	250.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1250	182.7758	75.0	250.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1350	164.1678	75.0	250.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1450	133.115	75.0	250.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1550	122.6736	75.0	200.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1650	126.1232	75.0	200.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1750	107.8332	1.0	0.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1850	97.4987	1.0	0.0
+SteinamRhein	1	agglo.w_agg*0.5	persons_per_ha	1930	93.6572	1.0	0.0
+SteinamRhein	1	agglo.w_agg*0.5	housing_share_1850	b1	0.1238	0.08	0.15
+SteinamRhein	1	agglo.w_agg*0.5	housing_share_1850	b2	0.1699	0.08	0.15
+SteinamRhein	1	agglo.w_agg*0.5	housing_share_1850	b3	0.1461	0.08	0.15
+SteinamRhein	1	agglo.w_agg*0.5	housing_share_1850	b4	0.1295	0.08	0.15
+SteinamRhein	1	agglo.w_agg*0.5	housing_share_1850	b5	0.1649	0.08	0.15
+SteinamRhein	1	agglo.w_agg*0.5	market_height_m	river	-1.6686	-3.8	46.4
+SteinamRhein	1	agglo.w_agg*0.5	castle_market_m	organic(info)	139.0084	1.0	0.0
+SteinamRhein	1	agglo.w_agg*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*0.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*0.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*0.5	population_devmax	all	0.0137	0.0	0.05
+SteinamRhein	1	agglo.w_agg*0.5	inbox_share_1930	all	0.9588	0.95	1.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1150	192.6578	75.0	250.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1250	186.5022	75.0	250.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1350	134.1515	75.0	250.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1450	168.5864	75.0	250.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1550	142.6437	75.0	200.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1650	127.9484	75.0	200.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1750	106.0863	1.0	0.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1850	95.1011	1.0	0.0
+Ludlow	1	agglo.w_agg*1.5	persons_per_ha	1930	96.1785	1.0	0.0
+Ludlow	1	agglo.w_agg*1.5	housing_share_1850	b1	0.1427	0.08	0.15
+Ludlow	1	agglo.w_agg*1.5	housing_share_1850	b2	0.183	0.08	0.15
+Ludlow	1	agglo.w_agg*1.5	housing_share_1850	b3	0.1488	0.08	0.15
+Ludlow	1	agglo.w_agg*1.5	housing_share_1850	b4	0.1284	0.08	0.15
+Ludlow	1	agglo.w_agg*1.5	housing_share_1850	b5	0.178	0.08	0.15
+Ludlow	1	agglo.w_agg*1.5	castle_persons	1350	118.7	50.0	200.0
+Ludlow	1	agglo.w_agg*1.5	castle_persons	1850	7.9	2.0	12.0
+Ludlow	1	agglo.w_agg*1.5	market_height_m	river	5.5344	-3.8	46.4
+Ludlow	1	agglo.w_agg*1.5	castle_market_m	planted	1332.7781	97.0	685.0
+Ludlow	1	agglo.w_agg*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	agglo.w_agg*1.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	agglo.w_agg*1.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	agglo.w_agg*1.5	population_devmax	all	0.0293	0.0	0.05
+Ludlow	1	agglo.w_agg*1.5	inbox_share_1930	all	0.9294	0.95	1.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1150	169.9656	75.0	250.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1250	168.9342	75.0	250.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1350	161.8271	75.0	250.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1450	137.6708	75.0	250.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1550	117.4289	115.0	140.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1650	113.0252	75.0	200.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1750	107.413	1.0	0.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1850	97.4237	170.0	320.0
+Prachatice	1	agglo.w_agg*1.5	persons_per_ha	1930	93.8947	1.0	0.0
+Prachatice	1	agglo.w_agg*1.5	housing_share_1850	b1	0.1259	0.08	0.15
+Prachatice	1	agglo.w_agg*1.5	housing_share_1850	b2	0.166	0.08	0.15
+Prachatice	1	agglo.w_agg*1.5	housing_share_1850	b3	0.1434	0.08	0.15
+Prachatice	1	agglo.w_agg*1.5	housing_share_1850	b4	0.1304	0.08	0.15
+Prachatice	1	agglo.w_agg*1.5	housing_share_1850	b5	0.1716	0.08	0.15
+Prachatice	1	agglo.w_agg*1.5	market_height_m	river	1.9649	-3.8	46.4
+Prachatice	1	agglo.w_agg*1.5	castle_market_m	planted	399.957	97.0	685.0
+Prachatice	1	agglo.w_agg*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	agglo.w_agg*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	agglo.w_agg*1.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	agglo.w_agg*1.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	agglo.w_agg*1.5	population_devmax	all	0.0218	0.0	0.05
+Prachatice	1	agglo.w_agg*1.5	inbox_share_1930	all	0.9609	0.95	1.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1150	165.5125	75.0	250.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1250	162.2529	75.0	250.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1350	164.1843	75.0	250.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1450	130.0593	75.0	250.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1550	129.148	75.0	200.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1650	129.6936	75.0	200.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1750	112.0588	1.0	0.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1850	94.2864	1.0	0.0
+SteinamRhein	1	agglo.w_agg*1.5	persons_per_ha	1930	94.1644	1.0	0.0
+SteinamRhein	1	agglo.w_agg*1.5	housing_share_1850	b1	0.1265	0.08	0.15
+SteinamRhein	1	agglo.w_agg*1.5	housing_share_1850	b2	0.1616	0.08	0.15
+SteinamRhein	1	agglo.w_agg*1.5	housing_share_1850	b3	0.1445	0.08	0.15
+SteinamRhein	1	agglo.w_agg*1.5	housing_share_1850	b4	0.1401	0.08	0.15
+SteinamRhein	1	agglo.w_agg*1.5	housing_share_1850	b5	0.1708	0.08	0.15
+SteinamRhein	1	agglo.w_agg*1.5	market_height_m	river	-1.6686	-3.8	46.4
+SteinamRhein	1	agglo.w_agg*1.5	castle_market_m	organic(info)	139.0084	1.0	0.0
+SteinamRhein	1	agglo.w_agg*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*1.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*1.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	agglo.w_agg*1.5	population_devmax	all	0.0147	0.0	0.05
+SteinamRhein	1	agglo.w_agg*1.5	inbox_share_1930	all	0.9605	0.95	1.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1150	100.4149	75.0	250.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1250	96.3654	75.0	250.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1350	75.6269	75.0	250.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1450	89.8714	75.0	250.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1550	75.6407	75.0	200.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1650	67.3352	75.0	200.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1750	54.1407	1.0	0.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1850	49.944	1.0	0.0
+Ludlow	1	bands.size*0.5	persons_per_ha	1930	47.8776	1.0	0.0
+Ludlow	1	bands.size*0.5	housing_share_1850	b1	0.1418	0.08	0.15
+Ludlow	1	bands.size*0.5	housing_share_1850	b2	0.1714	0.08	0.15
+Ludlow	1	bands.size*0.5	housing_share_1850	b3	0.1515	0.08	0.15
+Ludlow	1	bands.size*0.5	housing_share_1850	b4	0.1393	0.08	0.15
+Ludlow	1	bands.size*0.5	housing_share_1850	b5	0.1528	0.08	0.15
+Ludlow	1	bands.size*0.5	castle_persons	1350	119.3	50.0	200.0
+Ludlow	1	bands.size*0.5	castle_persons	1850	6.35	2.0	12.0
+Ludlow	1	bands.size*0.5	market_height_m	river	8.0705	-3.8	46.4
+Ludlow	1	bands.size*0.5	castle_market_m	planted	1242.6239	97.0	685.0
+Ludlow	1	bands.size*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	bands.size*0.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	bands.size*0.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	bands.size*0.5	population_devmax	all	0.019	0.0	0.05
+Ludlow	1	bands.size*0.5	inbox_share_1930	all	0.9421	0.95	1.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1150	79.3234	75.0	250.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1250	93.1716	75.0	250.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1350	93.7438	75.0	250.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1450	82.5922	75.0	250.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1550	71.9617	115.0	140.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1650	65.0198	75.0	200.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1750	60.276	1.0	0.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1850	52.3363	170.0	320.0
+Prachatice	1	bands.size*0.5	persons_per_ha	1930	48.694	1.0	0.0
+Prachatice	1	bands.size*0.5	housing_share_1850	b1	0.1534	0.08	0.15
+Prachatice	1	bands.size*0.5	housing_share_1850	b2	0.1929	0.08	0.15
+Prachatice	1	bands.size*0.5	housing_share_1850	b3	0.151	0.08	0.15
+Prachatice	1	bands.size*0.5	housing_share_1850	b4	0.1375	0.08	0.15
+Prachatice	1	bands.size*0.5	housing_share_1850	b5	0.1919	0.08	0.15
+Prachatice	1	bands.size*0.5	market_height_m	river	0.0183	-3.8	46.4
+Prachatice	1	bands.size*0.5	castle_market_m	planted	1116.442	97.0	685.0
+Prachatice	1	bands.size*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	bands.size*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	bands.size*0.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	bands.size*0.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	bands.size*0.5	population_devmax	all	0.032	0.0	0.05
+Prachatice	1	bands.size*0.5	inbox_share_1930	all	0.9303	0.95	1.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1150	89.5836	75.0	250.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1250	84.3733	75.0	250.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1350	78.938	75.0	250.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1450	72.2651	75.0	250.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1550	65.4712	75.0	200.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1650	60.6699	75.0	200.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1750	56.9464	1.0	0.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1850	53.1528	1.0	0.0
+SteinamRhein	1	bands.size*0.5	persons_per_ha	1930	46.0656	1.0	0.0
+SteinamRhein	1	bands.size*0.5	housing_share_1850	b1	0.1378	0.08	0.15
+SteinamRhein	1	bands.size*0.5	housing_share_1850	b2	0.18	0.08	0.15
+SteinamRhein	1	bands.size*0.5	housing_share_1850	b3	0.1503	0.08	0.15
+SteinamRhein	1	bands.size*0.5	housing_share_1850	b4	0.1363	0.08	0.15
+SteinamRhein	1	bands.size*0.5	housing_share_1850	b5	0.1783	0.08	0.15
+SteinamRhein	1	bands.size*0.5	market_height_m	river	0.9283	-3.8	46.4
+SteinamRhein	1	bands.size*0.5	castle_market_m	organic(info)	98.3901	1.0	0.0
+SteinamRhein	1	bands.size*0.5	population_vs_anchor	1100	0.0	0.0	0.1
+SteinamRhein	1	bands.size*0.5	population_vs_anchor	1300	0.0	0.0	0.1
+SteinamRhein	1	bands.size*0.5	population_vs_anchor	1500	0.0	0.0	0.1
+SteinamRhein	1	bands.size*0.5	population_vs_anchor	1850	0.0	0.0	0.1
+SteinamRhein	1	bands.size*0.5	population_devmax	all	0.013	0.0	0.05
+SteinamRhein	1	bands.size*0.5	inbox_share_1930	all	0.9588	0.95	1.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1150	260.8149	75.0	250.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1250	283.5103	75.0	250.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1350	198.7423	75.0	250.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1450	228.0709	75.0	250.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1550	201.3255	75.0	200.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1650	198.1763	75.0	200.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1750	158.9296	1.0	0.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1850	149.8333	1.0	0.0
+Ludlow	1	bands.size*1.5	persons_per_ha	1930	146.6344	1.0	0.0
+Ludlow	1	bands.size*1.5	housing_share_1850	b1	0.1265	0.08	0.15
+Ludlow	1	bands.size*1.5	housing_share_1850	b2	0.19	0.08	0.15
+Ludlow	1	bands.size*1.5	housing_share_1850	b3	0.1523	0.08	0.15
+Ludlow	1	bands.size*1.5	housing_share_1850	b4	0.1294	0.08	0.15
+Ludlow	1	bands.size*1.5	housing_share_1850	b5	0.1663	0.08	0.15
+Ludlow	1	bands.size*1.5	castle_persons	1350	120.15	50.0	200.0
+Ludlow	1	bands.size*1.5	castle_persons	1850	0.0	2.0	12.0
+Ludlow	1	bands.size*1.5	market_height_m	river	7.313	-3.8	46.4
+Ludlow	1	bands.size*1.5	castle_market_m	planted	1215.3334	97.0	685.0
+Ludlow	1	bands.size*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Ludlow	1	bands.size*1.5	population_vs_anchor	1500	0.016	0.0	0.1
+Ludlow	1	bands.size*1.5	population_vs_anchor	1800	0.0	0.0	0.1
+Ludlow	1	bands.size*1.5	population_devmax	all	0.0191	0.0	0.05
+Ludlow	1	bands.size*1.5	inbox_share_1930	all	0.9651	0.95	1.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1150	216.7854	75.0	250.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1250	253.4613	75.0	250.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1350	234.5283	75.0	250.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1450	234.0231	75.0	250.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1550	210.6383	115.0	140.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1650	184.6586	75.0	200.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1750	180.0398	1.0	0.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1850	152.3837	170.0	320.0
+Prachatice	1	bands.size*1.5	persons_per_ha	1930	151.7528	1.0	0.0
+Prachatice	1	bands.size*1.5	housing_share_1850	b1	0.1452	0.08	0.15
+Prachatice	1	bands.size*1.5	housing_share_1850	b2	0.164	0.08	0.15
+Prachatice	1	bands.size*1.5	housing_share_1850	b3	0.1552	0.08	0.15
+Prachatice	1	bands.size*1.5	housing_share_1850	b4	0.1517	0.08	0.15
+Prachatice	1	bands.size*1.5	housing_share_1850	b5	0.1638	0.08	0.15
+Prachatice	1	bands.size*1.5	market_height_m	river	1.9673	-3.8	46.4
+Prachatice	1	bands.size*1.5	castle_market_m	planted	1032.0527	97.0	685.0
+Prachatice	1	bands.size*1.5	population_vs_anchor	1100	0.0	0.0	0.1
+Prachatice	1	bands.size*1.5	population_vs_anchor	1300	0.0	0.0	0.1
+Prachatice	1	bands.size*1.5	population_vs_anchor	1500	0.0288	0.0	0.1
+Prachatice	1	bands.size*1.5	population_vs_anchor	1800	0.0005	0.0	0.1
+Prachatice	1	bands.size*1.5	population_devmax	all	0.024	0.0	0.05
+Prachatice	1	bands.size*1.5	inbox_share_1930	all	0.9857	0.95	1.0
