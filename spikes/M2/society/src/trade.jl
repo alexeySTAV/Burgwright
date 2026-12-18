@@ -142,18 +142,20 @@ function place(ts, P, dem, onlord; F = nothing)
     cp, log
 end
 """Review after tstep!: challenger must beat current x hyst for hyst_gens consecutive generations. Returns (point, peak, current, moved). Appends supply/demand share at the market to out."""
-function review(ts, P, dem, mp, outf; safe = nothing, frozen = false)   # safe = (prot(p), weight) or nothing (S10k1: the market's location score gains weight x protection(p); hysteresis unchanged)
+function review(ts, P, dem, mp, outf; safe = nothing, frozen = false, oneshot = false)   # safe = (prot(p), weight) or nothing (S10k1: the market's location score gains weight x protection(p); hysteresis unchanged)
+    chal0 = ts.chal
     S, D = fields(ts, P, dem; need = ts.R1); Tr = S .* D; push!(RLOG, LAST[])
     if safe === nothing
         pk, (i, j), _ = peak(Tr, ts); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp)
-        ts.chal = pk > tp("hyst") * cur ? ts.chal + 1 : 0
+        cnd = pk > tp("hyst") * cur; ts.chal = cnd ? ts.chal + 1 : 0
     else
         pf, w = safe
         pk, (i, j), vmax = peak(Tr, ts, (a, b) -> w * pf((Traffic.cx(a), Traffic.cx(b)))); np = (Traffic.cx(i), Traffic.cx(j)); cur = value_at(Tr, ts, mp); vm = max(vmax, 1e-12)
-        ts.chal = (pk / vm + w * pf(np)) > tp("hyst") * (cur / vm + w * pf(mp)) ? ts.chal + 1 : 0
+        cnd = (pk / vm + w * pf(np)) > tp("hyst") * (cur / vm + w * pf(mp)); ts.chal = cnd ? ts.chal + 1 : 0
     end
+    oneshot && (ts.chal = chal0)   # S10m1b: event generation decides one-shot: peak > hyst x current, counter untouched
     frozen && (ts.chal = 0)   # S10m1: no charter event this generation: the challenger is logged but not counted, the market stays
-    res = if !frozen && ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end
+    res = if oneshot && cnd; (np, pk, cur, true) elseif oneshot; (mp, pk, cur, false) elseif !frozen && ts.chal >= tp("hyst_gens"); ts.chal = 0; (np, pk, cur, true) else (mp, pk, cur, false) end
     q = res[1]; i0, j0 = Traffic.cell(q); r = tp("win_cells"); R = ts.R1
     sh(X) = (tot = sum(X[R]); tot > 0 ? winsum(X, R, i0, j0, r) / tot : NaN)   # window's share of the route-cell total
     mkpath(dirname(outf)); open(outf, "a") do io; println(io, join((ts.nm, ts.seed, round(sh(S), digits=4), round(sh(D), digits=4), round(sh(Tr), digits=4), Int(res[4])), "\t")); end

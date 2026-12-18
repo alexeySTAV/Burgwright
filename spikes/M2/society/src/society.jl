@@ -250,19 +250,17 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                 chon = (get(ENV, "BURG_CHARTER", "") == "0" ? false : get(ENV, "BURG_CHARTER", "") == "1" ? true : pv("charter","on") == true) && y > chy   # S10m1: after the charter date the market moves only in an event generation
                 evwhy = ""
                 if chon
+                    crate = haskey(ENV, "BURG_CHARTER_RATE") ? parse(Float64, ENV["BURG_CHARTER_RATE"]) : pv("charter","rate")   # probe-only override
                     ew = pv("charter","era_w")[y < pv("charter","era_cuts")[1] ? 1 : y < pv("charter","era_cuts")[2] ? 2 : 3]
-                    if rnd(seed, 11, UInt64(sum(Int.(codeunits(nm)) .* (1:length(nm)))), y, 0) < pv("charter","rate") * ew; evwhy = "keyed draw < rate $(pv("charter","rate")) x era $(ew)"; end
-                    for sh_ in d.shocks
-                        (y - pv("time","step") < sh_.year <= y && occursin(Regex(pv("charter","shock_kinds"), "i"), sh_.label)) && (evwhy = (isempty(evwhy) ? "" : evwhy * "; ") * "shock '$(sh_.label)' $(sh_.year)")
-                    end
+                    if rnd(seed, 11, UInt64(sum(Int.(codeunits(nm)) .* (1:length(nm)))), y, 0) < crate * ew; evwhy = "keyed draw < rate $(crate) x era $(ew)"; end
                     chdone += 1; !isempty(evwhy) && (chev += 1)
                 end
-                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"); safe = sf, frozen = chon && isempty(evwhy))
+                np, pk, cur, mv = Trade.review(ts, P_now[], demv, mp, joinpath(@__DIR__, "..", get(ENV, "S6_OUT", "out/S8a"), "shares", "$(nm)-$(seed).tsv"); safe = sf, frozen = chon && isempty(evwhy), oneshot = chon && !isempty(evwhy))
                 if chon
                     if isempty(evwhy)
                         push!(ops, join((y, "-", "charter review", "no event: challenger peak $(round(pk,digits=1)) vs current $(round(cur,digits=1)) logged, market stays, hyst_gens not counted"), "\t"))
                     else
-                        push!(ops, join((y, "-", "charter event", "$(evwhy); challenger rule decides: " * (mv ? "market moves" : "market stays (peak $(round(pk,digits=1)), current $(round(cur,digits=1)), chal $(ts.chal))")), "\t")); mv && (chmv += 1)
+                        push!(ops, join((y, "-", "charter event", "$(evwhy); one-shot: peak $(round(pk,digits=1)) vs hyst x current $(round(cur,digits=1)): " * (mv ? "market moves" : "market stays")), "\t")); mv && (chmv += 1)
                     end
                 end
             else

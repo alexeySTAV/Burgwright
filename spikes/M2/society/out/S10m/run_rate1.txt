@@ -1,0 +1,4 @@
+CeskyKrumlov 1 on R castle_market_m=1416.2 moff1850=508.6 seat_on_route=true gens=23 events=15 charter_moves=2 all_moves=2 sha=3d8614c03a min 2.44
+Ludlow 1 on R castle_market_m=1342.4 moff1850=547.8 seat_on_route=true gens=29 events=22 charter_moves=2 all_moves=2 sha=3b41065ace min 2.37
+Prachatice 1 on R castle_market_m=822.0 moff1850=663.9 seat_on_route=true gens=30 events=22 charter_moves=2 all_moves=2 sha=ab486facab min 2.32
+Salisbury 1 on R castle_market_m=1730.2 moff1850=457.8 seat_on_route=true gens=24 events=15 charter_moves=2 all_moves=2 sha=44244b23e2 min 3.01

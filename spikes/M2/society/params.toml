@@ -235,9 +235,8 @@ era_eng = { v = [1.0, 1.0, 0.8, 0.6, 0.4, 0.2, 0.05], tag = "[I] research sec 5 
 era_years_boh = { v = [1100, 1250, 1420, 1500, 1650, 1800], tag = "[I] Bohemia peak 1250-1420 (research sec 5)" }
 era_boh = { v = [1.0, 1.0, 1.0, 0.4, 0.2, 0.05], tag = "[I] Bohemia: plateau 1.0 over 1250-1420, then as England from 1500" }
 
-[charter]   # S10m1 (amendment 59, Alexey 2026-12-18 option A): after the charter date the market moves only in a generation with a sourced relocation event. Env BURG_CHARTER=0/1 overrides `on` (CI).
+[charter]   # S10m1 (amendment 59, Alexey 2026-12-18 option A): after the charter date the market moves only in a generation with a sourced relocation event (S10m1b: the keyed draw only; the event generation decides one-shot, peak > hyst x current). Probe env BURG_CHARTER_RATE overrides rate. Env BURG_CHARTER=0/1 overrides `on` (CI).
 on = { v = true, tag = "switch, default on (Alexey's decision); before the charter date and with on = false the review is unchanged" }
 rate = { v = 0.004, tag = "[I] to be calibrated (S10h): per generation (25 y) chance of a relocation event at a chartered market; research docs/research/sim-market-charter.md: central 0.4 %, range 0.1-1 %, no source gives relocations per market" }
 era_cuts = { v = [1300, 1600], tag = "[I] era step edges for the rate multiplier (research: refoundings cluster 1100-1300, none found after c.1350)" }
 era_w = { v = [3.0, 1.0, 0.3], tag = "[I] rate multiplier before 1300, 1300-1599, from 1600 (research era weighting)" }
-shock_kinds = { v = "fire|siege|conquest|capture|Swedes|Hussite|Thirty Years", tag = "[S] driver shocks that count as sourced relocation events (fire, war); plague/sickness do not. Refounding and flood events exist as no driver: not wired (reported)" }

@@ -547,3 +547,21 @@ Off made 0-2 moves per run (all by 1250); on made none. Events fired were all sh
 **Key finding: the market never moves with these settings.** `hyst_gens = 3` needs 3 consecutive passing generations; an event is one generation (shocks are 25-y wide, the random draw is rare), and a quiet generation resets the counter, so a move needs 3 event generations in a row. The switch therefore equals "market frozen at the charter choice". Planted castle_market_m falls into range (97-685 m) for Ludlow s1-3 (103, 103, 70 in range, was 1350/1232/1163), Prachatice (5, 3, 3: below 97, were 654-874 in range), CeskyKrumlov (26: below range). So the freeze overshoots on the Bohemian planted sites: the charter placement itself sits at the castle. Whether that fixes or breaks the target is S10m2's count; moff1850 for Ludlow and Prachatice grows (market stays at the old castle-side spot while the 1850 town centre is ~1 km away, offset 1.0-1.2 km) and on-route-in-town falls 6/9 -> 3/9 (trio). Stein am Rhein is unchanged (its market never moved).
 Option for the card owner (not built): an event generation decides by the one-shot challenger rule (pk > hyst x cur, no 3-generation count). It would let the 1475/1650 events move a town whose 1850 centre drifted (peak/current 10-450x in every event shown). Needs Alexey's call: it changes the rule from "existing challenger rule decides" to a one-generation rule.
 Not shown: dev-set effect (S10m2); rate sensitivity (the keyed draw never fired at 0.4 %, so the rate is untested).
+
+## S10m1b — charter events decide one-shot, keyed draw only (amendment 59 doc fix)
+
+Code: trade.jl `review(...; oneshot)`: in an event generation the market moves iff peak > hyst x current (score form with `safe`), `ts.chal` untouched; no event: as S10m1 (frozen). society.jl: event = keyed draw only (stage 11, site, year) < rate x era; shock trigger and `[charter] shock_kinds` removed (params.toml, free.tsv row dropped). Probe-only env `BURG_CHARTER_RATE` overrides rate. Ops line `charter event ... one-shot: peak X vs hyst x current Y: market moves|stays`. Runs: out/S10m/run_on_b.txt (trio 3 seeds, tag E), run_rate1.txt (tag R), id-*-E/R.txt.
+Checks: off sha identical to pre-change (Ludlow 1 off 122dd4ba0f); on twice identical (Ludlow 1 on C/D 4f6e83c886); rate 1.0 moves the market (below).
+
+| run | castle_market S10m1 -> S10m1b (m) | moff1850 | on route in town | events/gens | moves |
+|---|---|---|---|---|---|
+| Ludlow s1/2/3 | 103/103/70 -> 103/103/70 | 1203/1122/1226 same | F,F,F same | 0/29 each | 0 |
+| Prachatice s1/2/3 | 5/3/3 -> 4.9/2.9/2.5 | 973/997/965 same | T,F,T same | 0/30 each | 0 |
+| SteinamRhein s1/2/3 | 139/1071/845 same | same | F,T,F same | 0/30 | 0 |
+| CeskyKrumlov s1 | 26 (S10m1; not rerun at default) | | | 0 (shock-free) | 0 |
+| Salisbury s1 | 1419 (S10m1; not rerun at default) | | | 0 | 0 |
+
+With the draw only (0.4 % x era), no event fired in the 9 trio runs, so default behaviour equals S10m1: market frozen at the charter choice; the earlier shock events (Ludlow 1475, Prachatice 1425/1650) are gone, so the one-shot rule has no chance to act at default. CeskyKrumlov/Salisbury were not rerun at default (they have no shocks wired in either; expected same as frozen).
+Rate-1.0 probe (every generation an event): Ludlow s1 22 events, 2 moves (1150 first, castle_market 1342, moff1850 548, route T); Prachatice s1 22 events, 2 moves (1125 first, 822 m, moff 664); CeskyKrumlov 15 events/2 moves, Salisbury 15/2. Result equals the off (unfrozen) runs: moves happen by ~1250 (challenger 8236 vs 22 at 1150), so an event can move the market. At rate 1.0 later events stay (peak == current: the market already sits at the peak).
+Not shown: rate calibration (S10h); realistic rate in a window where drift is large (events at 0.4 % almost never coincide with it, so the 1850 offset stays ~1 km).
+S10m2 commands in out/S10m/README.md unchanged (BURG_CHARTER env still honoured).

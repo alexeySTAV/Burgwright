@@ -1,0 +1,9 @@
+Ludlow 1 on E castle_market_m=102.6 moff1850=1203.3 seat_on_route=false gens=29 events=0 charter_moves=0 all_moves=0 sha=4f6e83c886 min 2.94
+Ludlow 2 on E castle_market_m=103.2 moff1850=1121.6 seat_on_route=false gens=29 events=0 charter_moves=0 all_moves=0 sha=96222b1b11 min 2.89
+Ludlow 3 on E castle_market_m=70.1 moff1850=1225.5 seat_on_route=false gens=29 events=0 charter_moves=0 all_moves=0 sha=2804bdadaa min 2.25
+Prachatice 1 on E castle_market_m=4.9 moff1850=972.7 seat_on_route=true gens=30 events=0 charter_moves=0 all_moves=0 sha=02c35c9a05 min 2.97
+Prachatice 2 on E castle_market_m=2.9 moff1850=997.1 seat_on_route=false gens=30 events=0 charter_moves=0 all_moves=0 sha=d1e4f6cdbd min 2.9
+Prachatice 3 on E castle_market_m=2.5 moff1850=965.1 seat_on_route=true gens=30 events=0 charter_moves=0 all_moves=0 sha=a3e34b470a min 2.15
+SteinamRhein 1 on E castle_market_m=139.0 moff1850=502.7 seat_on_route=false gens=30 events=0 charter_moves=0 all_moves=0 sha=ac1059a472 min 2.37
+SteinamRhein 2 on E castle_market_m=1071.4 moff1850=542.3 seat_on_route=true gens=30 events=0 charter_moves=0 all_moves=0 sha=e1ce83ee2b min 2.11
+SteinamRhein 3 on E castle_market_m=844.6 moff1850=368.6 seat_on_route=false gens=30 events=0 charter_moves=0 all_moves=0 sha=e2db1f645b min 1.88
