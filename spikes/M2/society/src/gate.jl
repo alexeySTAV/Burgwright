@@ -210,16 +210,33 @@ function gate2_site(nm, rs, nl; m2pp_override=1.0)
 end
 r_haswater(rs) = rs[1].haswater
 
-# pass rule v4 (amendment 54): every evaluable gate of G1a G1c G2 G4 G5 G6a G6b G6c passes (G1b and G3 report-only; nothing = not evaluable = ignored)
-sitepass(r) = all(x -> x === nothing || x === true, (r.g1a, r.g1c, r.g2, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
-function gate2_table(io, rows)
-    println(io, "site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS")
-    for r in rows
-        println(io, join((r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
-            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(r.bxr), fmt(sitepass(r))), "\t"))
+# pass rule v5 (amendment 60): G1a is reported, not gated; every evaluable gate of G1c G2 G4 G5 G6a G6b G6c passes (G1b and G3 report-only; nothing = not evaluable = ignored)
+sitepass(r) = all(x -> x === nothing || x === true, (r.g1c, r.g2, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
+# S11a (amendment 60): the switch state of the run, first line of every gate/compare table
+function switch_state()
+    parts = String[]
+    for sec in sort(collect(keys(Society.PARAMS))); d = Society.PARAMS[sec]
+        d isa AbstractDict || continue
+        for k in sort(collect(keys(d))); (k in ("on", "bind", "instrument") && d[k] isa AbstractDict && haskey(d[k], "v")) && push!(parts, string(sec, ".", k, "=", d[k]["v"])); end
     end
-    pc(f) = (c = [f(r) for r in rows]; string(count(x -> x === true, c), "/", count(x -> x !== nothing, c)))
-    println(io, "pass/evaluable (of $(length(rows)))\t\t\t\t", pc(r -> r.g1a), "\t", pc(r -> r.g1b), "\t\t", pc(r -> r.g1c), "\t\t\t\t", pc(r -> r.g2), "\t\t\t\t", pc(r -> r.g3), "\t\t", pc(r -> r.g4), "\t\t\t", pc(r -> r.g5))
+    env = ["$k=$(ENV[k])" for k in ("S_ALLON", "S_OFF", "S_FLOOD", "S_FOUND", "S_PIN") if haskey(ENV, k)]
+    string("# switch state: ", join(parts, " "), " | env: ", isempty(env) ? "none" : join(env, " "))
+end
+const GATE2_HDR = split("site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS", "\t")
+const GATED_COLS = ["G1a", "G1b", "G1c", "G2", "G3", "G4", "G5", "G6a", "G6b", "G6c", "SITE_PASS"]
+function gate2_table(io, rows)
+    println(io, switch_state())
+    println(io, join(GATE2_HDR, "\t"))
+    body = Vector{Vector{String}}()
+    for r in rows
+        v = [r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
+            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(r.bxr), fmt(sitepass(r))]
+        println(io, join(v, "\t")); push!(body, v)
+    end
+    # summary: pass/evaluable for EVERY gated column (G1a G1b G1c G2 G3 G4 G5 G6a G6b G6c SITE_PASS); "n/e" = not evaluable
+    sm = fill("", length(GATE2_HDR)); sm[1] = "pass/evaluable (of $(length(rows)))"
+    for c in GATED_COLS; j = findfirst(==(c), GATE2_HDR); sm[j] = string(count(r -> r[j] == "pass", body), "/", count(r -> r[j] != "n/e", body)); end
+    println(io, join(sm, "\t"))
 end
 
 function s4_job(cfg, nm, seed, BASE)

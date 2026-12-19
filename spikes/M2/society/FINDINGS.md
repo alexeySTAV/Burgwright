@@ -673,3 +673,16 @@ G2 11/11 and whole-site 0/11 in every row. Removal changes nothing: `[nuclei_lv]
 `[money]` binding kills the density fall-off (G6c 6/9 → 0/8). `[founding]` pulls the market off junctions (G6a 8 → 3).
 `[hinterland]` is the only stabiliser of the market (seed spread 446 → 301 m). No switch moves G1a: the market sits ~430–540 m
 from the historic origin in every variant.
+
+## S11a — gate v5 (partial: nulls blocked)
+
+Done in `src/gate.jl`: G1a out of `sitepass` (reported); first line of every gate table (`gate2_table`) and of
+`out/S10j/compare.tsv` is the switch state (every `[sec].on/bind/instrument` plus S_ALLON/S_OFF/S_FLOOD/S_FOUND/S_PIN);
+the summary row counts every gated column (G1a G1b G1c G2 G3 G4 G5 G6a G6b G6c SITE_PASS). `out/S10j/merge.jl` skips line 1.
+Rescore: `out/S10i2/gate_S10i2A_v5.tsv` (110 .jls, S_ALLON=1; switch line shows the all-on state).
+v5 pass/evaluable on S10i2A: G1a 1/11 (reported), G1b 1/11, G1c 2/11, G2 11/11, G3 2/4, G4 10/11, G5 6/7, G6a 5/11, G6b 5/11, G6c 0/8, SITE_PASS 0/11.
+**G4 and G5 nulls NOT done:** the .jls hold per-snapshot only `top150`, `topall`, `nox` (noxious parcels' water distance) and
+`g6.uc` (urban parcel centroid+area). The null needs, for the 1850 urban parcels, each parcel's household count by band
+(G4: redistribute the same class counts uniformly, re-take top150/topall) and every urban parcel's `dwater` (G5). Neither is
+stored, so the G4/G5 columns are still the v4 thresholds (>=2, >=0.6) with no null column; the 10/11 and 6/7 are therefore
+not v5 values. Fix: extend `compact`/`g6cap` to keep `hh` rows, `dwater` and parcel centroids at 1850, then rerun A (the sim).

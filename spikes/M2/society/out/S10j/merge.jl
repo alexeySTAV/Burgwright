@@ -14,11 +14,11 @@ for a in abls
     res = byabl[a]; sites = sort(unique(x.nm for x in res)); rows = []
     for nm in sites; push!(rows, gate2_site(nm, [x.c for x in sort(filter(x -> x.nm == nm, res), by = x -> x.seed)], site_nulls(nm))); end
     p = joinpath(@__DIR__, "gate_$(a).tsv"); open(p, "w") do io; gate2_table(io, rows); end
-    L = [split(l, "\t") for l in readlines(p)]; tabs[a] = L
+    L = [split(l, "\t") for l in readlines(p)[2:end]]; tabs[a] = L   # line 1 = switch state
     println(a, ": ", length(res), " rows (seeds ", join(sort(unique(x.seed for x in res)), ","), "), ", length(sites), " sites")
 end
 open(joinpath(@__DIR__, "compare.tsv"), "w") do io
-    println(io, "ablation\tseeds\t", join(cols, "\t"), "\tmedian_G1c_dist_m\tmedian_off_m")
+    println(io, switch_state()); println(io, "ablation\tseeds\t", join(cols, "\t"), "\tmedian_G1c_dist_m\tmedian_off_m")
     for a in abls
         L = tabs[a]; h = L[1]; body = [r for r in L[2:end] if !startswith(r[1], "pass/")]
         cnt = map(cols) do c; j = findfirst(==(c), h); v = [r[j] for r in body]; string(count(==("pass"), v), "/", count(!=("n/e"), v)); end
