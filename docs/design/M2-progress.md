@@ -2233,3 +2233,8 @@ York > 9.8 -> 5.6 min (target 3 not met); Shrewsbury 2.9 -> 1.65; outputs identi
 - Gate v4 FAILS. Card S10j (ablation, diagnostic) is the doc's next step on fail; stop-rule count 3 → a 4th fix is a strategy review (blind reviewers first).
 - Renders (not judged): spikes/M2/society/out/S10i/render/{Ludlow,Prachatice,SteinamRhein}/1850.svg.
 - Open for Alexey: CP-A-sim1 v4 verdict; S10j then strategy review (recommended) vs straight to strategy review.
+
+### S10j (prep) — ablation commands, no CI run yet
+- Added `S_ALLON` / `S_OFF` env overrides (src/drivers.jl), out/S10j/{run.jl,shard.sh,merge.jl,hashchk.jl,shards.json,README.md}. 27 shards (9 variants x seeds 1-3, 1 seed x 11 sites each): none, nuclei_lv, nuclei_hh, hinterland, money, old_core, founding, flood, ALLOFF.
+- FINDING: S10i (out/S10b/run.jl) ran with params.toml defaults, where nuclei_lv/nuclei_hh/hinterland/old_core are off and money.bind false; only targets.jl (S10h fit) switched them on. So S10i's gate was NOT the calibrated model; no S10i .jls in repo, so the baseline `none` (all on) is rerun, plus ALLOFF (= S10i config) as a cross-check.
+- Local: Ludlow s1 hash differs for nuclei_lv off, money off and ALLOFF vs all-on (734e785f / 355085fe / bbbb33cb / 2448a1c1); 4-site shard 2.7 min, merge OK. Full 11-site shard not completed locally (> 590 s timeout); expect 10-15 min on CI.

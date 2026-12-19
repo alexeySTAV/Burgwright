@@ -3,6 +3,12 @@ using TOML
 const PARAMS = TOML.parsefile(joinpath(@__DIR__, "..", "params.toml"))
 haskey(ENV, "S_FLOOD") && (PARAMS["flood"]["on"]["v"] = ENV["S_FLOOD"] == "1")      # run switches (explicit per run)
 haskey(ENV, "S_FOUND") && (PARAMS["founding"]["on"]["v"] = ENV["S_FOUND"] == "1")
+# S10j: S_ALLON=1 = the calibrated model's switches (as targets.jl tjob: nuclei_lv, nuclei_hh, hinterland, old_core on, money.bind on; [safety] stays as in params.toml = off).
+# S_OFF=a,b = then switch those mechanisms off (nuclei_lv nuclei_hh hinterland money old_core founding flood; money off = bind and instrument false = back to the cap). Unset = no change.
+get(ENV, "S_ALLON", "") == "1" && (for k in ("nuclei_lv","nuclei_hh","hinterland","old_core"); PARAMS[k]["on"]["v"] = true; end; PARAMS["money"]["bind"]["v"] = true)
+for k in split(get(ENV, "S_OFF", ""), ","; keepempty = false)
+    k == "money" ? (PARAMS["money"]["bind"]["v"] = false; PARAMS["money"]["instrument"]["v"] = false) : (PARAMS[String(k)]["on"]["v"] = false)
+end
 pv(sec, key) = PARAMS[sec][key]["v"]
 
 struct Shock; year::Int; frac::Float64; tau::Float64; label::String; end
