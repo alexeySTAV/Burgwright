@@ -1,0 +1,13 @@
+site	med_off_m	off_min-max	null_ec_m	G1a	G1b	med_seed_dist_m	G1c	G2_ratio(gross)	min-max	overflow_share	G2	ref_equiv_radius_m	med_angle_deg	ref_vec_len_m	G3	G4_ratio	G4	n_nox	nox<50m	G5	G6a_share	G6a	core_year	manor_m	church_m	G6b	G6c_ratio	G6c	sim_urban/uncapped	SITE_PASS
+CeskyKrumlov	999.74	931.0-1121.0	156.39	FAIL	FAIL	1170.22	FAIL	0.91	0.85-1.02	0.0	pass	398.94	70.73	71.83	FAIL	8.61	pass	4.0	0.6	n/e	0.0	FAIL	1350.0	12.88	15.11	pass	1.15	FAIL	1.44	FAIL
+KutnaHora	383.54	347.0-457.0	143.48	FAIL	FAIL	283.75	FAIL	0.99	0.87-1.01	0.0	pass	540.42	51.17	101.9	pass	4.8	pass	9.0	1.0	pass	1.0	pass	1350.0	11.41	41.5	pass	1.9	pass	1.59	FAIL
+Ludlow	1203.3	1122.0-1225.0	233.14	FAIL	FAIL	89.44	pass	0.54	0.54-0.61	0.0	pass	458.35	145.03	195.04	FAIL	15.59	pass	3.0	0.5	n/e	0.0	FAIL	1250.0	60.19	16.01	pass	NaN	n/e	0.64	FAIL
+Prachatice	972.69	965.0-997.0	238.61	FAIL	FAIL	40.0	pass	0.72	0.7-0.75	0.0	pass	542.62	NaN	7.62	n/e	2.97	pass	4.0	1.0	n/e	1.0	pass	1150.0	0.0	9.68	pass	1.26	FAIL	0.52	FAIL
+Salisbury	615.67	432.0-910.0	318.29	FAIL	FAIL	301.25	FAIL	0.94	0.93-0.95	0.0	pass	473.72	NaN	25.46	n/e	4.95	pass	9.0	0.6	pass	0.0	FAIL	1250.0	1066.18	26.32	FAIL	1.71	pass	4.06	FAIL
+Shrewsbury	991.31	485.0-995.0	422.68	FAIL	FAIL	937.67	FAIL	0.96	0.96-1.01	0.0	pass	514.0	NaN	32.9	n/e	5.15	pass	14.0	0.64	pass	1.0	pass	1150.0	170.9	81.49	FAIL	1.79	pass	3.57	FAIL
+Stamford	373.46	284.0-397.0	298.53	FAIL	FAIL	656.63	FAIL	0.72	0.71-0.73	0.0	pass	412.67	5.58	69.55	pass	3.49	pass	3.0	0.5	n/e	1.0	pass	1150.0	486.16	52.69	FAIL	1.69	pass	1.66	FAIL
+SteinamRhein	502.69	369.0-542.0	291.18	FAIL	FAIL	445.85	FAIL	0.68	0.63-0.75	0.0	pass	399.94	NaN	32.21	n/e	1.21	FAIL	0.0	NaN	n/e	0.33	FAIL	1150.0	247.49	110.92	FAIL	NaN	n/e	0.33	FAIL
+Tabor	535.53	524.0-536.0	314.56	FAIL	FAIL	11.31	pass	0.87	0.86-0.87	0.0	pass	446.03	NaN	29.1	n/e	2.47	pass	1.0	0.0	n/e	1.0	pass	1450.0	38.74	37.28	pass	2.84	pass	1.68	FAIL
+Totnes	164.58	153.0-446.0	73.89	FAIL	FAIL	322.49	FAIL	0.59	0.57-0.61	0.0	pass	502.26	NaN	17.8	n/e	2.38	pass	2.0	0.5	n/e	0.67	FAIL	1150.0	266.04	143.43	FAIL	1.36	FAIL	0.46	FAIL
+York	128.36	109.0-180.0	195.21	pass	pass	129.24	pass	1.13	1.13-1.16	0.0	pass	653.1	NaN	0.0	n/e	7.26	pass	25.0	0.46	FAIL	0.33	FAIL	1150.0	181.36	44.39	FAIL	1.82	pass	6.62	FAIL
+pass/evaluable (of 11)				1/11	1/11		4/11				11/11				2/4		10/11			3/4
