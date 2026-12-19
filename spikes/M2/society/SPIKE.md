@@ -1255,8 +1255,22 @@ Files: src/routes.jl, FINDINGS.md `## S11d`.
 Done-check: Ludlow render shows no straight radial line on the east; check trio runs; determinism (one site twice identical).
 Hand back ≤ 10 lines. Commit `M2: spike society S11d`.
 
+### S11d2 — entry spurs along the entry's bearing (continuation of S11d)
+agent: spike-runner · model: sonnet · parallel-ok: yes · depends: S11d · Amendment 60
+Goal: S11d removed the radial fan, but its spurs run axis-aligned or at 45° to the nearest box edge (uniform cost on
+open land; FINDINGS `## S11d`). A road leaving town heads for its destination: the entry's `bearing_deg` (site JSON).
+Read: this file (C5); FINDINGS.md `## S11d`; src/routes.jl (`net_from_cells`); src/traffic.jl (cost from slope and water).
+Do:
+- Target = the box-edge point hit by the ray from the entry along its `bearing_deg`; path = least cost on the traffic.jl
+  slope/water cost (the same cost the traffic layer uses), then simplified like the other route chains. No axis stubs.
+- Render Ludlow 1850 (S_ALLON=1, seed 1) with the same frame as S11d's after render (fixed box frame, not auto-frame).
+- Check trio × seed 1 runs; one site twice byte-identical.
+Files: src/routes.jl, FINDINGS.md `## S11d2`.
+Done-check: no spur runs axis-aligned for > 100 m on open land; each spur leaves within 30° of its entry bearing; trio runs.
+Hand back ≤ 10 lines. Commit `M2: spike society S11d2`.
+
 ### S11e — the S11 batch (CI prep)
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11a2, S11c, S11d · Amendment 60
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11a2, S11c, S11d2 · Amendment 60
 Goal: one CI batch answering: does the seat fix move the core, and does a correct market fix G6?
 Read: this file (Wave 3, gate v5); out/S10j/README.md; src/drivers.jl.
 Do:
