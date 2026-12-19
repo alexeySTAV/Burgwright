@@ -406,12 +406,28 @@ function net_from_cells(s::Site, M, R0::AbstractMatrix{Bool}, entcells)
             push!(polys, Pt[pos(c) for c in chain]); push!(pbr, br)
         end
     end
-    entpos = Union{Nothing,Pt}[]
+    entpos = Union{Nothing,Pt}[]; blk = nothing; nr = nothing
     for e in ents
         if e === nothing; push!(entpos, nothing); continue; end
         p = pos(e); push!(entpos, p)
-        r = hypot(p[1], p[2]); d = r < 1 ? (1.0, 0.0) : (p[1]/r, p[2]/r); q = proj_box(p, d)
-        hypot(q[1]-p[1], q[2]-p[2]) > 0.5 && (push!(polys, Pt[p, q]); push!(pbr, false))
+        # S11d: join the entry to the box edge along its own least-cost path (grid dijkstra), not a radial segment
+        if p[1] > -HALF + GC && p[1] < HALF - GC && p[2] > -HALF + GC && p[2] < HALF - GC
+            if blk === nothing; blk, nr = grid_fields(M); end
+            dist, prev = gdijkstra([cid(e[1], e[2])], blk, nr)
+            best = 0; bd = Inf
+            for k in 1:GN, c in (cid(k, 1), cid(k, GN), cid(1, k), cid(GN, k))
+                dist[c] < bd && (bd = dist[c]; best = c)
+            end
+            if best != 0
+                chain = Int[]; c = best
+                while c != 0; push!(chain, c); c = prev[c]; end
+                reverse!(chain); onr(c) = R[cix(c), ciy(c)]
+                length(chain) > 1 && (push!(polys, Pt[cpos(c) for c in chain]); push!(pbr, false))
+                bp = cpos(best); r = hypot(bp[1], bp[2]); d = (bp[1]/r, bp[2]/r)
+                abs(bp[1]) > abs(bp[2]) ? (d = (sign(bp[1]), 0.0)) : (d = (0.0, sign(bp[2])))
+                q = proj_box(bp, d); hypot(q[1]-bp[1], q[2]-bp[2]) > 0.5 && (push!(polys, Pt[bp, q]); push!(pbr, false))
+            end
+        end
     end
     finish_net(s, M, polys, pbr, entpos)
 end

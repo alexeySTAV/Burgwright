@@ -686,3 +686,6 @@ v5 pass/evaluable on S10i2A: G1a 1/11 (reported), G1b 1/11, G1c 2/11, G2 11/11, 
 (G4: redistribute the same class counts uniformly, re-take top150/topall) and every urban parcel's `dwater` (G5). Neither is
 stored, so the G4/G5 columns are still the v4 thresholds (>=2, >=0.6) with no null column; the 10/11 and 6/7 are therefore
 not v5 values. Fix: extend `compact`/`g6cap` to keep `hh` rows, `dwater` and parcel centroids at 1850, then rerun A (the sim).
+
+## S11d
+Entry spurs (routes.jl `net_from_cells`): an entry whose cell is inside the box (more than one cell from the edge) is now joined to the nearest box-edge cell by a gdijkstra least-cost path (wet cells blocked, `near` penalty), then a short axis stub to the box line; the radial segment is gone. Ludlow 1850 (S_ALLON=1, seed 1), out/S11d/ludlow1850_{before,after}.png: the radial fan on the east/NE/SE is gone and the site renders (different auto-frame, so not pixel comparable). Determinism: two runs byte-identical (1850.json). Caveat: the route grid has uniform cost on open land, so the new spurs are still near-straight (axis/45 deg) towards the nearest box edge, e.g. the long vertical one north of the town; they follow the grid, not a path the traffic walked. A real fix needs a cost field (terrain/traffic) or dropping the outside continuation. Trio check not run.
