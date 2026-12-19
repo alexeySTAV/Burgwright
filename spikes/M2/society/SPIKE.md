@@ -1138,11 +1138,17 @@ Read: this file (gate v4); FINDINGS.md `## S10h`, `## S10i`.
 Do:
 - Dev 11 × 3, the calibrated model with one switch off at a time (`[nuclei_lv]`, `[nuclei_hh]`, `[hinterland]`,
   `[money]` back to the cap, `[old_core]`, `[founding]`, `[flood]`, and `[safety]` if S10k2 kept it on), no recalibration;
-  on CI (amendment 58: this card writes the shard list, a ci-runner runs it). Dispatched as
-  S10j1–S10j4, ≤ 2 ablations each (Rules: Batches); the last one writes the table.
+  on CI (amendment 58). **One card for all 7** (Alexey 2026-12-20: the ≤ 2-variant Batches limit is for local
+  runs; CI shards it): add one generic per-run switch-off override (env, e.g. `S_OFF=nuclei_lv,money`; `[money]`
+  off = back to the cap; S_FLOOD/S_FOUND keep working), write `out/S10j/shards.json` (7 ablations + all-on
+  baseline = the S10i dev results for seeds 1–3, reused, not rerun) and `out/S10j/README.md` with the exact
+  `gh workflow run` command(s) and the post-processing commands (S10i README shape; merge writes one gate table per
+  ablation and the comparison table). Check one shard locally (≤ 10 min) and that switch-off actually changes the
+  output (one site, one seed, hash differs from all-on). No CI runs: the orchestrator triggers, a ci-runner
+  post-processes.
 - Table: per gate, pass count with each switch off vs all on.
 Files: out/S10j/, FINDINGS.md.
-Done-check: this card's ablations tabulated (all 7 after S10j4).
+Done-check: local shard check passes; README commands complete. Table after the CI run (ci-runner).
 Reports: the ablation table; mechanisms whose removal changes nothing.
 Hand back ≤ 10 lines. Commit `M2: spike society S10j`.
 
