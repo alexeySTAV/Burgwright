@@ -1,6 +1,6 @@
 # Spike: society simulation, stage 1: who lives where, per era (M2, amendment 48)
 
-Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–59 folded). Component: organic core layout, plus the
+Status: OPEN (amendment 48, approved 2026-12-16; amendments 50–60 folded). Component: organic core layout, plus the
 plot and building layer (§4b). Replaces the cogrowth spike (spikes/M2/cogrowth, closed: CP-A-cogrowth
 killed 2026-12-16). The growth wave on branch `fabric-restart` is archived and not built on.
 
@@ -42,7 +42,13 @@ operations) are stage 2 (wave outline below).
   protocol); the gate validates and is never a fitting target.
 - **No placement rule on top of the simulation:** market, manor and town site emerge from its
   mechanisms and constants (Alexey 2026-12-17). Only `src/gate.jl` reads the frame origin or
-  `built_extent_1930`.
+  `built_extent_1930`; the one exception is the S11 **pin test** (`S_PIN=1`), a diagnostic variant that is never
+  selectable as the model.
+- **Dated fixed assets** (amendment 60, Alexey 2026-12-20): a structure that predates or founded the town — castle,
+  burh, minster/abbey, bridge — may be site data (`fixed_assets` in the site JSON: kind, position, date, source).
+  It exists from its date; actors react to it (a lord whose seat predates the town takes the castle position;
+  a bridge is a crossing from its date). What lords, founders and households *do* stays simulated. The market
+  is never site data.
 - **Runs are foreground** under `timeout` (AGENTS.md). **Every run command starts with `timeout N`** (unattended
   autopilot permissions, 2026-12-18): `timeout 600 bash out/<card>/batch.sh`, `timeout 590 env S_OUT=… julia --project=. …`.
   A bare `VAR=… julia …` or `bash script.sh` is denied headless and fails the card. Stage 1 on 11 sites must finish in
@@ -79,6 +85,10 @@ From docs/research/sim-architectures.md §4, reduced to stage 1:
   date: the review moves it only when a sourced relocation event fires (docs/research/sim-market-charter.md). With `[founding]` on (amendment 53), at planted sites the founder chooses
   seat and market together by his desires and expected revenue; at organic sites the church follows
   the households. With `[flood]` on, flood risk is a cost to trade and to route movement.
+  Amendment 60 (S11c, switch `[founding] rank_full`): the founder ranks *all* eligible seat parcels by
+  U = seat desire + w_rev × revenue, revenue read from the market candidates within reach of each seat's gate
+  (the S×D trade field), instead of pre-selecting `n_seats` by desire. A `fixed` seat takes the castle position from
+  `fixed_assets` when the site has one (`[assets]` on).
 - **Amendment 54 switches** (each on from its card, after its own check): `[nuclei_lv]` castle/close/
   church terms in land value; `[nuclei_hh]` retinue, garrison and clergy households at the nuclei;
   `[hinterland]` rural demand at entries feeding trade; `[money]` rent and building cost paid from
@@ -1153,29 +1163,114 @@ Reports: the ablation table; mechanisms whose removal changes nothing.
 Hand back ≤ 10 lines. Commit `M2: spike society S10j`.
 
 
-**CP-A-sim1 v4 — automatic gate (amendments 50, 52, 53, 54).** Computed by `src/gate.jl`, 10 seeds per site.
+**CP-A-sim1 v5 — automatic gate (amendments 50, 52, 53, 54, 60).** Computed by `src/gate.jl`, 10 seeds per site.
 
 | Gate | Measure | Pass on a site |
 |---|---|---|
-| G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset, entries on the ring around `box_center` (amendment 53); bearing-ray and crossing nulls reported beside | yes |
+| G1a location vs null | median sim market offset from origin (1850) < the entries'-centroid null offset, entries on the ring around `box_center` (amendment 53); bearing-ray and crossing nulls reported beside | reported, not gated (amendment 60: not passable from the site inputs, S4/S5/S9b2/S10j) |
 | G1b location (report only, amendment 52) | median offset from origin, 1850 | reported, not gated |
 | G1c stability | median pairwise distance between seeds' markets | ≤ 150 m |
 | G2 size (density sanity, amendment 53) | (gross urban area 1930 in the box + overflow households × research 1930 gross m² per household) / (population 1930 × research 1930 gross m² per person by nation and 1930 size class, sim-society-m2pp-1930.md, amendment 54) | 0.5–2.0, every site evaluable; overflow share and the ratio to `built_extent_uncapped` reported |
 | G3 direction (amendment 53) | angle between the sim's growth vector (centroid of urban parcels 1930 − centroid at the first snapshot with an urban core) and the reference vector (centroid of `built_extent_uncapped` − origin), both clipped to the largest origin-centred disc inside the box; median over seeds | reported, not gated (amendment 54: reference vector < 0.1 r_eq at 7 of 11 dev sites); < 60° and evaluability reported |
-| G4 social gradient | as amendment 49 | ≥ 2 |
-| G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 |
+| G4 social gradient | as amendment 49 | ≥ 2 **and** above the null's 95th percentile (null: the same class counts placed uniformly at random over the same 1850 urban parcels, 20 keyed draws; amendment 60) |
+| G5 noxious | as amendment 49, sites with ≥ 5 noxious parcels | ≥ 0.6 **and** above the null's 95th percentile (null: the same number of noxious parcels drawn uniformly from the same urban parcels, 20 keyed draws; amendment 60) |
 | G6a market seat | share of seeds whose 1850 market is within 24 m of a hardened route cell that is a junction (degree ≥ 3) or on an entry-to-entry route, and inside the 1850 urban parcels | ≥ 0.8 |
 | G6b nuclei | median distance (seeds) from manor and from church to the nearest urban parcel at the first snapshot with an urban core | each ≤ 150 m |
 | G6c density falls off | median gross persons/ha (1850) of urban parcels within 200 m of the market ÷ that of urban parcels 400–800 m out | ≥ 1.5; < 5 parcels in either ring = not evaluable |
 
-- **Pass:** G1a, G1c, G2, G4, G5, G6a, G6b, G6c (each of evaluable; G6b as redefined in S10d1) on ≥ 8 of 11 development
-  sites; G1b and G3 reported per site; pool reported beside them (a large drop is a finding). → stage 2
+Every gate table's first line lists the switch state of the run (each [section].on / bind / env override) and its
+summary row has a pass/evaluable count for every gated column (G6a–G6c included) (amendment 60).
+
+- **Pass:** G1c, G2, G4, G5, G6a, G6b, G6c (each of evaluable; G6b as redefined in S10d1) on ≥ 8 of 11 development
+  sites; G1a, G1b and G3 reported per site; pool reported beside them (a large drop is a finding). → stage 2
   wave expansion.
 - **Fail** (v3, S9d) → outline (c) expanded by amendment 54. **A v4 fail → S10j (ablation, diagnostic
   only) → strategy review with Alexey**, starting from S10h's sourced/calibrated/proxy count. No fix
-  cards beyond the stop rule.
+  cards beyond the stop rule. **A v5 fail → strategy review with Alexey** (amendment 60 route).
+
+## Wave 3 (amendment 60): seat before market
+
+### S11a — gate v5 (null, switch state, G6 summary)
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S11b) · depends: — · Amendment 60
+Goal: gate tables that cannot pass by construction and say which model they judged.
+Read: this file (gate v5, Rules); src/gate.jl; out/S10i/merge.jl.
+Do:
+- G4 and G5 nulls in src/gate.jl as the gate v5 rows say (keyed draws from the site and seed, never draw order).
+- G1a out of SITE_PASS; reported.
+- First line of every gate/compare table: switch state; summary row counts every gated column incl. G6a–G6c.
+- Rescore the local S10i2 dev A results (out/S10i2/resA) with v5 → `gate_S10i2A_v5.tsv`.
+Files: src/gate.jl, out/S10i/merge.jl, out/S10j/merge.jl, FINDINGS.md `## S11a`.
+Done-check: S10i2A rescored under v5; null values per site in the table.
+Reports: v5 pass counts for S10i2A; G4/G5 sim vs null per site.
+Hand back ≤ 10 lines. Commit `M2: spike society S11a`.
+
+### S11b — fixed assets research
+agent: researcher · model: sonnet · parallel-ok: yes · depends: — · Amendment 60
+Goal: dated structures that predate or founded each town, with positions.
+Read: this file (Rules: dated fixed assets); spikes/M2/realdata/sites/*.json (`name`, `box_center`) for the 11 dev and 4 pool sites.
+Do:
+- Per site: castle/burh/minster/abbey/bridge that predates or founded the town: kind, date (first record), position
+  (lat/lon or OSM id), source. Only what the record supports; "none" is an answer.
+- No market positions.
+Files: docs/research/sim-fixed-assets.md.
+Done-check: all 15 sites covered, each row sourced.
+Hand back ≤ 10 lines.
+
+### S11c — assets in the sites, seat ranked by full utility
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11b · Amendment 60
+Goal: C1 and C3 as switches.
+Read: this file (Rules; Model: founding, amendment 60); docs/research/sim-fixed-assets.md; src/actors.jl (`found!`); spikes/M2/realdata/make_sites.py.
+Do:
+- `fixed_assets` in the site JSONs (make_sites.py from the research table; frame coordinates).
+- `[assets] on`: a fixed seat takes the castle position; a dated bridge becomes a crossing from its date.
+- `[founding] rank_full` (C3, P4).
+- Check trio × 1 seed locally per switch: output hash differs from all-on; ops log shows the new seat.
+Files: src/actors.jl, src/drivers.jl, params.toml, spikes/M2/realdata/make_sites.py (+ regenerated site JSONs).
+Done-check: four switch checks pass; S_ALLON run with both switches off is byte-identical to before.
+Reports: per check-trio site the seat position, seat–market distance, founder road length, all-on vs each switch.
+Hand back ≤ 10 lines. Commit `M2: spike society S11c`.
+
+### S11d — entry spurs follow their path
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S11c) · depends: — · Amendment 60
+Goal: no straight radial stubs (routes.jl `net_from_cells`).
+Read: this file (C5); src/routes.jl (`net_from_cells`, `finish_net`, `proj_box`).
+Do:
+- An entry whose route ends inside the box is joined to the box edge along its own least-cost path (gdijkstra on the
+  route grid), not a radial segment; no edge may run straight across fields it never crossed.
+- Render Ludlow 1850 (render_s9e.jl) before/after, one small PNG each.
+Files: src/routes.jl, FINDINGS.md `## S11d`.
+Done-check: Ludlow render shows no straight radial line on the east; check trio runs; determinism (one site twice identical).
+Hand back ≤ 10 lines. Commit `M2: spike society S11d`.
+
+### S11e — the S11 batch (CI prep)
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11a, S11c, S11d · Amendment 60
+Goal: one CI batch answering: does the seat fix move the core, and does a correct market fix G6?
+Read: this file (Wave 3, gate v5); out/S10j/README.md; src/drivers.jl.
+Do:
+- `S_OFF` accepts `charter`, `founder_road`; `S_PIN=1` (diagnostic: market at the site origin from founding on, never moved).
+- Variants, all on S_ALLON=1, dev 11 × seeds 1–3: none; rank_full; assets; rank_full+assets; pin; charter off; founder_road off.
+- shards.json + out/S11/README.md (S10j shape; merge writes v5 tables per variant and compare.tsv). One shard checked locally.
+- No CI run (the orchestrator triggers; a ci-runner post-processes).
+Files: src/drivers.jl, src/society.jl (pin hook only), out/S11/{shards.json,README.md,merge.jl}.
+Done-check: local shard passes; pin variant's 1850 market = origin at one site.
+Hand back ≤ 10 lines with the exact trigger command. Commit `M2: spike society S11e`.
+
+### S11f — S11 tables (post-processing)
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S11e + the orchestrator's CI run · Amendment 60
+Do: out/S11/README.md post-processing; commit only tables. Reports: compare.tsv as-is.
+
+**CP-S11 — owner review (amendment 60).** Alexey sees the compare table (v5) and the Ludlow/Salisbury 1850 renders of
+the best non-pin variant beside the pin variant, one page. Questions: does a mechanism variant beat all-on on
+G1c/G6a/G6b/G6c; how close does it come to the pin ceiling. Then: planned-town spike cards (wave outline), or the
+(d) question.
 
 ## Wave outline (not dispatched)
+- **Planned-town spike (Alexey 2026-12-20, step 2 of amendment 60):** a lord lays out a street with burgage strips
+  across it as one act (strip width/depth from sourced burgage constants, oriented to the street tangent),
+  rendered as building footprints for Ludlow and Salisbury on one side-by-side page; judged by eye at a CP-A.
+  Cards written at CP-S11 with the seat that S11 selects.
+- **Note, not decided (Alexey 2026-12-20, (d) deferred):** orchestrator's recommendation — if the seat fix fails
+  but the pin test passes, allow the market as an input to the fast generator (stage 4). No card, no plan.
 - **Traffic and market review after 1850** (from outline (c), deferred by amendment 54): station as a
   goods entry, not a distance rule; goes with stage 2, when 1850–1930 streets are built.
 - **Stage 2, construction acts:** streets, plots and buildings as logged, reversible geometric
