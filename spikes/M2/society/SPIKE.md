@@ -1204,6 +1204,19 @@ Done-check: S10i2A rescored under v5; null values per site in the table.
 Reports: v5 pass counts for S10i2A; G4/G5 sim vs null per site.
 Hand back ≤ 10 lines. Commit `M2: spike society S11a`.
 
+### S11a2 — G4/G5 nulls (continuation of S11a)
+agent: spike-runner · model: sonnet · parallel-ok: yes · depends: S11a · Amendment 60
+Goal: the v5 nulls, which S11a could not compute: the stored results lack per-parcel 1850 households by band and
+`dwater` (FINDINGS `## S11a`). The S11 batch reruns the sim, so no separate rerun of S10i2.
+Read: this file (gate v5); FINDINGS.md `## S11a`; src/gate.jl (`compact`, `g6cap`, `gate2_site`).
+Do:
+- `compact`/`g6cap` keep, for the 1850 snapshot, each urban parcel's households by band, `dwater` and centroid.
+- G4 and G5 nulls in `gate2_site` as the gate v5 rows say (20 draws keyed by site and seed); null p95 per site in the table.
+- Check on Ludlow + one Bohemian site, seed 1, S_ALLON=1, locally: null columns filled, gate table otherwise unchanged.
+Files: src/gate.jl, FINDINGS.md `## S11a2`.
+Done-check: local check passes; detlint-style rule: no unkeyed randomness.
+Hand back ≤ 10 lines. Commit `M2: spike society S11a2`.
+
 ### S11b — fixed assets research
 agent: researcher · model: sonnet · parallel-ok: yes · depends: — · Amendment 60
 Goal: dated structures that predate or founded each town, with positions.
@@ -1243,7 +1256,7 @@ Done-check: Ludlow render shows no straight radial line on the east; check trio 
 Hand back ≤ 10 lines. Commit `M2: spike society S11d`.
 
 ### S11e — the S11 batch (CI prep)
-agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11a, S11c, S11d · Amendment 60
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11a2, S11c, S11d · Amendment 60
 Goal: one CI batch answering: does the seat fix move the core, and does a correct market fix G6?
 Read: this file (Wave 3, gate v5); out/S10j/README.md; src/drivers.jl.
 Do:
