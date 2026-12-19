@@ -648,3 +648,28 @@ Renders (1850, seed 1, one per country, run locally with the render_s9e.jl logic
 - out/S10i/render/Prachatice/1850.svg (Bohemia)
 - out/S10i/render/SteinamRhein/1850.svg (Switzerland)
 render_s9e.jl itself writes to out/S9e and three snapshots, so it was not run unchanged; the wrapper is in the scratchpad, not committed.
+
+## S10i2 — gate v4 rerun, calibrated model with its switches on (2026-12-20)
+S10i (and S10b) ran `out/S10b/run.jl` on params.toml defaults: `[nuclei_lv]`, `[nuclei_hh]`, `[hinterland]`, `[old_core]` off,
+`[money]` bind off; only targets.jl (S10h fit) switched them on. S10i's verdict therefore judged the uncalibrated mechanism set.
+Rerun with `S_ALLON=1` (19ca54e; CI 50536155603 / 50536159168 / 50536162460; tables out/S10i/gate_S10i2{A,B,P}.tsv, 50bad14).
+Dev A = dev B byte-identical. Dev (of 11): G1a 1, G1b 1, G1c 2, G2 11, G3 2/4, G4 10, G5 6/7, G6a 5, G6b 5, G6c 0/8
+(G6 counts from the site rows; merge.jl's summary row omits G6). Whole-site 0/11. Pool 0/4 (G1a/G1b/G1c 0/4, G2 4/4, G4 4/4).
+vs S10i (switches off): G4 9 → 10, G5 1/4 → 6/7; G1c 3 → 2, G6a 6 → 5, G6b 6 → 5, G6c 5 → 0. **Gate v4 FAILS.**
+
+## S10j — ablation (dev 11 × seeds 1–3, calibrated all-on, one switch off; CI 50536165977; out/S10j/compare.tsv)
+| off | G1a | G1c | G4 | G5 | G6a | G6b | G6c | med G1c dist m | med offset m |
+|---|---|---|---|---|---|---|---|---|---|
+| none (all on) | 1 | 4 | 10 | 4/8 | 3 | 5 | 0/8 | 301 | 536 |
+| nuclei_lv | 1 | 4 | 10 | 4/8 | 3 | 4 | 0/8 | 301 | 536 |
+| nuclei_hh | 1 | 4 | 10 | 4/8 | 3 | 5 | 0/8 | 301 | 536 |
+| old_core | 1 | 4 | 10 | 4/8 | 3 | 5 | 0/8 | 301 | 536 |
+| hinterland | 1 | 3 | 10 | 3/8 | 5 | 5 | 0/9 | 446 | 484 |
+| money (cap) | 1 | 4 | 10 | 3/4 | 5 | 5 | 6/9 | 301 | 536 |
+| founding | 1 | 4 | 10 | 5/7 | 8 | 3 | 1/10 | 323 | 431 |
+| flood | 3 | 3 | 11 | 5/7 | 3 | 6 | 0/10 | 510 | 473 |
+| ALLOFF | 1 | 3 | 10 | 2/3 | 3 | 5 | 6/9 | 446 | 484 |
+G2 11/11 and whole-site 0/11 in every row. Removal changes nothing: `[nuclei_lv]` (G6b 5→4 only), `[nuclei_hh]`, `[old_core]`.
+`[money]` binding kills the density fall-off (G6c 6/9 → 0/8). `[founding]` pulls the market off junctions (G6a 8 → 3).
+`[hinterland]` is the only stabiliser of the market (seed spread 446 → 301 m). No switch moves G1a: the market sits ~430–540 m
+from the historic origin in every variant.
