@@ -73,3 +73,17 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - visual: all 4 renders viewed, none empty or broken. Frame = whole 1600 m box (clamped); town sits at the lower right.
 - deviations: none. stubs added: none. open questions: none.
 - notes: out/S11h/assets and out/S11h/pin are untracked run dirs.
+
+## S11g — the switch-state line comes from the run — done — 73f4f9c
+- done-check: rescore out/S11/res (21 files) with out/S11/merge.jl → pass counts equal S11f; Ludlow s1 twice → identical except field t
+- reports, first lines (all `derived`, all env S_ALLON=1 plus):
+  - none: no extra env
+  - rank_full: founding.rank_full=true, S_RANKFULL=1
+  - assets: assets.on=true, S_ASSETS=1
+  - rank_assets: both
+  - pin: S_PIN=1
+  - charter: charter.on=false, S_OFF=charter
+  - founder_road: S_OFF=founder_road (not in the state line, env only)
+- money.bind: true in all 7 variants (S_ALLON=1 sets it).
+- raw .jls bytes differ between runs only in the wall-time field t.
+- deviations: none. stubs added: none. open questions: none.
