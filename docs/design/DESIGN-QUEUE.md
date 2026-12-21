@@ -38,3 +38,12 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
 - outcome: M2 amendment 61 folded. Alexey's answers: 1 split plus archive; 2 now, one amendment; 3 archive and exempt;
   4 history to OPTIONS.md (seeded, 132 rows) and the archive. The lint must be green: contracts are reworded, and every
   restatement matches. re-issue: none. Card `Read:` lines resolve through each core doc's File map.
+
+## Q2 — checkpoint — M2 — open
+- opened: 2026-12-22 by dispatch, after S11f (stop rule: next §10 item is CP-S11)
+- what: CP-S11 owner review (amendment 60). Does a mechanism variant beat all-on on G1c/G6a/G6b/G6c; how close to the pin ceiling.
+- evidence: `spikes/M2/society/out/S11/compare.tsv`, `gate_<variant>.tsv`; CI run 50874095644 (sha 30e447d); S11e/S11f entries in `docs/design/M2-progress.md`. The Ludlow/Salisbury 1850 renders (best non-pin variant beside pin) are not built yet: a `runner` card must make the one review page.
+- questions:
+  1. S11d2 fix card A (line-of-sight straightening, 3rd fix card) vs defer B to the planned-town wave (recommendation: B; blocks: stop-rule count)
+  2. After CP-S11: planned-town spike cards (wave outline), or the (d) question (market as input to the fast generator)
+- outcome: (open)

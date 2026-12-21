@@ -50,3 +50,9 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - Reports: compare.tsv as-is (see out/S11/compare.tsv). SITE_PASS 0/11 in every variant.
 - Raw shards (dl/, res/) not committed.
 - deviations / DECISIONS.md entries: none. stubs added: none. open questions: none.
+
+## STATUS 2026-12-22 (dispatch) - S11e/S11f done; stop at CP-S11 | last: S11f 699d7e3 | next: design session for CP-S11
+- S11e a48128a/30e447d, CI run 50874095644 (success, sha matches), S11f 699d7e3. Pushed to origin up to 30e447d; 699d7e3 and this note not yet pushed.
+- compare.tsv (3 seeds x 11 sites): pin is the ceiling (G1a/b/c 11/11, G4 11/11). All mechanism variants stay far below it: G1c none 3, rank_full 2, assets 5, rank_assets 4, charter 2, founder_road 3. SITE_PASS 0/11 everywhere, G6c 0/10 everywhere.
+- Best non-pin by G1c: assets (5/11, median 331 m). G6a best: founder_road 10/11 (G6b 2/11); pin's G6a is 4/11.
+- Open for Alexey: Q2 in DESIGN-QUEUE.md. Stop rule: checkpoint. Open `claude --model opus`.
