@@ -628,7 +628,7 @@ end
 # ---- S6b2 driver: julia --project=. -e 'include("src/society.jl"); s6b2_main(["Ludlow", ...])'  (env S_OUT default out/S6b2, S_SEEDS 10; 4 workers)
 function s6b2_job(nm, seed)
     r = run_site(nm, "", seed=seed, quiet=true)
-    (nm=nm, seed=seed, c=compact(r), vshare=r.vshare, nmoves=length(r.mlog), moff=r.moff, mkt=r.mkt, bc=r.bc, manor=r.manor, csite=r.csite, t=r.t)
+    (nm=nm, seed=seed, sw=switch_state(), c=compact(r), vshare=r.vshare, nmoves=length(r.mlog), moff=r.moff, mkt=r.mkt, bc=r.bc, manor=r.manor, csite=r.csite, t=r.t)
 end
 function s6b2_main(sites)
     root = normpath(joinpath(@__DIR__, "..")); out = joinpath(root, get(ENV, "S_OUT", "out/S6b2")); mkpath(out); ns = parse(Int, get(ENV, "S_SEEDS", "10")); t0 = time()

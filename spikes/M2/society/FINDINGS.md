@@ -702,3 +702,13 @@ Measured (seed 1, S_ALLON=1, 1850, last generation's spurs; chord to first chain
 - Prachatice: 7 spurs, dev 2.6-11.5 deg, max axis run 56 m. SteinamRhein: 5 spurs, dev 1.0-5.5 deg, max axis run 40 m. Trio runs.
 - Ludlow twice: 1850.json byte-identical.
 Render: out/S11d2/ludlow1850_after.png (full 2200 m box, not auto-frame; compare out/S11d/ludlow1850_after.png). Spurs now head out along their bearings (N, NE, E, SE, S) instead of the nearest edge. Diagnostic `SPURLOG` const in routes.jl (can be dropped). Probe scripts: scratch/s11d/r2.jl, r3.jl (gitignored).
+
+## S11g (switch-state line comes from the run)
+- `s6b2_job` now stores `sw=switch_state()` in each result. `switch_state` also reports `founding.rank_full` and env S_ASSETS, S_RANKFULL.
+- `gate2_table(io, rows; states)` prints one line per distinct stored state, plus a `# MIXED` line when more than one.
+- `merge.jl` derives the state of old results from the variant name (`derive_switch_state`, same mapping as shard.sh) and marks it `derived`. compare.tsv has one `# <variant>: state` line per variant.
+- Rescore of out/S11/res (21 files): pass counts identical to S11f (compare.tsv columns unchanged, SITE_PASS 0/11 everywhere except pin 0/11).
+- First lines (all `derived`; all have S_ALLON=1): none = env S_ALLON=1; rank_full = rank_full=true, S_RANKFULL=1; assets = assets.on=true, S_ASSETS=1; rank_assets = both; pin = S_PIN=1; charter = charter.on=false, S_OFF=charter; founder_road = S_OFF=founder_road (founding.founder_road is not in the state line, only the env).
+- `money.bind=true` in all 7 S11 variants (S_ALLON=1 sets it).
+- A fresh run (S_ALLON=1 S_PIN=1, Ludlow:1) stores `env: S_ALLON=1 S_PIN=1` without `derived`.
+- Determinism: Ludlow seed 1 run twice in one process gives the same result bytes, except the wall-time field `t` (which the .jls hash includes, so raw file hashes differ).

@@ -247,19 +247,40 @@ r_haswater(rs) = rs[1].haswater
 # pass rule v5 (amendment 60): G1a is reported, not gated; every evaluable gate of G1c G2 G4 G5 G6a G6b G6c passes (G1b and G3 report-only; nothing = not evaluable = ignored)
 sitepass(r) = all(x -> x === nothing || x === true, (r.g1c, r.g2, r.g4, r.g5, r.g6.g6a, r.g6.g6b, r.g6.g6c))
 # S11a (amendment 60): the switch state of the run, first line of every gate/compare table
-function switch_state()
+const SWITCH_ENV = ("S_ALLON", "S_OFF", "S_FLOOD", "S_FOUND", "S_PIN", "S_ASSETS", "S_RANKFULL")
+function switch_state(P = Society.PARAMS, envd = ENV)
     parts = String[]
-    for sec in sort(collect(keys(Society.PARAMS))); d = Society.PARAMS[sec]
+    for sec in sort(collect(keys(P))); d = P[sec]
         d isa AbstractDict || continue
         for k in sort(collect(keys(d))); (k in ("on", "bind", "instrument") && d[k] isa AbstractDict && haskey(d[k], "v")) && push!(parts, string(sec, ".", k, "=", d[k]["v"])); end
     end
-    env = ["$k=$(ENV[k])" for k in ("S_ALLON", "S_OFF", "S_FLOOD", "S_FOUND", "S_PIN") if haskey(ENV, k)]
+    haskey(P, "founding") && haskey(P["founding"], "rank_full") && push!(parts, string("founding.rank_full=", P["founding"]["rank_full"]["v"]))
+    env = ["$k=$(envd[k])" for k in SWITCH_ENV if haskey(envd, k)]
     string("# switch state: ", join(parts, " "), " | env: ", isempty(env) ? "none" : join(env, " "))
+end
+# S11g: state of an S11 variant derived from its name (same mapping as out/S11/shard.sh + src/drivers.jl); for old results without a stored state
+function derive_switch_state(variant)
+    P = deepcopy(Society.PARAMS); e = Dict{String,String}("S_ALLON" => "1")
+    for k in ("nuclei_lv","nuclei_hh","hinterland","old_core"); P[k]["on"]["v"] = true; end; P["money"]["bind"]["v"] = true
+    variant == "rank_full" && (e["S_RANKFULL"] = "1")
+    variant == "assets" && (e["S_ASSETS"] = "1")
+    variant == "rank_assets" && (e["S_RANKFULL"] = "1"; e["S_ASSETS"] = "1")
+    variant == "pin" && (e["S_PIN"] = "1")
+    variant == "charter" && (e["S_OFF"] = "charter"; P["charter"]["on"]["v"] = false)
+    variant == "founder_road" && (e["S_OFF"] = "founder_road"; P["founding"]["founder_road"]["v"] = false)
+    haskey(e, "S_RANKFULL") && (P["founding"]["rank_full"]["v"] = true)
+    haskey(e, "S_ASSETS") && (P["assets"]["on"]["v"] = true)
+    switch_state(P, e)
 end
 const GATE2_HDR = split("site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4_null_p95\tG4\tn_nox\tnox<50m\tG5_null_p95\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS", "\t")
 const GATED_COLS = ["G1a", "G1b", "G1c", "G2", "G3", "G4", "G5", "G6a", "G6b", "G6c", "SITE_PASS"]
-function gate2_table(io, rows)
-    println(io, switch_state())
+# states: stored per-run state lines (S11g); one line per distinct state, MIXED flag when >1; none given = this process's state
+function gate2_table(io, rows; states = String[])
+    if isempty(states); println(io, switch_state())
+    else
+        u = unique(states); length(u) > 1 && println(io, "# MIXED: ", length(u), " distinct switch states in this table")
+        for l in u; println(io, l); end
+    end
     println(io, join(GATE2_HDR, "\t"))
     body = Vector{Vector{String}}()
     for r in rows
