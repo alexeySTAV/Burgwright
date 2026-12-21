@@ -41,7 +41,7 @@ function grid_fields(M)
 end
 
 const NB8 = [(dx, dy) for dx in -1:1 for dy in -1:1 if (dx, dy) != (0, 0)]
-function gdijkstra(sources, blocked, near)
+function gdijkstra(sources, blocked, near, cm=nothing)
     dist = fill(Inf, GN * GN); prev = zeros(Int, GN * GN); H = Tuple{Float64,Int}[]
     for c in sources; dist[c] = 0.0; heap_push!(H, (0.0, c)); end
     while !isempty(H)
@@ -51,7 +51,7 @@ function gdijkstra(sources, blocked, near)
             jx = ix + dx; jy = iy + dy
             (1 <= jx <= GN && 1 <= jy <= GN) || continue
             v = cid(jx, jy); blocked[v] && continue
-            nd = d + (dx == 0 || dy == 0 ? GC : 1.4142 * GC) * (near[v] ? 1.6 : 1.0)
+            nd = d + (dx == 0 || dy == 0 ? GC : 1.4142 * GC) * (near[v] ? 1.6 : 1.0) * (cm === nothing ? 1.0 : cm[v])
             if nd < dist[v]; dist[v] = nd; prev[v] = u; heap_push!(H, (nd, v)); end
         end
     end
@@ -372,6 +372,7 @@ function market_cands(net::Net, s::Site)
 end
 
 "S6a2: Net from a thinned one-cell route raster R[ix,iy] (GN x GN, same grid as the traffic layer). entcells = entry cells (ix,iy). Spurs < 3 cells are pruned; wet edges are bridges."
+const SPURLOG = Any[]   # S11d2 diagnostics: (entry, outward bearing, raw chain)
 function net_from_cells(s::Site, M, R0::AbstractMatrix{Bool}, entcells)
     R = copy(R0); N = GN
     snap(c) = (for r in 0:3, dx in -r:r, dy in -r:r
@@ -406,26 +407,37 @@ function net_from_cells(s::Site, M, R0::AbstractMatrix{Bool}, entcells)
             push!(polys, Pt[pos(c) for c in chain]); push!(pbr, br)
         end
     end
-    entpos = Union{Nothing,Pt}[]; blk = nothing; nr = nothing
-    for e in ents
+    entpos = Union{Nothing,Pt}[]; blk = nothing; nr = nothing; cm = nothing; sjson = nothing
+    for (ei, e) in enumerate(ents)
         if e === nothing; push!(entpos, nothing); continue; end
         p = pos(e); push!(entpos, p)
-        # S11d: join the entry to the box edge along its own least-cost path (grid dijkstra), not a radial segment
+        # S11d2: an entry inside the box leaves along its own bearing: target = box-edge point hit by the outward ray
+        # (site bearing_deg is the inbound travel direction, compass; outward = +180), path = least cost on slope (traffic.jl cost) + water.
         if p[1] > -HALF + GC && p[1] < HALF - GC && p[2] > -HALF + GC && p[2] < HALF - GC
-            if blk === nothing; blk, nr = grid_fields(M); end
-            dist, prev = gdijkstra([cid(e[1], e[2])], blk, nr)
+            if blk === nothing
+                blk, nr = grid_fields(M); dem = load_dem(s.name); cm = ones(GN * GN)
+                dem === nothing || for ix in 1:GN, iy in 1:GN; cm[cid(ix, iy)] = 1 + min(20.0, (slope(dem, gcen(ix), gcen(iy)) / 0.10)^2); end
+                sjson = JSON3.read(read(joinpath(SITEDIR, s.name * ".json"), String))
+            end
+            brg = Float64(sjson.entries[ei].bearing_deg) + 180; d0 = (sin(brg*pi/180), cos(brg*pi/180))
+            tgt = proj_box(p, d0)
+            cm2 = copy(cm)   # corridor: lateral distance from the bearing ray adds cost, so the path keeps heading for its destination
+            for ix in 1:GN, iy in 1:GN
+                lat = abs((gcen(ix)-p[1]) * d0[2] - (gcen(iy)-p[2]) * d0[1]); cm2[cid(ix, iy)] *= 1 + (lat / 40)^2
+            end
+            dist, prev = gdijkstra([cid(e[1], e[2])], blk, nr, cm2)
             best = 0; bd = Inf
             for k in 1:GN, c in (cid(k, 1), cid(k, GN), cid(1, k), cid(GN, k))
-                dist[c] < bd && (bd = dist[c]; best = c)
+                dist[c] < Inf || continue
+                q = cpos(c); h = hypot(q[1]-tgt[1], q[2]-tgt[2])
+                h < bd && (bd = h; best = c)
             end
             if best != 0
                 chain = Int[]; c = best
                 while c != 0; push!(chain, c); c = prev[c]; end
-                reverse!(chain); onr(c) = R[cix(c), ciy(c)]
-                length(chain) > 1 && (push!(polys, Pt[cpos(c) for c in chain]); push!(pbr, false))
-                bp = cpos(best); r = hypot(bp[1], bp[2]); d = (bp[1]/r, bp[2]/r)
-                abs(bp[1]) > abs(bp[2]) ? (d = (sign(bp[1]), 0.0)) : (d = (0.0, sign(bp[2])))
-                q = proj_box(bp, d); hypot(q[1]-bp[1], q[2]-bp[2]) > 0.5 && (push!(polys, Pt[bp, q]); push!(pbr, false))
+                reverse!(chain)
+                pl = Pt[cpos(c) for c in chain]; push!(SPURLOG, (p, brg, copy(pl)))
+                length(pl) > 1 && (push!(pl, proj_box(pl[end], abs(pl[end][1]) > abs(pl[end][2]) ? (sign(pl[end][1]), 0.0) : (0.0, sign(pl[end][2])))); push!(polys, pl); push!(pbr, false))
             end
         end
     end
