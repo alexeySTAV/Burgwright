@@ -56,3 +56,9 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - compare.tsv (3 seeds x 11 sites): pin is the ceiling (G1a/b/c 11/11, G4 11/11). All mechanism variants stay far below it: G1c none 3, rank_full 2, assets 5, rank_assets 4, charter 2, founder_road 3. SITE_PASS 0/11 everywhere, G6c 0/10 everywhere.
 - Best non-pin by G1c: assets (5/11, median 331 m). G6a best: founder_road 10/11 (G6b 2/11); pin's G6a is 4/11.
 - Open for Alexey: Q2 in DESIGN-QUEUE.md. Stop rule: checkpoint. Open `claude --model opus`.
+
+## STATUS 2026-12-22 (design session) - CP-S11 in progress | next for dispatch: S11g, S11h
+- Design session's reading: docs/research/sim-cp-s11-orchestrator-reading.md. Blind strategy review being prepared there.
+- Dispatch: run S11g and S11h (spikes/M2/society/SPIKE.md, parallel-ok), check each hand-back, then STOP at CP-S11.
+- Write only the cards' files. The design session writes under docs/research/ at the same time; name paths in every commit.
+- No new CI run. No push needed.

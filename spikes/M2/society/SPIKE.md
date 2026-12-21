@@ -1286,6 +1286,40 @@ Hand back ≤ 10 lines with the exact trigger command. Commit `M2: spike society
 agent: ci-runner · model: haiku · parallel-ok: no · depends: S11e + the orchestrator's CI run · Amendment 60
 Do: out/S11/README.md post-processing; commit only tables. Reports: compare.tsv as-is.
 
+### S11g — the switch-state line comes from the run (fix, CP-S11 design session)
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S11h) · depends: S11f · CP-S11 Q2
+Goal: every gate table says which model it judged. Today `switch_state()` (src/gate.jl) reads the merging
+process's PARAMS and ENV, so all seven S11 tables carry the default state with `env: none`.
+Read: this file (gate v5 note "Every gate table's first line…"); src/gate.jl (`switch_state`, `gate2_table`); src/drivers.jl (lines 1–20); out/S11/{run.jl,shard.sh,merge.jl}.
+Do:
+- At run time, store the run's switch state (every `[sec].on/bind/instrument`, `founding.rank_full`, and the env keys
+  S_ALLON, S_OFF, S_FLOOD, S_FOUND, S_PIN, S_ASSETS, S_RANKFULL) in each result.
+- `gate2_table` prints the stored state. Runs in one table with different states → one line per distinct state, and a
+  `MIXED` flag. Old results without a stored state: derive it from the variant name through the same mapping
+  shard.sh uses, and mark the line `derived`.
+- Rescore the local S11 results (out/S11/res, 21 files) with `out/S11/merge.jl`. Pass counts must stay the same.
+Files: src/gate.jl, src/drivers.jl, out/S11/merge.jl, out/S11/gate_*.tsv, out/S11/compare.tsv, FINDINGS.md `## S11g`.
+Done-check: each of the 7 tables has a distinct first line that matches its variant; pass counts equal S11f's; one
+site run twice is byte-identical.
+Reports: the 7 first lines; whether `money.bind` was on in every S11 variant.
+Hand back ≤ 10 lines. Commit `M2: spike society S11g`.
+
+### S11h — CP-S11 review page (CP-S11 design session)
+agent: spike-runner · model: sonnet · parallel-ok: yes (with S11g) · depends: S11f · CP-S11 Q2
+Goal: the one page Alexey opens at CP-S11.
+Read: this file (CP-S11 below); out/S11/README.md; render_s9e.jl (as a pattern only).
+Do:
+- Run Ludlow and Salisbury, seed 1, 1850, locally, in two variants: `assets` (best non-pin by G1c) and `pin`, with the
+  same env as their S11 shards. Each run under `timeout`; if one run takes over 8 min, stop and hand back the command.
+- Render each to SVG. Use one fixed frame per site, shared by both variants. Mark the market, manor, church and the
+  historic origin.
+- One HTML page `out/S11h/index.html`: a 2 × 2 grid (rows: site; columns: assets, pin), and `out/S11/compare.tsv`
+  as a table below. No verdicts or text beyond labels.
+Files: out/S11h/ (render script, SVGs, index.html).
+Done-check: the page opens offline and shows 4 renders and the table; the same frame per site in both columns.
+Reports: per render, the market–origin distance, and the manor and church distances to the market.
+Hand back ≤ 10 lines with the page path. Commit `M2: spike society S11h`.
+
 **CP-S11 — owner review (amendment 60).** Alexey sees the compare table (v5) and the Ludlow/Salisbury 1850 renders of
 the best non-pin variant beside the pin variant, one page. Questions: does a mechanism variant beat all-on on
 G1c/G6a/G6b/G6c; how close does it come to the pin ceiling. Then: planned-town spike cards (wave outline), or the
