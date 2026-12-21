@@ -43,3 +43,10 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - stubs added: none
 - notes for the next card: `switch_state()` in src/gate.jl does not list S_ASSETS or S_RANKFULL in its env header (variants are told apart by file name only). Under `pin` the manor and church are still chosen by the founder's own market choice; only the market is pinned.
 - open questions: none
+
+## S11f — S11 tables (post-processing) — CI run 50874095644
+- CI: head SHA 30e447d, conclusion success, 21 of 21 shards present.
+- Merge: `julia --project=. out/S11/merge.jl out/S11/res` exit 0. Tables: gate_{none,rank_full,assets,rank_assets,pin,charter,founder_road}.tsv and compare.tsv.
+- Reports: compare.tsv as-is (see out/S11/compare.tsv). SITE_PASS 0/11 in every variant.
+- Raw shards (dl/, res/) not committed.
+- deviations / DECISIONS.md entries: none. stubs added: none. open questions: none.

@@ -1,0 +1,9 @@
+# switch state: assets.on=false charter.on=true flood.on=true founding.on=true hinterland.on=false money.bind=false money.instrument=false nuclei_hh.on=false nuclei_lv.on=false old_core.on=false safety.on=false trade.on=true | env: none
+ablation	seeds	G1a	G1b	G1c	G2	G3	G4	G5	G6a	G6b	G6c	SITE_PASS	median_G1c_dist_m	median_off_m
+none	3	1/11	1/11	3/11	11/11	2/4	9/11	5/8	6/11	4/11	0/10	0/11	462.2	510.9
+rank_full	3	1/11	1/11	2/11	11/11	2/4	9/11	5/8	6/11	5/11	0/10	0/11	651.5	521.4
+assets	3	2/11	1/11	5/11	11/11	2/4	9/11	6/9	6/11	4/11	0/10	0/11	330.7	406.5
+rank_assets	3	2/11	1/11	4/11	11/11	2/4	9/11	6/9	6/11	5/11	0/10	0/11	462.2	406.5
+pin	3	11/11	11/11	11/11	11/11	3/4	11/11	6/7	4/11	4/11	0/11	0/11	0.0	0.0
+charter	3	1/11	1/11	2/11	11/11	2/4	10/11	5/7	8/11	3/11	0/10	0/11	462.2	406.5
+founder_road	3	1/11	1/11	3/11	11/11	2/4	9/11	4/7	10/11	2/11	0/10	0/11	582.4	426.9
