@@ -1,0 +1,47 @@
+# AGD long-run skeleton: anything over ~10 minutes locally (sweeps, calibration, galleries)
+# runs here, not on the owner's machine. Copy this file per run kind (sweep.yml, gallery.yml)
+# and fill the TODO steps. The dispatch session triggers it; ci-runner post-processes.
+#
+#   gh workflow run agd-long-run.yml --ref <branch> -f command="<cmd>" -f results="out/results"
+#   timeout <s> gh run watch <id> --exit-status        # one background watch, with a deadline
+#
+# Rules: push the branch a --ref run needs first; never rewrite published history. Inputs that
+# are gitignored (data, third-party texts) are fetched or restored from cache on the runner,
+# never committed. Upload result tables as artifacts; cards commit tables, never raw shards.
+name: agd-long-run
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "command to run from the repo root"
+        required: true
+      results:
+        description: "path to upload as the results artifact"
+        required: true
+        default: "out/results"
+      timeout-minutes:
+        description: "job deadline (about 1.5x the estimate)"
+        required: false
+        default: "90"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(inputs.timeout-minutes) }}
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: set up the toolchain (actions/setup-node, actions/setup-go, …) and install deps.
+      - name: Restore gitignored inputs
+        uses: actions/cache@v4
+        with:
+          path: data/   # TODO: the gitignored inputs the run needs
+          key: agd-inputs-${{ hashFiles('data/SOURCES.md') }}
+      # TODO: a step that fetches the inputs when the cache misses.
+      - name: Run
+        run: ${{ inputs.command }}
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: ${{ inputs.results }}
+          retention-days: 30

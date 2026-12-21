@@ -18,14 +18,15 @@ The roadmap is `docs/roadmap.md`. The milestone index is `docs/design/README.md`
 - The roadmap is split into **milestones**. Each milestone has **one design doc**
   (`docs/design/<Mx>-<slug>.md`), whose §10 is a list of **step cards**, and **one progress
   file** (`docs/design/<Mx>-progress.md`).
-- The main Claude session is the **orchestrator**. It writes each design doc with
-  `spec-to-design-doc-v5`, interviewing Alexey, then implements the approved doc one card at
-  a time, each by a fresh agent of the card's type (`.claude/agents/`). Continuity lives in git
-  and the progress file, not in a long-lived agent.
+- The top-level Claude sessions are the **orchestrator**, in two roles (CLAUDE.md). A **design
+  session** writes each design doc with `spec-to-design-doc-v6`, interviewing Alexey. A
+  **dispatch session** implements the approved doc one card at a time, each by a fresh **step
+  agent** (`.claude/agents/step-implementer.md`). Continuity lives in git and the progress file,
+  not in a long-lived agent.
 - Step agents don't talk to each other. Anything that crosses a card or milestone boundary goes
   through the orchestrator.
 - A milestone moves through: `planned` → `drafting` → `approved` (Alexey signs off) →
-  `implementing` (step agents, card by card) → `done` → (`amending` via design-doc-amender-v3,
+  `implementing` (step agents, card by card) → `done` → (`amending` via design-doc-amender-v4,
   as often as needed).
 - **No implementation before the design doc is `approved`.** Spike cards answer a design
   question with throwaway code under `spikes/<Mx>/<card>/`; each spike folder is deleted or
@@ -36,55 +37,61 @@ The roadmap is `docs/roadmap.md`. The milestone index is `docs/design/README.md`
 ## If you are a step agent
 
 1. Read this file, **your step card**, the doc sections the card cites (only those, by `§`), and
-   the tail of the milestone's progress file. Nothing else up front. Design docs are
-   self-sufficient: Section 0 (Consumed Contracts) restates every upstream signature and rule you
-   depend on, so don't read other milestones' docs or amendment files. Read code only when you
-   edit it or call into it, and only the files involved. Don't survey the codebase for
-   conventions: `CONTRIBUTING.md` lists the few non-obvious ones (testing, headers, determinism,
-   plugins).
-2. Do your card only. If the doc is wrong or silent, take its Fallback Policy (§14 in v5 docs)
-   and log the decision in `DECISIONS.md`. If that isn't enough, or a contract must change,
-   **stop and report**; don't work around it.
-3. Design docs are changed only by the orchestrator (design-doc-amender-v3). Report what must
-   change and why (symptom, doc section, proposed fix); don't draft amendments.
+   the tail of the milestone's progress file. Nothing else up front. Don't read other
+   milestones' docs or amendment files. Read code only when you edit it or call into it, and
+   only the files involved. Don't survey the codebase for conventions; `CONTRIBUTING.md` lists the few non-obvious ones.
+2. Do your card only. If the doc is wrong or silent, take its §14 Fallback Policy and log the
+   decision in `DECISIONS.md`. If that isn't enough, or a contract must change, **stop and
+   report**; don't work around it.
+3. Design docs are changed only by the orchestrator (design-doc-amender-v4). Report what must
+   change and why; don't draft amendments.
 4. You can't ask Alexey directly. Questions go in your hand-back as a numbered list, each with
    your recommended answer and what it blocks. Non-blocking unknowns become explicit stubs in
    `STUBS.md`, never silent guesses.
 5. Keep the loop cheap. Every tool call re-sends your whole context, so cost is
    **context size × number of calls**:
    - batch related edits and checks; prefer one script over many small commands;
-   - while developing, run only the relevant test file (`node --test <file>`) and short sweeps
-     (`BURGWRIGHT_SWEEP_SEEDS=3`); run the card's Done-check once, at the end;
-   - send long output to a file and read back a summary (`tail`, `grep`), never the whole file;
-   - **foreground only**: every run is one blocking command under `timeout`, with the Bash
-     tool's own `timeout` parameter set above it (max 600000 ms; the repo default is 600 s via
-     `.claude/settings.json`, the CLI's own default of 120 s backgrounds a longer run). Never
-     `run_in_background`, `&`, `nohup`, `sleep` or wait loops (polling cost 78 turns and ~14% of
-     M2). If it can't finish in time, make it smaller (cached inputs, fewer seeds, a deadline)
-     or hand the exact command back;
+   - while developing, run only the relevant test (`node --test <file>`); run the card's
+     Done-check once, at the end;
+   - send long output to a file and read back a summary (`tail`, `grep`);
+   - **foreground only**: every run is one blocking command under `timeout`. Never
+     `run_in_background`, `&`, `nohup`, `sleep` or wait loops. If it can't finish in time,
+     make it smaller or hand the exact command back. Each poll is a full-context turn;
+   - **set the Bash tool's own `timeout` parameter** above your command's timeout (for
+     `timeout 590 <cmd>`, pass 600000 ms). A command that outlives the tool's timeout isn't
+     killed: it is moved to the background, your turn ends, and every wake-up re-sends your
+     whole context. The shell `timeout` doesn't prevent this. The maximum is 600000 ms, so a
+     run that needs more is split, or goes to CI;
    - **turn budget**: by about two thirds of your `maxTurns`, stop developing, commit what
      works (or leave the tree) and hand back with a WIP entry. A limit that hits first ends the
      card with no report at all;
-   - at most one small rendered image per thing you check, per iteration.
+   - at most one small rendered image per thing you check, per iteration;
+   - **visual cards** (`Visual: yes`) hand back one before/after crop of the judged output.
 6. **Thresholds are contracts.** Never relax a doc threshold, tolerance or acceptance constant in
    a test. If the code can't meet it, stop and report the measured value.
-7. **The Done-check runs the gate CI runs.** A faster local runner doesn't count. Typecheck
-   (`npm run typecheck`) is part of every gate.
+7. **The Done-check runs the gate CI runs.** A faster local runner doesn't count.
 8. **Shared code**: if you changed code that other modules or presets use, run the 20-seed sweeps
-   of every preset that uses it once before handing back and list them in the report. A
-   regression left behind is found much later, by a full-suite run that takes hours.
-9. **Determinism lint**: if you changed anything under `packages/*/src`, run `npm run detlint`
-   (seconds) before committing. Transcendental functions come from
-   `packages/core/src/math/det.ts` (or exact arithmetic / `Math.sqrt`), never inline `Math.*`.
-10. **Probes go in `scratch/`** (gitignored). `scripts/` holds reusable tools only; never commit
-   a one-off probe. Repro probes use `gen()` from `test/sweep.ts`; `validate()` alone misses
-   some invariants.
-11. Finish: commit (`<Mx>: <card title>`, explicit paths, never `git add -A` / `git commit -a`),
-   check `git status --porcelain` shows none of the card's files (catches ignored or forgotten
-   files), append your entry to the progress file (format: `docs/design/PROGRESS-TEMPLATE.md`,
-   including the card's `Reports:` numbers), and hand back at most 20 lines: what changed,
-   what was verified and how, open questions, decisions (also in `DECISIONS.md`), and anything
-   that ripples into other milestones.
+   of every preset that uses it once before handing back and list them in the report.
+   Short sweeps while developing: `BURGWRIGHT_SWEEP_SEEDS=3`. Repro probes use `gen()` from
+   `test/sweep.ts`; `validate()` alone misses some invariants.
+   **Determinism lint**: if you changed anything under `packages/*/src`, run `npm run detlint`.
+   Typecheck (`npm run typecheck`) is part of every gate.
+9. **Probes go in `scratch/`** (gitignored). Tool folders hold reusable tools only; never commit
+   a one-off probe.
+10. **Measures aren't goals unless the card says so.** In a spike or a card judged by eye, the
+   numbers you report are context. Don't tune the output to hit them unless the card lists them
+   under `Gate:`. Never patch an emergent result with a hard-coded rule; fix the mechanism.
+11. **Calibration constants** come from a sourced value (`docs/research/`) or from calibration
+   on targets that aren't the gate's. Log each one with its value and source. Don't keep an old
+   constant because it passed before.
+12. Finish: commit (`<Mx>: <card title>`, explicit paths, never `git add -A` / `git commit -a`),
+   append your entry to the progress file (format: `docs/design/PROGRESS-TEMPLATE.md`, including
+   the card's `Reports:` numbers), then run
+   `python3 -I tools/agd_check.py handback --doc <doc> --card <id> --base <sha you started from>`.
+   Fix what it flags (an ignored or untracked new file, a dirty card file), and hand back at most
+   20 lines.
+13. **What you write** (progress entries, FINDINGS.md, research notes) follows the doc's writing
+   rules: short sentences, active voice, one fact per line, the glossary's terms. No narrative.
 
 ## Engineering rules (all milestones)
 
@@ -119,22 +126,32 @@ These are roadmap decisions. Changing one is a design-doc amendment, not a local
 
 ## Repository conventions
 
-- Layout: `packages/core`, `packages/layers`, `packages/cli`, `tools/` (Go), `docs/`, `spikes/`;
-  `packages/render`, `packages/app` and `packages/artifact` arrive with their milestones.
-- `docs/roadmap.md`: the roadmap. Edited only by the orchestrator.
+- `docs/roadmap.md`: the roadmap (often a pipeline-brainstormer-v4 precursor). Edited only by the
+  orchestrator.
 - `docs/design/`: design docs, amendments (`<doc>-amendment-N.md`, audit trail only), progress
   files, and the milestone index `README.md`.
-- `docs/external/`: contracts owned by other projects (e.g. FMG's CityParams v1). Read-only here;
-  changes happen upstream and are re-copied with the source noted.
 - `DECISIONS.md`: append-only log of choices a design doc left open:
   `` `[YYYY-MM-DD] [Mx] DECISION: … ALTERNATIVE: … REASON: …` ``
 - `STUBS.md`: one row per named unknown (stub, where, the unknown, who resolves it, how it fails
-  loudly, naming itself).
+  loudly).
 - `docs/design/KNOWN-FAILURES.md`: every currently red test and the card that owns it.
-- `docs/research/`: `researcher` outputs, one file per question, with sources.
+- `docs/design/DESIGN-QUEUE.md`: hand-off between dispatch and design sessions.
+- `docs/design/OPTIONS.md`: every option considered, chosen or rejected, with the reason.
+- `docs/design/GLOSSARY.md`: the project's approved terms, one meaning each.
+- `docs/research/`: `researcher`, `red-team` and `strategy-reviewer` outputs, one file per
+  question, with sources. `docs/research/FORCES.md` is the domain forces inventory.
+- `docs/research/thirdparty/`: full texts of sources (papers, book chapters). Gitignored
+  with its `SOURCES.md` (local only). SOURCES.md lists each file by title and topic, never by
+  URL (Alexey, 2026-12-22).
+  Read these before the web.
 - `spikes/<Mx>/<card>/`: spike prototypes, galleries and FINDINGS.md.
 - `scratch/`: per-card probes; gitignored, never committed.
 - `.agd/`: autopilot state and logs; gitignored.
 - `tools/usage_report.py`: token and cost report over Claude Code transcripts.
+- `tools/agd_check.py`: hand-back, CI-SHA and acceptance-constant checks.
+- `tools/doc_lint.py`: writing-rule check for design docs.
+- Layout: `packages/core`, `packages/layers`, `packages/cli`, `tools/` (Go, plus the Python
+  tools above), `docs/`, `spikes/`; `packages/render`, `packages/app`, `packages/artifact` arrive
+  with their milestones. `docs/external/`: contracts owned by other projects (read-only here).
 - Commits: small, imperative subject, prefixed with the milestone (`M1: add seeded PRNG`). Step
-  agents never push; only the orchestrator pushes, to `origin`, to run CI sweeps.
+  agents never push; only the dispatch session pushes, to `origin`, to run CI.
