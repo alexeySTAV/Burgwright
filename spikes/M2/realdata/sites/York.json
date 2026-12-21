@@ -2689,6 +2689,60 @@
   }
  ],
  "extract_half_m": 2300.0,
+ "fixed_assets": [
+  {
+   "date_text": "AD 71",
+   "kind": "fortress",
+   "label": "Roman fortress Eboracum",
+   "point": [
+    -75.3,
+    267.3
+   ],
+   "position_source": "snapped to OSM way/688986788 \"Minster Yard\" (24 m from the Wikipedia point)",
+   "radius_m": 150,
+   "source": "en.wiki York; docs/research/sim-fixed-assets.md",
+   "year": 71
+  },
+  {
+   "date_text": "627",
+   "kind": "minster",
+   "label": "First minster",
+   "point": [
+    -75.3,
+    267.3
+   ],
+   "position_source": "snapped to OSM way/688986788 \"Minster Yard\" (24 m from the Wikipedia point)",
+   "radius_m": 100,
+   "source": "en.wiki York Minster; docs/research/sim-fixed-assets.md",
+   "year": 627
+  },
+  {
+   "date_text": "1068",
+   "kind": "castle",
+   "label": "York Castle (Clifford's Tower)",
+   "point": [
+    40.4,
+    -378.5
+   ],
+   "position_source": "snapped to OSM node/2152455229 \"Clifford\u2019s Tower\" (8 m from the Wikipedia point)",
+   "radius_m": 50,
+   "source": "en.wiki Clifford's Tower; docs/research/sim-fixed-assets.md",
+   "year": 1068
+  },
+  {
+   "date_text": "earliest dated record 1154",
+   "kind": "bridge",
+   "label": "Ouse Bridge",
+   "point": [
+    -214.5,
+    -203.6
+   ],
+   "position_source": "snapped to OSM way/4434556 \"Ouse Bridge\" (1403 m from the Wikipedia point)",
+   "radius_m": 30,
+   "source": "en.wiki Ouse Bridge, York; docs/research/sim-fixed-assets.md",
+   "year": 1154
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 2200,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

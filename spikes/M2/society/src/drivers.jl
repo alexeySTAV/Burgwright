@@ -3,6 +3,8 @@ using TOML
 const PARAMS = TOML.parsefile(joinpath(@__DIR__, "..", "params.toml"))
 haskey(ENV, "S_FLOOD") && (PARAMS["flood"]["on"]["v"] = ENV["S_FLOOD"] == "1")      # run switches (explicit per run)
 haskey(ENV, "S_FOUND") && (PARAMS["founding"]["on"]["v"] = ENV["S_FOUND"] == "1")
+haskey(ENV, "S_ASSETS") && (PARAMS["assets"]["on"]["v"] = ENV["S_ASSETS"] == "1")   # S11c
+haskey(ENV, "S_RANKFULL") && (PARAMS["founding"]["rank_full"]["v"] = ENV["S_RANKFULL"] == "1")
 # S10j: S_ALLON=1 = the calibrated model's switches (as targets.jl tjob: nuclei_lv, nuclei_hh, hinterland, old_core on, money.bind on; [safety] stays as in params.toml = off).
 # S_OFF=a,b = then switch those mechanisms off (nuclei_lv nuclei_hh hinterland money old_core founding flood; money off = bind and instrument false = back to the cap). Unset = no change.
 get(ENV, "S_ALLON", "") == "1" && (for k in ("nuclei_lv","nuclei_hh","hinterland","old_core"); PARAMS[k]["on"]["v"] = true; end; PARAMS["money"]["bind"]["v"] = true)

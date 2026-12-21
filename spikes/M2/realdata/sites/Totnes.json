@@ -1475,6 +1475,47 @@
   }
  ],
  "extract_half_m": 1100.0,
+ "fixed_assets": [
+  {
+   "date_text": "907, Edward the Elder",
+   "kind": "burh",
+   "label": "Totnes burh",
+   "point": [
+    151.5,
+    93.6
+   ],
+   "position_source": "Wikipedia WGS84 point, no OSM match (centroid used)",
+   "radius_m": 300,
+   "source": "en.wiki Totnes (town point); docs/research/sim-fixed-assets.md",
+   "year": 907
+  },
+  {
+   "date_text": "William I's reign (end year used)",
+   "kind": "castle",
+   "label": "Totnes Castle",
+   "point": [
+    -355.5,
+    132.5
+   ],
+   "position_source": "snapped to OSM way/1361427961 \"Totnes Castle\" (30 m from the Wikipedia point)",
+   "radius_m": 30,
+   "source": "en.wiki Totnes Castle; docs/research/sim-fixed-assets.md",
+   "year": 1087
+  },
+  {
+   "date_text": "1088",
+   "kind": "priory",
+   "label": "Totnes Priory",
+   "point": [
+    -122.3,
+    76.3
+   ],
+   "position_source": "snapped to OSM way/147059685 \"St Mary's Church\" (8 m from the Wikipedia point)",
+   "radius_m": 50,
+   "source": "en.wiki Totnes Priory; docs/research/sim-fixed-assets.md",
+   "year": 1088
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1000,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

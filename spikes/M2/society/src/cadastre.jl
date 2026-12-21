@@ -26,6 +26,7 @@ function set_half!(h)
     HALF
 end
 site_half(d) = haskey(d, :half_m) ? Float64(d.half_m) : 800.0
+const ASSETS = Dict{String,Vector{NamedTuple}}()   # S11c (amendment 60): dated fixed assets, sim frame; read only when [assets] on
 function load_site(path)
     d = JSON3.read(read(path, String)); set_half!(site_half(d))
     bc = (Float64(d.box_center[1]), Float64(d.box_center[2])); tp(a) = (Float64(a[1]) - bc[1], Float64(a[2]) - bc[2])   # S9b2: sim frame = box-centred
@@ -33,6 +34,7 @@ function load_site(path)
     cr = [(tp(c.point), String(c.kind), c.bearing_deg === nothing ? NaN : Float64(c.bearing_deg)) for c in d.crossings]
     riv = [([tp(p) for p in r.pl], Float64(r.width)) for r in d.water.rivers]
     wp = [vcat([[tp(p) for p in w.ring]], [[tp(p) for p in h] for h in w.holes]) for w in d.water.polygons]
+    ASSETS[String(d.name)] = haskey(d, :fixed_assets) ? [(kind = String(a.kind), label = String(a.label), year = Int(a.year), point = tp(a.point), radius = Float64(a.radius_m)) for a in d.fixed_assets] : NamedTuple[]
     Site(String(d.name), Int(d.population), ent, cr, riv, wp, bc)
 end
 

@@ -1515,6 +1515,34 @@
   }
  ],
  "extract_half_m": 1600.0,
+ "fixed_assets": [
+  {
+   "date_text": "by 1070",
+   "kind": "castle",
+   "label": "Old Sarum castle",
+   "point": [
+    -598.8,
+    2719.4
+   ],
+   "position_source": "Wikipedia WGS84 point, no OSM match (centroid used)",
+   "radius_m": 100,
+   "source": "en.wiki Old Sarum; docs/research/sim-fixed-assets.md",
+   "year": 1070
+  },
+  {
+   "date_text": "move 1220, works from 1221",
+   "kind": "cathedral",
+   "label": "Salisbury Cathedral",
+   "point": [
+    -126.5,
+    -433.9
+   ],
+   "position_source": "snapped to OSM node/12165356633 \"Salisbury Cathedral Gift Shop\" (32 m from the Wikipedia point)",
+   "radius_m": 30,
+   "source": "en.wiki Salisbury Cathedral; docs/research/sim-fixed-assets.md",
+   "year": 1220
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1500,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

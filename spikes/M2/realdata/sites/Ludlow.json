@@ -1243,6 +1243,21 @@
   }
  ],
  "extract_half_m": 1200.0,
+ "fixed_assets": [
+  {
+   "date_text": "c.1075, Roger de Lacy",
+   "kind": "castle",
+   "label": "Ludlow Castle",
+   "point": [
+    -176.5,
+    -29.7
+   ],
+   "position_source": "snapped to OSM node/436618898 \"Ludlow Castle\" (2 m from the Wikipedia point)",
+   "radius_m": 50,
+   "source": "en.wiki Ludlow Castle; docs/research/sim-fixed-assets.md",
+   "year": 1075
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1100,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

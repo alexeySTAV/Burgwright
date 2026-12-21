@@ -1067,6 +1067,34 @@
   }
  ],
  "extract_half_m": 1300.0,
+ "fixed_assets": [
+  {
+   "date_text": "borough 972 (Edgar)",
+   "kind": "burh",
+   "label": "Stamford borough",
+   "point": [
+    -155.3,
+    215.6
+   ],
+   "position_source": "Wikipedia WGS84 point, no OSM match (centroid used)",
+   "radius_m": 500,
+   "source": "en.wiki Stamford (town point); docs/research/sim-fixed-assets.md",
+   "year": 972
+  },
+  {
+   "date_text": "by 1082",
+   "kind": "priory",
+   "label": "St Leonard's Priory",
+   "point": [
+    1006.1,
+    241.3
+   ],
+   "position_source": "snapped to OSM node/2368330100 \"St Leonard's Priory (remains of)\" (4 m from the Wikipedia point)",
+   "radius_m": 50,
+   "source": "en.wiki St Leonard's Priory; docs/research/sim-fixed-assets.md",
+   "year": 1082
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1200,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

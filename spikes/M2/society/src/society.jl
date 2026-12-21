@@ -16,10 +16,17 @@ sitekey(nm) = (k = UInt64(0xcbf29ce484222325); for ch in codeunits(nm); k = mix6
 function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     t0 = time(); skey = sitekey(nm)
     s = load_site(joinpath(SITEDIR, nm * ".json")); M = build_mask(s); bo = nm in BOHEMIAN
-    ts = nothing; Q = zeros(Traffic.N, Traffic.N); mp = (0.0, 0.0); mplaced = nothing; mlog = String[]; mseq = Tuple{Int,Float64,Float64}[]; choices = String[]
+    ts = nothing; Q = zeros(Traffic.N, Traffic.N); mp = (0.0, 0.0); mplaced = nothing; mlog = String[]; mseq = Tuple{Int,Float64,Float64}[]; choices = String[]; pend_br = Tuple[]
     if traffic   # S6a2: the 1100 routes come from warm-up traffic (entries and crossings only); no pre-built tree on the sim path
         ts = Traffic.tinit(nm, seed); Trade.prep!(ts)   # S9c: [flood] switch
         for _ in 1:Traffic.tp("warmup"); Traffic.tstep!(ts, 100.0, Tuple{Tuple{Int,Int},Float64}[], zeros(Traffic.N, Traffic.N)); end
+        if pv("assets","on")   # S11c: a dated bridge is a crossing only from its date: take its OSM crossing out until then (both site copies)
+            for a in get(Society.ASSETS, nm, NamedTuple[]); a.kind == "bridge" && a.year > DRIVERS[nm].anchors[1][1] || continue
+                k = findfirst(c -> c[2] == "bridge" && hypot(c[1][1]-a.point[1], c[1][2]-a.point[2]) < 150, s.crossings); k === nothing && continue
+                cr = s.crossings[k]; push!(pend_br, (a.year, cr, a.label)); deleteat!(s.crossings, k); deleteat!(ts.W.s.crossings, k); deleteat!(ts.crs, k)
+                for i in 1:Traffic.N, j in 1:Traffic.N; hypot(Traffic.cx(i)-cr[1][1], Traffic.cx(j)-cr[1][2]) <= 45 || continue; x = Traffic.cx(i); y = Traffic.cx(j); ts.W.open_[i, j] = !(Society.wetat(ts.W.M, x, y) | Society.wetat(ts.W.M, x+3, y+3) | Society.wetat(ts.W.M, x-3, y-3)); end
+            end
+        end
         net = net_from_cells(s, M, ts.R1, ts.ents); ts.known = copy(ts.R1)
         for _ in 1:Traffic.tp("warmup"); Actors.through!(Q, ts); end   # (one pass on the final warm-up state; through traffic then lives on in tick!)
     else
@@ -280,6 +287,12 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
     for y in years
         P = popdrv(d, y); P_now[] = P; Trade.YR[] = y
         railway = y >= d.railway
+        while !isempty(pend_br) && pend_br[1][1] <= y   # S11c: the dated bridge opens as a crossing from its date
+            (_, cr, lab) = popfirst!(pend_br); push!(s.crossings, cr); push!(ts.W.s.crossings, cr)
+            for i in 1:Traffic.N, j in 1:Traffic.N; hypot(Traffic.cx(i)-cr[1][1], Traffic.cx(j)-cr[1][2]) <= 45 && (ts.W.open_[i, j] = true); end
+            push!(ts.crs, Traffic.nearest_open(ts.W, cr[1])); dirty = true
+            push!(ops, join((y, "-", "bridge opens", "$(lab) becomes a crossing at ($(round(cr[1][1],digits=0)),$(round(cr[1][2],digits=0)))"), "\t"))
+        end
         if P <= 0
             use .= [baseuse(i) for i in 1:n]; tick!(y, zeros(Int, n, 5))
             if y in snaps && !quiet; write_snap(outdir, nm, y, seed, parcels, use, hh, uphi, gphi, area, pg, bsz, mp, 0.0, 0, 0, 0, zeros(5)); render_era(joinpath(outdir, "$(y).svg"), nm, y, s, parcels, use, hh, uphi, gphi, zeros(n), net, mp, station, 0.0, 100.0); end
@@ -302,7 +315,12 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
                     else
                         cells, vals = Trade.cellvals(F_[1] .* F_[2], ts)
                         fixed = fk == :planted_lord && cyr > 0 && cyr < d.anchors[1][1]
-                        li, ci, mpf, flog = Actors.found!(parcels, s, M, dem, fk, fixed, cells, vals; ts = ts)
+                        seatpt = nothing
+                        if pv("assets","on") && fk == :planted_lord   # S11c: a dated castle that predates the town is the seat
+                            ca = [a for a in get(Society.ASSETS, nm, NamedTuple[]) if a.kind == "castle" && a.year < d.anchors[1][1]]
+                            isempty(ca) || (fixed = true; seatpt = ca[1].point)
+                        end
+                        li, ci, mpf, flog = Actors.found!(parcels, s, M, dem, fk, fixed, cells, vals; ts = ts, seatpt = seatpt, rank_full = pv("founding","rank_full"))
                         manor, churchid, choices = Actors.choose_nuclei!(parcels, s, M, dem; lord = li, church = ci)
                         csite = pcent(parcels[churchid].poly); push!(choices, flog)
                         mp = mpf; tlog = flog
@@ -542,7 +560,7 @@ function render_s6a2(path, r, yr)
         println(io, """<polygon points="$(join(("$(sx(q[1])),$(sy(q[2]))" for q in p.poly), " "))" fill="$col" stroke="$(i in sn.cut ? "#f60" : "#0003")" stroke-width="$(i in sn.cut ? 1.4 : 0.3)"/>""")
     end
     for i in 1:N, j in 1:N
-        Traffic.wetat(ts.W.M, Traffic.cx(i), Traffic.cx(j)) && println(io, """<rect x="$(sx(Traffic.cx(i)-4))" y="$(sy(Traffic.cx(j)+4))" width="4.9" height="4.9" fill="#8fb8de" fill-opacity="0.8"/>""")
+        Traffic.Society.wetat(ts.W.M, Traffic.cx(i), Traffic.cx(j)) && println(io, """<rect x="$(sx(Traffic.cx(i)-4))" y="$(sy(Traffic.cx(j)+4))" width="4.9" height="4.9" fill="#8fb8de" fill-opacity="0.8"/>""")
     end
     for i in 1:N, j in 1:N
         sn.R[i, j] || continue

@@ -1741,6 +1741,21 @@
   }
  ],
  "extract_half_m": 1400.0,
+ "fixed_assets": [
+  {
+   "date_text": "7th c. (John of Beverley), present minster from 1220",
+   "kind": "minster",
+   "label": "Beverley Minster",
+   "point": [
+    324.5,
+    -366.0
+   ],
+   "position_source": "snapped to OSM way/40650689 \"Beverley Minster\" (17 m from the Wikipedia point)",
+   "radius_m": 50,
+   "source": "en.wiki Beverley Minster; docs/research/sim-fixed-assets.md",
+   "year": 700
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1300,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",

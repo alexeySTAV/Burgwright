@@ -96,12 +96,15 @@ heap_pop!(H) = Main.Society.heap_pop!(H)
 """S9d founding (amendment 53): a planted founder chooses seat and market together. Utility(seat i, market cell c) = seat desire u_i (his own desires, weights sum 1)
 + w_rev * trade(c)/max * exp(-d(gate_i, c)/reach_len)  (expected tolls and rents at a market within reach of his gate). `fixed`: the seat predates the town, only the market is chosen.
 Returns (lord parcel or 0, church parcel or 0, market point, log)."""
-function found!(parcels, s, M, dem, kind, fixed, cells, vals; ts = nothing)
+function found!(parcels, s, M, dem, kind, fixed, cells, vals; ts = nothing, seatpt = nothing, rank_full = false)
     elig = [i for i in eachindex(parcels) if parcels[i].role in (:lord, :church, :peasant) && parcels[i].area >= ap("min_area")]
     cen = Dict(i => pcent(parcels[i].poly) for i in elig)
     pr = Dict(i => prominence(dem, cen[i]) for i in elig); dr = Dict(i => dryness(dem, M, cen[i]) for i in elig); wc = Dict(i => wcnear(s, cen[i]) for i in elig)
     u = kind == :planted_lord ? (i -> ap("lord_def")*pr[i] + ap("lord_dry")*dr[i] + ap("lord_wc")*wc[i]) : (i -> (ap("ch_dry")*dr[i] + ap("ch_def")*pr[i] + ap("ch_wc")*wc[i]) / (ap("ch_dry") + ap("ch_def") + ap("ch_wc")))
-    cand = sort(elig, by = i -> (-u(i), i))[1:(fixed ? 1 : pv("founding", "n_seats"))]
+    cand = sort(elig, by = i -> (-u(i), i))[1:(fixed ? 1 : rank_full ? length(elig) : pv("founding", "n_seats"))]   # S11c: rank_full = every eligible seat parcel is ranked by U (no pre-selection by desire)
+    if fixed && seatpt !== nothing   # S11c [assets]: the seat predates the town; it is the castle's position (parcel containing it, else the nearest centroid)
+        cand = [sort(elig, by = i -> (Main.Society.inring(parcels[i].poly, seatpt[1], seatpt[2]) ? 0.0 : 1.0 + hypot(cen[i][1]-seatpt[1], cen[i][2]-seatpt[2]), i))[1]]
+    end
     wr = pv("founding", "w_rev"); rl = pv("founding", "reach_len"); rc = pv("founding", "road_cost"); best = (-Inf, 0, 0, 0.0, 0.0); alts = Tuple[]
     nn = Traffic.N; sp = nn + 2
     D, Len, Lab, Prev = road_field(ts, cells, vals, pv("founding", "road_best") > 0 ? rc : 0.0)
@@ -120,7 +123,7 @@ function found!(parcels, s, M, dem, kind, fixed, cells, vals; ts = nothing)
     if Len[id] > 0
         q = id; while q != 0; ii = q % sp - 1; jj = q ÷ sp; ts.T[ii, jj] = max(ts.T[ii, jj], Traffic.TSAT); ts.R1[ii, jj] = true; ncell += 1; q = Prev[q]; end
     end
-    lg = "$(kind) founder$(fixed ? " (seat predates the town, kept)" : ""): seat parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) with market ($(round(mk[1],digits=0)),$(round(mk[2],digits=0))); U = seat desire $(round(best[4],digits=3)) + $(wr)*revenue $(round(best[5],digits=3)) = $(round(best[1],digits=3)); founder's road: $(round(rlen,digits=0)) m, $(ncell) cells hardened, cost $(round(rc*rlen,digits=3)) netted in revenue; " *
+    lg = "$(kind) founder$(fixed ? (seatpt !== nothing ? " (seat predates the town: castle asset position)" : " (seat predates the town, kept)") : ""): seat parcel $(parcels[i].id) at ($(round(cen[i][1],digits=0)),$(round(cen[i][2],digits=0))) with market ($(round(mk[1],digits=0)),$(round(mk[2],digits=0))); U = seat desire $(round(best[4],digits=3)) + $(wr)*revenue $(round(best[5],digits=3)) = $(round(best[1],digits=3)); founder's road: $(round(rlen,digits=0)) m, $(ncell) cells hardened, cost $(round(rc*rlen,digits=3)) netted in revenue; " *
         "runners-up (seat, U, desire, revenue): " * join(("parcel $(parcels[a[2]].id) $(round(a[1],digits=3)) $(round(a[3],digits=3)) $(round(a[4],digits=3))" for a in alts[2:min(3,end)]), "; ")
     (kind == :planted_lord ? i : 0, kind == :planted_bishop ? i : 0, mk, lg)
 end

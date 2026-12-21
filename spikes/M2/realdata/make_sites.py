@@ -239,7 +239,73 @@ def make_half(name, outdir, pool):
     print(f"{name:13s} half {hf} ring {old['ring_radius_m']:.0f} -> {site['ring_radius_m']:.0f} entries {len(old['entries'])} -> {len(site['entries'])} crossings {len(old['crossings'])} -> {len(site['crossings'])}", flush=True)
 
 
+# ---- amendment 60 (S11c): dated fixed assets (docs/research/sim-fixed-assets.md, S11b). Only assets both dated and located; undated bridges
+# (Ludlow, Stamford, Salisbury/Harnham, Shrewsbury English/Welsh), Stein am Rhein's abbey (no position), Tabor, Telc: left out. Prachatice and Freistadt: none.
+# (site, kind, label, year, date_text, lat, lon, radius_m, snap regex on OSM name/tags, source)
+ASSETS = [
+ ('CeskyKrumlov', 'castle', 'Cesky Krumlov Castle', 1250, 'shortly before 1250 (first mention 1253)', 48.8125, 14.3153, 50, r'zámek|castle|hrad', 'en.wiki Cesky Krumlov Castle'),
+ ('KutnaHora', 'abbey', 'Sedlec Abbey', 1142, '1142, first Cistercian house in Bohemia', 49.9598, 15.2899, 100, r'sedlec|klášter', 'en.wiki Sedlec Abbey'),
+ ('Ludlow', 'castle', 'Ludlow Castle', 1075, 'c.1075, Roger de Lacy', 52.3672, -2.7230, 50, r'ludlow castle|castle', 'en.wiki Ludlow Castle'),
+ ('Salisbury', 'castle', 'Old Sarum castle', 1070, 'by 1070', 51.0933, -1.8047, 100, r'old sarum', 'en.wiki Old Sarum'),
+ ('Salisbury', 'cathedral', 'Salisbury Cathedral', 1220, 'move 1220, works from 1221', 51.0647, -1.7975, 30, r'cathedral', 'en.wiki Salisbury Cathedral'),
+ ('Shrewsbury', 'castle', 'Shrewsbury Castle', 1074, 'c.1074, Roger de Montgomery', 52.7111, -2.7494, 50, r'shrewsbury castle|castle', 'en.wiki Shrewsbury Castle'),
+ ('Shrewsbury', 'abbey', 'Shrewsbury Abbey', 1083, '1083', 52.7075, -2.7442, 50, r'abbey', 'en.wiki Shrewsbury Abbey'),
+ ('Stamford', 'burh', 'Stamford borough', 972, 'borough 972 (Edgar)', 52.6539, -0.4828, 500, None, 'en.wiki Stamford (town point)'),
+ ('Stamford', 'priory', "St Leonard's Priory", 1082, 'by 1082', 52.6541, -0.4656, 50, r'leonard', "en.wiki St Leonard's Priory"),
+ ('Totnes', 'burh', 'Totnes burh', 907, '907, Edward the Elder', 50.432, -3.684, 300, None, 'en.wiki Totnes (town point)'),
+ ('Totnes', 'castle', 'Totnes Castle', 1087, "William I's reign (end year used)", 50.4321, -3.6910, 30, r'totnes castle|castle', 'en.wiki Totnes Castle'),
+ ('Totnes', 'priory', 'Totnes Priory', 1088, '1088', 50.4319, -3.6878, 50, r'priory|st mary', 'en.wiki Totnes Priory'),
+ ('York', 'fortress', 'Roman fortress Eboracum', 71, 'AD 71', 53.9619, -1.0819, 150, r'minster', 'en.wiki York'),
+ ('York', 'minster', 'First minster', 627, '627', 53.9619, -1.0819, 100, r'minster', 'en.wiki York Minster'),
+ ('York', 'castle', "York Castle (Clifford's Tower)", 1068, '1068', 53.9558, -1.0800, 50, r"clifford", "en.wiki Clifford's Tower"),
+ ('York', 'bridge', 'Ouse Bridge', 1154, 'earliest dated record 1154', 53.9448, -1.0821, 30, r'ouse bridge', 'en.wiki Ouse Bridge, York'),
+ ('Beverley', 'minster', 'Beverley Minster', 700, '7th c. (John of Beverley), present minster from 1220', 53.8392, -0.4247, 50, r'minster', 'en.wiki Beverley Minster'),
+ ('Richmond', 'castle', 'Richmond Castle', 1071, '1071, Alan Rufus', 54.4017, -1.7376, 50, r'richmond castle|castle', 'en.wiki Richmond Castle'),
+]
+
+
+def add_assets(name, outdir):
+    import re
+    import xml.etree.ElementTree as ET
+    p = f'{outdir}/{name}.json'; site = json.load(open(p))
+    T0 = O.load_town(SRC.get(name, name)); la0, lo0 = T0['latlon0']; mk = T0['market']
+    kx0 = 111320 * math.cos(math.radians(la0)); ky = 110540
+    F = lambda lat, lon: [round((lon - lo0) * kx0 - mk[0], 1), round((lat - la0) * ky - mk[1], 1)]
+    osm = None
+    for suf in ('-bh', '-bc'):
+        q = f'{ROOT}/scratch/osm-ref/{name}{suf}.osm'
+        if os.path.exists(q): osm = ET.parse(q).getroot(); break
+    feats = []
+    if osm is not None:
+        nd = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in osm.iter('node')}
+        for e in list(osm.iter('node')) + list(osm.iter('way')):
+            t = {x.get('k'): x.get('v') for x in e.findall('tag')}
+            if not t: continue
+            pts = [nd[r.get('ref')] for r in e.findall('nd') if r.get('ref') in nd] if e.tag == 'way' else ([nd[e.get('id')]] if e.get('id') in nd else [])
+            if pts: feats.append((e.tag + '/' + e.get('id'), t, (sum(a for a, b in pts) / len(pts), sum(b for a, b in pts) / len(pts))))
+    out = []
+    for (nm, kind, label, yr, dtext, lat, lon, r, rx, src) in ASSETS:
+        if nm != name: continue
+        snap = None; pos = F(lat, lon)
+        if rx and feats:
+            best = None
+            for fid, t, (fa, fo) in feats:
+                txt = ' '.join([t.get('name', ''), t.get('name:en', ''), t.get('historic', ''), t.get('building', ''), t.get('amenity', '')])
+                if not re.search(rx, txt, re.I): continue
+                d = math.hypot((fo - lon) * kx0, (fa - lat) * ky)
+                if d <= (2500 if kind == 'bridge' else max(2 * r, 100)) and (best is None or d < best[0]): best = (d, fid, t.get('name', ''), fa, fo)
+            if best: snap = f'snapped to OSM {best[1]} "{best[2]}" ({best[0]:.0f} m from the Wikipedia point)'; pos = F(best[3], best[4])
+        out.append({'kind': kind, 'label': label, 'year': yr, 'date_text': dtext, 'point': pos, 'radius_m': r, 'position_source': snap or 'Wikipedia WGS84 point, no OSM match (centroid used)', 'source': src + '; docs/research/sim-fixed-assets.md'})
+    site['fixed_assets'] = out
+    json.dump(site, open(p, 'w'), indent=1, sort_keys=True)
+    print(f"{name:13s} assets {len(out)}: " + '; '.join(f"{a['kind']} {a['year']} at {a['point']} [{a['position_source'][:40]}]" for a in out), flush=True)
+
+
 if __name__ == '__main__':
+    if '--assets' in sys.argv:
+        for n in SOURCE: add_assets(n, f'{HERE}/sites')
+        for n in POOL: add_assets(n, f'{HERE}/pool')
+        sys.exit(0)
     if '--half' in sys.argv:
         names = [a for a in sys.argv[1:] if not a.startswith('--')]
         for n in SOURCE:

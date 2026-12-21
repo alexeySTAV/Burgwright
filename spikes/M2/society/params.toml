@@ -172,6 +172,11 @@ road_cost = { v = 0.0004, tag = "[I] S10g3 revenue cost per metre of the founder
 road_best = { v = 1.0, tag = "[I] S10g3 switch: 1 = the founder's road joins the route cell maximising (its trade score - road_cost x terrain-weighted length); 0 = the nearest route by least cost" }
 reach_len = { v = 400.0, tag = "[proxy] the founder's revenue from a market falls as exp(-d/400 m) of the distance from his gate (a toll or rent is levied within a few hundred metres of the castle/close) [cal-S10h] fit on: castle_market_m(d=69.1); population_devmax(d=0.0211); start 400.0, unchanged" }
 
+rank_full = { v = false, tag = "[I] S11c (amendment 60, C3) switch: true = the founder ranks every eligible seat parcel by U = seat desire + w_rev x revenue (no pre-selection of n_seats by desire); false = as before. Env S_RANKFULL=1/0" }
+
+[assets]   # S11c (amendment 60, C1): dated fixed assets from the site JSON (fixed_assets)
+on = { v = false, tag = "[I] switch: true = a castle asset that predates the town is the fixed seat (its position); a dated bridge is a crossing only from its date. Env S_ASSETS=1/0" }
+
 [nuclei_hh]   # S10d1 (amendment 54): households of the nuclei, from the placement date. Persons from S-R4 section 1, converted to households by band_share x band size
 on = { v = false, tag = "switch (set per run by out/S10d1/job.jl)" }
 castle_ord = { v = 20.0, tag = "[I] S-R4: ordinary castle, garrison + constable 10-30 persons (mid 20)" }

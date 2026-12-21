@@ -1675,6 +1675,21 @@
   }
  ],
  "extract_half_m": 1400.0,
+ "fixed_assets": [
+  {
+   "date_text": "1142, first Cistercian house in Bohemia",
+   "kind": "abbey",
+   "label": "Sedlec Abbey",
+   "point": [
+    1561.9,
+    1295.1
+   ],
+   "position_source": "Wikipedia WGS84 point, no OSM match (centroid used)",
+   "radius_m": 100,
+   "source": "en.wiki Sedlec Abbey; docs/research/sim-fixed-assets.md",
+   "year": 1142
+  }
+ ],
  "frame": "metres, x east, y north, origin = the real market point (town centre); no terrain; box_center is 300 m away (amendment 53)",
  "half_m": 1300,
  "half_source": "max(800, 300 + r_1930 + 200 m, up to 100 m); r_1930 = sqrt(pop1930 x m2pp(size class)/pi), amendment 54",
