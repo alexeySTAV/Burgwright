@@ -87,3 +87,9 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - money.bind: true in all 7 variants (S_ALLON=1 sets it).
 - raw .jls bytes differ between runs only in the wall-time field t.
 - deviations: none. stubs added: none. open questions: none.
+
+## STATUS 2026-12-22 (dispatch) - S11g, S11h done; stop at CP-S11 | last: 6c855e3 | next: design session
+- S11g 73f4f9c/6c855e3: switch state stored per result; 7 tables have distinct first lines (all `derived`); pass counts equal S11f; money.bind on in all 7. Raw .jls differ only in wall-time `t`. `founder_road` differs from `none` by env key only.
+- S11h 9dbf44c/6f94379: review page spikes/M2/society/out/S11h/index.html. Frame is the whole 1600 m box, so the town is small; Salisbury assets market label overlaps the church. Small re-frame card suggested.
+- Distances (m) market-origin / manor-market / church-market: Ludlow assets 197/4/130; Ludlow pin 0/549/600; Salisbury assets 166/835/8; Salisbury pin 0/886/162.
+- Stop rule: checkpoint. Q2 open (S11d2 A vs B; next after review). Not pushed.
