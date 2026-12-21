@@ -130,8 +130,12 @@ function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite, nhh = z
     core = length(urb) >= 10     # "urban core": at least 10 urban parcels holding households
     dm = core ? minimum(polydist(parcels[i].poly, manor[1], manor[2]) for i in urb) : NaN
     dc = core ? minimum(polydist(parcels[i].poly, csite[1], csite[2]) for i in urb) : NaN
-    seat = nothing; ratio = NaN; nin = 0; nout = 0
+    seat = nothing; ratio = NaN; nin = 0; nout = 0; nul = nothing
     if y == 1850
+        # S11a2: what the v5 G4/G5 nulls need, per urban parcel: households by band, dwater, near-market (<=150 m, as top150) flag
+        nul = (hh = [Int.(hh[i, :]) for i in urb], dw = [pg[i].dwater for i in urb],
+               near = [polydist(parcels[i].poly, mp[1], mp[2]) <= 150 for i in urb],
+               c = [(pg[i].c[1], pg[i].c[2]) for i in urb])
         pph(i) = sum(hh[i, b] * bsz[b] for b in 1:5) / (area[i] / 1e4)
         din = [pph(i) for i in urb if hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]) <= 200]
         dout = [pph(i) for i in urb if 400 <= hypot(pg[i].c[1]-mp[1], pg[i].c[2]-mp[2]) <= 800]
@@ -161,7 +165,7 @@ function g6cap(y, parcels, use, hh, bsz, area, pg, mp, ts, manor, csite, nhh = z
         seat = ok
     end
     uc = [(pg[i].c[1], pg[i].c[2], area[i]) for i in urb]     # S9a: urban parcel centroids and areas, for G3's disc-clipped centroids
-    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout, uc=uc, nucparc=nucparc)
+    (core=core, dm=dm, dc=dc, seat=seat, ratio=ratio, nin=nin, nout=nout, uc=uc, nucparc=nucparc, nul=nul)
 end
 
 function g6_site(rs)   # rs = compact runs of one site
@@ -183,6 +187,30 @@ function gate_m2pp(nm, ov=1.0)
     k = d.nation == :eng ? (p < 10000 ? "m2pp_eng_s" : p < 30000 ? "m2pp_eng_m" : "m2pp_eng_l") : (p < 8000 ? "m2pp_boh_s" : "m2pp_boh_l")
     pv("gate", k) * ov
 end
+# S11a2 (amendment 60): G4/G5 nulls. 20 draws per run, keyed (stage 78/79, site key, run index = seed order, draw, slot); never draw order.
+const G_NULL_DRAWS = 20
+function g4_null(nm, k, nul)   # null ratio4 draws: the household slots of the 1850 urban parcels keep their parcel; the band labels are permuted
+    nul === nothing && return Float64[]
+    sk = sitekey(nm); H = sum(sum, nul.hh); B1 = sum(h[1] for h in nul.hh); (H == 0 || B1 == 0) && return Float64[]
+    par = [i for i in eachindex(nul.hh) for _ in 1:sum(nul.hh[i])]     # slot -> parcel
+    nn = sum(sum(nul.hh[i]) for i in eachindex(nul.hh) if nul.near[i]); nn == 0 && return Float64[]
+    out = Float64[]
+    for t in 1:G_NULL_DRAWS
+        ord = sortperm([rnd(78, sk, UInt64(k), t, j) for j in 1:H])[1:B1]
+        n1 = count(j -> nul.near[par[j]], ord)
+        push!(out, (n1 / nn) / (B1 / H))
+    end
+    out
+end
+function g5_null(nm, k, nul, nn)   # null share of nn noxious parcels (drawn without replacement from the urban parcels) within 50 m of water
+    (nul === nothing || nn == 0 || nn > length(nul.dw)) && return Float64[]
+    sk = sitekey(nm); out = Float64[]
+    for t in 1:G_NULL_DRAWS
+        ord = sortperm([rnd(79, sk, UInt64(k), t, j) for j in eachindex(nul.dw)])[1:nn]
+        push!(out, count(j -> nul.dw[j] < 50, ord) / nn)
+    end
+    out
+end
 function gate2_site(nm, rs, nl; m2pp_override=1.0)
     off = [hypot(r.mkt...) for r in rs]; moff = gmed(off)
     prs = [hypot(rs[i].mkt[1]-rs[j].mkt[1], rs[i].mkt[2]-rs[j].mkt[2]) for i in eachindex(rs) for j in i+1:length(rs)]
@@ -201,12 +229,18 @@ function gate2_site(nm, rs, nl; m2pp_override=1.0)
     g3 = !evl ? nothing : (!isnan(ang) && ang < 60)
     ev = angs; share3 = ang; p953 = hypot(rv[1], rv[2]); nstepv = rv[3]
     ratio4 = gmed([let sd = get(r.snapd, 1850, nothing); sd === nothing || isnan(sd.top150) || isnan(sd.topall) || sd.topall <= 0 ? NaN : sd.top150 / sd.topall end for r in rs])
-    g4 = !isnan(ratio4) && ratio4 >= 2
+    n4 = Float64[]
+    for (k, r) in enumerate(rs); haskey(r.snapd, 1850) || continue; nd = g4_null(nm, k, r.snapd[1850].g6.nul); isempty(nd) || push!(n4, gquant(nd, 0.95)); end
+    null4 = gmed(n4)
+    g4 = !isnan(ratio4) && ratio4 >= 2 && (isnan(null4) || ratio4 > null4)
     nnox = gmed([length(r.snapd[1850].nox) for r in rs if haskey(r.snapd, 1850)])
     s5 = gmed([let nx = r.snapd[1850].nox; isempty(nx) ? NaN : count(<(50), nx)/length(nx) end for r in rs if haskey(r.snapd, 1850)])
-    g5 = nnox >= 5 && r_haswater(rs) ? (!isnan(s5) && s5 >= 0.6) : nothing
+    n5 = Float64[]
+    for (k, r) in enumerate(rs); haskey(r.snapd, 1850) || continue; nd = g5_null(nm, k, r.snapd[1850].g6.nul, length(r.snapd[1850].nox)); isempty(nd) || push!(n5, gquant(nd, 0.95)); end
+    null5 = gmed(n5)
+    g5 = nnox >= 5 && r_haswater(rs) ? (!isnan(s5) && s5 >= 0.6 && (isnan(null5) || s5 > null5)) : nothing
     (site=nm, moff=moff, offmin=minimum(off), offmax=maximum(off), nulloff=nulloff, g1a=g1a, g1b=g1b, mpd=mpd, g1c=g1c, ratio=ratio, rmin=minimum(ratios), rmax=maximum(ratios), capped=capped, g2=g2,
-     nev3=count(!isnan, ev), share3=share3, p953=p953, nstep=nstepv, g3=g3, bxr=bxr, ratio4=ratio4, g4=g4, nnox=nnox, share5=s5, g5=g5, g6=g6_site(rs))
+     nev3=count(!isnan, ev), share3=share3, p953=p953, nstep=nstepv, g3=g3, bxr=bxr, ratio4=ratio4, g4=g4, null4=null4, nnox=nnox, share5=s5, null5=null5, g5=g5, g6=g6_site(rs))
 end
 r_haswater(rs) = rs[1].haswater
 
@@ -222,7 +256,7 @@ function switch_state()
     env = ["$k=$(ENV[k])" for k in ("S_ALLON", "S_OFF", "S_FLOOD", "S_FOUND", "S_PIN") if haskey(ENV, k)]
     string("# switch state: ", join(parts, " "), " | env: ", isempty(env) ? "none" : join(env, " "))
 end
-const GATE2_HDR = split("site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4\tn_nox\tnox<50m\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS", "\t")
+const GATE2_HDR = split("site\tmed_off_m\toff_min-max\tnull_ec_m\tG1a\tG1b\tmed_seed_dist_m\tG1c\tG2_ratio(gross)\tmin-max\toverflow_share\tG2\tref_equiv_radius_m\tmed_angle_deg\tref_vec_len_m\tG3\tG4_ratio\tG4_null_p95\tG4\tn_nox\tnox<50m\tG5_null_p95\tG5\tG6a_share\tG6a\tcore_year\tmanor_m\tchurch_m\tG6b\tG6c_ratio\tG6c\tsim_urban/uncapped\tSITE_PASS", "\t")
 const GATED_COLS = ["G1a", "G1b", "G1c", "G2", "G3", "G4", "G5", "G6a", "G6b", "G6c", "SITE_PASS"]
 function gate2_table(io, rows)
     println(io, switch_state())
@@ -230,7 +264,7 @@ function gate2_table(io, rows)
     body = Vector{Vector{String}}()
     for r in rows
         v = [r.site, fmt(r.moff), string(round(r.offmin, digits=0), "-", round(r.offmax, digits=0)), fmt(r.nulloff), fmt(r.g1a), fmt(r.g1b), fmt(r.mpd), fmt(r.g1c), fmt(r.ratio),
-            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(r.bxr), fmt(sitepass(r))]
+            string(round(r.rmin, digits=2), "-", round(r.rmax, digits=2)), fmt(r.capped), fmt(r.g2), fmt(r.nstep), fmt(r.share3), fmt(r.p953), fmtc(r.g3), fmt(r.ratio4), fmt(r.null4), fmt(r.g4), fmt(r.nnox), fmt(r.share5), fmt(r.null5), fmtc(r.g5), fmt(r.g6.s6a), fmt(r.g6.g6a), fmt(r.g6.y0), fmt(r.g6.dm), fmt(r.g6.dc), fmt(r.g6.g6b), fmt(r.g6.ratio6), fmtc(r.g6.g6c), fmt(r.bxr), fmt(sitepass(r))]
         println(io, join(v, "\t")); push!(body, v)
     end
     # summary: pass/evaluable for EVERY gated column (G1a G1b G1c G2 G3 G4 G5 G6a G6b G6c SITE_PASS); "n/e" = not evaluable
