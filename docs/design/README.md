@@ -35,6 +35,12 @@ The current state is in `M2-progress.md`. The history is in the amendment files.
 - M5 reads the FMG command protocol from the private FMG project (`~/probe/FMG`, design doc +
   amendments 3–5) and restates only what it needs; those files are not copied here.
 
+## Component files
+
+M1, M2 and M3a are split into component files of at most 40 KB (M2 amendment 61, 2026-12-22).
+Each core doc has a `## File map` that lists the file for every section. Section numbers did not change.
+`archive/` holds done cards, old progress entries and amendment lists. Agents never read it.
+
 ## Hand-off and ledgers
 
 - `DESIGN-QUEUE.md`: open design work (checkpoints, amendments, strategy reviews, questions).

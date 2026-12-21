@@ -6,7 +6,7 @@ previewed, applied, undone and replayed. No DOM, no Node-only APIs; runs in Node
 evergreen browsers. ESM, TypeScript sources. GPL-3.0-or-later.
 
 Specification: [`docs/design/M1-headless-core.md`](../../docs/design/M1-headless-core.md) (§ numbers
-below refer to it). Contributor rules: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+below refer to it; §7 and §8 are in `M1-contracts.md`). Contributor rules: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Generate
 

@@ -120,6 +120,8 @@ These are roadmap decisions. Changing one is a design-doc amendment, not a local
   Generators may build models directly; editors and Claude may not.
 - **Tests:** property tests over several seeds that also assert *which kind of entity* was
   exercised (a test that passes because nothing relevant was generated is a failing test).
+- **Doc lint:** `tools/doc_lint.py` must be green on every design doc and component file. Progress files and
+  `docs/design/archive/` are exempt (Alexey, Q1, 2026-12-22).
 - **Full check:** `npm run check` (typecheck, tests, detlint, provenance) must pass before a
   milestone is marked `done`.
 <!-- /AGD:RULES -->

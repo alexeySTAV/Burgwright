@@ -499,7 +499,7 @@ Alexey's verdict on 5 seeds is the gate.
   - B. Beneš et al., "Procedural Modelling of Urban Road Networks", CGF 33(6), 2014.
 
 **In repository**
-- `docs/design/M2-water-organic-village.md` §6.5.1, §6.5.4, §6.5.5, §6.6, §13
+- M2 design doc §6.5.1 (`M2-town-layout.md`), §6.5.4 and §6.5.5 (`M2-villages-townscape.md`), §6.6 (`M2-lots-buildings.md`), §13 (`M2-contracts.md`)
 - `docs/research/reserves-and-frontage.md` §7
 - `packages/layers/src/shared/landfirst/sites.ts` (secondary-market reserve, l. 164–215)
 - `packages/layers/src/shared/landfirst/plots.ts` (market-ring and corner exceptions, l. 860–1181)

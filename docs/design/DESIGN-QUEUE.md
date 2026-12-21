@@ -16,7 +16,7 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
 - outcome: <amendment N folded | decision | strategy review N> ; re-issue: <card ids in order>
 ```
 
-## Q1 — amendment — M1, M2, M3a — open
+## Q1 — amendment — M1, M2, M3a — closed 2026-12-22
 - opened: 2026-12-22 by dispatch, after the init-agd-repo-v3 upgrade (doc_lint run)
 - what: `doc_lint.py` flags the approved design docs. Fix the writing rules without changing any contract.
   Amendment files are out of scope (Alexey: nobody reads them).
@@ -35,5 +35,6 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
      (recommendation: archive entries older than the current wave to `docs/design/archive/` and exempt progress files; blocks: the progress flags)
   4. Do the history flags in M2 and M3a move to `OPTIONS.md` or the amendment files? Per CLAUDE.md, rejected options keep their reason in `OPTIONS.md`.
      (recommendation: yes; blocks: the history flags)
-- outcome: <amendment N folded | decision> ; re-issue: <none expected; wording only, no contract change>
-- to start: `claude --model opus`, then "work DESIGN-QUEUE Q1".
+- outcome: M2 amendment 61 folded. Alexey's answers: 1 split plus archive; 2 now, one amendment; 3 archive and exempt;
+  4 history to OPTIONS.md (seeded, 132 rows) and the archive. The lint must be green: contracts are reworded, and every
+  restatement matches. re-issue: none. Card `Read:` lines resolve through each core doc's File map.
