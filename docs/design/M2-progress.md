@@ -99,7 +99,7 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - Dispatch: S11i (spikes/M2/society/SPIKE.md), push and trigger its CI run, S11j. Then STOP: amendment 62 needs a design session.
 - Q2.1 decided: B (no S11d2 fix card).
 
-## S11i — full pin and G6c on a grid (diagnostic)
+## S11i — full pin and G6c on a grid — done — 97461db
 - `S_PIN=full` hook (src/actors.jl `pin_full!`, src/society.jl): manor at the dated castle asset, church at the dated minster/abbey/cathedral/priory/church asset, else nearest eligible parcels to the market (origin). `S_PIN=1` unchanged (reruns equal stored results field by field).
 - Local check, seed 1: Ludlow manor on castle asset, Salisbury church on the 1220 cathedral asset, Prachatice both nearest to the market; market offset 0.
 - Reports: stored pin rescore out/S11i/gate_pin_grid.tsv. G6c passes 0/11 (0.49-1.33); G6c_grid passes 2/11 (Prachatice 1.87, Totnes 2.28), range 0.67-2.28.
