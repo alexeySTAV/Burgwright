@@ -93,3 +93,8 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - S11h 9dbf44c/6f94379: review page spikes/M2/society/out/S11h/index.html. Frame is the whole 1600 m box, so the town is small; Salisbury assets market label overlaps the church. Small re-frame card suggested.
 - Distances (m) market-origin / manor-market / church-market: Ludlow assets 197/4/130; Ludlow pin 0/549/600; Salisbury assets 166/835/8; Salisbury pin 0/886/162.
 - Stop rule: checkpoint. Q2 open (S11d2 A vs B; next after review). Not pushed.
+
+## STATUS 2026-12-22 (design session) - CP-S11 decided | next for dispatch: S11i → CI → S11j
+- Strategy review: docs/research/society-s11-strategy-review.md. Alexey: test first, then option 2 (stage 2, market as site input).
+- Dispatch: S11i (spikes/M2/society/SPIKE.md), push and trigger its CI run, S11j. Then STOP: amendment 62 needs a design session.
+- Q2.1 decided: B (no S11d2 fix card).

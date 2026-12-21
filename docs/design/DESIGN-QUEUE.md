@@ -39,7 +39,7 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
   4 history to OPTIONS.md (seeded, 132 rows) and the archive. The lint must be green: contracts are reworded, and every
   restatement matches. re-issue: none. Card `Read:` lines resolve through each core doc's File map.
 
-## Q2 — checkpoint — M2 — open
+## Q2 — checkpoint — M2 — open (decided; amendment 62 pending)
 - opened: 2026-12-22 by dispatch, after S11f (stop rule: next §10 item is CP-S11)
 - what: CP-S11 owner review (amendment 60). Does a mechanism variant beat all-on on G1c/G6a/G6b/G6c; how close to the pin ceiling.
 - evidence: `spikes/M2/society/out/S11/compare.tsv`, `gate_<variant>.tsv`; CI run 50874095644 (sha 30e447d); S11e/S11f entries in `docs/design/M2-progress.md`. The Ludlow/Salisbury 1850 renders (best non-pin variant beside pin) are not built yet: a `runner` card must make the one review page.
@@ -50,4 +50,10 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
   gate v5 fail → blind strategy review (running in the design session). The gate tables' switch-state line is wrong.
   Dispatch may run S11g and S11h (spikes/M2/society/SPIKE.md, before CP-S11), parallel-ok, then stop at CP-S11.
   Q2.1: design session recommends B too; Alexey has not decided.
-- outcome: (open)
+- 2026-12-22 strategy review: `docs/research/society-s11-strategy-review.md` (blind a, b; red team code). Alexey's answers:
+  1. Run the cheap test first: S11i (full pin; G6c on a 50 m grid) → CI → S11j.
+  2. Then option 2: stage 2 with the market as an input (planned-town act), folding in option 1's nuclei/assets coupling.
+  3. A market given as input is an allowed site input, like a dated castle.
+  4. Q2.1: B, defer the spur fix to the planned-town wave.
+- outcome: decision taken; amendment 62 waits for S11j (one amendment: the answers, the S11i result, the planned-town
+  wave expansion, the sites/README.md ring fix, S11h re-frame). re-issue: S11i, S11j now; the rest in amendment 62.

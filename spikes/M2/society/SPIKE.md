@@ -1320,6 +1320,35 @@ Done-check: the page opens offline and shows 4 renders and the table; the same f
 Reports: per render, the market–origin distance, and the manor and church distances to the market.
 Hand back ≤ 10 lines with the page path. Commit `M2: spike society S11h`.
 
+### S11i — full pin and G6 on a grid (diagnostic, CP-S11 Alexey 2026-12-22)
+agent: spike-runner · model: sonnet · parallel-ok: no · depends: S11g · CP-S11 Q2
+Goal: decide whether G6 fails because the gate is finer than the 5–12 ha parcels, or because the density and
+nuclei mechanisms are wrong. It selects nothing and tunes nothing.
+Read: this file (gate v5; S11e); docs/research/sim-fixed-assets.md; src/gate.jl (`g6cap`, `g6_site`); src/actors.jl (`choose_nuclei!`); out/S11/{README.md,shard.sh,merge.jl}.
+Do:
+- `S_PIN=full` (diagnostic): the market at the site origin from founding on, as `S_PIN=1`. The manor at the dated
+  castle of sim-fixed-assets.md if one exists, else on the eligible parcel nearest the market. The church at the
+  dated minster, abbey or church of the asset table if one exists, else on the eligible parcel nearest the market
+  that is not the manor's. Log each choice and its source.
+- A grid version of G6c beside the parcel one: spread each 1850 urban parcel's persons over a 50 m grid by area,
+  then the same ring ratio (≤ 200 m ÷ 400–800 m) over grid cells. Column `G6c_grid`; not gated, reported.
+- Rescore the stored S11 `pin` results (out/S11/res) with `G6c_grid` locally → `out/S11i/gate_pin_grid.tsv`.
+- One variant for CI: `S_ALLON=1 S_PIN=full`, dev 11 × seeds 1–3. `out/S11i/{shards.json,README.md}` in the S11
+  shape; merge writes `gate_pinfull.tsv` with `G6c_grid`. Check one shard locally.
+- No CI run (the orchestrator triggers; a ci-runner post-processes).
+Files: src/society.jl (pin hook), src/actors.jl (pin hook), src/gate.jl, out/S11i/, FINDINGS.md `## S11i`.
+Done-check: local shard passes; at one site, the 1850 manor and church sit at the logged points; `S_PIN=1` output byte-identical to before.
+Reports: per site the manor and church source (asset or nearest parcel); `G6c` and `G6c_grid` for the stored pin results.
+Hand back ≤ 10 lines with the exact trigger command. Commit `M2: spike society S11i`.
+
+### S11j — S11i tables (post-processing)
+agent: ci-runner · model: haiku · parallel-ok: no · depends: S11i + the orchestrator's CI run
+Do: out/S11i/README.md post-processing; commit only tables. Reports: gate_pinfull.tsv summary row, and G6c vs G6c_grid per site.
+
+**Reading S11i (for the design session, not the agent):** `G6c_grid` ≥ 1.5 on ≥ 8 sites under full pin → G6 is a
+resolution artefact and moves to stage 2 or a grid. Otherwise the density mechanism is wrong and the fix goes into the
+planned-town wave (Alexey's CP-S11 option 2).
+
 **CP-S11 — owner review (amendment 60).** Alexey sees the compare table (v5) and the Ludlow/Salisbury 1850 renders of
 the best non-pin variant beside the pin variant, one page. Questions: does a mechanism variant beat all-on on
 G1c/G6a/G6b/G6c; how close does it come to the pin ceiling. Then: planned-town spike cards (wave outline), or the
