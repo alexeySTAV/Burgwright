@@ -62,3 +62,14 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - Dispatch: run S11g and S11h (spikes/M2/society/SPIKE.md, parallel-ok), check each hand-back, then STOP at CP-S11.
 - Write only the cards' files. The design session writes under docs/research/ at the same time; name paths in every commit.
 - No new CI run. No push needed.
+
+## S11h — CP-S11 review page — done — 9dbf44c
+- done-check: out/S11h/index.html offline, 4 inline SVGs + compare.tsv table; same viewBox per site in both columns → ok
+- reports (seed 1, 1850, S_ALLON=1 + S_ASSETS=1 / S_PIN=1; m):
+  - Ludlow assets: market-origin 197, manor-market 4, church-market 130
+  - Ludlow pin: market-origin 0, manor-market 549, church-market 600
+  - Salisbury assets: market-origin 166, manor-market 835, church-market 8
+  - Salisbury pin: market-origin 0, manor-market 886, church-market 162
+- visual: all 4 renders viewed, none empty or broken. Frame = whole 1600 m box (clamped); town sits at the lower right.
+- deviations: none. stubs added: none. open questions: none.
+- notes: out/S11h/assets and out/S11h/pin are untracked run dirs.
