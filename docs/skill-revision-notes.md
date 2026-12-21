@@ -10,7 +10,7 @@ applied here.
 
 - **Foreground runs only; turn budget.** Ban run_in_background, `&`, sleep and wait loops for
   agents; every long run is one blocking command under `timeout`, shrunk if it can't fit. Agents
-  hand back by ~turn 60 of 80 with a WIP entry. *Why:* M2 29b's first agent polled a background
+  hand back by ~turn 45 of 80 (step-implementer.md) with a WIP entry. *Why:* M2 29b's first agent polled a background
   run until maxTurns (80 turns, 316k context, no report). An agent can't write "WIP if you can"
   once the limit has already hit. *Applied:* step-implementer.md (2026-12-10).
 - **Foreground really means foreground: raise the Bash tool timeout (2026-12-18).** The Bash
@@ -45,6 +45,21 @@ applied here.
   once before hand-back. *Why:* M2 12–14b changed shared code and ran only their own tests; a stall
   surfaced in a >2 h full run. *Applied:* AGENTS.md, step-implementer.md (2026-11-20).
 
+- **Ship a `red-team` agent next to `strategy-reviewer` (2026-12-17).** A blind audit of one model
+  or design that keeps failing. It looks for missing forces: variables, mechanisms, feedbacks and
+  couplings that shaped the real thing but are absent or one-way in the model. It doesn't look for
+  strategy options. It gets raw evidence and a lens (history-first or code-first) and writes
+  `docs/research/<topic>-red-team-<x>.md`. Use it before or instead of strategy-reviewer when gaps
+  persist after retunes. Target: init-agd-repo agent set. *Why:* the society sim failed gate v4
+  after calibration. Its brief is to find forces the model lacks, not to rank options. It
+  complements blind strategy reviewers, which work from the same evidence. *Applied:*
+  `.claude/agents/red-team.md` (701183e), used in the 2026-12-20 strategy review.
+- **Ship `ci-runner` and `ci-triage` agents on Haiku.** ci-runner pushes, triggers one workflow,
+  watches it, fetches artifacts and hands back numbers. ci-triage reads one run for a SHA against
+  KNOWN-FAILURES. Target: init-agd-repo agent set. *Applied:* `.claude/agents/ci-runner.md`
+  (23d8c7c), `ci-triage.md`. Lesson: a Haiku ci-runner handed back mid-watch, so the orchestrator
+  triggers and background-watches, and the ci-runner does only the post-processing.
+
 ## 2. Generic — orchestrator rules (init-agd-repo: CLAUDE.md template)
 
 - **Agent definitions pin model and output.** Any agent role dispatched more than about twice
@@ -59,7 +74,7 @@ applied here.
   previous run.
 - **Watch what you trigger.** After starting a CI run, start a background watch with a deadline
   (`gh run watch --exit-status`), or no notification arrives. *Why:* a sweep finished unnoticed
-  until Alexey asked.
+  until Alexey asked. *Applied:* CLAUDE.md "Process hygiene" (2026-12-21; was memory only).
 - **A CI result belongs to a SHA.** Check the run's head SHA before reading its result.
 - **Deadlines on every long run** (≈1.5× the estimate); hitting one is a finding, not a retry.
 - **Named-path commits only, for the orchestrator too.** *Why:* `commit -a` once swept a running
@@ -82,7 +97,44 @@ applied here.
   killed S11c and S11a2 mid-card. Counting them would have pushed M2 wave 3 to 4 cards and forced
   a strategy review that had nothing to do with the design. *Applied:* in dispatch only.
 
-## 3. Generic — doc and card design (spec-to-design-doc-v4, design-doc-amender-v2)
+- **Long runs go to CI (Alexey, 2026-12-18).** Anything over ~10 min local (sweeps, calibration,
+  dev runs) runs on GitHub Actions. A Sonnet agent writes and commits the code (and the workflow,
+  if new); the orchestrator triggers; a Haiku ci-runner fetches and post-processes. With a public
+  repo, gitignored inputs are fetched on the runner or cached (`actions/cache`), never committed.
+  CI cards commit only result tables, never raw shards. Push the branch a `--ref` run needs; never
+  rewrite published history. Target: init-agd-repo CLAUDE.md template + a workflow skeleton.
+  *Why:* local sweeps blocked the owner's machine for hours, and auto-backgrounded agent runs
+  polled at full context. One CI card committed 38 MB of shards (b74d1bd, pushed, kept).
+  *Applied:* CLAUDE.md "Process hygiene", `.github/workflows/{sweep,society}.yml`, ci-runner.md.
+- **Simple run checks go to Haiku; existing artifacts before a re-run (2026-12-18).** A diagnostic
+  that is reading a table, a rescore or a diff goes to a Haiku runner, not to Sonnet or the
+  orchestrator. Rescore from stored CI artifacts before triggering another run. *Why:* S10m2b
+  found a stale-row bug in ~5 min on Haiku; rescoring the stored artifacts took 48 s, against
+  minutes for a CI rerun. *Applied:* memory only.
+- **The orchestrator verifies that new files are tracked (2026-11-29).** On each hand-back that
+  adds files, run `git ls-files` / `git check-ignore -v` on them before reporting "done" or
+  "works". Complements the agent-side finish check (§1). *Why:* the vendored polygon-clipping `dist/` (M2
+  Step 21) was ignored by the repo-wide `dist/` rule for days, so a clean clone had no clipper,
+  and the owner had been told vendoring "locally is completely fine" without a check. *Applied:* memory only.
+- **Ask the owner to verify only what was checked.** Don't tell the owner "works locally" about
+  something no command checked. Same incident as above.
+- **Unattended runs (target: agd-autopilot).** (a) Don't chain resumes across usage-window resets
+  unless the owner asks. *Why:* chained resumes exhausted the weekly limit three times (14 Nov,
+  weeks of 1 and 8 Dec). *Applied:* CLAUDE.md. (b) Headless ticks failed four runs: acceptEdits
+  denied compound shell commands (fix: `--permission-mode auto`), and a tick dispatched a
+  background Agent and then exited, killing it. The skill must dispatch in the foreground inside a
+  tick and pick a permission mode that allows the repo's commands. Don't relaunch autopilot after
+  such failures unless the owner asks. *Applied:* memory only (feedback-autopilot-headless).
+  (c) **Overnight mode, interactive (2026-12-09):** when the owner leaves for the night, chain
+  cards, take the agents' recommended answers on non-blocking questions and log each one in
+  DECISIONS.md. Stop only on true blocks: checkpoints, owner-only decisions, stop rules.
+- **Already in init-agd-repo-v2, listed so they aren't re-proposed:** dispatch = the card verbatim
+  plus ids, phase and answers; a fresh agent per card, no SendMessage resume; stop rules (failed
+  twice → split or strategy review, never Opus; 3 fix cards → strategy review); a model per card
+  with Sonnet as default, and `parallel-ok`; batched question relay and the owner-only decision
+  list; the checkpoint protocol (one message, one amendment per checkpoint, re-pin there).
+
+## 3. Generic — doc and card design (spec-to-design-doc-v5, design-doc-amender-v3)
 
 - **Cards are split by rule, not by feel.** Split a card that touches more than ~4 files, has more
   than ~5 Do bullets, or mixes building an algorithm with rewriting its tests, hash pins and perf
@@ -126,12 +178,52 @@ applied here.
   turn, so their length is a cost, and their dense prose is easy to misread. Open: a check
   script for sentence length and the glossary? Do cards keep a `Why:` line?
 
+- **Look at renders between cards (2026-12-10).** A card that changes judged visual output (streets,
+  plots, buildings, maps) hands back a before/after crop. The orchestrator views it before
+  chaining the next card, and views the gallery before presenting a checkpoint. Target:
+  spec-to-design-doc card template + CLAUDE.md. *Why:* at cp7, about 35 fix cards passed their
+  numeric checks while the maps got worse than at cp6. *Applied:* memory only.
+- **One review page per visual checkpoint (2026-12-16).** Renders for the owner go on one page:
+  side by side, the reference next to each candidate, a shared control. Never a list of
+  per-town paths. Every spike card for a visual checkpoint ends by regenerating that page. Target:
+  spike card template. *Why:* at CP-look (2026-12-16) the owner had to "jump several depth levels up and
+  down" to open 12 time-lapses one by one.
+  *Applied:* memory; spike cards (e.g. `out/board.html`).
+- **Blind lineups stay blind (2026-12-16).** When the owner picks from a lineup, don't show
+  per-kind counts or which candidate is which before he picks; lineup agents' counts go to the
+  orchestrator only. Target: amender / checkpoint wording. *Why:* the owner (CP-X): counts prime his picks and weaken the blind
+  protocol. Checkpoint messages give the sheet path and total panel count at most. *Applied:* memory only.
+- **No numeric push in judged spikes (2026-12-16).** In a spike judged by eye, measures go to the
+  agent as context to report, never as goals, unless the card makes them gates. Target:
+  spike-runner template and the dispatch rule. *Why:* K1b hatched plots to hit K0's density and was
+  rejected by eye. *Applied:* memory only.
+- **Abstract stages get automatic gates, not the owner's eye (2026-12-16).** An intermediate stage
+  whose output the owner can't judge (an abstract simulation map) gets an automatic gate with a
+  held-out report. The CP-A shows him only judgeable output. Never patch an emergent outcome
+  with a hard-coded rule; fix the mechanism. Target: spec-to-design-doc CP-A guidance. *Applied:*
+  memory; SPIKE.md gates.
+- **Calibration constants are not owner questions (2026-12-16).** Free model constants go to
+  research agents (sourced value) or to calibration on non-gate targets, logged with value and
+  source in DECISIONS.md or the parameter ledger. A new mechanism is a new model: recalibrate
+  its stand-ins, and the gate only validates. Don't keep an old constant because it passed
+  before. Target: amender / orchestrator rules. *Applied:* memory; params.toml tags.
+- **Research cards read local full texts first (2026-12-16).** A researcher card names local
+  sources (`docs/research/thirdparty/`) on its Read line. The agent reads them before the web and
+  cites page numbers. Target: researcher template + card Read line. *Why:* the G0 prior-art research
+  rested on search abstracts and memory while Weber 2009 and other papers sat in thirdparty/. The
+  cause was the orchestrator's card, which had no Read line. Before dispatching a researcher, list
+  the matching files in the prompt. *Applied:* memory only.
+
 ## 4. Repo-only (stay in Burgwright files, not the skills)
 
 - Probe naming `scripts/_<card>*.ts`; Node 22 path and `timeout 115` in dispatches.
 - Sweeps run on GitHub Actions (`sweep.yml`, `gallery.yml`); push `main` before `--ref main`.
 - Transcendentals from `math/det.ts`; `npm run detlint` after touching `packages/*/src`.
 - `pc-budget.ts` in git history for clipper freezes (CONTRIBUTING.md).
+- Ping the owner with `notify-send -w` when something needs him (not for routine progress).
+- Owner direction, not process: streets and buildings are one fabric (no split); the society sim
+  reset (2026-12-16, branch `society-sim`, no Watabou references); optimise the generator itself,
+  CI sharding is no answer to performance.
 
 ## 5. Dropped (don't re-add)
 

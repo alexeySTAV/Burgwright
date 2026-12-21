@@ -70,7 +70,9 @@ Stop dispatching and report to Alexey when:
 - the next §10 item is a checkpoint (CP-…, including CP-A approach reviews);
 - a step agent handed back an open question that blocks the next card;
 - one component has produced **3 fix, retry or continuation cards** since its last passed
-  checkpoint (write a strategy review with `design-doc-amender-v3` instead of card 4);
+  checkpoint (write a strategy review with `design-doc-amender-v3` instead of card 4). A
+  restart of a card that a usage limit cut off doesn't count (Alexey, 2026-12-21): the new
+  agent reviews and finishes the earlier agent's diff in the tree;
 - the current wave has no cards left.
 
 ## Amendments
@@ -110,6 +112,8 @@ a fresh agent.
   (`.github/workflows/sweep.yml` and the spike workflows). Gitignored inputs (DEM, historic maps) are
   fetched on the runner or cached with `actions/cache`, never committed (the repo is public). Push `main` before a `--ref main` sweep. Never rewrite
   published history.
+- **Watch what you trigger.** After every workflow trigger, start a background
+  `gh run watch --exit-status` with a deadline, or no notification arrives.
 - **A CI result belongs to a SHA.** Check the run's head SHA before reading its result; hand the
   reading to `ci-triage`.
 - **Every long run has a deadline** (≈ 1.5× the estimate). Hitting it is a finding, not a retry.
