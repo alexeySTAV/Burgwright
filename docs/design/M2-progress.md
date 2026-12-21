@@ -34,3 +34,12 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - `thirdparty/SOURCES.md` is local only, with no URLs (Alexey).
 - Dispatch is still on HOLD until Alexey says go. Next on his go: S11e (CI prep) → CI → S11f → CP-S11.
 - Open for Alexey: S11d2 fix card A vs defer B; push society-sim for the cloud session.
+
+## S11e — the S11 batch (CI prep) — done — a48128a
+- done-check: `bash out/S11/shard.sh "pin@Ludlow:1,Prachatice:1"` → market offset 0.0 m at 1300, 1500, 1850; 0 moves. `founder_road@Ludlow:1` runs.
+- reports: 21 shards (7 variants x seeds 1-3 x 11 sites); `S_OFF=charter|founder_road`, `S_PIN=1`; trigger in out/S11/README.md.
+- check: see the follow-up run of agd_check handback.
+- deviations / DECISIONS.md entries: none. `founder_road` off = market restricted to existing route cells (my reading of "no founder road").
+- stubs added: none
+- notes for the next card: `switch_state()` in src/gate.jl does not list S_ASSETS or S_RANKFULL in its env header (variants are told apart by file name only). Under `pin` the manor and church are still chosen by the founder's own market choice; only the market is pinned.
+- open questions: none
