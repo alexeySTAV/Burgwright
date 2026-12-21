@@ -87,7 +87,7 @@ a fresh agent.
   read agent transcripts or large logs into this session; summarise with
   `python3 -I tools/usage_report.py <jsonl…>` or a one-off script.
 - After a doc is approved, after each checkpoint, and whenever this session has dispatched
-  about 5 cards, write a 10-line status note (milestone, last card, next card, open questions)
+  about 3 cards (Alexey 2026-12-21; was 5), or its context passes ~100k tokens, write a 10-line status note (milestone, last card, next card, open questions)
   to `docs/design/<Mx>-progress.md` (format: `PROGRESS-TEMPLATE.md`, `## STATUS …`) and tell
   Alexey to `/clear`. The progress file and that note are all a fresh session needs; a `/clear`
   costs nothing and a 250k-token context costs on every turn.

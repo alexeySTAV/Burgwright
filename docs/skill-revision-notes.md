@@ -1,7 +1,7 @@
 # Skill revision notes
 
-Lessons from running Burgwright that belong in the AGD skills (init-agd-repo, spec-to-design-doc-v4,
-design-doc-amender-v2). Rewritten 2026-12-10, sorted by reach: **generic** lessons go into the
+Lessons from running Burgwright that belong in the AGD skills (init-agd-repo-v2, spec-to-design-doc-v5,
+design-doc-amender-v3). Rewritten 2026-12-10, sorted by reach: **generic** lessons go into the
 skills; **repo-only** ones stay in this repo; **dropped** ones are listed so they aren't re-added.
 Each entry: the change, the skill/template it goes to, why (the incident), and what is already
 applied here.
@@ -71,6 +71,17 @@ applied here.
 - **Scratch clean-up at milestone `done`.** Delete or archive probes, WIP patches and diag folders.
   *Why:* ~124 untracked probes and ~40 WIP patches built up under `scripts/` and `spikes/`.
 
+- **Status note + `/clear` every ~3 cards, or past ~100k context (2026-12-21).** Lower the
+  CLAUDE.md template's "about 5 cards" to about 3, and add a context trigger. *Why:* in the
+  session that ran into the weekly limit (19–21 Dec), the Opus orchestrator was 44% of the cost
+  ($3.8 of $8.6): it re-sent about 107k tokens of context on every one of its 69 turns. Every
+  step agent cost less than that. *Applied:* CLAUDE.md "Keeping the orchestrator lean" (2026-12-21).
+- **Restarts after a usage limit don't count toward the stop rule (Alexey, 2026-12-21).** A card
+  that an external limit cuts off is re-dispatched with "restart: the earlier agent's diff is in
+  the tree, review and finish it". It isn't a fix, retry or continuation card. *Why:* the limit
+  killed S11c and S11a2 mid-card. Counting them would have pushed M2 wave 3 to 4 cards and forced
+  a strategy review that had nothing to do with the design. *Applied:* in dispatch only.
+
 ## 3. Generic — doc and card design (spec-to-design-doc-v4, design-doc-amender-v2)
 
 - **Cards are split by rule, not by feel.** Split a card that touches more than ~4 files, has more
@@ -102,6 +113,18 @@ applied here.
   were independent but reviewed options the orchestrator had already framed, so the option space never
   left its anchoring. *Applied:* amendment 40 (2026-12-16) ran two blind Sonnet reviewers beside the
   orchestrator's draft; `.claude/agents/strategy-reviewer.md`.
+
+- **Compress design-doc language; adopt ASD-STE100 (proposal, Alexey 2026-12-21; not yet applied).**
+  spec-to-design-doc and design-doc-amender write leaner docs. (a) Omit what no reader acts on:
+  narrative history, why-we-got-here, restated context, hedges. History stays in the amendment
+  files and the progress file. A card or section keeps only what its agent must do or check.
+  (b) Write in Simplified Technical English (ASD-STE100): one meaning per word, short sentences
+  (procedures ≤ 20 words, descriptions ≤ 25), active voice, imperative for instructions, one
+  instruction per sentence. Keep a project glossary of approved terms (e.g. "parcel", "seat",
+  "entry", "spur"). Code names and symbols are allowed as technical names. *Why:* docs such as
+  M2's SPIKE.md (~1300 lines) have grown through 60 amendments. Every agent re-reads them on every
+  turn, so their length is a cost, and their dense prose is easy to misread. Open: a check
+  script for sentence length and the glossary? Do cards keep a `Why:` line?
 
 ## 4. Repo-only (stay in Burgwright files, not the skills)
 
