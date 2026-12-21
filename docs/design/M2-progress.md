@@ -58,7 +58,7 @@ Older entries: `archive/M2-progress-to-2026-12-19.md` (history).
 - Open for Alexey: Q2 in DESIGN-QUEUE.md. Stop rule: checkpoint. Open `claude --model opus`.
 
 ## STATUS 2026-12-22 (design session) - CP-S11 in progress | next for dispatch: S11g, S11h
-- Design session's reading: docs/research/sim-cp-s11-orchestrator-reading.md. Blind strategy review being prepared there.
+- Design session's reading: docs/research/society-s11-strategy-designer.md. Blind strategy review being prepared there.
 - Dispatch: run S11g and S11h (spikes/M2/society/SPIKE.md, parallel-ok), check each hand-back, then STOP at CP-S11.
 - Write only the cards' files. The design session writes under docs/research/ at the same time; name paths in every commit.
 - No new CI run. No push needed.

@@ -46,7 +46,7 @@ Kinds: `checkpoint`, `strategy-review`, `amendment` (a batch of findings), `ques
 - questions:
   1. S11d2 fix card A (line-of-sight straightening, 3rd fix card) vs defer B to the planned-town wave (recommendation: B; blocks: stop-rule count)
   2. After CP-S11: planned-town spike cards (wave outline), or the (d) question (market as input to the fast generator)
-- 2026-12-22 design session: reading in `docs/research/sim-cp-s11-orchestrator-reading.md`. Pin is no ceiling for G6;
+- 2026-12-22 design session: reading in `docs/research/society-s11-strategy-designer.md`. Pin is no ceiling for G6;
   gate v5 fail → blind strategy review (running in the design session). The gate tables' switch-state line is wrong.
   Dispatch may run S11g and S11h (spikes/M2/society/SPIKE.md, before CP-S11), parallel-ok, then stop at CP-S11.
   Q2.1: design session recommends B too; Alexey has not decided.
