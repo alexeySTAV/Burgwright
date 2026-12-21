@@ -273,6 +273,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             else
                 np, pk, cur, mv = Actors.review(Q, ts, mp)
             end
+            get(ENV, "S_PIN", "") == "1" && (mv = false)   # S11e pin: no move
             if mv; push!(mlog, "$(y)\t$(round(mp[1],digits=0)),$(round(mp[2],digits=0))\t$(round(np[1],digits=0)),$(round(np[2],digits=0))\t$(round(cur,digits=1))\t$(round(pk,digits=1))\t$(round(hypot(mp[1]-np[1], mp[2]-np[2]),digits=0))\t$(round(hypot(np[1]+s.bc[1], np[2]+s.bc[2]),digits=0))")
                 push!(ops, join((y, "-", "market moved", "through-traffic peak $(round(pk,digits=1)) > $(pv("actors","hyst")) x current $(round(cur,digits=1)); ($(round(mp[1],digits=0)),$(round(mp[2],digits=0))) -> ($(round(np[1],digits=0)),$(round(np[2],digits=0)))"), "\t")); mp = np; end
         end
@@ -339,6 +340,7 @@ function run_site(nm, outroot; seed=1, tag="", quiet=false, traffic=true)
             else
                 pk, (pi_, pj_) = Actors.peak(Q, ts); mp = (Traffic.cx(pi_), Traffic.cx(pj_))
             end
+            get(ENV, "S_PIN", "") == "1" && (mp = (-s.bc[1], -s.bc[2]))   # S11e diagnostic pin: market at the site origin from founding on, never moved (never the model)
             world!(true); specials!(); world!(false); dirty = false
             for c in choices; push!(ops, join((y, "-", "nucleus chosen", c), "\t")); end
             push!(ops, join((y, "-", "market placed", "through-traffic peak $(round(pk,digits=1)) (entry-pair flow summed over route cells within $(pv("actors","peak_cells")) cells); node ($(round(mp[1],digits=1)),$(round(mp[2],digits=1)))"), "\t"))

@@ -9,7 +9,7 @@ haskey(ENV, "S_RANKFULL") && (PARAMS["founding"]["rank_full"]["v"] = ENV["S_RANK
 # S_OFF=a,b = then switch those mechanisms off (nuclei_lv nuclei_hh hinterland money old_core founding flood; money off = bind and instrument false = back to the cap). Unset = no change.
 get(ENV, "S_ALLON", "") == "1" && (for k in ("nuclei_lv","nuclei_hh","hinterland","old_core"); PARAMS[k]["on"]["v"] = true; end; PARAMS["money"]["bind"]["v"] = true)
 for k in split(get(ENV, "S_OFF", ""), ","; keepempty = false)
-    k == "money" ? (PARAMS["money"]["bind"]["v"] = false; PARAMS["money"]["instrument"]["v"] = false) : (PARAMS[String(k)]["on"]["v"] = false)
+    k == "founder_road" ? (PARAMS["founding"]["founder_road"]["v"] = false) : k == "money" ? (PARAMS["money"]["bind"]["v"] = false; PARAMS["money"]["instrument"]["v"] = false) : (PARAMS[String(k)]["on"]["v"] = false)
 end
 pv(sec, key) = PARAMS[sec][key]["v"]
 

@@ -109,6 +109,7 @@ function found!(parcels, s, M, dem, kind, fixed, cells, vals; ts = nothing, seat
     nn = Traffic.N; sp = nn + 2
     D, Len, Lab, Prev = road_field(ts, cells, vals, pv("founding", "road_best") > 0 ? rc : 0.0)
     ids = [id for id in eachindex(D) if isfinite(D[id])]
+    pv("founding", "founder_road") == false && (ids = [id for id in ids if Len[id] == 0])   # S11e ablation: no founder's road, market on an existing route cell
     mpt(id) = (Traffic.cx(id % sp - 1), Traffic.cx(id ÷ sp))
     if haskey(ENV, "S_G3DBG")
         i0 = cand[1]; g = Traffic.cell(cen[i0]); gid = (g[1]+1) + g[2]*sp; println("G3DBG gate cell D=", D[gid], " len=", Len[gid], " vals(lab)=", isfinite(D[gid]) ? vals[Lab[gid]] : NaN, " nroute=", length(cells), " maxvals=", maximum(vals), " nfinite=", length(ids))

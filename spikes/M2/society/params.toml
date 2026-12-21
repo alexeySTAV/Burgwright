@@ -169,6 +169,7 @@ on = { v = true, tag = "[I] S9d switch: true = founding on (the S9d chosen varia
 n_seats = { v = 12, tag = "[proxy] the founder weighs his 12 best seats (by his own desire) against the market cells" }
 w_rev = { v = 1.0, tag = "[proxy] weight of expected revenue (tolls and rents, = normalised trade score x reach) against the seat desire (weights sum 1); no research number for a founder's revenue/defence trade-off [cal-S10h] fit on: S10g3 / S-R5: castle_market_m; start 1.0, unchanged" }
 road_cost = { v = 0.0004, tag = "[I] S10g3 revenue cost per metre of the founder's road from his market to the nearest route (normalised-revenue units per m: 1 km costs 0.4 of the best market's score); to be calibrated (S10h) [cal-S10h] fit on: S10g3 / S-R5: castle_market_m; start 0.0004, unchanged" }
+founder_road = { v = true, tag = "[I] S11e switch: false = no founder's road (the market is chosen among existing route cells only). Env S_OFF=founder_road" }
 road_best = { v = 1.0, tag = "[I] S10g3 switch: 1 = the founder's road joins the route cell maximising (its trade score - road_cost x terrain-weighted length); 0 = the nearest route by least cost" }
 reach_len = { v = 400.0, tag = "[proxy] the founder's revenue from a market falls as exp(-d/400 m) of the distance from his gate (a toll or rent is levied within a few hundred metres of the castle/close) [cal-S10h] fit on: castle_market_m(d=69.1); population_devmax(d=0.0211); start 400.0, unchanged" }
 
