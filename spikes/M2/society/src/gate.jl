@@ -266,6 +266,7 @@ function derive_switch_state(variant)
     variant == "assets" && (e["S_ASSETS"] = "1")
     variant == "rank_assets" && (e["S_RANKFULL"] = "1"; e["S_ASSETS"] = "1")
     variant == "pin" && (e["S_PIN"] = "1")
+    variant == "pinfull" && (e["S_PIN"] = "full")
     variant == "charter" && (e["S_OFF"] = "charter"; P["charter"]["on"]["v"] = false)
     variant == "founder_road" && (e["S_OFF"] = "founder_road"; P["founding"]["founder_road"]["v"] = false)
     haskey(e, "S_RANKFULL") && (P["founding"]["rank_full"]["v"] = true)
@@ -319,4 +320,30 @@ function s4_main(cfgs=[0, 56])
         rows = [gate2_site(nm, [x.r for x in res if x.cfg == c && x.nm == nm], nulls[findfirst(n -> n.site == nm, nulls)]) for nm in SS]
         open(joinpath(out, c == 0 ? "gate_base.tsv" : "gate_set$(c).tsv"), "w") do io; gate2_table(io, rows); end
     end
+end
+
+# ---- S11i: G6c on a 50 m grid (reported, not gated). Each 1850 urban parcel's persons are spread uniformly over a square footprint of its area centred on its centroid (the stored
+# runs keep no polygons), by overlap with 50 m cells. Ring ratio over occupied cells: median persons/ha of cells with centre <= 200 m of the market / median of cells 400-800 m; each ring needs >= 5 cells.
+function g6grid_ratio(nul, uc, mp, bsz; cs = 50.0)
+    (nul === nothing || isempty(uc)) && return NaN
+    cell = Dict{Tuple{Int,Int},Float64}()
+    for (k, u) in enumerate(uc)
+        pers = sum(nul.hh[k][b] * bsz[b] for b in 1:5); pers > 0 || continue
+        a = u[3]; hs = sqrt(a) / 2; x0, x1, y0, y1 = u[1]-hs, u[1]+hs, u[2]-hs, u[2]+hs
+        for i in floor(Int, x0/cs):floor(Int, x1/cs), j in floor(Int, y0/cs):floor(Int, y1/cs)
+            ox = min(x1, (i+1)*cs) - max(x0, i*cs); oy = min(y1, (j+1)*cs) - max(y0, j*cs); (ox > 0 && oy > 0) || continue
+            cell[(i, j)] = get(cell, (i, j), 0.0) + pers * ox * oy / a
+        end
+    end
+    din = Float64[]; dout = Float64[]
+    for ((i, j), p) in cell
+        d = hypot((i+0.5)*cs - mp[1], (j+0.5)*cs - mp[2]); dens = p / (cs*cs/1e4)
+        d <= 200 && push!(din, dens); 400 <= d <= 800 && push!(dout, dens)
+    end
+    (length(din) >= 5 && length(dout) >= 5) ? gmed(din) / gmed(dout) : NaN
+end
+function g6c_grid_site(rs, bsz)   # as g6_site: median over seeds if more than half evaluable
+    v = Float64[]
+    for r in rs; haskey(r.snapd, 1850) || continue; g = r.snapd[1850].g6; push!(v, g6grid_ratio(g.nul, g.uc, (r.mkt[1]-r.bc[1], r.mkt[2]-r.bc[2]), bsz)); end
+    ev = filter(!isnan, v); length(ev) * 2 > length(rs) ? gmed(ev) : NaN
 end

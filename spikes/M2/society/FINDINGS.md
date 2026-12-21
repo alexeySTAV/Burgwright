@@ -712,3 +712,16 @@ Render: out/S11d2/ludlow1850_after.png (full 2200 m box, not auto-frame; compare
 - `money.bind=true` in all 7 S11 variants (S_ALLON=1 sets it).
 - A fresh run (S_ALLON=1 S_PIN=1, Ludlow:1) stores `env: S_ALLON=1 S_PIN=1` without `derived`.
 - Determinism: Ludlow seed 1 run twice in one process gives the same result bytes, except the wall-time field `t` (which the .jls hash includes, so raw file hashes differ).
+
+## S11i - full pin and G6c on a grid (diagnostic)
+Question: is G6 failing because the gate is finer than the parcels, or because density/nuclei are wrong? Selects and tunes nothing.
+Hook: `S_PIN=full` (src/actors.jl `pin_full!`, src/society.jl). `S_PIN=1` results unchanged (Ludlow:1 and Prachatice:1 reruns equal the stored ones field by field).
+Local check (Ludlow, Salisbury, Prachatice seed 1): market = origin (offset 0, 0 moves).
+- Ludlow: manor at the parcel holding the 1075 castle asset (castle (116,36), manor (98,68)); church: no church asset, nearest eligible parcel to the market.
+- Salisbury: castle asset (Old Sarum) is off-site, so the manor is the nearest parcel to it at the site edge (-876,1474); church at the 1220 cathedral asset (-420,-372), parcel (-406,-423).
+- Prachatice: no asset; manor and church are the nearest eligible parcels to the market (76,224) and (38,313).
+Assets per site: castle at Cesky Krumlov, Ludlow, Salisbury, Shrewsbury, Totnes, York; abbey/cathedral/minster/priory (church) at Kutna Hora, Salisbury, Shrewsbury, Stamford, Totnes, York; none at Prachatice, Stein am Rhein, Tabor. Per-site sources are in the nucleus log of each run.
+Rescore of the stored S11 pin runs (out/S11i/gate_pin_grid.tsv, site median over 3 seeds, gate >= 1.5): parcel G6c passes 0/11 (range 0.49-1.33). Grid G6c_grid passes 2/11 (Prachatice 1.87, Totnes 2.28), range 0.67-2.28; 5 more sit at 1.16-1.38.
+Per seed the grid ratio is noisy (Totnes 1.84-4.46, Stein am Rhein 0.76-1.73). The grid ratio is lower than the parcel ratio at Kutna Hora (1.33 to 0.81) and Tabor (1.03 to 0.83).
+Reading (context, not a decision): moving to a grid lifts 8 of 11 sites by 0.15-1.5 but does not clear 1.5 at 9 of 11. The gate resolution explains part, not most, of the failure. The grid ratio is an approximation (square footprints, no polygons).
+Not shown: the pinfull result (needs the CI run; manor/church effect on G6c, G6c_grid). Trigger in out/S11i/README.md.

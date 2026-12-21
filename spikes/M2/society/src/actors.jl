@@ -55,6 +55,20 @@ function choose_nuclei!(parcels, s, M, dem; lord::Int = 0, church::Int = 0, prox
     manor, parcels[ci].id, log
 end
 
+"""S11i diagnostic (S_PIN=full): manor = parcel at the first dated castle asset (containing it, else nearest centroid), else the eligible parcel nearest the market point mk; church = parcel at the
+first dated minster/abbey/cathedral/priory/church asset, else the eligible parcel nearest mk that is not the manor's. Returns (lord parcel index, church parcel index, log lines)."""
+function pin_full!(parcels, nm, mk, assets)
+    elig = [i for i in eachindex(parcels) if parcels[i].role in (:lord, :church, :peasant) && parcels[i].area >= ap("min_area")]
+    cen = Dict(i => pcent(parcels[i].poly) for i in elig)
+    near(pt, ex) = sort([i for i in elig if i != ex], by = i -> (Main.Society.inring(parcels[i].poly, pt[1], pt[2]) ? 0.0 : 1.0 + hypot(cen[i][1]-pt[1], cen[i][2]-pt[2]), i))[1]
+    ca = [a for a in assets if a.kind == "castle"]; ch = [a for a in assets if a.kind in ("minster", "abbey", "cathedral", "priory", "church")]
+    li = isempty(ca) ? near(mk, 0) : near(ca[1].point, 0)
+    ci = isempty(ch) ? near(mk, li) : near(ch[1].point, li)
+    lg = ["pin_full manor: parcel $(parcels[li].id) at ($(round(cen[li][1],digits=0)),$(round(cen[li][2],digits=0))), source " * (isempty(ca) ? "nearest eligible parcel to the market" : "asset $(ca[1].label) ($(ca[1].year))"),
+          "pin_full church: parcel $(parcels[ci].id) at ($(round(cen[ci][1],digits=0)),$(round(cen[ci][2],digits=0))), source " * (isempty(ch) ? "nearest eligible parcel to the market, not the manor's" : "asset $(ch[1].label) ($(ch[1].year))")]
+    li, ci, lg
+end
+
 """S10f (amendment 54, [old_core]): further parish churches at a town of 1100, one at a time, each by the organic church rule (the same desires; near-households term =
 route-decayed household demand `prox`, discounted by the catchment of the churches already placed). Each takes one parcel (role :church). Returns (parcel ids, log)."""
 function extra_churches!(parcels, s, M, dem, n::Int, prox, first_id::Int)
